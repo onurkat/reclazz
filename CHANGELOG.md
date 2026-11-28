@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Spring XML
 
+- Spring XML saves can switch the selected singleton for supported autowired fields and setters, and update lazy initialization when a fresh startup would preserve the same creation state.
 - Changing only the implementation class of an ordinary Spring XML singleton can update compatible direct consumers on save. Restart warnings identify the bean and reason on one line.
 - Editing a warmed singleton FactoryBean's XML properties or compatible implementation class refreshes its private product and supported direct XML consumers. Spring manages factory cleanup.
 

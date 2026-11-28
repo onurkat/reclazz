@@ -79,8 +79,12 @@ final class XmlAliasReferences {
         scan.check();
     }
 
+    static boolean standardResolver(Object factory) throws Exception {
+        return RESOLVERS.contains(call(factory, "getAutowireCandidateResolver").getClass().getName());
+    }
+
     private void check() throws Exception {
-        if (classChange == null) require(RESOLVERS.contains(call(factory, "getAutowireCandidateResolver").getClass().getName()),
+        if (classChange == null) require(standardResolver(factory),
                 "custom autowire candidate resolver");
         for (String name : (String[])call(factory, "getBeanDefinitionNames")) {
             bean = name;

@@ -83,6 +83,8 @@ final class XmlSafetyClassifier {
                 continue;
             }
 
+            if (shapeReason == null && XmlSelectionPolicy.classify(beanName, existing, newBd, xmlPath, out)) continue;
+            if (shapeReason == null && XmlLazyPolicy.classify(beanName, existing, newBd, xmlPath, out)) continue;
             if (XmlDefinitionMetadataGuard.classify(beanName, existing, newBd, out)) continue;
             if (XmlLookupMethodGuard.classify(beanName, existing, newBd, out)) continue;
 

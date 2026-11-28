@@ -2739,8 +2739,24 @@ For a singleton Spring still records as uncreated, supported `depends-on` and
 property values. Add/remove/retarget/order changes to `depends-on` take effect on
 first native creation. No dependency or target is created by the XML save.
 Already-created singletons, including ones subsequently destroyed, retain the
-restart guard for these policy edits. `primary`, `autowire-candidate` and the
-effective `lazy-init` flag still require restart for existing definitions.
+restart guard for these dependency-order and autowire-mode edits.
+
+For existing XML singletons, a save can switch `primary` or `autowire-candidate`
+on several definitions together. Spring resolves each affected scalar injection
+against the old and candidate metadata before Reclazz updates any owner. Existing
+writable autowired fields and one-argument setters can follow the new local
+singleton. An explicit XML setter reference keeps its named target. Ambiguous
+or missing candidates, changed constructor injection, affected provider or
+collection injection, and unverified inherited dependencies produce a named
+restart diagnostic.
+
+Changing effective `lazy-init` (including the XML default) can make an already
+created lazy bean eager while retaining its identity. An eager bean can become
+lazy when a surviving eager singleton still requires it through a direct XML
+property or constructor reference, `depends-on`, or a verified required scalar
+injection. If fresh startup would leave the bean
+uncreated, Reclazz reports a restart. A cold lazy bean becoming eager also
+requires restart so that startup callbacks observe the correct creation phase.
 
 These definition-only paths require a captured successful XML reader, exact local
 resource ownership, standard definitions and the native `DefaultListableBeanFactory`

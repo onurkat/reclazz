@@ -6007,12 +6007,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-IMPORT-OWNER",
-          "block_sha256": "bfce58c7233a1c03363140c0a677de0b7c772c69b0ed5421996bf936067cc756"
+          "block_sha256": "5cdd0acac45df07e0a3cd171726c2839522937e1a2bb4206fa4580904cd04ad5"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6057,12 +6057,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-IMPORT-NOOP",
-          "block_sha256": "c70bac330a4d173051c0aca1dbd0bc7e9cf98b893b4cd82a27854ca9aad951d4"
+          "block_sha256": "b128f0496c0605be37f4149b0dad6d9056de8b52ec3f4462d075cf6521b19de1"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6107,12 +6107,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-PROTOTYPE-REFUSAL",
-          "block_sha256": "4c84c95af3cb7550a43c7decf8a3d4e494a6dfa15ada796e45e73b5a78ee3a15"
+          "block_sha256": "0dfa5c88ec6dd4b7c50d892a9309f61d5a9f2297f1b149456a0a39cfb5e6da59"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6157,12 +6157,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-WATCHER",
-          "block_sha256": "b0fdfc798354fad039b23e597aba6e400f92f6c461f97312155875337ed1350c"
+          "block_sha256": "da6bec2fbdd355602bcf7081bb8fe779829f47ab98c9a2a3e052c05e16586c59"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6207,12 +6207,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-INVALID",
-          "block_sha256": "90bda15310750e39c338c27feb729f36c235bcdc69c4b933c5ca50019f054971"
+          "block_sha256": "cdbc58a1138e4adc0c77788bf59a06a838459501176ccf58c71e69a58f5ab1c9"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6257,12 +6257,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-PROPERTY-INTEGRITY",
-          "block_sha256": "931f5b2bfec4b084feeae47daa4ffb4819a756c186ab13f76b9a8b94a0734309"
+          "block_sha256": "a1f9b9a894f0759262d0518137583cbef3e8e49a650d5b075b2625726b73a0a0"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6281,7 +6281,7 @@
     },
     {
       "id": "P5-XML-METADATA-REFUSAL",
-      "statement": "Existing depends-on/primary/autowire/candidate edits are named and refused before owner property mutation.",
+      "statement": "A combined depends-on, primary, autowire-mode and candidate edit is named and refused before owner property mutation.",
       "tests": [
         {
           "symbol": "com.onurkat.reclazz.e2e.SpringXmlDefinitionMetadataReloadTest#metadataEditsWarnBeforePropertiesAndRepeatedSavesRemainSafe",
@@ -6307,17 +6307,17 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-METADATA-REFUSAL",
-          "block_sha256": "48f025791b9db61777926685ed1b8d60da448967d33143bc234b812e07a3ca66"
+          "block_sha256": "4cbff2363eaca27902750049085d273e49b9d8ead012a2144e87bd0382bf72ba"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
       "bounds": "SapMachine17/21, macOS arm64. Spring5.3.39 and isolated Spring6.1.14; ordinary/child application loader only when the named parameterized observer includes both; standalone synthetic local context.",
-      "observable": "Existing depends-on/primary/autowire/candidate edits are named and refused before owner property mutation.",
+      "observable": "A combined depends-on, primary, autowire-mode and candidate edit is named and refused before owner property mutation.",
       "control": "Exact assertions described at each named method; family-level scratch RED witnesses are separate and do not certify each sub-assertion independently.",
       "execution_lanes": [
         "sapmachine-17-macos-arm64",
@@ -6331,7 +6331,7 @@
     },
     {
       "id": "P5-XML-LAZY-FLAG-REFUSAL",
-      "statement": "Changed effective lazy-init metadata retains old creation state and values.",
+      "statement": "A mixed lazy-init and property edit retains the old creation state and values.",
       "tests": [
         {
           "symbol": "com.onurkat.reclazz.e2e.SpringXmlLazyInitReloadTest#watchedLazyMetadataPreservesCreationStateAndDefaultsRemainEquivalent",
@@ -6357,17 +6357,17 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-LAZY-FLAG-REFUSAL",
-          "block_sha256": "7a526166d53da06e67fcf3ff249794339fb847ff83e0551a357a291f89217f74"
+          "block_sha256": "e6a109fe171b130fcc5ccf602ac21cbce96efd7f0866a68061f595e3b7d215e0"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
       "bounds": "SapMachine17/21, macOS arm64. Spring5.3.39 and isolated Spring6.1.14; ordinary/child application loader only when the named parameterized observer includes both; standalone synthetic local context.",
-      "observable": "Changed effective lazy-init metadata retains old creation state and values.",
+      "observable": "A mixed lazy-init and property edit retains the old creation state and values.",
       "control": "Exact assertions described at each named method; family-level scratch RED witnesses are separate and do not certify each sub-assertion independently.",
       "execution_lanes": [
         "sapmachine-17-macos-arm64",
@@ -6407,12 +6407,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-LAZY-EQUIVALENCE",
-          "block_sha256": "8ff9b36e516690147368cd42f58d67a42a6e7ca5817247aa45695080bd375a57"
+          "block_sha256": "7fcea46c8170adbfbac51b873b2e9ae66ed21122d08df6dc3001225742e4385c"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6457,12 +6457,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-INNER-VALUES",
-          "block_sha256": "640bcde972be9481b8ecd5849c1669ef9620fab92d7497967e681bab1afe2902"
+          "block_sha256": "4feb46624c16418a7a63bb1fce2326f1518a0533c45ac589621b4a7833d42c24"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6507,12 +6507,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-INNER-NOOP",
-          "block_sha256": "b468ba51510e5c7d04e938551d0d9b9410ab4f8caa93b95ba5b47e53ae64e2f3"
+          "block_sha256": "6c0896c88b57b44339c48801c7f14fbfb4bf9b8390d55474a1676885367bdd91"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6557,12 +6557,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-INNER-RESOURCE-REFUSAL",
-          "block_sha256": "82e320ffd206f42fe6a71a080bc5329d055e99d0707de20d60a761a2899cce2c"
+          "block_sha256": "fafcdbb37cefbe629f4b16ff895e93b02f5e867199a0fd0041991e217150cdaa"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6607,12 +6607,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-UNSUPPORTED-NOOP",
-          "block_sha256": "c9c49494c7666dc95b3173e33239ddd39fa0527d7937eafa8362ebfb5a039bd7"
+          "block_sha256": "eeba8641451f21a8a0b3b9c49b90be5db740d36e9edd471d308b8f73ae812e89"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6657,12 +6657,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-UNSUPPORTED-EDIT-REFUSAL",
-          "block_sha256": "76af3586f674dafc709448df15a1bd45280f0b92e25624bef1e07bee97e989be"
+          "block_sha256": "e0a8e72f1e6cd01ce1c00849e892a85b8bd3f1406c190e5d048ed9e0a1f47d38"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6707,12 +6707,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-ALIAS-REFUSAL",
-          "block_sha256": "ef9080f60a61071a3024f6c789ee744a598883d00134af6e1dce9c3f710e9bca"
+          "block_sha256": "514dc52c83cedcced36e3b765844cdf6eabde02634e7d5db057644985f0e3af2"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6757,12 +6757,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-INLINE-ALIAS-REFUSAL",
-          "block_sha256": "b1f75bc7b8086ad7e69afee583b5a9fb055cd19dee15ee18c20145116afbd647"
+          "block_sha256": "e31e035b0fc9c1834af38af47a7a79be1d259d4042ce1d0177d2a8eca90720d3"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6807,12 +6807,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-LOOKUP-REFUSAL",
-          "block_sha256": "c095d6b3a294cbb7f363ed5cb1f4670214a21e5d7cd4ef09365e254c47deda56"
+          "block_sha256": "e45eb13898f5480b985de3d3fb1148d08996d8e9c614379546216eb739eec9f8"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6857,12 +6857,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-LOADER-LIFECYCLE-REFUSAL",
-          "block_sha256": "bbf22a32af9509aa91eeb899d0c80f6773cc33f3b6edb26f150635c7b9068a87"
+          "block_sha256": "e4b121de0d17b6c587a33e64762d07235ac629944bfa6f2d128678eb84f9662f"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -6907,12 +6907,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-FACTORYBEAN-REFUSAL",
-          "block_sha256": "adc241f213e3868baca53b845732412c985472f05c48fd4f314d39cb4f7b8774"
+          "block_sha256": "7087425c256be760f3eb902883adabe5eded70edc000d9e4ff3606046eb90e5f"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7045,12 +7045,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-TYPE",
-          "block_sha256": "a88400b7304c6acfc30eb3ed0588e5acf6e4b2c1227f84cf4bbe6e0b46abc2ce"
+          "block_sha256": "c27525da1a3cb5f5b7dcaa1d55290c2a874f8c1c661d2fc991441df2e8b01140"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7083,12 +7083,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-MODE",
-          "block_sha256": "886efd5d73916c1dab97447be3673fc34670397c6d3a307b22e2a2cbe406d318"
+          "block_sha256": "541d2f825f9cc05a37d0fb101ab344d6308da561ffe29e3100bf691dd5f6811f"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7121,12 +7121,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-CODE",
-          "block_sha256": "da4d62ac6f96b9194a445b23e707808dce9746c44dbabe80fc2381d58969b2b4"
+          "block_sha256": "2838c522ad65362196e76902a0490cb64715e628bd312d92ceb92b4837b586c4"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7159,12 +7159,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-AMOUNT",
-          "block_sha256": "dd0a587787f72535745c101b1e610823cbebf67a7eda0079093e95ae23467cec"
+          "block_sha256": "776a3ec29fb6782767ba2845e1d175de131fe6bced614991488c4f1b22e2319b"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7197,12 +7197,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-LOCATION",
-          "block_sha256": "6d0a776daf1ff45314e249be8b7427f4f6ab914698d8b372ec0202b9058fefdf"
+          "block_sha256": "a5f0e73fcc6347102e5462bd7d0d472112feb24d25a2a42899b7076a3ec7e239"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7235,12 +7235,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-TYPES",
-          "block_sha256": "a49946d199cdf07a2a67f8c916df423f8a7c41cb142dd396cf5097b2be73a0a6"
+          "block_sha256": "683b17afdb25bf09784efd691c836ba517dd00ea3385bd247bc2697d9bbbdac8"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7273,12 +7273,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-MODES",
-          "block_sha256": "ec8e127094e8d5cc75e3fa20f89cff2505626e2b2c7b922db0390662793dd98c"
+          "block_sha256": "bf720fd153a869741893f30e9751dd41e440b48ae515d9434f051c4293dcb986"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7311,12 +7311,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-MAPPINGS",
-          "block_sha256": "c18a91aad1b837995f280363c1c823aa6e2cd62d75d609c46a606b002f803a18"
+          "block_sha256": "af16edbcede2f567f7f570c5c94105dbde52bb2bdb3cf5109de9b29690f4e3c6"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7349,12 +7349,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-SELECTION",
-          "block_sha256": "4cb65650aad55186e602c342a2dca7f86bf16f916484f1f24ceafa1fafb3d89e"
+          "block_sha256": "5b4aacadaefae594dee1d13d673ab62098b3d286ae85f78ed7683a999110f13e"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7387,12 +7387,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-INTEGERSELECTION",
-          "block_sha256": "5eac4382070ff29090cc775c521878fb202af7d960e170dcd63784a0a557f222"
+          "block_sha256": "88a368a81d57b18bfad9024d932525cc75e9e366c46fbb43b23a42e476ac9c07"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7425,12 +7425,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-BIGINTEGER",
-          "block_sha256": "b7b25894b4ec7853a3051d1e96b9a22c297c8abe6045a5e442ca3d7256ff6810"
+          "block_sha256": "3b152ec8be26526a34697dcceecb4439ed9d37b369ea4070d5f40814c5037360"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7463,12 +7463,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-MODESET",
-          "block_sha256": "7f5826b34c7adbc2c2b144a2e37c471c6668cbc6a240ef05cb6c813476803b35"
+          "block_sha256": "c4cd730288569c81d9849945f54864c4eeb5398114ce3475487083070cef7bec"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7501,12 +7501,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-NATIVE-ENUMKEYS",
-          "block_sha256": "49006b293a2207dcb04cc6ff3b34e0a6e2337beb6f2dbc5bb313e79d6b3c0b56"
+          "block_sha256": "7414a0f8e51a94fce99806df684d9de0fd23ce5dc7fd745312b7cbda1412e63d"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7539,12 +7539,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-INHERITED-GENERIC",
-          "block_sha256": "f2b90553726fcf5866e7d2d2b928d178462882b8e4dd7dbf5e8d76e1543b21b0"
+          "block_sha256": "699f3a5b6c30ec38a06999921ac6c19a51e4aa7092c3c794177de4e7fa8db42b"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7577,12 +7577,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-INHERITED-SCALAR",
-          "block_sha256": "1bcf73e88d9d67293ee05711a59921e11d6e12e9b8fb2bfaa65e16da3d0842d0"
+          "block_sha256": "a08c5e6b47322f441b3870c8860bd98eece76a9d447c9e027c42a529b597b4be"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7615,12 +7615,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-CUSTOM-CONVERTERS",
-          "block_sha256": "b8b89daa2bd845161cc1b71360bbb9ff8a8c997238f0e1aed8db33c9e74e6a3a"
+          "block_sha256": "f4b7f5d8640784158685c1320f470c4d8b1ecf6c8397261f9485a6857bfa4f19"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7653,12 +7653,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-UNKNOWN-CONVERTER-REFUSAL",
-          "block_sha256": "12c4eebc1c597cf305385f0238b89906f7d099e9bc7d71dda1f5e345da081898"
+          "block_sha256": "840e20680483f0b1b2788d637706f88e518f499dcf24420776dd71d67c3f3875"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7691,12 +7691,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-RESOURCE-CONVERSION-REFUSAL",
-          "block_sha256": "42c7754b80c049082481e2b5adab9aca896cc4de0c5891a7804a512d40bf9787"
+          "block_sha256": "2b9215ab5cccef72af178244d45f3cb9c0061dd2d8ab7dc7edf93f08872dd94a"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7729,12 +7729,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Ordinary XML property values are compared",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-MISSING-SETTER-REFUSAL",
-          "block_sha256": "39baab414fb0f663f03ab66c883bea6ebe5b43992b9fd849b48d767f4d923504"
+          "block_sha256": "5ac80183e2bb3abcd23171fb06e8bea669995d042cd32a7ed0835441e98bfb01"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7957,12 +7957,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-PARTIAL-SETTER",
-          "block_sha256": "29c99e1e9c014a2f895e3ae1842c2bbd9795d0c106879f07d5febfa11ed14b52"
+          "block_sha256": "34d84eff9d9c820cce24d1449f604834974cea36ab0dd0a14ff741e9dc454a6e"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7995,12 +7995,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-LAZY-DEFERRED-VALIDATION",
-          "block_sha256": "cbab70b93cdc6b5b85b5c296021a9d1233ae79d77d9207522fb1bf471cc42367"
+          "block_sha256": "5b9f1a7d429a6a76fa0ef9ee56dfb02b94a45ff2d7d33bf5811fe572cc73ef58"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8033,12 +8033,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-REMOVAL-REFUSAL",
-          "block_sha256": "58473615e941ec77275e8ea1506a85285de290bee929817debb438e77f71aaed"
+          "block_sha256": "ada07d8a8b0b17f5fff84234198e4dd55dc6853e9f098f1a6a1d98ebdbb8a603"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8071,12 +8071,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-FACTORYBEAN-PREFLIGHT",
-          "block_sha256": "60f7dd2804f47aaacfde3180bcb220078a517d5cb2353d0bf04cdb6c6adfc753"
+          "block_sha256": "c382bec7e71141c167f983cebae07b780bc9c430b1d8a75946a2826ae3abc24e"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8109,12 +8109,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Already-created singletons, including ones subsequently destroyed, retain the",
-          "block_sha256": "269c6aac77082c127b68dc6cc7b2ba32cc8da8f888b7061ccd57dfe5ad67c159"
+          "block_sha256": "a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-METADATA-CONTEXTS",
-          "block_sha256": "81c9d72029388024958d1679aea7d94aa67dd43ea9c1028430ca6a618f3fa22f"
+          "block_sha256": "ab37ab11fb8304944ce7745345fd83cf601ce6d2613fb9039992bb66a2fb137d"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",

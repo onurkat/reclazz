@@ -338,6 +338,9 @@ public final class SpringXmlReloader {
                     change.endpoints.derivedAliases());
         }
         XmlClassConsumers.preflight(changes, owners, candidates);
+        XmlSelectionPolicy.apply(changes, owners.size(), candidates, beanLifecycle);
+        if (changes.stream().anyMatch(owner -> !owner.diff.lazyPolicies.isEmpty()))
+            XmlLazyPolicy.apply(changes, owners.size(), gatherCandidateContexts());
         var definitionOwners=changes.stream().map(change->new XmlDefinitionTransaction.Owner(change.context,change.factory,change.temporary,change.diff,change.observed)).toList();
         var converterOwners = changes.stream().filter(owner -> !owner.securityHandled)
                 .map(owner -> new SapConverterLists.Owner(owner.factory, owner.temporary, owner.diff, owner::activate)).toList();

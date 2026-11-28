@@ -37,9 +37,11 @@ final class XmlAliasRepairs {
         this.target = target;
         before = singletonTarget(previous);
         after = singletonTarget(target);
-        require(before == call(factory, "getBean", alias), "alias no longer resolves to its previous target");
-        require(!((Map<?,?>)Reflect.readField(factory, "aliasMap")).containsValue(alias),
-                "another alias chains through the edited alias");
+        if (alias != null) {
+            require(before == call(factory, "getBean", alias), "alias no longer resolves to its previous target");
+            require(!((Map<?,?>)Reflect.readField(factory, "aliasMap")).containsValue(alias),
+                    "another alias chains through the edited alias");
+        }
     }
 
     private Object singletonTarget(String name) throws Exception {
@@ -125,6 +127,22 @@ final class XmlAliasRepairs {
                     "immutable or changed field " + bean + "." + field.getName());
             add(bean, field, instance);
         } else recreate(bean);
+    }
+
+    void selection(String bean, Member member) throws Exception {
+        Object instance = holder(bean);
+        require(instance != null, "unavailable injection consumer " + bean);
+        if (member instanceof Field field) {
+            require(!Modifier.isFinal(field.getModifiers()) && !Modifier.isStatic(field.getModifiers())
+                    && read(field, instance) == before, "changed or immutable injection field on " + bean);
+        } else {
+            Method setter = (Method) member;
+            require(!Modifier.isStatic(setter.getModifiers()) && setter.getName().startsWith("set")
+                    && setter.getParameterCount() == 1 && setter.getReturnType() == void.class && setter.trySetAccessible(),
+                    "unsupported injected method on " + bean);
+        }
+        injectionMetadata.add(bean);
+        add(bean, member, instance);
     }
 
     private static Object read(Field field, Object instance) throws IllegalAccessException {

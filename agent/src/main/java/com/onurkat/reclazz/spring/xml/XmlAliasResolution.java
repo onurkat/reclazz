@@ -13,6 +13,15 @@ final class XmlAliasResolution {
     private final String target, alias;
 
     XmlAliasResolution(Object factory, Class<?> type, String previous, String target, String alias) throws Exception {
+        this(factory, type, previous, target, alias, Map.of());
+    }
+
+    XmlAliasResolution(Object factory, Class<?> type, Map<String, XmlSelectionPolicy.Flags> policies) throws Exception {
+        this(factory, type, null, null, null, policies);
+    }
+
+    private XmlAliasResolution(Object factory, Class<?> type, String previous, String target, String alias,
+                               Map<String, XmlSelectionPolicy.Flags> policies) throws Exception {
         loader = factory.getClass().getClassLoader();
         this.target = target;
         this.alias = alias;
@@ -28,12 +37,14 @@ final class XmlAliasResolution {
                     "dependency preview requires a local established candidate: " + name);
             if (Boolean.TRUE.equals(call(factory, "containsBeanDefinition", name))) {
                 Object definition = call(factory, "getMergedBeanDefinition", name);
-                SpringReflection.registerBeanDefinition(preview, name, call(definition, "cloneBeanDefinition"));
+                Object copy = call(definition, "cloneBeanDefinition");
+                if (policies.containsKey(name)) policies.get(name).write(copy);
+                SpringReflection.registerBeanDefinition(preview, name, copy);
             }
             base.getMethod("registerSingleton", String.class, Object.class).invoke(preview, name, value);
             for (String alternate : (String[])call(factory, "getAliases", name)) aliases.put(alternate, name);
         }
-        require(previous.equals(aliases.get(alias)), "dependency alias is not a local candidate");
+        if (alias != null) require(previous.equals(aliases.get(alias)), "dependency alias is not a local candidate");
         for (var entry : aliases.entrySet()) call(preview, "registerAlias", entry.getValue(), entry.getKey());
     }
 
