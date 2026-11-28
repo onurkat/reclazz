@@ -2700,8 +2700,20 @@ A new XML alias for an instantiated singleton, including a bean created in the s
 can take effect immediately. Each owner must have loaded the file and the name must be free
 throughout its hierarchy. The receipt identifies the alias and its target. Restart if
 an existing injection or definition depends on the name, a custom resolver controls
-selection, or a Spring expression could compute a bean lookup. Removing or retargeting
-an alias requires a restart and keeps existing lookups intact until then.
+selection, or a Spring expression could compute a bean lookup.
+
+Saving an existing alias with a different local singleton target updates lookups through
+that name. Writable XML property references are rebound, supported constructor consumers
+are recreated, and annotated injection points follow Spring's candidate selection (including
+primary beans). Direct references to the original bean and XML `idref` strings retain their
+values. A collection reference, an unsupported proxy or immutable holder, or a `depends-on`
+entry through that alias requires a restart. Removing the alias also requires a restart.
+As with a multi-bean XML edit, a concurrent reader can observe publication in progress.
+Application code retains any object it previously saved from a lookup or provider.
+A qualified Spring `ObjectProvider` can also cache its singleton target. Reclazz
+checks an already-resolved provider against a fresh resolution in a copy of the
+factory. If the two differ, the alias keeps its previous target and the save
+reports a restart. This occurs with a frozen factory on Spring 7.0.10.
 Live registration assumes no other code registers or removes Spring bean definitions or
 aliases during the save. Application code that cached an earlier failed lookup must
 refresh that cache or restart.

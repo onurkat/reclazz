@@ -38,6 +38,7 @@ final class XmlAliasReferences {
     private final boolean visible;
     private String bean;
     private XmlClassConsumers classChange;
+    private XmlAliasRepairs repairs;
 
     private XmlAliasReferences(Object factory, String alias, boolean visible) {
         this.factory = factory;
@@ -72,6 +73,12 @@ final class XmlAliasReferences {
         scan.check();
     }
 
+    static void inspectRepairs(Object factory, String alias, XmlAliasRepairs repairs) throws Exception {
+        var scan = new XmlAliasReferences(factory, alias, true);
+        scan.repairs = repairs;
+        scan.check();
+    }
+
     private void check() throws Exception {
         if (classChange == null) require(RESOLVERS.contains(call(factory, "getAutowireCandidateResolver").getClass().getName()),
                 "custom autowire candidate resolver");
@@ -85,6 +92,7 @@ final class XmlAliasReferences {
             bean = name;
             Object singleton = call(factory, "getSingleton", name);
             require(singleton != null, "singleton changed while inspecting " + name);
+            if (repairs != null) inspected.clear();
             inspectInstance(singleton);
             if (is(singleton, "org.springframework.beans.factory.FactoryBean")) {
                 Object cached = call(factory, "getCachedObjectForFactoryBean", name);
@@ -113,6 +121,8 @@ final class XmlAliasReferences {
             if (classChange != null && classChange.matchesReference(raw,alias)) {
                 classChange.checkNamedConsumer(def,registeredName,consumer);
                 classChange.setter(def,consumer,(String)call(entry,"getName"));
+            } else if (registeredName != null && objectReference(raw)) {
+                repairs.property(bean, (String)call(entry,"getName"), raw);
             } else value(raw,seen);
         }
         Object args = call(def, "getConstructorArgumentValues");
@@ -124,6 +134,8 @@ final class XmlAliasReferences {
             if (classChange != null && classChange.matchesReference(raw,alias)) {
                 classChange.checkNamedConsumer(def,registeredName,consumer);
                 classChange.constructor(def,consumer,(Integer)arg.getKey(),count);
+            } else if (registeredName != null && objectReference(raw)) {
+                repairs.recreate(bean);
             } else value(raw,seen);
         }
         for (Object holder : generic) {
@@ -131,6 +143,8 @@ final class XmlAliasReferences {
             if (classChange != null && classChange.matchesReference(raw,alias)) {
                 classChange.checkNamedConsumer(def,registeredName,consumer);
                 classChange.constructor(def,consumer,count==1?0:-1,count);
+            } else if (registeredName != null && objectReference(raw)) {
+                repairs.recreate(bean);
             } else value(raw,seen);
         }
         if (classChange != null) classChange.autowiring(def,registeredName,consumer,count);
@@ -165,10 +179,16 @@ final class XmlAliasReferences {
         }
     }
 
+    private boolean objectReference(Object raw) throws Exception {
+        return repairs != null && raw != null && is(raw, "org.springframework.beans.factory.config.RuntimeBeanReference")
+                && alias.equals(call(raw, "getBeanName")) && !Boolean.TRUE.equals(call(raw, "isToParent"));
+    }
+
     private void value(Object v, Set<Object> seen) throws Exception {
         if (v == null || !seen.add(v)) return;
         String config = "org.springframework.beans.factory.config.";
         if (v instanceof String s) expression(s);
+        else if (repairs != null && is(v, config + "RuntimeBeanNameReference")) return;
         else if (is(v, config + "RuntimeBeanReference") || is(v, config + "RuntimeBeanNameReference")) {
             if (classChange != null) classChange.referenceType(v,bean);
             Object name = call(v, "getBeanName");
@@ -289,7 +309,7 @@ final class XmlAliasReferences {
         if (type == null || !inspected.add(type)) return;
         if (type.getClassLoader() == null) return;
         for (Field f : type.getDeclaredFields()) {
-            if (annotations(f, f.getName())) referenced(f.getName());
+            if (annotations(f, f.getName())) injectionName(f, f.getName(), false);
         }
         for (Method m : type.getDeclaredMethods()) {
             String implicit = m.getName().startsWith("set") && m.getName().length() > 3
@@ -306,7 +326,7 @@ final class XmlAliasReferences {
     private void executable(Executable method, boolean nameSensitive) throws Exception {
         for (Parameter p : method.getParameters()) {
             annotations(p, p.getName());
-            if (nameSensitive && p.isNamePresent()) referenced(p.getName());
+            if (nameSensitive && p.isNamePresent()) injectionName(p, p.getName(), false);
         }
         if (!nameSensitive || method.getParameterCount() == 0) return;
         Object discoverer = call(factory, "getParameterNameDiscoverer");
@@ -315,7 +335,13 @@ final class XmlAliasReferences {
         Method discover = Reflect.findMethod(discoverer.getClass(), "getParameterNames", kind);
         require(discover != null, "parameter name discovery unavailable");
         String[] names = (String[])discover.invoke(discoverer, method);
-        if (names != null) for (String name : names) referenced(name);
+        if (names != null) for (int i = 0; i < names.length; i++) injectionName(method.getParameters()[i], names[i], false);
+    }
+
+    private void injectionName(AnnotatedElement site, String name, boolean resource) throws Exception {
+        if (!alias.equals(name)) return;
+        if (repairs == null) referenced(name);
+        else repairs.injection(bean, site, resource);
     }
 
     private boolean annotations(AnnotatedElement element, String implicit) throws Exception {
@@ -324,15 +350,15 @@ final class XmlAliasReferences {
         Annotation value = merged(element, ANNOTATION + "Value");
         if (value != null) expression(attribute(value, "value"));
         Annotation qualifier = merged(element, ANNOTATION + "Qualifier");
-        if (qualifier != null) referenced(attribute(qualifier, "value"));
+        if (qualifier != null) injectionName(element, attribute(qualifier, "value"), false);
         for (String namespace : List.of("javax", "jakarta")) {
             Annotation resource = merged(element, namespace + ".annotation.Resource");
             if (resource != null) {
                 String name = attribute(resource, "name");
-                referenced(name.isEmpty() ? implicit : name);
+                injectionName(element, name.isEmpty() ? implicit : name, true);
             }
             Annotation named = merged(element, namespace + ".inject.Named");
-            if (named != null) referenced(attribute(named, "value"));
+            if (named != null) injectionName(element, attribute(named, "value"), false);
             autowired |= merged(element, namespace + ".inject.Inject") != null;
         }
         return autowired;

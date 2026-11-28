@@ -70,14 +70,18 @@ public final class SpringXmlAliases {
         return entry == null ? null : entry.files().get(path.toAbsolutePath().normalize());
     }
 
+    public static void published(List<Object> registries, Path path, String alias, String target) {
+        published(registries, path, alias, null, target);
+    }
+
     /** Advance only the accepted name, preserving pending removals and retargets in this file. */
-    public static synchronized void published(List<Object> registries, Path path, String alias, String target) {
+    public static synchronized void published(List<Object> registries, Path path, String alias, String previous, String target) {
         Path key = path.toAbsolutePath().normalize();
         var updates = new IdentityHashMap<Entry, Map<String, String>>();
         for (Object registry : registries) {
             Entry owner = find(loaded, registry);
             Map<String, String> baseline = owner == null ? null : owner.files().get(key);
-            if (baseline == null || baseline.containsKey(alias))
+            if (baseline == null || !Objects.equals(baseline.get(alias), previous))
                 throw new IllegalStateException("alias ownership baseline changed");
             var next = new LinkedHashMap<>(baseline);
             next.put(alias, target);

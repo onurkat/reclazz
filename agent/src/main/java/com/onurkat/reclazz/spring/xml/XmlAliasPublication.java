@@ -15,15 +15,19 @@ final class XmlAliasPublication {
 
     private record Binding(Object factory, Map<?, ?> aliases, Object singleton) { }
 
-    static void apply(Path path, List<SpringXmlReloader.OwnerChange> owners, int captured, List<Object> contexts) {
+    static void apply(Path path, List<SpringXmlReloader.OwnerChange> owners, int captured, List<Object> contexts,
+                      com.onurkat.reclazz.platform.XmlBeanLifecycle lifecycle) {
         Set<String> names = new TreeSet<>();
-        owners.forEach(owner -> names.addAll(owner.diff.addedAliases.keySet()));
+        owners.forEach(owner -> names.addAll(owner.diff.aliases.keySet()));
         boolean complete = captured == owners.size() && owners.stream().allMatch(o -> o.observed
                 && o.diff.unsafe.stream().allMatch(u -> u.beanName.startsWith("alias '")));
         for (String name : names) {
             var installed = new ArrayList<Binding>();
-            String target = owners.stream().map(o -> o.diff.addedAliases.get(name)).filter(Objects::nonNull)
+            var change = owners.stream().map(o -> o.diff.aliases.get(name)).filter(Objects::nonNull)
                     .findFirst().orElseThrow();
+            String target = change.target();
+            String previous = change.previous();
+            var repairs = new ArrayList<XmlAliasRepairs>();
             try {
                 require(complete, "owner set or definition save incomplete");
                 require(!target.equals(name), "alias cycle");
@@ -34,11 +38,17 @@ final class XmlAliasPublication {
                 owners.forEach(o -> publishing.add(o.factory));
                 for (var owner : owners) {
                     owner.activate();
-                    require(target.equals(owner.diff.addedAliases.get(name)), "declarations differ across owners");
+                    require(change.equals(owner.diff.aliases.get(name)), "declarations differ across owners");
                     Object factory = owner.factory;
+                    XmlAliasRepairs repair = previous == null ? null :
+                            new XmlAliasRepairs(owner.context, factory, name, previous, target, lifecycle);
+                    repairs.add(repair);
+                    if (repair != null) repair.inspect();
                     for (Object relevant : hierarchy(factory, contexts)) {
                         if (!checked.add(relevant)) continue;
-                        unbound(relevant, name);
+                        if (previous != null && publishing.contains(relevant)) continue;
+                        if (previous == null) unbound(relevant, name);
+                        else require(!truth(relevant, "containsLocalBean", name), "competing hierarchy binding");
                         // Ancestors cannot resolve aliases installed only in a child. Keep
                         // explicit name/collision checks there; dynamic lookups matter in
                         // every factory which can actually resolve a published name.
@@ -58,7 +68,8 @@ final class XmlAliasPublication {
                     owners.get(i).activate();
                     Binding b = bindings.get(i);
                     synchronized (b.aliases) {
-                        unbound(b.factory, name);
+                        if (previous == null) unbound(b.factory, name);
+                        else require(previous.equals(b.aliases.get(name)), "original alias binding changed");
                         installed.add(b);
                         call(b.factory, "registerAlias", target, name);
                     }
@@ -71,13 +82,14 @@ final class XmlAliasPublication {
                             && call(b.factory, "getBean", name) == b.singleton
                             && call(b.factory, "getBean", target) == b.singleton, "registry changed during publication");
                     clearCaches(b.factory);
+                    if (previous != null) repairs.get(i).apply();
                 }
                 // An ancestor or child can acquire its own local binding after the initial scan.
                 for (Object factory : checked) if (!publishing.contains(factory))
                     require(!truth(factory, "isAlias", name) && !truth(factory, "containsSingleton", name)
                                     && !truth(factory, "containsBeanDefinition", name),
                             "competing hierarchy binding for '" + name + "'");
-                SpringXmlAliases.published(baselines, path, name, target);
+                SpringXmlAliases.published(baselines, path, name, previous, target);
                 owners.forEach(o -> o.applied++);
                 StatusReporter.info("alias '" + name + "' -> '" + target + "' registered live; assumes no concurrent Spring registry writes or application-cached missing lookups");
             } catch (Exception | LinkageError failure) {
@@ -88,10 +100,12 @@ final class XmlAliasPublication {
                         owners.get(i).activate();
                         synchronized (b.aliases) {
                             if (target.equals(b.aliases.get(name))) {
-                                call(b.factory, "removeAlias", name);
+                                if (previous == null) call(b.factory, "removeAlias", name);
+                                else call(b.factory, "registerAlias", previous, name);
                                 clearCaches(b.factory);
                             }
                         }
+                        if (previous != null) repairs.get(i).restore();
                     } catch (Exception | LinkageError rollback) {
                         reason += "; rollback failed: " + SpringReflection.rootCause(rollback);
                     }
@@ -122,7 +136,7 @@ final class XmlAliasPublication {
         return chain;
     }
 
-    private static void clearCaches(Object factory) throws Exception {
+    static void clearCaches(Object factory) throws Exception {
         call(factory, "clearMetadataCache");
         call(factory, "clearByTypeCache");
     }

@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class XmlAliasDiagnosticsTest {
     @TempDir Path tmp;
     final List<GenericApplicationContext> contexts = new ArrayList<>();
+    boolean annotationProcessing;
     final List<String> events = new ArrayList<>();
     @BeforeEach void reset() { ApplicationContextHolder.clear(); RestartLedger.clear(); }
     @AfterEach void close() { contexts.forEach(GenericApplicationContext::close); ApplicationContextHolder.clear(); RestartLedger.clear(); }
@@ -41,6 +42,7 @@ class XmlAliasDiagnosticsTest {
     GenericApplicationContext contextWithProfiles(String[] profiles, Path... paths) throws Exception {
         var context = new GenericApplicationContext(); contexts.add(context);
         context.getEnvironment().setActiveProfiles(profiles);
+        if (annotationProcessing) org.springframework.context.annotation.AnnotationConfigUtils.registerAnnotationConfigProcessors(context);
         var reader = new ObservedReader(context); reader.setValidating(false);
         // Unit seam for the same native registration events captured by the agent hooks.
         SpringXmlAliases.observeReader(reader, getClass().getClassLoader());
@@ -80,11 +82,36 @@ class XmlAliasDiagnosticsTest {
     }
     void noAliasWarning() { assertFalse(events.stream().anyMatch(v -> v.contains("alias") && v.contains("restart")), events.toString()); }
 
-    @Test void retargetPreservesLookupAndHeldReference() throws Exception {
-        Path file = write("settings.xml", bean("a") + bean("b") + alias("a", "chosen"));
-        var c = context(file); Object held = c.getBean("chosen");
-        write("settings.xml", bean("a") + bean("b") + alias("b", "chosen")); reload(file, c);
-        assertSame(held, c.getBean("chosen")); assertSame(c.getBean("a"), held); warned("chosen");
+    public static class Setter {
+        private Value value;
+        public Value getValue() { return value; }
+        public void setValue(Value value) { this.value = value; }
+    }
+    public static class Constructed {
+        final Value value;
+        public Constructed(Value value) { this.value = value; }
+    }
+    @Test void retargetRepairsNameBasedConsumersAndKeepsDirectReferences() throws Exception {
+        String beans = bean("a") + bean("b")
+                + "<bean id='setter' class='" + Setter.class.getName() + "'><property name='value' ref='chosen'/></bean>"
+                + "<bean id='direct' class='" + Setter.class.getName() + "'><property name='value' ref='a'/></bean>"
+                + "<bean id='ctor' class='" + Constructed.class.getName() + "'><constructor-arg ref='chosen'/></bean>";
+        Path file = write("settings.xml", beans + alias("a", "chosen"));
+        var c = context(file);
+        var setter = c.getBean("setter", Setter.class);
+        var direct = c.getBean("direct", Setter.class);
+        Object a = c.getBean("chosen");
+        Object b = c.getBean("b");
+        assertSame(a, setter.getValue());
+        assertSame(a, c.getBean("ctor", Constructed.class).value);
+        write("settings.xml", beans + alias("b", "chosen"));
+        reload(file, c);
+        assertSame(b, c.getBean("chosen"), events.toString());
+        assertSame(a, c.getBean("a"));
+        assertSame(a, direct.getValue());
+        assertSame(b, setter.getValue());
+        assertSame(b, c.getBean("ctor", Constructed.class).value);
+        noAliasWarning();
     }
     @Test void additionIsPublishedOnceWhileRemovalStaysPending() throws Exception {
         Path defs = write("defs.xml", bean("a")); Path file = write("aliases.xml", alias("a", "oldName"));
@@ -121,10 +148,11 @@ class XmlAliasDiagnosticsTest {
         var cold = context(file); assertSame(cold.getBean("a"), cold.getBean("chosen"));
         cold.close();
         reload(file, warm); noAliasWarning();
-        for (String suffix : List.of(alias("b", "chosen"), "")) {
-            write("defs.xml", bean("a") + bean("b") + suffix); reload(file, warm);
-            assertSame(held, warm.getBean("chosen")); warned("chosen");
-        }
+        write("defs.xml", bean("a") + bean("b") + alias("b", "chosen")); reload(file, warm);
+        assertSame(warm.getBean("b"), warm.getBean("chosen"), events.toString());
+        assertSame(held, warm.getBean("a")); noAliasWarning();
+        write("defs.xml", bean("a") + bean("b")); reload(file, warm);
+        assertSame(warm.getBean("b"), warm.getBean("chosen")); warned("chosen");
     }
 
     @Test void collisionInSecondOwnerLeavesFirstUnboundAndCanBeRetried() throws Exception {

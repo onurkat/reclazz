@@ -175,6 +175,15 @@ final class XmlBeanRecreator {
                         "jakarta.annotation.PreDestroy").contains(annotation.annotationType().getName()), "dependent has lifecycle annotations");
     }
 
+    static Replacement forAlias(Object factory, String name) throws Exception {
+        Object definition = SpringReflection.getBeanDefinition(factory, name);
+        require(definition != null, "missing definition for " + name);
+        shape(definition);
+        safeType(productType(factory, definition), false);
+        require((Boolean)call(factory, "isAllowBeanDefinitionOverriding"), "bean definition overriding is disabled");
+        return new Replacement(name, definition, call(definition, "cloneBeanDefinition"));
+    }
+
     static int apply(Object context,Object factory,List<Replacement> changes) throws Exception {
         return apply(context, factory, changes, com.onurkat.reclazz.platform.XmlBeanLifecycle.NONE);
     }
@@ -182,29 +191,11 @@ final class XmlBeanRecreator {
     static int apply(Object context, Object factory, List<Replacement> changes,
                      com.onurkat.reclazz.platform.XmlBeanLifecycle lifecycle) throws Exception {
         if(changes.isEmpty()) return 0;
-        Map<String,Object> oldInstances=new LinkedHashMap<>();
-        Map<String,Object> oldDefinitions=new LinkedHashMap<>();
-        Set<String> roots=new LinkedHashSet<>(); for(var r:changes) roots.add(r.name);
-        for(var r:changes) {
-            require(SpringReflection.getBeanDefinition(factory,r.name)==r.previous, "definition changed during reload");
-            collect(factory,r.name,roots,oldInstances,oldDefinitions,new HashSet<>(),changesClass(r.previous,r.candidate));
-        }
-        for(String name:SpringReflection.getBeanDefinitionNames(factory)) {
-            String parent=SpringReflection.getParentName(SpringReflection.getBeanDefinition(factory,name));
-            require(parent==null || !oldDefinitions.containsKey(parent), "derived bean definitions require restart");
-        }
-        List<Link> links=links(factory,oldInstances,roots);
-        Map<String,Class<?>> changedTypes=new LinkedHashMap<>();
-        for (Replacement change:changes) {
-            if (!changesClass(change.previous,change.candidate)) continue;
-            Class<?> nextType=productType(factory,change.candidate);
-            changedTypes.put(change.name,nextType);
-            Object old=oldInstances.get(change.name);
-            for (Link link:links) {
-                if (link.previous==old) require(link.field.getType().isAssignableFrom(nextType),
-                        "class attribute changed; incompatible live holder " + link.field.getName());
-            }
-        }
+        Graph graph = preflight(factory, changes);
+        Set<String> roots = graph.roots();
+        Map<String,Object> oldInstances = graph.instances();
+        List<Link> links = graph.links();
+        Map<String,Class<?>> changedTypes = graph.changedTypes();
         synchronized(retiredHolders) {
             var retired=retiredHolders.computeIfAbsent(factory,key->new ArrayList<>());
             retired.removeIf(ref->ref.get()==null);
@@ -251,6 +242,35 @@ final class XmlBeanRecreator {
 
     static void checkExternalHolders(Object factory,Map<String,Object> originals) throws Exception {
         require(links(factory,originals,Set.of()).isEmpty(),"live holder in a child context");
+    }
+
+    private record Graph(Set<String> roots, Map<String,Object> instances, List<Link> links, Map<String,Class<?>> changedTypes) { }
+
+    static Graph preflight(Object factory, List<Replacement> changes) throws Exception {
+        Map<String,Object> oldInstances=new LinkedHashMap<>();
+        Map<String,Object> oldDefinitions=new LinkedHashMap<>();
+        Set<String> roots=new LinkedHashSet<>(); for(var r:changes) roots.add(r.name);
+        for(var r:changes) {
+            require(SpringReflection.getBeanDefinition(factory,r.name)==r.previous, "definition changed during reload");
+            collect(factory,r.name,roots,oldInstances,oldDefinitions,new HashSet<>(),changesClass(r.previous,r.candidate));
+        }
+        for(String name:SpringReflection.getBeanDefinitionNames(factory)) {
+            String parent=SpringReflection.getParentName(SpringReflection.getBeanDefinition(factory,name));
+            require(parent==null || !oldDefinitions.containsKey(parent), "derived bean definitions require restart");
+        }
+        List<Link> links=links(factory,oldInstances,roots);
+        Map<String,Class<?>> changedTypes=new LinkedHashMap<>();
+        for (Replacement change:changes) {
+            if (!changesClass(change.previous,change.candidate)) continue;
+            Class<?> nextType=productType(factory,change.candidate);
+            changedTypes.put(change.name,nextType);
+            Object old=oldInstances.get(change.name);
+            for (Link link:links) {
+                if (link.previous==old) require(link.field.getType().isAssignableFrom(nextType),
+                        "class attribute changed; incompatible live holder " + link.field.getName());
+            }
+        }
+        return new Graph(roots, oldInstances, links, changedTypes);
     }
 
     private static void collect(Object factory,String name,Set<String> roots,Map<String,Object> instances,

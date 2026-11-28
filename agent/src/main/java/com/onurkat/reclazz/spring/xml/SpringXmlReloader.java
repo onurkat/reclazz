@@ -421,8 +421,8 @@ public final class SpringXmlReloader {
         }
         if (changes.stream().anyMatch(change -> !change.diff.removals.isEmpty()))
             XmlBeanRemoval.apply(changes, owners.size(), gatherCandidateContexts());
-        if (changes.stream().anyMatch(change -> !change.diff.addedAliases.isEmpty()))
-            XmlAliasPublication.apply(xmlPath, changes, owners.size(), gatherCandidateContexts());
+        if (changes.stream().anyMatch(change -> !change.diff.aliases.isEmpty()))
+            XmlAliasPublication.apply(xmlPath, changes, owners.size(), gatherCandidateContexts(), beanLifecycle);
         for (var change : changes) {
             if (!change.diff.hasChanges() && change.applied == 0) StatusReporter.info("Spring XML " + xmlPath.getFileName() + change.label
                     + ", parsed OK, no live-applicable changes detected");

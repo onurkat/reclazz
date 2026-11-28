@@ -18,7 +18,7 @@ class SpringXmlAliasReloadTest {
     void aliasOnlyEditsReportRestartAndPreserveEveryLookup(boolean child) throws Exception {
         Path defs = tmp.resolve("definitions.xml");
         Path aliases = Files.createDirectories(tmp.resolve("external")).resolve("aliases.xml");
-        Files.writeString(defs, xml(bean("a") + bean("b")));
+        Files.writeString(defs, xml(bean("a") + bean("b") + "<bean id='ordered' depends-on='chosen' class='java.lang.Object'/>"));
         Files.writeString(aliases, xml(alias("a", "chosen")));
         var builder = WatchedApp.in(tmp).classpath(WatchedApp.springClasspath());
         if (child) builder.childClassLoader();
@@ -29,7 +29,7 @@ class SpringXmlAliasReloadTest {
             save(app, aliases, alias("a", "chosen"), 1);
             assertFalse(app.output().stream().anyMatch(v -> v.contains("alias declaration")), app.tail());
             save(app, aliases, alias("b", "chosen"), 2);
-            app.awaitOrFail("alias declaration retargeted", "retarget warning missing");
+            app.awaitOrFail("name referenced by bean ordered", "depends-on retarget warning missing");
             probe(app, 1, "true:false:false:1");
             save(app, aliases, "", 3);
             app.awaitOrFail("alias declaration removed", "removal warning missing");
