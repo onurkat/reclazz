@@ -136,6 +136,7 @@ class StartupSaysWhatMattersTest {
                 assertTrue(child.waitFor(30, TimeUnit.SECONDS), mode);
                 String output = Files.readString(log);
                 assertEquals(0, child.exitValue(), output);
+                WatchedApp.awaitBootstrapCleanup(child, tmp);
                 if (dry) {
                     assertFalse(output.contains("MAIN:"), output);
                     assertEquals(!structured, output.contains("[Reclazz]"), output);

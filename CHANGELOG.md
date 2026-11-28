@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Windows
 
-- The agent removes its temporary bootstrap JAR after normal shutdown. A later agent start can also reclaim a stopped JVM’s bootstrap JAR from the same temporary directory.
+- The agent removes its temporary bootstrap JAR after normal shutdown. Application logs and the working directory can be removed immediately after exit while cleanup continues. A later agent start can also reclaim a stopped JVM’s bootstrap JAR from the same temporary directory.
 
 ### Spring XML
 

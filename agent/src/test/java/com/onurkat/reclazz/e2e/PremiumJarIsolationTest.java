@@ -64,6 +64,7 @@ class PremiumJarIsolationTest extends TransformTestBase {
             }
             assertTrue(child.waitFor(120, TimeUnit.SECONDS), () -> read(log));
             assertEquals(0, child.exitValue(), () -> read(log));
+            WatchedApp.awaitBootstrapCleanup(child, tmp);
             String output = read(log);
             assertTrue(output.contains("PHYSICAL_" + variant.toUpperCase(Locale.ROOT) + "_OK"), output);
             assertFalse(output.contains("ClassNotFoundException"), output);

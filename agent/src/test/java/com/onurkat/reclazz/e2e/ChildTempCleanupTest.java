@@ -3,6 +3,8 @@ package com.onurkat.reclazz.e2e;
 
 import com.onurkat.reclazz.e2e.harness.WatchedApp;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
@@ -46,6 +48,54 @@ class ChildTempCleanupTest {
         } finally {
             if (child.isAlive()) child.destroyForcibly().waitFor();
         }
+    }
+
+    public static final class ExitWithCleanupPending {
+        public static void main(String[] args) throws Exception {
+            try (var dirs = Files.newDirectoryStream(Path.of(System.getProperty("java.io.tmpdir")), "reclazz-*")) {
+                Path dir = dirs.iterator().next();
+                try (var jars = Files.newDirectoryStream(dir, "reclazz-bootstrap-*.jar")) {
+                    Path jar = jars.iterator().next();
+                    Files.createFile(dir.resolve("hold-cleanup"));
+                    Files.writeString(Path.of(args[0]), jar.toString());
+                }
+            }
+        }
+    }
+
+    @Test @EnabledOnOs(OS.WINDOWS)
+    void exitedAppReleasesItsLogAndWorkingDirectoryWhileCleanupRetries(@TempDir Path fixture) throws Exception {
+        Path temp = Files.createDirectory(fixture.resolve("process-temp"));
+        Path working = Files.createDirectory(fixture.resolve("working"));
+        Path log = fixture.resolve("child.log");
+        Path extracted = fixture.resolve("extracted.txt");
+        Path classes = Path.of(ExitWithCleanupPending.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        var child = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                "-Djava.io.tmpdir=" + temp, "-javaagent:" + WatchedApp.agentJarOrSkip() +
+                "=platform=spring,watchDirs=" + working + ",startupDelaySec=0,statusPort=0",
+                "-cp", classes.toString(), ExitWithCleanupPending.class.getName(), extracted.toString())
+                .directory(working.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
+        try {
+            assertTrue(child.waitFor(45, java.util.concurrent.TimeUnit.SECONDS), "application did not exit");
+            assertEquals(0, child.exitValue(), () -> log.toString());
+            Path jar = Path.of(Files.readString(extracted));
+            Path dir = jar.getParent();
+            try {
+                awaitRemoval(jar); // The helper has run, but the marker prevents it from finishing.
+                assertAll(() -> Files.delete(log), () -> Files.move(working, fixture.resolve("released")));
+            } finally {
+                Files.delete(dir.resolve("hold-cleanup"));
+                awaitRemoval(dir);
+            }
+        } finally {
+            if (child.isAlive()) child.destroyForcibly().waitFor();
+        }
+    }
+
+    private static void awaitRemoval(Path path) throws Exception {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(15);
+        while (Files.exists(path) && System.nanoTime() < deadline) Thread.sleep(25);
+        assertTrue(Files.notExists(path), () -> "cleanup did not remove " + path);
     }
 
     public static final class Waiting {

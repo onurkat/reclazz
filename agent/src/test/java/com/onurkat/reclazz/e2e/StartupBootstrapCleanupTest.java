@@ -47,6 +47,7 @@ class StartupBootstrapCleanupTest {
         try {
             assertTrue(child.waitFor(30, TimeUnit.SECONDS), () -> read(log));
             assertEquals(0, child.exitValue(), () -> read(log));
+            WatchedApp.awaitBootstrapCleanup(child, root);
             String output = read(log), events = read(session);
             assertTrue(output.contains("STARTUP_READY"), output);
             assertFalse(Files.exists(classes.resolve("com/example/Dto.class")), output);

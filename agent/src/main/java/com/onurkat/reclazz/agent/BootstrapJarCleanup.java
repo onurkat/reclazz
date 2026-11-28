@@ -84,8 +84,10 @@ public final class BootstrapJarCleanup {
         // The cleanup JVM must never inherit an instruction to attach the same agent.
         for (String option : new String[]{"JAVA_TOOL_OPTIONS", "JDK_JAVA_OPTIONS", "_JAVA_OPTIONS"})
             command.environment().remove(option);
+        // The helper outlives the application. Windows keeps its working directory and log handles open.
+        command.directory(java.getParent().toFile());
         command.redirectOutput(ProcessBuilder.Redirect.DISCARD);
-        command.redirectError(ProcessBuilder.Redirect.INHERIT);
+        command.redirectError(ProcessBuilder.Redirect.DISCARD);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try { command.start().getOutputStream().close(); }
             catch (IOException failure) { System.err.println("Reclazz could not start bootstrap jar cleanup: " + failure); }

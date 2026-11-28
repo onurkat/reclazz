@@ -402,6 +402,20 @@ public final class WatchedApp implements AutoCloseable {
         fail("watcher did not finish registering directories:\n" + (Files.exists(log) ? Files.readString(log) : "missing child log"));
     }
 
+    /** Let the Windows exit helper finish deleting its own directory before JUnit walks the fixture. */
+    public static void awaitBootstrapCleanup(Process child, Path tempRoot) throws IOException, InterruptedException {
+        if (File.separatorChar != '\\') return;
+        String owned = "reclazz-" + child.pid() + "-*";
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
+        do {
+            try (var directories = Files.newDirectoryStream(tempRoot, owned)) {
+                if (!directories.iterator().hasNext()) return;
+            }
+            Thread.sleep(25);
+        } while (System.nanoTime() < deadline);
+        throw new IOException("Bootstrap cleanup did not finish for JVM " + child.pid());
+    }
+
     public void awaitWatcherReady() {
         assertTrue(awaits(WATCHER_READY.asPredicate(), DEFAULT_TIMEOUT_SEC),
                 () -> "watcher did not finish registering directories:\n" + tail());

@@ -1,6 +1,7 @@
 /* Copyright 2026 Onur Kat. SPDX-License-Identifier: Apache-2.0 */
 package com.onurkat.reclazz.reload;
 
+import com.onurkat.reclazz.e2e.harness.WatchedApp;
 import jakarta.persistence.*;
 import net.bytebuddy.agent.ByteBuddyAgent;
 import org.hibernate.SessionFactory;
@@ -103,7 +104,10 @@ public class EnumFactoryLifecycleTest {
                 List<String> lines = Files.readAllLines(log);
                 fail(String.join("\n", lines.subList(Math.max(0, lines.size()-30), lines.size())));
             }
-        } finally { child.destroyForcibly(); }
+            WatchedApp.awaitBootstrapCleanup(child, dir);
+        } finally {
+            if (child.isAlive()) child.destroyForcibly().waitFor();
+        }
     }
 
     public static void main(String[] args) throws Exception {

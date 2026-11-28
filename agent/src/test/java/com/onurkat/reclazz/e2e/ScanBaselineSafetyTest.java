@@ -57,6 +57,7 @@ class ScanBaselineSafetyTest {
             scan(portFile);Files.createFile(root.resolve("probe2"));await(log,"COUNT2=");
             assertTrue(Files.readString(log).contains("COUNT2=1"),Files.readString(log));
             assertTrue(child.waitFor(10,TimeUnit.SECONDS));assertEquals(0,child.exitValue(),Files.readString(log));
+            WatchedApp.awaitBootstrapCleanup(child, root);
         } finally { if(child.isAlive())child.destroyForcibly().waitFor(); }
     }
     private static void scan(Path portFile) throws Exception {
