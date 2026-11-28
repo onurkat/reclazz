@@ -109,22 +109,18 @@ class HybrisPlatformContextTest {
     @Test
     void getClassOutputDirs_skipsBootstrapDirsWhenMissing() throws Exception {
         // Rebuild a fake layout without the bootstrap sub-tree
-        Path cleanHome = Files.createTempDirectory("reclazz-clean-");
-        try {
-            Files.createDirectories(cleanHome.resolve("bin").resolve("platform"));
-            HybrisPlatformContext cleanCtx = new HybrisPlatformContext(cleanHome, AgentConfig.parse(null));
-            HybrisContext cleanHybris = new HybrisContext(cleanHome);
-            setField(cleanHybris, "platformHome", cleanHome.resolve("bin/platform"));
-            setField(cleanHybris, "configDir", cleanHome.resolve("config"));
-            setField(cleanHybris, "extensions", new LinkedHashMap<String, ExtensionInfo>());
-            setField(cleanCtx, "hybrisContext", cleanHybris);
+        Path cleanHome = Files.createDirectory(tempDir.resolve("clean-home"));
+        Files.createDirectories(cleanHome.resolve("bin").resolve("platform"));
+        HybrisPlatformContext cleanCtx = new HybrisPlatformContext(cleanHome, AgentConfig.parse(null));
+        HybrisContext cleanHybris = new HybrisContext(cleanHome);
+        setField(cleanHybris, "platformHome", cleanHome.resolve("bin/platform"));
+        setField(cleanHybris, "configDir", cleanHome.resolve("config"));
+        setField(cleanHybris, "extensions", new LinkedHashMap<String, ExtensionInfo>());
+        setField(cleanCtx, "hybrisContext", cleanHybris);
 
-            Map<String, List<Path>> dirs = cleanCtx.getClassOutputDirs();
-            assertFalse(dirs.containsKey("__platform_bootstrap__"),
-                    "synthetic label should not appear when bootstrap dirs don't exist");
-        } finally {
-            deleteRecursive(cleanHome);
-        }
+        Map<String, List<Path>> dirs = cleanCtx.getClassOutputDirs();
+        assertFalse(dirs.containsKey("__platform_bootstrap__"),
+                "synthetic label should not appear when bootstrap dirs don't exist");
     }
 
     // ─── resolveClassName ─────────────────────────────────────────────────────
@@ -237,12 +233,4 @@ class HybrisPlatformContextTest {
         throw new NoSuchFieldException(fieldName);
     }
 
-    private static void deleteRecursive(Path root) throws Exception {
-        if (!Files.exists(root)) return;
-        Files.walk(root)
-                .sorted((a, b) -> b.getNameCount() - a.getNameCount())
-                .forEach(p -> {
-                    try { Files.deleteIfExists(p); } catch (Exception ignored) {}
-                });
-    }
 }

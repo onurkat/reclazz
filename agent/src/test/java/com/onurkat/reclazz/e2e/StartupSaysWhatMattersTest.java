@@ -110,6 +110,7 @@ class StartupSaysWhatMattersTest {
             Path log = tmp.resolve(mode + ".log");
             Path executable = Path.of(ProcessHandle.current().info().command().orElseThrow());
             List<String> command = new ArrayList<>(List.of(executable.toString()));
+            command.add("-Djava.io.tmpdir=" + tmp);
             if (dry) command.add("--dry-run");
             command.add("-javaagent:" + WatchedApp.agentJarOrSkip() + "=platform=spring,watchDirs=" + tmp
                     + ",startupDelaySec=1,statusPort=0,portFile=" + port);

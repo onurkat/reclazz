@@ -1080,6 +1080,7 @@ public class ReclazzAgent {
                 throw new IllegalStateException("reclazz-bootstrap.bin not found in agent resources");
             }
             Path tempJar = extractBootstrapJar(is);
+            BootstrapJarCleanup.onWindowsExit(tempJar);
             instrumentation.appendToBootstrapClassLoaderSearch(new JarFile(tempJar.toFile()));
             // The bootstrap classes exist as of this line, so this is the
             // earliest the trusted-caller list can be named, and it is still
@@ -1101,12 +1102,12 @@ public class ReclazzAgent {
      * agent from starting, and in one that is not sticky it is a file they can
      * replace afterwards. A fresh directory from {@code createTempDirectory} is
      * owner-only and its name is random, so there is no path to pre-create and
-     * nothing for anyone else to write. Both are removed when the JVM exits,
-     * the file before the directory: {@code deleteOnExit} runs last-registered
-     * first.
+     * nothing for anyone else to write. Register the directory before the file
+     * so deleteOnExit removes the file first. On Windows a helper finishes
+     * removal after the VM releases the bootstrap search handle.
      */
     static Path extractBootstrapJar(InputStream is) throws IOException {
-        Path dir = Files.createTempDirectory("reclazz-");
+        Path dir = BootstrapJarCleanup.createDirectory();
         dir.toFile().deleteOnExit();
         Path tempJar = Files.createTempFile(dir, "reclazz-bootstrap-", ".jar");
         tempJar.toFile().deleteOnExit();

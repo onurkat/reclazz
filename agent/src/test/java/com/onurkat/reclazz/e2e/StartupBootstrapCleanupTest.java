@@ -39,7 +39,7 @@ class StartupBootstrapCleanupTest {
         Path log = root.resolve("child.log"), session = root.resolve("session.log");
         List<String> command = new ArrayList<>(WatchedApp.utf8Java(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(),
-                "-javaagent:" + jar + "=platform=hybris,hybrisHome=" + root
+                "-Djava.io.tmpdir=" + root, "-javaagent:" + jar + "=platform=hybris,hybrisHome=" + root
                         + ",autoCompile=true,startupDelaySec=0,verbose=" + verbose + ",sessionLog=" + session,
                 "-cp", appClasses.toString(), "App"));
         Process child = new ProcessBuilder(command).directory(root.toFile())

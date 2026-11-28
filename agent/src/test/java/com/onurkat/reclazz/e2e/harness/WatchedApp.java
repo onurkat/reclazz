@@ -13,6 +13,7 @@ import java.io.InputStreamReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
@@ -65,6 +66,7 @@ public final class WatchedApp implements AutoCloseable {
     private final String classpath;
 
     private final Process process;
+    private final Path childTemp;
 
     private final List<String> output = new CopyOnWriteArrayList<>();
 
@@ -73,7 +75,8 @@ public final class WatchedApp implements AutoCloseable {
 
     private final List<Long> outputTimes = new java.util.concurrent.CopyOnWriteArrayList<>();
 
-    private WatchedApp(Path sourceDir, Path classesDir, String classpath, Process process) {
+    private WatchedApp(Path sourceDir, Path classesDir, String classpath, Process process, Path childTemp) {
+        this.childTemp = childTemp;
         this.sourceDir = sourceDir;
         this.classesDir = classesDir;
         this.classpath = classpath;
@@ -245,17 +248,24 @@ public final class WatchedApp implements AutoCloseable {
             command.add(childJava == null ? javaBinary() : childJava.toString());
             // The harness reads the child's output as UTF-8.
             command.addAll(UTF8_OUTPUT);
+            Path childTemp = Files.createTempDirectory(tempDir, "child-tmp-").toAbsolutePath();
+            command.add("-Djava.io.tmpdir=" + childTemp);
             command.addAll(jvmArgs);
             if (!agentless) command.add("-javaagent:" + agentJar + "=watchDirs=" + classesDir + "," + agentArgs);
             command.add("-cp");
             command.add(classpath);
             command.add(mainClass);
             if (childClassLoader) command.add(classesDir.toString());
-            Process process = new ProcessBuilder(command)
-                    .redirectErrorStream(true)
-                    .start();
+            Process process;
+            try {
+                process = new ProcessBuilder(command).redirectErrorStream(true).start();
+            } catch (IOException failure) {
+                try { Files.delete(childTemp); }
+                catch (IOException cleanup) { failure.addSuppressed(cleanup); }
+                throw failure;
+            }
 
-            WatchedApp app = new WatchedApp(sourceDir, classesDir, extraClasspath, process);
+            WatchedApp app = new WatchedApp(sourceDir, classesDir, extraClasspath, process, childTemp);
             app.readOutputInBackground();
             return app;
         }
@@ -433,7 +443,33 @@ public final class WatchedApp implements AutoCloseable {
             if (!process.isAlive()) for (var stream:List.of(process.getOutputStream(),process.getInputStream(),process.getErrorStream())) {
                 try { stream.close(); } catch (IOException alreadyClosed) { }
             }
-            if (interrupted) Thread.currentThread().interrupt();
+            try {
+                if (!process.isAlive()) removeChildTemp();
+            } finally {
+                if (interrupted) Thread.currentThread().interrupt();
+            }
+        }
+    }
+
+    private void removeChildTemp() {
+        for (int attempt = 0; ; attempt++) {
+            if (!Files.exists(childTemp, java.nio.file.LinkOption.NOFOLLOW_LINKS)) return;
+            try {
+                // Close directory enumeration handles before deleting, particularly on Windows.
+                List<Path> entries;
+                try (var files = Files.walk(childTemp)) {
+                    entries = files.sorted(Comparator.reverseOrder()).toList();
+                }
+                for (Path entry : entries) Files.deleteIfExists(entry);
+                return;
+            } catch (IOException failure) {
+                if (attempt == 9) throw new java.io.UncheckedIOException("Could not remove child temp " + childTemp, failure);
+                try { Thread.sleep(100); }
+                catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("Interrupted removing child temp " + childTemp, interrupted);
+                }
+            }
         }
     }
 

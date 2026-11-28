@@ -5,7 +5,6 @@
 package com.onurkat.reclazz.mcp;
 
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.*;
@@ -15,26 +14,25 @@ import javax.tools.ToolProvider;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BuildSafetyIntegrationTest {
-    // Not @TempDir: on Windows the child JVM's agent keeps class files open past
-    // destroyForcibly, and JUnit's temp cleanup then throws IOException. Manage the
-    // directory here and delete it best-effort, so a lingering handle cannot fail a
-    // test whose assertions already passed.
-    Path dir;
+    @org.junit.jupiter.api.io.TempDir Path dir;
 
-    @BeforeEach void createTempDir() throws IOException { dir = Files.createTempDirectory("reclazz-build-safety"); }
+    @AfterEach void deleteTempDir() throws IOException, InterruptedException {
+        deleteAfterChildExit(dir);
+    }
 
-    @AfterEach void deleteTempDir() { bestEffortDelete(dir); }
-
-    static void bestEffortDelete(Path root) {
-        if (root == null) return;
-        for (int attempt = 0; attempt < 5 && Files.exists(root); attempt++) {
-            try (var paths = Files.walk(root)) {
-                paths.sorted(Comparator.reverseOrder()).forEach(p -> {
-                    try { Files.deleteIfExists(p); } catch (IOException ignored) { }
-                });
-            } catch (IOException ignored) { }
-            if (!Files.exists(root)) return;
-            try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }
+    static void deleteAfterChildExit(Path root) throws IOException, InterruptedException {
+        for (int attempt = 0; Files.exists(root, LinkOption.NOFOLLOW_LINKS); attempt++) {
+            try {
+                List<Path> entries;
+                try (var paths = Files.walk(root)) {
+                    entries = paths.sorted(Comparator.reverseOrder()).toList();
+                }
+                for (Path entry : entries) Files.deleteIfExists(entry);
+                return;
+            } catch (IOException failure) {
+                if (attempt == 9) throw failure;
+                Thread.sleep(100);
+            }
         }
     }
 
@@ -61,7 +59,7 @@ class BuildSafetyIntegrationTest {
                 "-cp", classes.toString(), "-d", classes.toString(), appSource.toString()));
         Path port = dir.resolve("agent.port");
         Path log = dir.resolve("app.log");
-        Process app = new ProcessBuilder(BuildSafetyTest.java(), "-javaagent:" + agent
+        Process app = new ProcessBuilder(BuildSafetyTest.java(), "-Djava.io.tmpdir=" + dir, "-javaagent:" + agent
                 + "=watchDirs=" + classes + ",startupDelaySec=1,debounceMs=100,portFile=" + port,
                 "-cp", classes.toString(), "App").redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {
@@ -129,7 +127,7 @@ class BuildSafetyIntegrationTest {
         assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null,
                 "-cp", classes.toString(), "-d", classes.toString(), appSource.toString()));
         Path port = dir.resolve("auto.port"), log = dir.resolve("auto.log");
-        Process app = new ProcessBuilder(BuildSafetyTest.java(), "-javaagent:" + agent
+        Process app = new ProcessBuilder(BuildSafetyTest.java(), "-Djava.io.tmpdir=" + dir, "-javaagent:" + agent
                 + "=watchDirs=" + classes + ",startupDelaySec=1,debounceMs=100,autoCompile=true,portFile=" + port,
                 "-cp", classes.toString(), "App").redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {

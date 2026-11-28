@@ -9,6 +9,8 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 class WatchedAppCloseTest {
+    @org.junit.jupiter.api.io.TempDir Path fixture;
+
     static final class Child extends Process {
         boolean alive=true,interruptOnce,timeout,inputClosed,errorClosed,outputClosed;int kills,waits;
         final InputStream input=new ByteArrayInputStream(new byte[0]){@Override public void close(){inputClosed=true;}};
@@ -28,8 +30,8 @@ class WatchedAppCloseTest {
         }
     }
     WatchedApp app(Child child)throws Exception {
-        var constructor=WatchedApp.class.getDeclaredConstructor(Path.class,Path.class,String.class,Process.class);constructor.setAccessible(true);
-        return constructor.newInstance(Path.of("."),Path.of("."),"",child);
+        var constructor=WatchedApp.class.getDeclaredConstructor(Path.class,Path.class,String.class,Process.class,Path.class);constructor.setAccessible(true);
+        return constructor.newInstance(Path.of("."),Path.of("."),"",child,java.nio.file.Files.createTempDirectory(fixture,"child-tmp-"));
     }
     @Test void timeoutIsNotReportedAsSuccessfulChildCleanup()throws Exception {
         var child=new Child();child.timeout=true;assertThrows(IllegalStateException.class,()->app(child).close());assertTrue(child.alive);

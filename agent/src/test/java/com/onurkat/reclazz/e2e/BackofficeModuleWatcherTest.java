@@ -31,7 +31,7 @@ class BackofficeModuleWatcherTest {
         Path appClasses=Files.createDirectories(root.resolve("fixture-classes"));compile(appClasses,jar,List.of(loader,app));
         Path log=root.resolve("child.log");
         Process child=new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin/java").toString(),
-                "-javaagent:"+jar+"=platform=hybris,hybrisHome="+root+",autoCompile="+autoCompile+",startupDelaySec=0,debounceMs=100,portFile="+root.resolve("port"),
+                "-Djava.io.tmpdir=" + root, "-javaagent:"+jar+"=platform=hybris,hybrisHome="+root+",autoCompile="+autoCompile+",startupDelaySec=0,debounceMs=100,portFile="+root.resolve("port"),
                 "-cp",jar+java.io.File.pathSeparator+appClasses,"com.example.ModuleApp",output.toString())
                 .directory(root.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {

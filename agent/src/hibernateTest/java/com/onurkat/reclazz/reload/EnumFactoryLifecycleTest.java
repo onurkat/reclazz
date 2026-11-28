@@ -90,6 +90,7 @@ public class EnumFactoryLifecycleTest {
     private void launch(String mode, boolean startup) throws Exception {
         var command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-Djdk.attach.allowAttachSelf=true"));
+        command.add("-Djava.io.tmpdir=" + dir);
         if (startup) command.add("-javaagent:" + System.getProperty("reclazz.hibernate.agent") + "=watchDirs=" + dir);
         command.addAll(List.of("-cp", System.getProperty("reclazz.hibernate.classpath"),
                 getClass().getName(), mode));

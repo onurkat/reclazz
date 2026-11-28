@@ -44,7 +44,7 @@ class ScanBaselineSafetyTest {
         assertEquals(0,ToolProvider.getSystemJavaCompiler().run(null,null,null,command.toArray(String[]::new)));
         Path log=root.resolve("child.log"), portFile=root.resolve("agent.port");
         Process child=new ProcessBuilder(Path.of(System.getProperty("java.home"),"bin/java").toString(),
-                "-javaagent:"+jar+"=platform=hybris,hybrisHome="+root+",autoImpex=true,startupDelaySec=0,debounceMs=100,portFile="+portFile,
+                "-Djava.io.tmpdir=" + root, "-javaagent:"+jar+"=platform=hybris,hybrisHome="+root+",autoImpex=true,startupDelaySec=0,debounceMs=100,portFile="+portFile,
                 "-cp",jar+java.io.File.pathSeparator+classes,"com.example.ScanImportProbe",root.toString())
                 .directory(root.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {

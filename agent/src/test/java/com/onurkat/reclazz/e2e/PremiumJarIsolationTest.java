@@ -50,7 +50,7 @@ class PremiumJarIsolationTest extends TransformTestBase {
                 "-d", app.toString(), fixture.toString()), "fixture must compile against the selected jar only");
         Path log = tmp.resolve("child.log");
         Process child = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin/java").toString(),
-                "-javaagent:" + jar + "=platform=hybris,hybrisHome=" + tmp + ",startupDelaySec=0,debounceMs=100,autoImpex=true",
+                "-Djava.io.tmpdir=" + tmp, "-javaagent:" + jar + "=platform=hybris,hybrisHome=" + tmp + ",startupDelaySec=0,debounceMs=100,autoImpex=true",
                 "-cp", jar + java.io.File.pathSeparator + app, "com.example.PhysicalAgentProbe", tmp.toString(), variant)
                 .redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Windows
+
+- The agent removes its temporary bootstrap JAR after normal shutdown. A later agent start can also reclaim a stopped JVM’s bootstrap JAR from the same temporary directory.
+
 ### Spring XML
 
 - Spring XML saves can switch the selected singleton for supported autowired fields and setters, and update lazy initialization when a fresh startup would preserve the same creation state.

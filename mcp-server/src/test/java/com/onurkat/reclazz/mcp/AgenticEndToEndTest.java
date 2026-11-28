@@ -15,14 +15,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -30,25 +28,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Consumer-side proof: only installed jars, JDK tools, stdio and live application probes. */
 class AgenticEndToEndTest {
-    // Not @TempDir: the installed agent keeps the consumer's class files open past
-    // destroyForcibly on Windows, and JUnit's temp cleanup would then throw. Delete
-    // best-effort so a lingering handle cannot fail a test that already passed.
-    Path dir;
+    @org.junit.jupiter.api.io.TempDir Path dir;
 
-    @BeforeEach void createTempDir() throws IOException { dir = Files.createTempDirectory("reclazz-agentic-e2e"); }
-
-    @AfterEach void deleteTempDir() {
-        if (dir == null) return;
-        for (int attempt = 0; attempt < 5 && Files.exists(dir); attempt++) {
-            try (var paths = Files.walk(dir)) {
-                paths.sorted(Comparator.reverseOrder()).forEach(p -> {
-                    try { Files.deleteIfExists(p); } catch (IOException ignored) { }
-                });
-            } catch (IOException ignored) { }
-            if (!Files.exists(dir)) return;
-            try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }
-        }
+    @AfterEach void deleteTempDir() throws IOException, InterruptedException {
+        BuildSafetyIntegrationTest.deleteAfterChildExit(dir);
     }
+
     private Path project, source, classes, port, mcpJar;
     private int requestId;
     private long lastCounter;
@@ -78,7 +63,7 @@ class AgenticEndToEndTest {
                 }
                 """);
         assertEquals(0, run(compiler(source.resolve("Service.java"), source.resolve("App.java")), "source-initial"));
-        try (Child app = new Child(List.of(java(), "-javaagent:" + agent
+        try (Child app = new Child(List.of(java(), "-Djava.io.tmpdir=" + dir, "-javaagent:" + agent
                 + "=watchDirs=" + classes + ",autoCompile=true,startupDelaySec=1,debounceMs=100,portFile=" + port,
                 "-cp", classes.toString(), "consumer.App"), "source-app");
              Child mcp = new Child(List.of(java(), "-jar", mcpJar.toString()), "source-mcp")) {
@@ -138,7 +123,7 @@ class AgenticEndToEndTest {
                 }
                 """);
         assertEquals(0, run(compiler(source.resolve("Service.java"), source.resolve("App.java")), "events-initial"));
-        try (Child app = new Child(List.of(java(), "-javaagent:" + System.getProperty("reclazz.agent.jar")
+        try (Child app = new Child(List.of(java(), "-Djava.io.tmpdir=" + dir, "-javaagent:" + System.getProperty("reclazz.agent.jar")
                 + "=watchDirs=" + classes + ",autoCompile=true,startupDelaySec=1,debounceMs=100,portFile=" + port,
                 "-cp", classes.toString(), "consumer.App"), "events-app");
              Child mcp = new Child(List.of(java(), "-jar", mcpJar.toString()), "events-mcp")) {
@@ -242,7 +227,7 @@ class AgenticEndToEndTest {
         Files.createDirectories(classes);
         List<String> compile = compiler(source.resolve("Service.java"), source.resolve("App.java"));
         assertEquals(0, run(compile, "initial-compile"));
-        try (Child app = new Child(List.of(java(), "-javaagent:" + agent
+        try (Child app = new Child(List.of(java(), "-Djava.io.tmpdir=" + dir, "-javaagent:" + agent
                 + "=watchDirs=" + classes + ",startupDelaySec=1,debounceMs=100,portFile=" + port,
                 "-cp", classes.toString(), "consumer.App"), "app");
              Child mcp = new Child(List.of(java(), "-jar", mcpJar.toString()), "mcp")) {

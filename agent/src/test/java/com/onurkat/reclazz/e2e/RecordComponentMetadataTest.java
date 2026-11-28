@@ -40,7 +40,7 @@ class RecordComponentMetadataTest {
         String java=JavaLauncher.resolve(Path.of(System.getProperty("reclazz.record.stock.java",Path.of(System.getProperty("java.home"),"bin","java").toString()))).toString();
         Path evidence=Path.of(System.getProperty("reclazz.record.evidenceDir",tmp.toString()));Files.createDirectories(evidence);
         Path log=evidence.resolve("component-metadata-"+UUID.randomUUID()+".log");
-        var args=WatchedApp.utf8Java(java,"-javaagent:"+shim+"="+product,"-cp",System.getProperty("java.class.path"),probe.getName());
+        var args=WatchedApp.utf8Java(java,"-Djava.io.tmpdir="+tmp,"-javaagent:"+shim+"="+product,"-cp",System.getProperty("java.class.path"),probe.getName());
         if(Boolean.getBoolean("reclazz.record.unsafe.deny")) {
             args.add(1,"--sun-misc-unsafe-memory-access=deny");args.add(1,"-Dreclazz.record.unsafe.deny=true");
         }

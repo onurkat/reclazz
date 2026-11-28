@@ -13,6 +13,7 @@ import javax.inject.Inject;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
 import org.gradle.api.file.DirectoryProperty;
+import org.gradle.api.file.FileSystemOperations;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.ListProperty;
 import org.gradle.api.provider.Property;
@@ -33,6 +34,7 @@ public abstract class ReclazzSafeBuildTask extends DefaultTask {
     @Internal public abstract ListProperty<String> getBuildArguments();
     @Internal public abstract DirectoryProperty getBuildDirectory();
     @Inject protected abstract ExecOperations getExecOperations();
+    @Inject protected abstract FileSystemOperations getFileSystemOperations();
 
     @TaskAction public void buildSafely() throws IOException {
         if (System.getenv("RECLAZZ_SAFE_BUILD_ACTIVE") != null) {
@@ -75,11 +77,11 @@ public abstract class ReclazzSafeBuildTask extends DefaultTask {
             getLogger().lifecycle("Reclazz build acknowledged; reload still requires VERIFY evidence.");
         } finally {
             // Cache cleanup must never turn build failure into success or obscure its cause.
-            try (var paths = Files.walk(cache)) {
-                paths.sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
-                    try { Files.deleteIfExists(p); } catch (IOException ignored) { }
-                });
-            } catch (IOException ignored) { }
+            try {
+                getFileSystemOperations().delete(spec -> spec.delete(cache.toFile()));
+            } catch (RuntimeException cleanup) {
+                getLogger().warn("Could not remove nested Gradle project cache " + cache, cleanup);
+            }
         }
     }
 }

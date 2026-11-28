@@ -102,7 +102,8 @@ test('official SDK against packaged MCP and a persistent application JVM', { tim
     }
   }`);
   await compile([service, appSource], 'initial');
-  const app = spawn(java, [`-javaagent:${agent}=watchDirs=${classes},startupDelaySec=1,debounceMs=100,portFile=${portFile}`,
+  const processTemp = await fs.mkdtemp(path.join(dir, 'app-temp-'));
+  const app = spawn(java, [`-Djava.io.tmpdir=${processTemp}`, `-javaagent:${agent}=watchDirs=${classes},startupDelaySec=1,debounceMs=100,portFile=${portFile}`,
     '-cp', classes, 'App'], { cwd: project, stdio: ['pipe', 'pipe', 'pipe'] });
   const appClosed = once(app, 'close');
   // Register cleanup immediately, before any awaited assertion.
@@ -112,6 +113,7 @@ test('official SDK against packaged MCP and a persistent application JVM', { tim
   t.after(async () => {
     if (app.exitCode === null && app.signalCode === null) app.kill('SIGKILL');
     await appClosed;
+    await fs.rm(processTemp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     await fs.writeFile(path.join(dir, 'app.stdout.log'), appOut);
     await fs.writeFile(path.join(dir, 'app.stderr.log'), appErr);
     await fs.writeFile(path.join(dir, 'mcp.stderr.log'), mcpErr);
