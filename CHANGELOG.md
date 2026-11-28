@@ -10,6 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 ### Record reload
 
 - A single save can update method bodies on several previously reloaded records, including alongside an independent component change on one record.
+### Spring MVC
+
+- Editing an existing `WebMvcConfigurer.addInterceptors` method refreshes interceptor registrations, order and path patterns on supported handler mappings.
 
 ### Interface reload
 

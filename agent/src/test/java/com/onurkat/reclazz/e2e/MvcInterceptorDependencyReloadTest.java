@@ -86,6 +86,44 @@ class MvcInterceptorDependencyReloadTest {
         }
     }
 
+    @ParameterizedTest @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void configurerSaveAddsReordersAndRemovesInterceptors(boolean boundary) throws Exception {
+        registration = "injected";
+        String servlet = Arrays.stream(System.getProperty("java.class.path").split(File.pathSeparator))
+                .filter(p -> { String n = Path.of(p).getFileName().toString();
+                    return n.startsWith("javax.servlet-api-") || n.startsWith("tomcat-embed-core-") || n.startsWith("micrometer-"); })
+                .collect(Collectors.joining(File.pathSeparator));
+        String both = config(registration);
+        String one = both.replace("registry.addInterceptor(primary).order(10);", "");
+        try (var app = WatchedApp.in(tmp).classpath(WatchedApp.springClasspath() + File.pathSeparator + servlet)
+                .agentArgs("startupDelaySec=1,debounceMs=100" + (boundary ? ",reloadBoundary=request" : ""))
+                .jvmArgs("-Dprobe.dir=" + tmp).with("App", APP).with("Api", API).with("Config", one)
+                .with("Primary", bodyPrimary(1)).with("Stable", stable()).with("Helper", helper(1)).start()) {
+            app.awaitOrFail("READY=true", "MVC context missing"); app.awaitWatcherReady();
+            assertTrace(app, 1, "B,C,Bpost,Bdone");
+            app.rewrite("Config", both); awaitReload(app, "Config", 1);
+            assertTrace(app, 2, "A1/H1:D1,B,C,Bpost,Apost,Bdone,Adone");
+            app.rewrite("Config", both.replace(".order(10)", ".order(30)")); awaitReload(app, "Config", 2);
+            assertTrace(app, 3, "B,A1/H1:D1,C,Apost,Bpost,Adone,Bdone");
+            app.rewrite("Config", one); awaitReload(app, "Config", 3);
+            assertTrace(app, 4, "B,C,Bpost,Bdone");
+            String broken = both.replace("registry.addInterceptor(stable).order(20);",
+                    "throw new IllegalStateException(\"incomplete registration\");");
+            app.rewrite("Config", broken);
+            app.awaitOrFail("Spring MVC interceptor registration requires restart", "missing refusal");
+            awaitReload(app, "Config", 4);
+            assertTrace(app, 5, "B,C,Bpost,Bdone");
+        }
+    }
+
+    private void assertTrace(WatchedApp app, int number, String trace) throws Exception {
+        Files.createFile(tmp.resolve("probe" + number));
+        String prefix = "PROBE" + number + "=200:ok:";
+        app.awaitOrFail(prefix, "request marker missing");
+        String result = app.latest(prefix);
+        assertTrue(result.contains(prefix + trace + ":") && result.contains(":excluded=200:ok:" + trace + ":"), result);
+    }
+
     private long reloads(WatchedApp app, String name) {
         // A reload line names the class followed by " (12ms)" or, when no duration is reported, by ":" (ee78e927 WSL:
         // "Reloaded app.Helper: bean helper re-created" was a real reload the old " "-only match did not count).

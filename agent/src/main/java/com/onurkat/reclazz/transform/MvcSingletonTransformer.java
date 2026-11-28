@@ -13,6 +13,7 @@ import java.security.ProtectionDomain;
 /** Native Spring5/6 selection stays intact; only selected singleton identities are substituted. */
 public final class MvcSingletonTransformer implements ClassFileTransformer {
     public static final String MAPPING = "org/springframework/web/servlet/handler/AbstractHandlerMapping";
+    static final String CONFIG = "org/springframework/web/servlet/config/annotation/WebMvcConfigurationSupport";
     public static final String SERVLET = "org/springframework/web/servlet/DispatcherServlet";
     private static final String CHAIN = "org/springframework/web/servlet/HandlerExecutionChain";
     private static final String INTERCEPTOR = "org/springframework/web/servlet/HandlerInterceptor";
@@ -62,13 +63,22 @@ public final class MvcSingletonTransformer implements ClassFileTransformer {
 
     @Override public byte[] transform(ClassLoader loader, String name, Class<?> redefining,
                                       ProtectionDomain domain, byte[] bytes) {
-        if (!MAPPING.equals(name) && !SERVLET.equals(name)) return null;
+        if (!MAPPING.equals(name) && !SERVLET.equals(name) && !CONFIG.equals(name)) return null;
         try {
             ClassReader reader = new ClassReader(bytes);
             int mappingSites = MAPPING.equals(name) ? mappingProfile(reader) : 2;
             ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
             int[] sites = {0, 0};
             reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
+                @Override public FieldVisitor visitField(int access, String field, String desc, String signature, Object value) {
+                    // A volatile reference publishes the complete list to native readers, including dispatch threads.
+                    if (redefining == null && desc.equals("Ljava/util/List;") && (access & Opcodes.ACC_STATIC) == 0
+                            && (MAPPING.equals(name) && field.equals("adaptedInterceptors")
+                            || CONFIG.equals(name) && field.equals("interceptors")))
+                        access = (access & ~Opcodes.ACC_FINAL) | Opcodes.ACC_VOLATILE;
+                    return super.visitField(access, field, desc, signature, value);
+                }
+
                 @Override public MethodVisitor visitMethod(int access, String method, String desc,
                                                            String signature, String[] exceptions) {
                     MethodVisitor visitor = super.visitMethod(access, method, desc, signature, exceptions);
@@ -100,6 +110,7 @@ public final class MvcSingletonTransformer implements ClassFileTransformer {
                     };
                 }
             }, 0);
+            if (CONFIG.equals(name)) return writer.toByteArray();
             boolean mapping = MAPPING.equals(name);
             if (sites[0] != mappingSites || sites[1] != (mapping ? 0 : 2)) throw new IllegalStateException("unsupported sites " + sites[0] + "/" + sites[1]);
             byte[] result = writer.toByteArray();

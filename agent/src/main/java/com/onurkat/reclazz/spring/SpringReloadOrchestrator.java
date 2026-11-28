@@ -430,6 +430,9 @@ public class SpringReloadOrchestrator {
             }
         }
 
+        if (SpringMvcInterceptors.isConfigurer(reloadedClass)) {
+            SpringMvcInterceptors.refresh(reloadedClass, platformContext.getAllApplicationContexts(), addedMethodSigs);
+        }
         securityReloader.publish(reloadedClass, security);
 
         // Steps 3 to 9, each on its own. They share a shape (a class went in,

@@ -2760,7 +2760,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-INTERCEPTOR-LIMIT
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `6b6f7fd68dc670d2c83c2703ae4a1bdbcee2e1ad985fbdd6ad0d2de06dd34c61`); this block (digest in JSON); `docs/product-reference.md` (block SHA-256 `a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37`).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c700f31b1f3a8e42d3994c50ebdc279b82f4789f718065de228b895c8e0006e1`); this block (digest in JSON); `docs/product-reference.md` (block SHA-256 `a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37`).
 
 **Verdict:** PROVEN_WITH_SCOPE. Named plain MVC singleton selection follows current native bean identities and dependency constructor state after watched class saves. The historical cell ID is retained.
 

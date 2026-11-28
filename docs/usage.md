@@ -1099,7 +1099,7 @@ reloads also route that chain to the current recreated interceptor and its curre
 dependencies. If native dependency destruction recreates a handler mapping,
 the supported DispatcherServlet request lookup and public mapping view select
 the current mapping. Existing native registrations retain their order and
-MappedInterceptor include/exclude matching; registrations are not rebuilt.
+MappedInterceptor include/exclude matching when the interceptor itself changes.
 
 The [current P3b repair evidence](feature-evidence.md#p3b-interceptor-limit) measures
 Spring5.3.39 and6.1.14 on stock SapMachine17/21, parent/web contexts and normal/child
@@ -1122,6 +1122,18 @@ destruction atomic with concurrent/in-flight requests; the existing opt-in
 request-boundary policy remains separate. Changes to registration declarations, order,
 path-filter configuration or chain structure are not certified by this repair. No
 dependency or new Java agent option is added.
+
+Editing the body of an existing `WebMvcConfigurer.addInterceptors` method also
+updates registrations in standard delegating Spring MVC configurations. Compile
+the changed class. The next request through each refreshed mapping uses the new
+registrations, order and path patterns. Reclazz prepares the complete replacement
+lists before publishing them. If it cannot identify the native global registrations
+inside a mapping or replay the configuration, it reports a restart.
+
+Each mapping receives its entire list in one assignment. An in-flight request
+can finish with its original chain. During publication, concurrent requests to
+different mappings can observe different generations. Use `reloadBoundary=request`
+to defer the class batch until active requests covered by the boundary finish.
 
 ### Binding and model methods added after startup
 
