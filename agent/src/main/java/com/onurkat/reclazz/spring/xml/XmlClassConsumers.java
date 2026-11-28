@@ -23,13 +23,13 @@ final class XmlClassConsumers {
     static void preflight(List<SpringXmlReloader.OwnerChange> changes,List<Object> owners,List<Object> contexts) {
         Set<String> roots = new LinkedHashSet<>();
         for (var change:changes) for (var edit:change.diff.recreated)
-            if (XmlBeanRecreator.changesClass(edit.previous(),edit.candidate())) roots.add(edit.name());
+            if (edit.product() == null && XmlBeanRecreator.changesClass(edit.previous(),edit.candidate())) roots.add(edit.name());
         for (String name:roots) {
             try {
                 require(changes.size()==owners.size(),"some owning contexts are unavailable");
                 for (var change:changes) {
                     change.activate();
-                    var edit=change.diff.recreated.stream().filter(r->r.name().equals(name)).findFirst()
+                    var edit=change.diff.recreated.stream().filter(r->r.name().equals(name) && r.product() == null).findFirst()
                             .orElseThrow(()->new IllegalStateException("class swap not admitted in every owner"));
                     Object owner=change.factory;
                     ClassLoader loader=(ClassLoader)call(owner,"getBeanClassLoader");

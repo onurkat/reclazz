@@ -2761,8 +2761,8 @@ definition metadata. Publication is not an atomic boundary for concurrent
 application requests.
 
 Removed definitions retain their original restart diagnostics and are not deleted
-by these future-creation paths. FactoryBean recipe changes retain their existing
-guards; neither feature is part of this support.
+by these future-creation paths. A warmed singleton FactoryBean has a separate
+recreation path described below.
 
 Ordinary XML property values are compared by their declared configuration,
 including inner bean properties/constructor values and local versus parent bean
@@ -2831,18 +2831,20 @@ unchanged standard declarations stay quiet, and supported sibling edits can
 still apply. This does not replay lifecycle callbacks or extend the existing
 constructor/factory/explicit-lifecycle recreation rules below.
 
-Existing ordinary XML `FactoryBean` recipe changes require restart before
-factory properties or definition metadata are updated. A setter on the factory
-does not refresh Spring's cached product or references already held by consumers.
-The refusal also covers unwarmed/lazy factories and nonsingleton products: Reclazz
-does not infer that those products have no consumers. It does not query or create
-the product to make this decision. Proven unchanged standard definitions remain
-quiet, new definitions retain native creation, and independent ordinary bean
-updates can still apply. Product eviction, factory close and consumer rewiring are
-outside this support. Restoring cached object identities cannot undo a native
-destruction callback that already closed a product. This is a transaction boundary
-to verify before extending support; it is not a claim that FactoryBean reload is
-impossible. Prototype future-creation support retains the bounds above.
+An XML property or implementation-class edit can replace a warmed, directly
+declared singleton `FactoryBean`. The factory must use Spring's default
+singleton policy and have a cached product of a known concrete generic type.
+Spring replaces the definition, destroys the old factory and creates the new
+product through its normal lookup. The factory controls any cleanup of the
+old product. Reclazz repairs retained, mutable holder fields backed by a
+local XML property reference to that product.
+
+A shared product, a factory dereference, a collection holder, a cold factory
+or product, a custom singleton policy, an unknown product post-processor, or
+an unverified holder requires a restart. A failed replacement follows the
+ordinary XML recreation contract. Spring tries to restore the previous
+definitions and recreate the instances. Destruction callbacks can already
+have run, and concurrent readers can observe the transition.
 
 An edited Spring Integration consumer endpoint in XML (`service-activator`,
 `transformer`, `filter`, `router` and similar) is replaced in place: the old
@@ -2905,7 +2907,7 @@ creation marker and appear unused. Removing a property from a definition that is
 recreated restores the value established by its class and constructor.
 
 New constructor/factory/lifecycle definitions require a restart. Recreated definitions cannot use nested beans or managed collections.
-FactoryBean, proxies, AutoCloseable, Thread, Executor, DataSource, Spring lifecycle
+For ordinary singleton recreation, proxies, AutoCloseable, Thread, Executor, DataSource, Spring lifecycle
 interfaces and infrastructure types are excluded. Dependents must have plain
 definitions without constructor/factory/lifecycle metadata or lifecycle annotations.
 Known direct final fields and collection/map/array holders referencing replaced

@@ -12,9 +12,12 @@ import java.util.*;
 /** Native recreation of a deliberately bounded, resource-owned XML singleton graph. */
 final class XmlBeanRecreator {
     private XmlBeanRecreator() { }
-    private static final Map<Object,List<java.lang.ref.WeakReference<Object>>> retiredHolders = new WeakHashMap<>();
+    private static final Map<Object,List<RetiredHolder>> retiredHolders = new WeakHashMap<>();
 
-    record Replacement(String name, Object previous, Object candidate) { }
+    private record RetiredHolder(String name, java.lang.ref.WeakReference<Object> ref) { }
+    record Replacement(String name, Object previous, Object candidate, XmlFactoryProduct product) {
+        Replacement(String name,Object previous,Object candidate) { this(name,previous,candidate,null); }
+    }
     private record Link(Object holder, Field field, Object previous) { }
 
     static boolean changesClass(Object previous, Object next) {
@@ -61,6 +64,33 @@ final class XmlBeanRecreator {
         if (!changedClass && values(old).equals(values(candidate))) return null;
         require((Boolean)call(factory,"isAllowBeanDefinitionOverriding"), "bean definition overriding is disabled");
         return new Replacement(name,old,candidate);
+    }
+
+    static Replacement prepareFactory(Object factory, Object parsedFactory, String name,
+                                      Object previous, Object next, Path path) throws Exception {
+        require(owns(previous,path) && owns(next,path), "definition owner changed");
+        require(Arrays.equals(sorted((String[])call(factory,"getAliases",String.class,name)),
+                sorted((String[])call(parsedFactory,"getAliases",String.class,name))), "alias changes require restart");
+        shape(previous);
+        shape(next);
+        require(!nonempty(SpringReflection.getFactoryMethodName(next)) && !nonempty(SpringReflection.getFactoryBeanName(next))
+                && !nonempty(SpringReflection.getFactoryMethodName(previous)) && !nonempty(SpringReflection.getFactoryBeanName(previous)),
+                "indirect factory construction");
+        Object candidate=call(next,"cloneBeanDefinition");
+        detachValues(candidate);
+        call(candidate,"setBeanClassName",String.class,SpringReflection.getBeanClassName(candidate));
+        resolvePlaceholders(factory,candidate);
+        List<Object> oldValues=values(previous);
+        List<Object> newValues=values(candidate);
+        // Only properties and the implementation class belong to a FactoryBean edit.
+        require(oldValues.subList(0,oldValues.size()-1).equals(newValues.subList(0,newValues.size()-1)),
+                "factory construction or lifecycle recipe changed");
+        Object metadata=normalized(candidate,previous);
+        call(metadata,"setBeanClassName",String.class,SpringReflection.getBeanClassName(previous));
+        require(normalized(previous,previous).equals(metadata), "unsupported factory metadata change");
+        require((Boolean)call(factory,"isAllowBeanDefinitionOverriding"), "bean definition overriding is disabled");
+        var product=XmlFactoryProduct.inspect(factory,name,previous,candidate);
+        return new Replacement(name,previous,candidate,product);
     }
 
     static boolean owns(Object definition, Path path) throws Exception {
@@ -196,11 +226,12 @@ final class XmlBeanRecreator {
         Map<String,Object> oldInstances = graph.instances();
         List<Link> links = graph.links();
         Map<String,Class<?>> changedTypes = graph.changedTypes();
+        Map<String,XmlFactoryProduct> products = graph.products();
         synchronized(retiredHolders) {
             var retired=retiredHolders.computeIfAbsent(factory,key->new ArrayList<>());
-            retired.removeIf(ref->ref.get()==null);
+            retired.removeIf(holder->holder.ref.get()==null);
             for(var entry:oldInstances.entrySet()) if(!roots.contains(entry.getKey()) && entry.getValue()!=null)
-                retired.add(new java.lang.ref.WeakReference<>(entry.getValue()));
+                retired.add(new RetiredHolder(entry.getKey(),new java.lang.ref.WeakReference<>(entry.getValue())));
         }
         for(var r:changes) require(SpringReflection.getBeanDefinition(factory,r.name)==r.previous, "definition ownership changed");
         Map<String, com.onurkat.reclazz.platform.XmlBeanLifecycle.Pending> pending = new LinkedHashMap<>();
@@ -209,12 +240,12 @@ final class XmlBeanRecreator {
         boolean applied = false;
         try {
             for(var r:changes) SpringReflection.registerBeanDefinition(factory,r.name,r.candidate);
-            recreate(context,factory,oldInstances,links,changedTypes);
+            recreate(context,factory,oldInstances,links,changedTypes,products,true);
             applied = true;
         } catch(Exception failure) {
             try {
                 for(var r:changes) SpringReflection.registerBeanDefinition(factory,r.name,r.previous);
-                recreate(context,factory,oldInstances,links,Map.of());
+                recreate(context,factory,oldInstances,links,Map.of(),products,false);
             } catch(Exception restoration) {
                 failure.addSuppressed(restoration);
                 throw new IllegalStateException("XML recreation failed and restoration failed; restart required: "
@@ -231,9 +262,9 @@ final class XmlBeanRecreator {
 
     static Map<String,Object> checkClassHolders(Object factory,String root,Class<?> nextType) throws Exception {
         Map<String,Object> instances=new LinkedHashMap<>();
-        collect(factory,root,Set.of(root),instances,new LinkedHashMap<>(),new HashSet<>(),true);
+        collect(factory,root,Set.of(root),instances,new LinkedHashMap<>(),new HashSet<>(),true,Map.of());
         Object previous=instances.get(root);
-        for(Link link:links(factory,instances,Set.of(root))) {
+        for(Link link:links(factory,instances,Set.of(root),Map.of())) {
             if(link.previous==previous) require(link.field.getType().isAssignableFrom(nextType),
                     "incompatible live holder "+link.field.getDeclaringClass().getName()+"."+link.field.getName());
         }
@@ -241,27 +272,34 @@ final class XmlBeanRecreator {
     }
 
     static void checkExternalHolders(Object factory,Map<String,Object> originals) throws Exception {
-        require(links(factory,originals,Set.of()).isEmpty(),"live holder in a child context");
+        require(links(factory,originals,Set.of(),Map.of()).isEmpty(),"live holder in a child context");
     }
 
-    private record Graph(Set<String> roots, Map<String,Object> instances, List<Link> links, Map<String,Class<?>> changedTypes) { }
+    private record Graph(Set<String> roots, Map<String,Object> instances, List<Link> links, Map<String,Class<?>> changedTypes, Map<String,XmlFactoryProduct> products) { }
 
     static Graph preflight(Object factory, List<Replacement> changes) throws Exception {
         Map<String,Object> oldInstances=new LinkedHashMap<>();
         Map<String,Object> oldDefinitions=new LinkedHashMap<>();
         Set<String> roots=new LinkedHashSet<>(); for(var r:changes) roots.add(r.name);
+        Map<String, XmlFactoryProduct> products=new LinkedHashMap<>();
         for(var r:changes) {
+            if(r.product()!=null) {
+                r.product().verifyOwnership(factory,r.name);
+                products.put(r.name,r.product());
+            }
+        }
+        for (var r : changes) {
             require(SpringReflection.getBeanDefinition(factory,r.name)==r.previous, "definition changed during reload");
-            collect(factory,r.name,roots,oldInstances,oldDefinitions,new HashSet<>(),changesClass(r.previous,r.candidate));
+            collect(factory,r.name,roots,oldInstances,oldDefinitions,new HashSet<>(),r.product()==null && changesClass(r.previous,r.candidate),products);
         }
         for(String name:SpringReflection.getBeanDefinitionNames(factory)) {
             String parent=SpringReflection.getParentName(SpringReflection.getBeanDefinition(factory,name));
             require(parent==null || !oldDefinitions.containsKey(parent), "derived bean definitions require restart");
         }
-        List<Link> links=links(factory,oldInstances,roots);
+        List<Link> links=links(factory,oldInstances,roots,products);
         Map<String,Class<?>> changedTypes=new LinkedHashMap<>();
         for (Replacement change:changes) {
-            if (!changesClass(change.previous,change.candidate)) continue;
+            if (change.product()!=null || !changesClass(change.previous,change.candidate)) continue;
             Class<?> nextType=productType(factory,change.candidate);
             changedTypes.put(change.name,nextType);
             Object old=oldInstances.get(change.name);
@@ -270,11 +308,11 @@ final class XmlBeanRecreator {
                         "class attribute changed; incompatible live holder " + link.field.getName());
             }
         }
-        return new Graph(roots, oldInstances, links, changedTypes);
+        return new Graph(roots, oldInstances, links, changedTypes, products);
     }
 
     private static void collect(Object factory,String name,Set<String> roots,Map<String,Object> instances,
-                                Map<String,Object> definitions,Set<String> visiting,boolean classSwap) throws Exception {
+                                Map<String,Object> definitions,Set<String> visiting,boolean classSwap,Map<String,XmlFactoryProduct> products) throws Exception {
         require(visiting.add(name), "cyclic dependencies require restart");
         if(definitions.containsKey(name)) { visiting.remove(name); return; }
         Object bd=SpringReflection.getBeanDefinition(factory,name);
@@ -284,35 +322,50 @@ final class XmlBeanRecreator {
                 && !nonempty(SpringReflection.getInitMethodName(bd)) && !nonempty(SpringReflection.getDestroyMethodName(bd));
         if(!roots.contains(name)) require(!rich(bd) || directConstructor, "dependent constructor/factory/lifecycle requires restart: "+name);
         Object instance=SpringReflection.getExistingSingleton(factory,name);
-        if(instance!=null) {
+        if(products.containsKey(name)) {
+            instance=products.get(name).previous();
+        } else if(instance!=null) {
             safeType(instance.getClass(),!roots.contains(name));
             require(instance.getClass()==productType(factory,bd), "dependent proxy: "+name);
         }
         for(String dependent:(String[])call(factory,"getDependentBeans",String.class,name))
-            collect(factory,dependent,roots,instances,definitions,visiting,classSwap);
+            collect(factory,dependent,roots,instances,definitions,visiting,classSwap,products);
         definitions.put(name,bd); instances.put(name,instance); visiting.remove(name);
     }
 
-    private static List<Link> links(Object factory,Map<String,Object> instances,Set<String> roots) throws Exception {
+    private static List<Link> links(Object factory,Map<String,Object> instances,Set<String> roots,Map<String,XmlFactoryProduct> products) throws Exception {
         Set<Object> previous=Collections.newSetFromMap(new IdentityHashMap<>());
         previous.addAll(instances.values()); previous.remove(null);
+        products.values().forEach(p->previous.add(p.factory()));
         Set<Object> oldRoots=Collections.newSetFromMap(new IdentityHashMap<>());
         for(String root:roots) oldRoots.add(instances.get(root));
         List<Link> result=new ArrayList<>();
-        Set<Object> holders=Collections.newSetFromMap(new IdentityHashMap<>());
+        Map<Object,String> holders=new IdentityHashMap<>();
+        IdentityHashMap<Object,String> productNames=new IdentityHashMap<>();
+        Set<Object> rawFactories=Collections.newSetFromMap(new IdentityHashMap<>());
+        products.forEach((name,p)->{ productNames.put(p.previous(),name); rawFactories.add(p.factory()); });
+        oldRoots.addAll(rawFactories);
         for(String name:(String[])call(factory,"getSingletonNames")) {
             Object holder=SpringReflection.getExistingSingleton(factory,name);
-            if(holder!=null) holders.add(holder);
+            if(holder!=null) holders.put(holder,name);
+            if(!products.isEmpty()) {
+                Object cached=XmlAliasPublication.call(factory,"getCachedObjectForFactoryBean",name);
+                if(cached!=null) holders.putIfAbsent(cached,null);
+            }
         }
         synchronized(retiredHolders) {
-            for(var ref:retiredHolders.getOrDefault(factory,List.of())) if(ref.get()!=null) holders.add(ref.get());
+            for(var retained:retiredHolders.getOrDefault(factory,List.of())) {
+                Object holder=retained.ref.get();
+                if(holder!=null) holders.putIfAbsent(holder,retained.name());
+            }
         }
-        for(Object holder:holders) {
+        for(Object holder:holders.keySet()) {
             if(holder==null || oldRoots.contains(holder) || holder.getClass().getName().startsWith("org.springframework.")) continue;
             for(Class<?> c=holder.getClass();c!=null && c!=Object.class;c=c.getSuperclass()) for(Field field:c.getDeclaredFields()) {
                 if(Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
                 if(!field.trySetAccessible()) continue;
                 Object value=field.get(holder);
+                require(!rawFactories.contains(value), "holder of &factory requires restart: "+field.getName());
                 if(value instanceof Collection<?> collection)
                     require(collection.stream().noneMatch(previous::contains), "collection holder requires restart: "+field.getName());
                 if(value instanceof Map<?,?> map)
@@ -322,15 +375,26 @@ final class XmlBeanRecreator {
                     require(Arrays.stream(array).noneMatch(previous::contains), "array holder requires restart: "+field.getName());
                 if(value==null || !previous.contains(value)) continue;
                 require(!Modifier.isFinal(field.getModifiers()), "final holder field requires restart: "+holder.getClass().getName()+"."+field.getName());
+                String factoryName=productNames.get(value);
+                if(factoryName!=null) {
+                    require(holders.get(holder)!=null,"another factory product holds the edited product");
+                    XmlFactoryProduct.requireProductReference(factory,holders.get(holder),field,factoryName);
+                    require(field.getType().isAssignableFrom(products.get(factoryName).nextType()), "incompatible holder field "+field.getName());
+                }
                 result.add(new Link(holder,field,value));
             }
         }
         return result;
     }
 
-    private static void recreate(Object context,Object factory,Map<String,Object> instances,List<Link> links,Map<String,Class<?>> changedTypes) throws Exception {
+    private static void recreate(Object context,Object factory,Map<String,Object> instances,List<Link> links,Map<String,Class<?>> changedTypes,Map<String,XmlFactoryProduct> products,boolean candidate) throws Exception {
         IdentityHashMap<Object,Object> replacements=new IdentityHashMap<>();
-        for(var entry:instances.entrySet()) if(entry.getValue()!=null) {
+        for(var entry:products.entrySet()) {
+            XmlFactoryProduct product=entry.getValue();
+            Object current=product.lookup(context,factory,entry.getKey(),candidate);
+            replacements.put(product.previous(),current);
+        }
+        for(var entry:instances.entrySet()) if(entry.getValue()!=null && !products.containsKey(entry.getKey())) {
             Object current=SpringReflection.getBean(context,entry.getKey());
             require(current.getClass()==changedTypes.getOrDefault(entry.getKey(),entry.getValue().getClass()), "replacement type/proxy changed: "+entry.getKey());
             replacements.put(entry.getValue(),current);

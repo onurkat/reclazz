@@ -6,7 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Spring XML
+
 - Changing only the implementation class of an ordinary Spring XML singleton can update compatible direct consumers on save. Restart warnings identify the bean and reason on one line.
+- Editing a warmed singleton FactoryBean's XML properties or compatible implementation class refreshes its private product and supported direct XML consumers. Spring manages factory cleanup.
 
 ## [1.12.0] - 2026-11-28
 ### Record reload

@@ -65,6 +65,8 @@ final class XmlSafetyClassifier {
             String shapeReason = unsafeShapeReason(newBd, existing == null);
             boolean recreation = existing != null && XmlBeanRecreator.handles(existing, newBd);
             if (shapeReason != null && unchangedUnsupported(liveFactory, tempFactory, beanName, existing, newBd)) continue;
+            if (existing != null && (shapeReason == null || recreation) && XmlFactoryBeanPropertyGuard.warm(liveFactory, beanName)
+                    && XmlFactoryBeanPropertyGuard.classify(liveFactory, tempFactory, beanName, existing, newBd, xmlPath, out)) continue;
             if (shapeReason == null && !recreation) {
                 if (XmlLifecyclePropertyGuard.classify(liveFactory, tempFactory, beanName, existing, newBd, out, listeners.get(beanName), xmlPath)) continue;
                 if (XmlFactoryBeanPropertyGuard.classify(liveFactory, beanName, existing, newBd, out)) continue;

@@ -102,7 +102,7 @@
       "level": 3,
       "title": "Loaded Spring XML resources",
       "id": "loaded-spring-xml-resources",
-      "body_sha256": "2948196d0cf04546bf3b289d6547c85a1449a0269aef3b0e8a5e5c05d42caac4",
+      "body_sha256": "b57418c4192915d034fd7b4e0d251c92d6caf409fb0248a2a5dc6e705151c22e",
       "heading": "### Loaded Spring XML resources\n"
     },
     {
@@ -180,7 +180,7 @@
       "level": 3,
       "title": "XML singleton recreation",
       "id": "xml-singleton-recreation",
-      "body_sha256": "0671633e8cbd184008f558df30efd3342d27016dec7017fc8b8ee44f9cc5c830",
+      "body_sha256": "074393ed1840a2856e5da0eaa17f3fc655827882fb5024616959d9c33843a513",
       "heading": "### XML singleton recreation\n"
     },
     {
