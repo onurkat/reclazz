@@ -2872,8 +2872,16 @@ edits, factory-method selection and explicit init/destroy names are the allowed
 metadata changes. Scope, parent, autowire policy, depends-on, method overrides,
 custom suppliers, infrastructure metadata and other definition changes are refused.
 
-New constructor/factory/lifecycle definitions and bean removal still require a
-restart. Recreated definitions cannot use nested beans or managed collections.
+Removing a file-owned, unused singleton definition takes effect on save when every
+observed owner agrees. Spring must have no instance, creation in progress, creation
+marker, alias, dependent or named reference for that definition. Prototype, parent
+and infrastructure definitions and beans with lifecycle callbacks require a restart.
+Application code can retain an earlier type inventory. A singleton explicitly
+destroyed by application code whose next creation failed can lose its Spring
+creation marker and appear unused. Removing a property from a definition that is
+recreated restores the value established by its class and constructor.
+
+New constructor/factory/lifecycle definitions require a restart. Recreated definitions cannot use nested beans or managed collections.
 FactoryBean, proxies, AutoCloseable, Thread, Executor, DataSource, Spring lifecycle
 interfaces and infrastructure types are excluded. Dependents must have plain
 definitions without constructor/factory/lifecycle metadata or lifecycle annotations.

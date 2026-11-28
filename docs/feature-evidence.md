@@ -6834,7 +6834,7 @@ Existing XML FactoryBean definitions are not mutated to pretend their products r
 
 Constructor and explicit static/instance factory XML edits recreate supported products and heal held consumers.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `58d3adcb74ab1d491a11d5a7127ad335b9aced4fa355cdd4d2602e614cc3b693`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `078685b6e7c1a7d8fd8b3491339a352149948dd881f93b90a582ae6580f6a9ff`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6858,7 +6858,7 @@ Constructor and explicit static/instance factory XML edits recreate supported pr
 
 An identical rich XML save does not recreate products or repeat lifecycle effects.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `58d3adcb74ab1d491a11d5a7127ad335b9aced4fa355cdd4d2602e614cc3b693`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `078685b6e7c1a7d8fd8b3491339a352149948dd881f93b90a582ae6580f6a9ff`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7338,7 +7338,7 @@ Absent or ambiguous physical setters do not acquire fake committed XML values.
 
 A failing new init callback restores the prior XML definition and permits a later correction.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `58d3adcb74ab1d491a11d5a7127ad335b9aced4fa355cdd4d2602e614cc3b693`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `078685b6e7c1a7d8fd8b3491339a352149948dd881f93b90a582ae6580f6a9ff`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7362,7 +7362,7 @@ A failing new init callback restores the prior XML definition and permits a late
 
 Failed restoration is reported explicitly without claiming success or a retained live singleton.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `58d3adcb74ab1d491a11d5a7127ad335b9aced4fa355cdd4d2602e614cc3b693`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `078685b6e7c1a7d8fd8b3491339a352149948dd881f93b90a582ae6580f6a9ff`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7386,7 +7386,7 @@ Failed restoration is reported explicitly without claiming success or a retained
 
 A final direct holder prevents destruction before rich XML recreation.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `58d3adcb74ab1d491a11d5a7127ad335b9aced4fa355cdd4d2602e614cc3b693`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `078685b6e7c1a7d8fd8b3491339a352149948dd881f93b90a582ae6580f6a9ff`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7410,7 +7410,7 @@ A final direct holder prevents destruction before rich XML recreation.
 
 A collection holder prevents destruction before rich XML recreation.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `58d3adcb74ab1d491a11d5a7127ad335b9aced4fa355cdd4d2602e614cc3b693`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `078685b6e7c1a7d8fd8b3491339a352149948dd881f93b90a582ae6580f6a9ff`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7434,7 +7434,7 @@ A collection holder prevents destruction before rich XML recreation.
 
 Each owning context resolves the same placeholder using its own live factory.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `58d3adcb74ab1d491a11d5a7127ad335b9aced4fa355cdd4d2602e614cc3b693`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `078685b6e7c1a7d8fd8b3491339a352149948dd881f93b90a582ae6580f6a9ff`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 

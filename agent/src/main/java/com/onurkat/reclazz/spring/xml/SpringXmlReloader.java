@@ -417,6 +417,8 @@ public final class SpringXmlReloader {
                 }
             }
         }
+        if (changes.stream().anyMatch(change -> !change.diff.removals.isEmpty()))
+            XmlBeanRemoval.apply(changes, owners.size(), gatherCandidateContexts());
         if (changes.stream().anyMatch(change -> !change.diff.addedAliases.isEmpty()))
             XmlAliasPublication.apply(xmlPath, changes, owners.size(), gatherCandidateContexts());
         for (var change : changes) {

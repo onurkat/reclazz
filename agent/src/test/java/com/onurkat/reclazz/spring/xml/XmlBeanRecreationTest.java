@@ -28,7 +28,7 @@ class XmlBeanRecreationTest {
     }
     public static class Holder {
         Product target;
-        String label;
+        String label = "class-default";
         public void setTarget(Product value) { target=value; }
         public void setLabel(String value) { label=value; }
         public void init() { }
@@ -212,6 +212,18 @@ class XmlBeanRecreationTest {
             scope.reload(xml(2).replace("name='alias'","name='different'")); assertSame(old,scope.context.getBean("target"));
             scope.context.getDefaultListableBeanFactory().setAllowBeanDefinitionOverriding(false);
             scope.reload(xml(2)); assertSame(old,scope.context.getBean("target")); assertEquals(0,Product.destroyed);
+        }
+    }
+
+    @Test void removingPropertyFromRecreatedBeanRestoresItsDeclaredDefault() throws Exception {
+        String bean = "<bean id='holder' class='" + Holder.class.getName() + "' init-method='init'>";
+        try (var scope = new Scope(bean + "<property name='label' value='explicit'/></bean>")) {
+            Holder old = scope.context.getBean(Holder.class);
+            assertEquals("explicit", old.label);
+            scope.reload(bean + "</bean>");
+            Holder current = scope.context.getBean(Holder.class);
+            assertNotSame(old, current);
+            assertEquals(new Holder().label, current.label);
         }
     }
 

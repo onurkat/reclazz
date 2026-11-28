@@ -53,6 +53,18 @@ final class XmlAliasReferences {
         new XmlAliasReferences(factory, alias, visible).check();
     }
 
+    static void checkRemoval(Object factory, String name) throws Exception {
+        var scan = new XmlAliasReferences(factory, name, true);
+        scan.check();
+        Method getType = Reflect.findMethod(factory.getClass(), "getType", String.class, boolean.class);
+        require(getType != null, "non-initializing type inspection unavailable");
+        for (String candidate : (String[])call(factory, "getBeanDefinitionNames")) {
+            if (candidate.equals(name) || Boolean.TRUE.equals(call(factory, "containsSingleton", candidate))) continue;
+            scan.bean = candidate;
+            scan.inspect((Class<?>)getType.invoke(factory, candidate, false));
+        }
+    }
+
     private void check() throws Exception {
         require(RESOLVERS.contains(call(factory, "getAutowireCandidateResolver").getClass().getName()),
                 "custom autowire candidate resolver");

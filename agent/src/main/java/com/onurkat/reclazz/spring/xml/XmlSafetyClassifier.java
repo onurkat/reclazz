@@ -133,19 +133,7 @@ final class XmlSafetyClassifier {
         }
     }
 
-    /**
-     * Find beans in the live factory whose {@code resourceDescription} points
-     * to {@code xmlPath} but which are absent from the newly parsed XML,
-     * those beans were removed by the user. Reported as unsafe (report-only);
-     * the reloader never calls {@code destroySingleton} for removals.
-     *
-     * <p>Rationale for report-only: live removal has the same "consumers still
-     * hold stale refs" problem as live add, but unlike add, existing
-     * {@code @Autowired} consumers calling into a destroyed bean can trip over
-     * already-executed {@code destroy-method} side effects (closed connections,
-     * stopped threads). The user can just restart to apply the removal, the
-     * warning tells them exactly which beans will go away.
-     */
+    /** Hand possible removals to the owner-aware transaction. A basename match can only produce a diagnostic. */
     private static void detectRemovals(Object liveFactory, Path xmlPath,
                                         Set<String> newNameSet, BeanDefinitionDiff out) {
         String absPath = xmlPath.toAbsolutePath().toString();
@@ -166,8 +154,13 @@ final class XmlSafetyClassifier {
             // recorded path isn't absolute.
             if (!res.contains(absPath) && !res.endsWith(fileNameMarker)) continue;
 
-            out.unsafe.add(new BeanDefinitionDiff.UnsafeChange(
-                    liveName, "bean removed from XML, restart to destroy the live instance"));
+            try {
+                if (XmlBeanRecreator.owns(liveBd, xmlPath)) {
+                    out.removals.put(liveName, liveBd);
+                    continue;
+                }
+            } catch (Exception unavailable) { /* Keep a diagnostic when exact ownership cannot be established. */ }
+            out.unsafe.add(new BeanDefinitionDiff.UnsafeChange(liveName, "bean removed from XML; resource ownership unverified, restart required"));
         }
     }
 

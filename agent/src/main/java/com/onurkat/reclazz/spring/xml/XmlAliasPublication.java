@@ -102,7 +102,7 @@ final class XmlAliasPublication {
         }
     }
 
-    private static Set<Object> hierarchy(Object owner, List<Object> contexts) throws Exception {
+    static Set<Object> hierarchy(Object owner, List<Object> contexts) throws Exception {
         Set<Object> result = ancestors(owner);
         for (Object context : contexts) {
             Object factory = SpringReflection.getBeanFactory(context);
@@ -111,7 +111,7 @@ final class XmlAliasPublication {
         return result;
     }
 
-    private static Set<Object> ancestors(Object factory) throws Exception {
+    static Set<Object> ancestors(Object factory) throws Exception {
         Set<Object> chain = Collections.newSetFromMap(new IdentityHashMap<>());
         while (factory != null && chain.add(factory)) {
             Object parent = call(factory, "getParentBeanFactory");

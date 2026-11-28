@@ -195,8 +195,8 @@ final class XmlDefinitionTransaction {
         require(Boolean.TRUE.equals(call(factory,"isAllowBeanDefinitionOverriding")),"definition overriding is disabled");
     }
     private static void active(Object context)throws Exception {require(Boolean.TRUE.equals(call(context,"isActive")),"context is not active");}
-    @FunctionalInterface private interface Action {void run()throws Exception;}
-    private static void locked(Object factory,Action action)throws Exception {
+    @FunctionalInterface interface Action {void run()throws Exception;}
+    static void locked(Object factory,Action action)throws Exception {
         Object lock=Reflect.readField(factory,"singletonLock");if(lock instanceof Lock nativeLock){nativeLock.lock();try{action.run();}finally{nativeLock.unlock();}}
         else{Object mutex=call(factory,"getSingletonMutex");require(mutex!=null,"native singleton lock unavailable");synchronized(mutex){action.run();}}
     }
@@ -210,7 +210,7 @@ final class XmlDefinitionTransaction {
         throw new NoSuchMethodException(object.getClass().getName()+"."+name);
     }
     private static boolean singleton(Object definition){String scope=SpringReflection.getScope(definition);return scope==null||scope.isEmpty()||scope.equals("singleton");}
-    private static boolean created(Object factory,String name)throws Exception {Object names=required(factory,"alreadyCreated");require(names instanceof Set<?>,"creation history unavailable");return ((Set<?>)names).contains(name);}
+    static boolean created(Object factory,String name)throws Exception {Object names=required(factory,"alreadyCreated");require(names instanceof Set<?>,"creation history unavailable");return ((Set<?>)names).contains(name);}
     private static boolean nonempty(String value){return value!=null&&!value.isEmpty();}
     private static void require(boolean condition,String reason){if(!condition)throw new IllegalStateException(reason);}
 }
