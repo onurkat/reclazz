@@ -26,6 +26,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Interface reload
 
+- A watched caller can use a newly added Spring Data JPA derived query or `@Query` method on the original repository bean. Save the repository and caller together the first time. Later query edits reach already-linked callers. Repositories with unsupported advice, ambiguous ownership or unwatched callers require a restart.
+
 - A watched caller can use a new abstract service method on a retained Spring singleton, including supported CGLIB and JDK proxies, when the interface, implementation and caller are saved together. Unsupported receiver and caller combinations keep the previous save active.
 
 - Adding a static or private method to a permitted subinterface keeps its sealed parent intact. Changing an added method between an array parameter and varargs preserves previously obtained handles.

@@ -297,9 +297,17 @@ public class StructuralReloader {
                                     if (result.isSuccess()) {
                                         prepared.publish(loaded, history);
                                         var operations = context.interfaceOperations().pendingManagedOperations(loaded);
-                                        if (operations != null)
-                                            com.onurkat.reclazz.bootstrap.InterfaceCalls.publishServiceOperations(loaded, operations);
-                                        context.interfaceOperations().installed(loaded);
+                                        if (operations != null && !operations.isEmpty()
+                                                && operations.values().stream().allMatch(op -> op.repository())) {
+                                            var publish = com.onurkat.reclazz.bootstrap.InterfaceCalls
+                                                    .prepareRepositoryPublication(loaded, operations);
+                                            RepositoryOperationSave.redefined(loaded, publish);
+                                            result.markRepositoryOperationsInstalled();
+                                        } else {
+                                            if (operations != null)
+                                                com.onurkat.reclazz.bootstrap.InterfaceCalls.publishServiceOperations(loaded, operations);
+                                            context.interfaceOperations().installed(loaded);
+                                        }
                                         com.onurkat.reclazz.bootstrap.InterfaceCalls.publish(loaded, targets);
                                         com.onurkat.reclazz.transform.ReflectionMethodTransformer.invalidate(instrumentation, loaded);
                                     }

@@ -7,7 +7,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Exact-Class capture in the actual raw reload path; never a save-preparation lookup. */
+/** Inspect the installed definition by exact class and defining loader. */
 public final class VmClassShape {
     private VmClassShape() { }
     private static final Set<Class<?>> capturing=ConcurrentHashMap.newKeySet();
@@ -20,6 +20,13 @@ public final class VmClassShape {
         if(admitted!=null)return admitted;
         synchronized(locks.get(owner)){
             admitted=AdmittedBytes.trackRawSchema(owner);if(admitted!=null)return admitted;
+            return RawClassSchema.read(capture(owner, inst));
+        }
+    }
+
+    /** Read the installed definition when a schema alone cannot establish metadata equivalence. */
+    public static byte[] capture(Class<?> owner, Instrumentation inst) throws Exception {
+        synchronized (locks.get(owner)) {
             if(inst==null || !inst.isRetransformClassesSupported() || !inst.isModifiableClass(owner))
                 throw new UnsupportedOperationException("VM shape capture unavailable");
             var bytes=new AtomicReference<byte[]>();
@@ -36,7 +43,7 @@ public final class VmClassShape {
                 installed=true;inst.addTransformer(observer,true);
                 inst.retransformClasses(owner);
                 byte[] captured=bytes.get();if(captured==null)throw new IllegalStateException("VM did not expose the definition");
-                return RawClassSchema.read(captured);
+                return captured;
             } finally {
                 try {if(installed)inst.removeTransformer(observer);}
                 finally {capturing.remove(owner);}

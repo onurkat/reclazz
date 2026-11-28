@@ -119,7 +119,7 @@ public final class InterfaceOperationCalls {
     }
 
     private static void replaceCall(MethodNode caller, MethodInsnNode call, Route route) {
-        if (route.jdkMetadata() != null) {
+        if (route.implementation() == null || route.jdkMetadata() != null) {
             String descriptor = "(L" + route.contract() + ";" + call.desc.substring(1);
             caller.instructions.set(call, new InvokeDynamicInsnNode(call.name, descriptor, INTERFACE_BOOTSTRAP,
                     Type.getObjectType(route.contract()), 0));

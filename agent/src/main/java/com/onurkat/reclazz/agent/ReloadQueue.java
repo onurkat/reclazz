@@ -55,6 +55,7 @@ public final class ReloadQueue {
     }
     public interface SavePreparer {
         SavePlan prepare(List<ChangeEvent> captured);
+        default void applied() { }
         default void complete() { }
     }
     private SavePreparer preparer = captured -> new SavePlan(captured, java.util.Map.of());
@@ -585,15 +586,19 @@ public final class ReloadQueue {
     private void applyClassBatch(List<ChangeEvent> batch) {
         try {
             SavePlan plan = preparer.prepare(batch);
-            if (verification == null) {
+            Runnable apply = () -> {
                 if (!plan.apply().isEmpty()) applyCaptured(plan.apply());
+                preparer.applied();
+            };
+            if (verification == null) {
+                apply.run();
             } else {
                 java.util.List<ChangeEvent> attempted = new java.util.ArrayList<>(plan.apply());
                 for (ChangeEvent event : plan.refused().keySet()) if (!attempted.contains(event)) attempted.add(event);
                 if (!attempted.isEmpty()) verification.applyFiles(attempted, () -> {
                     plan.refused().forEach((event, reason) -> verification.outcome(
                             new org.objectweb.asm.ClassReader(event.getBytes()).getClassName().replace('/', '.'), false, reason));
-                    if (!plan.apply().isEmpty()) applyCaptured(plan.apply());
+                    apply.run();
                 });
             }
         } finally { preparer.complete(); }

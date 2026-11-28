@@ -415,6 +415,10 @@ public class ClassReloader {
          * annotations still have to be told, which is exactly what did not
          * happen before.
          */
+        private boolean repositoryOperationsInstalled;
+        public boolean hasRepositoryOperations() { return repositoryOperationsInstalled; }
+        public void markRepositoryOperationsInstalled() { repositoryOperationsInstalled = true; }
+
         public void setAnnotationsChanged(boolean changed) { this.annotationsChanged = changed; }
 
         /** Whether this reload added methods; the mapping scan cannot see them. */

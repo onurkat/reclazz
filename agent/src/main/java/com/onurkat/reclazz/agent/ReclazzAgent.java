@@ -20,6 +20,7 @@ import com.onurkat.reclazz.platform.SapIndexingGuidance;
 import com.onurkat.reclazz.platform.SapConfigFiles;
 import com.onurkat.reclazz.platform.SpringContextInterceptTransformer;
 import com.onurkat.reclazz.reload.StructuralReloader;
+import com.onurkat.reclazz.reload.RepositoryOperationSave;
 import com.onurkat.reclazz.reload.SwitchMapPlan;
 import com.onurkat.reclazz.reload.SwitchMapPreflight;
 import com.onurkat.reclazz.reload.SwitchMapRefresh;
@@ -871,7 +872,8 @@ public class ReclazzAgent {
                         public ReloadQueue.SavePlan prepare(java.util.List<ChangeEvent> captured) {
                             return prepareSwitchMaps(captured, watcher);
                         }
-                        public void complete() { try { SwitchMapRefresh.end(); } finally { closeRecordSave(); if (transformContext != null) transformContext.interfaceOperations().finish(); } }
+                        public void applied() { publishRepositorySave(); }
+                        public void complete() { try { SwitchMapRefresh.end(); } finally { closeRecordSave(); finishInterfaceSave(); } }
                     });
 
             reloadQueue.setVerification(verification);
@@ -1500,7 +1502,7 @@ public class ReclazzAgent {
             Map<String, byte[]> incoming, com.onurkat.reclazz.util.ClassLookup.LoadedClasses loaded) {
         if (probeResult != null && probeResult.hasEnhancedRedefinition()) return null;
         var hold = com.onurkat.reclazz.reload.JpaBatchCheck.check(incoming, loaded);
-        if (transformContext != null) transformContext.interfaceOperations().finish();
+        finishInterfaceSave();
         if (hold == null) hold = com.onurkat.reclazz.reload.InterfaceBatchCheck.check(incoming, loaded, transformContext,
                 () -> platformContext == null ? List.of() : platformContext.getAllApplicationContexts(),
                 name -> agentConfig == null || agentConfig.isClassExcluded(name), instrumentation);
@@ -1549,9 +1551,11 @@ public class ReclazzAgent {
             try { sameOutput = owner != null && classOutputRoot(owner).equals(switchOutputRoot(event.getPath(), owner.getName().replace('.', '/')).toRealPath()); }
             catch (Exception unavailable) { /* Unproven origins never suppress an event. */ }
             if (sameOutput && SwitchMapRefresh.alreadyApplied(owner, event.getBytes())
+                    && !RepositoryOperationSave.preparing(owner)
                     && !nativeFrameworkPending(owner)
                     && !(nativeSave != null && nativeSave.batch.names().contains(owner.getName()))) {
                 recordRefusals.accepted(owner, event.getBytes());
+                RepositoryOperationSave.outcome(owner.getName(), true);
                 StatusReporter.detail("Unchanged applied class skipped: " + owner.getName());
                 continue;
             }
@@ -1856,10 +1860,24 @@ public class ReclazzAgent {
         return result.isStructuralReload() ? "structural" : "method bodies";
     }
 
+    private static void finishInterfaceSave() {
+        try {
+            RepositoryOperationSave.discard();
+        } finally {
+            if (transformContext != null) transformContext.interfaceOperations().finish();
+        }
+    }
+
+    private static void publishRepositorySave() {
+        RepositoryOperationSave.complete((owner, reason) ->
+                recordOutcome(owner.getName(), false, reason, null));
+    }
+
     /** What DIAGNOSE will say about this class next time it is asked. */
     private static void recordOutcome(String className, boolean success, String detail, String source) {
         ReloadVerification v = verification;
         if (v != null) v.outcome(className, success, detail);
+        RepositoryOperationSave.outcome(className, success);
         ReloadDiagnostics d = diagnostics;
         if (d != null) d.record(className, success, detail, source);
     }
@@ -2024,6 +2042,7 @@ public class ReclazzAgent {
                     Map<String,String> refusals = compiledSaveRefusals.get();
                     recordCompiledRefusals(refusals, sources);
                     if (!prepared.isEmpty()) applyCompiledClasses(prepared, sources, reloader, springOrchestrator, modules, refusedCount);
+                    publishRepositorySave();
                 };
                 ReloadVerification v = verification;
                 if (v == null) reload.run();
@@ -2031,7 +2050,7 @@ public class ReclazzAgent {
                     Map<String,byte[]> attempted = new java.util.LinkedHashMap<>(compiledClasses); attempted.putAll(prepared);
                     v.apply(attempted, sources, reload);
                 }
-            } finally { try { SwitchMapRefresh.end(); } finally { closeRecordSave(); compiledSaveRefusals.remove(); if (transformContext != null) transformContext.interfaceOperations().finish(); } }
+            } finally { try { SwitchMapRefresh.end(); } finally { closeRecordSave(); compiledSaveRefusals.remove(); finishInterfaceSave(); } }
         };
         if (agentConfig != null && agentConfig.isRequestBoundary()) RequestReloadBoundary.run(apply);
         else apply.run();
@@ -2174,11 +2193,16 @@ public class ReclazzAgent {
                     && platformContext.getPlatformId() == PlatformContext.Platform.HYBRIS
                     ? work.modules.prepareInterceptor(work.className, platformContext.getAllApplicationContexts()) : null;
             work.spring.setPreviousOperationDescriptors(work.result.getPreviousOperationDescriptors());
-            try (com.onurkat.reclazz.spring.ReloadSteps.FailureScope observed=com.onurkat.reclazz.spring.ReloadSteps.observeFailures(work.nativeRepair?reason->{
-                work.frameworkFailed=true;
-                if(nativeSave!=null)nativeSave.failure("framework refresh "+work.className,reason);
-                else nativeFrameworkFailure(type,"framework refresh "+work.className,reason);
-            }:null)) {
+            boolean repositorySave = RepositoryOperationSave.active();
+            try (com.onurkat.reclazz.spring.ReloadSteps.FailureScope observed=com.onurkat.reclazz.spring.ReloadSteps.observeFailures(
+                    work.nativeRepair || repositorySave ? reason -> {
+                if (repositorySave) RepositoryOperationSave.fail();
+                if (work.nativeRepair) {
+                    work.frameworkFailed=true;
+                    if(nativeSave!=null)nativeSave.failure("framework refresh "+work.className,reason);
+                    else nativeFrameworkFailure(type,"framework refresh "+work.className,reason);
+                }
+            } : null)) {
             boolean ownedConfiguration=nativeSave!=null&&nativeSave.repairs!=null&&nativeSave.repairs.ownsConfiguration(type);
             if(!ownedConfiguration) {
             if (structural == null && work.result.getNewBytecode() == null)
@@ -2186,7 +2210,7 @@ public class ReclazzAgent {
             if (work.result.isSpringBean()) {
                 work.spring.onClassReloaded(work.className, type, work.result.isStructuralReload(),
                         work.result.isAnnotationsChanged(), work.result.isMethodsAdded(),
-                        work.result.getAddedMethodSigs(), work.result.getNewBytecode(), work.keepInput);
+                        work.result.getAddedMethodSigs(), work.result.getNewBytecode(), work.keepInput, work.result.hasRepositoryOperations());
             } else {
                 work.spring.onHelperReloaded(work.className, type, work.result.isStructuralReload(),
                         work.result.isAnnotationsChanged(), work.result.isMethodsAdded(),
@@ -2203,6 +2227,7 @@ public class ReclazzAgent {
             if(work.frameworkFailed){recordOutcome(work.className,true,"native changes are installed; framework refresh did not finish",work.source);return;}
             if (!deferred) publishFramework(work);
         } catch (Throwable t) {
+            RepositoryOperationSave.fail();
             work.success = false;
             String why = Failures.describe(t);
             NativeRecordSave nativeSave = nativeRecordSave.get();
@@ -2232,6 +2257,7 @@ public class ReclazzAgent {
                     work.result.getShape(), work.source, work.effects);
             nativeFrameworkCompleted(type,true);
         } catch (Throwable t) {
+            RepositoryOperationSave.fail();
             // Receipt delivery retains the same per-class failure boundary as
             // framework work; one listener cannot suppress sibling receipts.
             work.success = false;

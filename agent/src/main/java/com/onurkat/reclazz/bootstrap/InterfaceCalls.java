@@ -10,7 +10,10 @@ public final class InterfaceCalls {
     private InterfaceCalls() { }
 
     private static volatile boolean active;
-    public record ManagedOperation(Class<?> implementation, MethodHandle jdkTarget) { }
+    public record ManagedOperation(Class<?> implementation, MethodHandle jdkTarget) {
+        public boolean repository() { return implementation == null; }
+    }
+
     private static final class Targets {
         java.util.Map<String, ManagedOperation> services = java.util.Map.of();
         java.util.Map<Method, MethodHandle> methods = java.util.Map.of();
@@ -43,6 +46,17 @@ public final class InterfaceCalls {
         targets.services = java.util.Map.copyOf(operations);
     }
 
+    /** Bind an immutable update while the engine owns this exact interface's publication lock. */
+    public static Runnable prepareRepositoryPublication(Class<?> owner, java.util.Map<String, ManagedOperation> operations) {
+        LookupCapture.requireTrusted(StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).getCallerClass(),
+                "preparing repository interface operations");
+        var targets = published.get(owner);
+        var next = java.util.Map.copyOf(operations);
+        if (!Thread.holdsLock(targets) || next.isEmpty() || !next.values().stream().allMatch(ManagedOperation::repository))
+            throw new IllegalStateException("Expected a locked repository interface update");
+        return () -> { synchronized (targets) { targets.services = next; } };
+    }
+
     /** JDK Lookup.findStatic entry hook. Null lets the original JVM lookup run. */
     public static MethodHandle logicalStatic(MethodHandles.Lookup caller, Class<?> owner, String name,
                                             MethodType type) throws IllegalAccessException {
@@ -62,6 +76,8 @@ public final class InterfaceCalls {
         }
         if (service != null) {
             caller.accessClass(owner);
+            if (service.repository())
+                return service.jdkTarget().asType(type.insertParameterTypes(0, owner));
             Class<?> implementation = caller.accessClass(service.implementation());
             MethodType siteType = type.insertParameterTypes(0, owner);
             try {

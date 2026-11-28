@@ -51,7 +51,11 @@ public final class ReloadSteps {
     /** What the steps are told about the class that just reloaded. */
     public record Reloaded(String className, Class<?> type,
                            boolean structural, boolean annotationsChanged,
-                           Set<String> addedMethods, byte[] bytecode) {
+                           Set<String> addedMethods, byte[] bytecode, boolean repositoryOperationsInstalled) {
+        public Reloaded(String className, Class<?> type, boolean structural, boolean annotationsChanged,
+                        Set<String> addedMethods, byte[] bytecode) {
+            this(className, type, structural, annotationsChanged, addedMethods, bytecode, false);
+        }
         public Reloaded(String className, Class<?> type, boolean structural, boolean annotationsChanged) {
             this(className, type, structural, annotationsChanged, Set.of(), null);
         }

@@ -293,6 +293,27 @@ public class SpringReloadOrchestrator {
                                 boolean isStructural, boolean annotationsChanged,
                                 boolean addedMethods, java.util.Set<String> addedMethodSigs,
                                 byte[] newBytecode, KeepBaseline.Input keepInput) {
+        applyClassReload(className, reloadedClass, isStructural, annotationsChanged, addedMethods, addedMethodSigs,
+                newBytecode, keepInput, false);
+    }
+
+    public void onClassReloaded(String className, Class<?> reloadedClass,
+                                boolean isStructural, boolean annotationsChanged,
+                                boolean addedMethods, java.util.Set<String> addedMethodSigs,
+                                byte[] newBytecode, KeepBaseline.Input keepInput, boolean repositoryOperationsInstalled) {
+        if (repositoryOperationsInstalled) {
+            applyClassReload(className, reloadedClass, isStructural, annotationsChanged, addedMethods, addedMethodSigs,
+                    newBytecode, keepInput, true);
+        } else {
+            onClassReloaded(className, reloadedClass, isStructural, annotationsChanged, addedMethods, addedMethodSigs,
+                    newBytecode, keepInput);
+        }
+    }
+
+    private void applyClassReload(String className, Class<?> reloadedClass,
+                                  boolean isStructural, boolean annotationsChanged,
+                                  boolean addedMethods, java.util.Set<String> addedMethodSigs,
+                                  byte[] newBytecode, KeepBaseline.Input keepInput, boolean repositoryOperationsInstalled) {
         if (reloadedClass == null) return;
         operationSourceReloader.beginReload(reloadedClass,isStructural||annotationsChanged);
         if (addedMethods) classesWithAddedMembers.add(className);
@@ -443,7 +464,7 @@ public class SpringReloadOrchestrator {
         if (nativeJackson != null) nativeJackson.finish();
         ReloadSteps.runAll(afterTheBeanIsBack,
                 new ReloadSteps.Reloaded(className, reloadedClass, isStructural, annotationsChanged,
-                        addedMethodSigs, newBytecode));
+                        addedMethodSigs, newBytecode, repositoryOperationsInstalled));
     }
 
     /**
@@ -530,7 +551,7 @@ public class SpringReloadOrchestrator {
             new ReloadSteps.Step("Async re-processing",
                     r -> asyncReloader.reloadAsyncMethods(r.type())),
             new ReloadSteps.Step("Data repository refresh",
-                    r -> dataReloader.reloadRepository(r.type())));
+                    r -> { if (!r.repositoryOperationsInstalled()) dataReloader.reloadRepository(r.type()); }));
     }
 
     /**

@@ -89,6 +89,26 @@ public final class InterfaceBatchCheck {
                     if (context == null || definitions.size() != 1 || !Modifier.isPublic(owner.getModifiers())
                             || excluded.test(Type.getInternalName(owner)) || !context.isWatched(Type.getInternalName(owner)))
                         throw new IllegalArgumentException("interface ownership unavailable");
+                    if (com.onurkat.reclazz.spring.SpringDataReloader.isRepository(owner)) {
+                        com.onurkat.reclazz.spring.SpringDataInterfaceCandidate.validateEdit(owner,
+                                incoming.get(owner.getName()), additions, instrumentation);
+                        var routes = additions.stream().map(key -> {
+                            int parameters = key.indexOf('(');
+                            return new Route(Type.getInternalName(owner), key.substring(0, parameters),
+                                    key.substring(parameters), null, null);
+                        }).toList();
+                        var prior = context.interfaceOperations().routes(owner);
+                        boolean sameRoutes = !prior.isEmpty() && prior.size() == routes.size()
+                                && prior.containsAll(routes);
+                        String scope = InterfaceCallerScope.check(incoming, loaded.all(), owner, routes, context, excluded, sameRoutes);
+                        if (scope != null) throw new IllegalArgumentException(scope);
+                        var repository = com.onurkat.reclazz.spring.SpringDataInterfaceCandidate.stage(
+                                contexts.get(), owner, incoming.get(owner.getName()), additions, loaded.all());
+                        RepositoryOperationSave.stage(context.interfaceOperations(), owner, repository, incoming.keySet());
+                        operations.put(owner, repository.operations());
+                        staged.put(owner, routes);
+                        continue;
+                    }
                     validateContract(owner, incoming.get(owner.getName()), additions, instrumentation);
                     var prior = context.interfaceOperations().routes(owner);
                     if (!prior.isEmpty() && prior.size() == additions.size()

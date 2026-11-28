@@ -16,6 +16,12 @@ final class InterfaceCallerScope {
 
     static String check(Map<String, byte[]> incoming, Class<?>[] loaded, Class<?> contract,
                         List<Route> routes, TransformContext context, Predicate<String> excluded) throws Exception {
+        return check(incoming, loaded, contract, routes, context, excluded, false);
+    }
+
+    static String check(Map<String, byte[]> incoming, Class<?>[] loaded, Class<?> contract,
+                        List<Route> routes, TransformContext context, Predicate<String> excluded,
+                        boolean established) throws Exception {
         String contractName = Type.getInternalName(contract);
         var examined = new HashSet<Path>();
         boolean seenCaller = false;
@@ -85,7 +91,7 @@ final class InterfaceCallerScope {
         } finally {
             for (JarFile jar : archives.values()) jar.close();
         }
-        return seenCaller ? null : "save the watched caller with the interface and implementation";
+        return (seenCaller || established) ? null : "save the watched caller with the interface and implementation";
     }
 
     private static boolean references(byte[] bytes, String contract, List<Route> routes) {
