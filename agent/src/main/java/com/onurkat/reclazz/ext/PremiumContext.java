@@ -8,7 +8,9 @@ import com.onurkat.reclazz.config.AgentConfig;
 import com.onurkat.reclazz.platform.PlatformContext;
 import com.onurkat.reclazz.platform.PropertyFileSnapshots;
 import java.lang.instrument.Instrumentation;
+import java.nio.file.Path;
 import java.util.Collection;
+import java.util.Set;
 import java.util.Map;
 
 /** Only the existing automation inputs and core logger/admission callbacks. */
@@ -35,6 +37,9 @@ public interface PremiumContext {
     boolean requestRunningSystemUpdate();
     /** Configuration keys the platform now answers with new values; consumers that read them once read again. */
     default void propertiesApplied(Collection<String> keys) { }
+    default Set<String> pendingValueKeys(Path file) { return Set.of(); }
+    default void reapplyAnnotatedValues(Path file, Map<String,String> effective,
+                                       Collection<String> changed, Set<String> removed) { }
     /** Effective native values, never raw file values, for bounded XML setter replay. */
     default void reapplyXmlProperties(Map<String,String> values) { }
 }

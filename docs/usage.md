@@ -2916,6 +2916,17 @@ integration and a JDK 17 runtime have not been verified for this extension.
 
 ### Property changes keep the last working values
 
+On SAP Commerce, changing the value of an existing key in
+`local.properties` updates existing singleton fields and public JavaBean
+setters annotated with `@Value("${key}")` when the owning factory uses the
+standard platform placeholder configurer. The factory converts the effective
+Config value to the scalar target type. The receipt names the affected bean
+and member. A failed assignment can be retried by saving the file again.
+
+Restart for removed keys, defaults, nested or computed expressions, custom
+resolvers, injection through constructors or factory parameters, and setters
+with an unsupported signature. These consumers keep their startup values.
+
 For non-SAP Commerce Spring applications, Reclazz checks a saved `.properties` change
 before putting it into the running Environment. It binds affected
 `@ConfigurationProperties` beans on separate objects and resolves and converts

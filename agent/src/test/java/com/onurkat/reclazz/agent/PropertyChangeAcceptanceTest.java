@@ -478,6 +478,14 @@ class PropertyChangeAcceptanceTest {
                 case "platform" -> platform;case "config" -> AgentConfig.parse("");case "propertySnapshots" -> snapshots;case "instrumentation","scopeFence" -> null;
                 case "applyLoggerLevels" -> 0;
                 case "resetLoggerLevels" -> {callbacks[0]++;yield 1;}
+                case "pendingValueKeys" -> Set.of();
+                case "reapplyAnnotatedValues" -> {
+                    assertEquals(file.toAbsolutePath().normalize(), args[0]);
+                    if (((Collection<?>) args[2]).contains("svc.timeout")) {
+                        assertEquals("20", ((Map<?,?>) args[1]).get("svc.timeout"));
+                    }
+                    yield null;
+                }
                 case "reapplyXmlProperties" -> {callbacks[1]++;assertEquals("20",((Map<?,?>)args[0]).get("svc.timeout"));yield null;}
                 case "propertiesApplied" -> {callbacks[2]++;assertTrue(((Collection<?>)args[0]).contains("svc.timeout"));yield null;}
                 case "requestRunningSystemUpdate" -> false;

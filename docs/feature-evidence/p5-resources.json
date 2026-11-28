@@ -4703,12 +4703,12 @@
         {
           "path": "docs/usage.md",
           "quote": "### Property changes keep the last working values",
-          "block_sha256": "0e2b828fefd6c76022da197cc1474b47737b0299247b8a4ee5888e005f0cddc9"
+          "block_sha256": "413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-BOOT-CANDIDATE-REJECT",
-          "block_sha256": "afca9bed7f396f9345ebf39e5363045fbdd3dd54dabbd86452266f323e5a540b"
+          "block_sha256": "0c78489a09eb301200463644c2a489f78dd038cfdd781f83bad9fd1f02802ee0"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -4741,12 +4741,12 @@
         {
           "path": "docs/usage.md",
           "quote": "### Property changes keep the last working values",
-          "block_sha256": "0e2b828fefd6c76022da197cc1474b47737b0299247b8a4ee5888e005f0cddc9"
+          "block_sha256": "413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-BOOT-CANDIDATE-RECOVERY",
-          "block_sha256": "7d5cb5c01f86ccf70c484af2aa6710257c3b21ac1bfaf8e0249a4465462825b2"
+          "block_sha256": "fbcac1634834a244e40839e709f75669feb46256250397b19c1d5b7d630f2304"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5349,12 +5349,12 @@
         {
           "path": "docs/usage.md",
           "quote": "### Property changes keep the last working values",
-          "block_sha256": "0e2b828fefd6c76022da197cc1474b47737b0299247b8a4ee5888e005f0cddc9"
+          "block_sha256": "413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-BOOT-VALIDATION",
-          "block_sha256": "c87c3d0af983b55fd9df81aa7a5a7abaed89ad934da429e557756b6149f4aafd"
+          "block_sha256": "54ef4ce76a652aaa30f70416e23a4b938b4f6876337582b01bc08a6da381267a"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5387,12 +5387,12 @@
         {
           "path": "docs/usage.md",
           "quote": "### Property changes keep the last working values",
-          "block_sha256": "0e2b828fefd6c76022da197cc1474b47737b0299247b8a4ee5888e005f0cddc9"
+          "block_sha256": "413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-BOOT-RECORD",
-          "block_sha256": "948b1b1c335f1dfaf534da369aa98fb53d0999dba3c38491f5027615528b2d25"
+          "block_sha256": "bbeddbf4f0fca037e911aa3861376dcb157dac0201744595d6eccf2ba18ca021"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5425,12 +5425,12 @@
         {
           "path": "docs/usage.md",
           "quote": "### Property changes keep the last working values",
-          "block_sha256": "0e2b828fefd6c76022da197cc1474b47737b0299247b8a4ee5888e005f0cddc9"
+          "block_sha256": "413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-BOOT-TRACKING",
-          "block_sha256": "9ff5faa3741ab2f70a348c577894d472c9ee700ecc96c02c0e29a9bc1423a5d1"
+          "block_sha256": "80d4dce3c22304e38001ebf5d5233c861c61a2ce6cd2b531e7bc218a1858befc"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5463,12 +5463,12 @@
         {
           "path": "docs/usage.md",
           "quote": "### Property changes keep the last working values",
-          "block_sha256": "0e2b828fefd6c76022da197cc1474b47737b0299247b8a4ee5888e005f0cddc9"
+          "block_sha256": "413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-BOOT-NATIVE-HOOKS",
-          "block_sha256": "595388bf841eef1ab48097cb1e40fff9d44cab45d29fdd6554417fa047cf65c9"
+          "block_sha256": "387fad5a657daf3181afeb863a61fd29d2af2e4d845c70213ccec99960701730"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5501,12 +5501,12 @@
         {
           "path": "docs/usage.md",
           "quote": "### Property changes keep the last working values",
-          "block_sha256": "0e2b828fefd6c76022da197cc1474b47737b0299247b8a4ee5888e005f0cddc9"
+          "block_sha256": "413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-BOOT-PLACEHOLDERS",
-          "block_sha256": "fa4080a175dabcb08650e7cb63a6688777ccae3ab3892172ed2065da0fdcf56c"
+          "block_sha256": "8eacf4b763e994a9a2478560e0d20eade2f9c1dff658b79f901e6e49a8087170"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5539,12 +5539,12 @@
         {
           "path": "docs/usage.md",
           "quote": "### Property changes keep the last working values",
-          "block_sha256": "0e2b828fefd6c76022da197cc1474b47737b0299247b8a4ee5888e005f0cddc9"
+          "block_sha256": "413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-BOOT-IGNORE-FLAGS",
-          "block_sha256": "51a6328cc7b81dd80cff069f76f57509708d90f442c385ccf27123474fb8fbba"
+          "block_sha256": "f999f8939f882075a046856821135fd47227e6cf2d606f62628cd9bb648c7579"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5577,12 +5577,12 @@
         {
           "path": "docs/usage.md",
           "quote": "### Property changes keep the last working values",
-          "block_sha256": "0e2b828fefd6c76022da197cc1474b47737b0299247b8a4ee5888e005f0cddc9"
+          "block_sha256": "413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-BOOT-SCRATCH-REFUSAL",
-          "block_sha256": "066f30c766d114fcce98b440731a8dfc8b3882ce33d696aa24d77f8641bb41d8"
+          "block_sha256": "9970ac04f3e92c1a05187a33ba2878bcd6248d64f372fc8f580590cf4f632956"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5615,12 +5615,12 @@
         {
           "path": "docs/usage.md",
           "quote": "### Property changes keep the last working values",
-          "block_sha256": "0e2b828fefd6c76022da197cc1474b47737b0299247b8a4ee5888e005f0cddc9"
+          "block_sha256": "413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-BOOT-BINDER-REFUSAL",
-          "block_sha256": "ecfcc95eca552134be0db794ca5145616bd9c0f1d521ade509dc931b2a7a846a"
+          "block_sha256": "27d7bfd4a717812b1e4e8619274c9b36dbb30465f57ffacc71ffc9b928503547"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5653,12 +5653,12 @@
         {
           "path": "docs/usage.md",
           "quote": "### Property changes keep the last working values",
-          "block_sha256": "0e2b828fefd6c76022da197cc1474b47737b0299247b8a4ee5888e005f0cddc9"
+          "block_sha256": "413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-BOOT-APPLY-PARTIAL",
-          "block_sha256": "e4113032befb2215feb8ebf76fc30b7a9c88899a7c60ef7666f3d97e43eaa6f7"
+          "block_sha256": "2c1a25fc5a25e8d4c33f623592012288c8191370b72e71ca3addf3a4f3ffcaa0"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8581,12 +8581,12 @@
         {
           "path": "docs/usage.md",
           "quote": "### Property changes keep the last working values",
-          "block_sha256": "0e2b828fefd6c76022da197cc1474b47737b0299247b8a4ee5888e005f0cddc9"
+          "block_sha256": "413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-BOOT3-PROPERTIES",
-          "block_sha256": "819b1b079eb0b85cb13251b1efbb325cf4c86adda92f954bbdc4139da38e4b79"
+          "block_sha256": "d599483481037ea63b37f952c6705503af0967b084d47bd843f42487b1641987"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8716,12 +8716,12 @@
         {
           "path": "docs/usage.md",
           "quote": "### Property changes keep the last working values",
-          "block_sha256": "0e2b828fefd6c76022da197cc1474b47737b0299247b8a4ee5888e005f0cddc9"
+          "block_sha256": "413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-SOURCE-OUTPUT-COPY",
-          "block_sha256": "dc24e8d272ed684788e7361365bac415a90a98440ccf2620cedaa7ddb1dab8f3"
+          "block_sha256": "8590e8345921d48e287f259c305c3f0635278bce475f379e542480a78c652e08"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8743,12 +8743,12 @@
         {
           "path": "docs/usage.md",
           "quote": "### Property changes keep the last working values",
-          "block_sha256": "0e2b828fefd6c76022da197cc1474b47737b0299247b8a4ee5888e005f0cddc9"
+          "block_sha256": "413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-SAP-CONFIGURATION",
-          "block_sha256": "b12e243b8c5aca95637790e33d7d6e88c5e6feb36a14433ea0fde3ad6143639c"
+          "block_sha256": "09481e3ff3ecdafea2f8ad889d19e303c8e45137bfe0c03620672775e0c55202"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",

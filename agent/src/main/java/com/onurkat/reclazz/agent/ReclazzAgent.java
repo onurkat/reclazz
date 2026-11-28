@@ -61,6 +61,7 @@ import com.onurkat.reclazz.reload.LoggingReloader;
 import com.onurkat.reclazz.reload.TemplateReloader;
 import com.onurkat.reclazz.spring.SpringMessageSourceReloader;
 import com.onurkat.reclazz.spring.SpringPropertyRebinder;
+import com.onurkat.reclazz.spring.SapValueRebinder;
 import com.onurkat.reclazz.spring.xml.SpringXmlReloader;
 import com.onurkat.reclazz.transform.ReflectionRootFilter;
 import com.onurkat.reclazz.transform.TemplateInterceptTransformer;
@@ -1129,6 +1130,7 @@ public class ReclazzAgent {
                         "com.onurkat.reclazz.hybris.SapPremiumModuleFactory", true,
                         ReclazzAgent.class.getClassLoader()).getDeclaredConstructor().newInstance();
                 return factory.create(new PremiumContext() {
+                    private final SapValueRebinder annotatedValues = new SapValueRebinder();
                     @Override public com.onurkat.reclazz.config.ScopeFence scopeFence() { return scopeFence; }
                     @Override public PlatformContext platform() { return platform; }
                     @Override public AgentConfig config() { return config; }
@@ -1152,6 +1154,13 @@ public class ReclazzAgent {
                     }
                     @Override public boolean requestRunningSystemUpdate() {
                         return modules.request(Capability.RUNNING_SYSTEM_UPDATE).granted();
+                    }
+                    @Override public java.util.Set<String> pendingValueKeys(Path file) {
+                        return annotatedValues.pendingKeys(file);
+                    }
+                    @Override public void reapplyAnnotatedValues(Path file, Map<String,String> effective,
+                            java.util.Collection<String> changed, java.util.Set<String> removed) {
+                        annotatedValues.apply(file, platform.getAllApplicationContexts(), effective, changed, removed);
                     }
                     @Override public void reapplyXmlProperties(java.util.Map<String,String> values) {
                         new com.onurkat.reclazz.spring.xml.SpringXmlReloader(platformContext).reapplyPlaceholderProperties(values);

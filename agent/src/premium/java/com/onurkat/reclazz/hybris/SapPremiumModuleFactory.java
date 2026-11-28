@@ -241,7 +241,9 @@ public final class SapPremiumModuleFactory implements PremiumModuleFactory {
                 pendingLoggerMerges.remove(candidate.file());
                 RestartLedger.resolve(fileName,LOGGER_MERGE_PENDING);
             }
-            if (candidate.changed().isEmpty() && loggerResetKeys.isEmpty()) {
+            var retryValues = context.pendingValueKeys(candidate.file());
+            boolean needsValueReplay = !otherRemoved.isEmpty() || !retryValues.isEmpty();
+            if (candidate.changed().isEmpty() && loggerResetKeys.isEmpty() && !needsValueReplay) {
                 propertySnapshots.accept(candidate);
                 if (removed.isEmpty()) StatusReporter.info("No property values changed.");
                 return;
@@ -265,6 +267,14 @@ public final class SapPremiumModuleFactory implements PremiumModuleFactory {
                 var deferred=candidate.changed().keySet().stream().filter(Assembly::isLoggingKey).toList();
                 var propertyResult = configReloader.applyResult(candidate,deferred);
                 java.util.List<String> applied = propertyResult.applied();
+                if (propertyResult.reachable() && (needsValueReplay || !applied.isEmpty())) {
+                    var valueKeys = new java.util.LinkedHashSet<>(applied);
+                    valueKeys.addAll(retryValues);
+                    valueKeys.removeAll(otherRemoved);
+                    valueKeys.removeAll(propertyResult.pending());
+                    context.reapplyAnnotatedValues(candidate.file(), configReloader.currentValues(valueKeys),
+                            applied, otherRemoved);
+                }
                 int loggerSets=context.applyLoggerLevels(candidate.content(), applied);
                 if(propertyResult.reachable()) {
                     int resetCount=0;
