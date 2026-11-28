@@ -10,15 +10,20 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** A body-only edit of two previously admitted records still takes the multi-record guard. */
+/** A body-only edit of two previously admitted records updates both records in the same JVM. */
 class RecordBodyOnlyMultiSaveTest {
     @TempDir Path dir;
-    private static String record(String name,int version) {
-        return "package app;public record "+name+"(int a"+(version==0?"":",String b")+"){"
-                +(version==0?"":"public "+name+"(int a){this(a,\"added\");}")
-                +"public static int version(){return "+version+";}}";
+    private static String record(String name, int version) {
+        boolean third = version >= 4 || version == 3 && name.equals("P");
+        String components = version == 0 ? "int a" : third ? "int a,String b,long c" : "int a,String b";
+        boolean fourth = version >= 4 && name.equals("P");
+        if (fourth) components += ",boolean d";
+        String constructor = version == 0 ? "" : "public " + name + "(int a){this(a,\"added\""
+                + (third ? ",0L" : "") + (fourth ? ",false" : "") + ");}";
+        return "package app;public record " + name + "(" + components + "){"
+                + constructor + "public static int version(){return " + version + ";}}";
     }
-    @Test void twoAdmittedRecordsWithOnlyBodyEditsExplainTheUnchangedRefusal()throws Exception {
+    @Test void twoAdmittedRecordsWithOnlyBodyEditsMatchColdStart()throws Exception {
         var protocol=new RecordStockBatchAdmissionTest();protocol.dir=dir;
         Path java=JavaLauncher.resolve(Path.of(System.getProperty("reclazz.record.stock.java",Path.of(System.getProperty("java.home"),"bin","java").toString())));
         var builder=WatchedApp.in(dir).javaExecutable(java)
@@ -37,22 +42,42 @@ class RecordBodyOnlyMultiSaveTest {
             Files.writeString(dir.resolve("admitted"),"go");child.awaitOrFail("MULTI_BODY_ADMITTED","both prior admitted shapes and bodies");
             protocol.control("pause");child.rewriteAll(Map.of("P",record("P",2),"Q",record("Q",2)));
             protocol.request("SCAN\nRELOAD status request=multiScan","RELOAD_STATE multiScan status ");protocol.control("resume");
-            protocol.receipt(child,"P","failed","multipleRecords");protocol.receipt(child,"Q","failed","multipleRecords");
-            Files.writeString(dir.resolve("observe"),"go");child.awaitOrFail("MULTI_BODY_DONE|errors=0|","both old admitted bodies and schemas survive refusal");
-            Path coldLog = dir.resolve("cold.log");
-            Process cold = new ProcessBuilder(java.toString(), "-cp", child.classesDir().toString(), "app.App", "cold")
-                    .redirectErrorStream(true).redirectOutput(coldLog.toFile()).start();
-            try {
-                org.junit.jupiter.api.Assertions.assertTrue(cold.waitFor(20, TimeUnit.SECONDS));
-                org.junit.jupiter.api.Assertions.assertEquals(0, cold.exitValue(), () -> {
-                    try { return Files.readString(coldLog); } catch (IOException e) { return e.toString(); }
-                });
-                org.junit.jupiter.api.Assertions.assertTrue(Files.readString(coldLog).contains("COLD=2/2/2/2"));
-            } finally { if (cold.isAlive()) cold.destroyForcibly(); }
+            protocol.receipt(child,"P","applied","normal");protocol.receipt(child,"Q","applied","normal");
+            Files.writeString(dir.resolve("observe"),"go");child.awaitOrFail("MULTI_BODY_DONE|errors=0|","both new bodies and admitted schemas are live");
+            assertCold(java, child, "2/2/2/2");
+            protocol.control("pause");
+            child.rewriteAll(Map.of("P", record("P", 3), "Q", record("Q", 3)));
+            protocol.request("SCAN\nRELOAD status request=mixedScan", "RELOAD_STATE mixedScan status ");
+            protocol.control("resume");
+            protocol.receipt(child, "P", "applied", "normal");
+            protocol.receipt(child, "Q", "applied", "normal");
+            Files.writeString(dir.resolve("mixed"), "go");
+            child.awaitOrFail("MIXED=3/3/3/2", "one component change and one independent body edit");
+            assertCold(java, child, "3/3/3/2");
+            protocol.control("pause");
+            child.rewriteAll(Map.of("P", record("P", 4), "Q", record("Q", 4)));
+            protocol.request("SCAN\nRELOAD status request=twoShapes", "RELOAD_STATE twoShapes status ");
+            protocol.control("resume");
+            protocol.receipt(child, "P", "failed", "multipleRecords");
+            protocol.receipt(child, "Q", "failed", "multipleRecords");
+            Files.writeString(dir.resolve("rejected"), "go");
+            child.awaitOrFail("KEPT=3/3/3/2", "both previous records survive an overlapping shape refusal");
         } finally {
             Path out=Path.of(System.getProperty("reclazz.record.evidenceDir",dir.toString()));Files.createDirectories(out);
             Files.write(out.resolve("multi-body-"+UUID.randomUUID()+".log"),child.output());
         }
+    }
+    private void assertCold(Path java, WatchedApp child, String expected) throws Exception {
+        Path coldLog = dir.resolve("cold-" + expected.replace('/', '-') + ".log");
+        Process cold = new ProcessBuilder(java.toString(), "-cp", child.classesDir().toString(), "app.App", "cold")
+                .redirectErrorStream(true).redirectOutput(coldLog.toFile()).start();
+        try {
+            org.junit.jupiter.api.Assertions.assertTrue(cold.waitFor(20, TimeUnit.SECONDS));
+            org.junit.jupiter.api.Assertions.assertEquals(0, cold.exitValue(), () -> {
+                try { return Files.readString(coldLog); } catch (IOException e) { return e.toString(); }
+            });
+            org.junit.jupiter.api.Assertions.assertTrue(Files.readString(coldLog).contains("COLD=" + expected));
+        } finally { if (cold.isAlive()) cold.destroyForcibly(); }
     }
     private static final String APP="""
             package app;import java.nio.file.*;
@@ -67,10 +92,16 @@ class RecordBodyOnlyMultiSaveTest {
                     P heldP=new P(7);Q heldQ=new Q(9);System.out.println("MULTI_BODY_READY");System.out.flush();
                     while(!Files.exists(dir.resolve("admitted")))Thread.sleep(10);
                     if(P.version()!=1||Q.version()!=1||P.class.getRecordComponents().length!=2||Q.class.getRecordComponents().length!=2)throw new AssertionError("prior record admissions");
+                    var heldMethod=P.class.getDeclaredMethod("version");
+                    var heldComponent=Q.class.getRecordComponents()[1].getAccessor();
                     System.out.println("MULTI_BODY_ADMITTED");System.out.flush();while(!Files.exists(dir.resolve("observe")))Thread.sleep(10);
-                    int errors=0;if(P.version()!=1||Q.version()!=1)errors++;if(P.class.getRecordComponents().length!=2||Q.class.getRecordComponents().length!=2)errors++;
-                    if(heldP.a()!=7||heldQ.a()!=9)errors++;
+                    int errors=0;if(P.version()!=2||Q.version()!=2)errors++;if(P.class.getRecordComponents().length!=2||Q.class.getRecordComponents().length!=2)errors++;
+                    if(heldP.a()!=7||heldQ.a()!=9||!heldMethod.invoke(null).equals(2)||heldComponent.invoke(heldQ)!=null)errors++;
                     System.out.println("MULTI_BODY_DONE|errors="+errors+"|runtime="+Runtime.version()+" unsafeDeny="+Boolean.getBoolean("reclazz.record.unsafe.deny"));System.out.flush();
+                    while(!Files.exists(dir.resolve("mixed")))Thread.sleep(10);
+                    System.out.println("MIXED="+P.version()+"/"+Q.version()+"/"+P.class.getRecordComponents().length+"/"+Q.class.getRecordComponents().length);System.out.flush();
+                    while(!Files.exists(dir.resolve("rejected")))Thread.sleep(10);
+                    System.out.println("KEPT="+P.version()+"/"+Q.version()+"/"+P.class.getRecordComponents().length+"/"+Q.class.getRecordComponents().length);System.out.flush();
                     for(;;)Thread.sleep(100);
                 }
             }

@@ -1410,16 +1410,24 @@ public class ReclazzAgent {
         boolean stock=structuralReloader!=null;
         if(transformContext==null||!com.onurkat.reclazz.reload.RecordReloadPlan.ready(stock
                 ?com.onurkat.reclazz.reload.RecordReloadPlan.Route.STOCK:com.onurkat.reclazz.reload.RecordReloadPlan.Route.NATIVE))return null;
-        boolean shape = false; java.util.Set<String> pendingRepairs = new java.util.HashSet<>();
+        var pendingRepairs = new java.util.HashSet<String>();
+        var bodyOnly = new java.util.HashSet<String>();
+        var shapeOwners = new java.util.HashSet<String>();
         for (Class<?> type : census) {
             byte[] raw = incoming.get(type.getName());
             if (raw == null || !type.isRecord()) continue;
-            if (nativeRepairPending(type)) { pendingRepairs.add(type.getName()); shape = true; }
-            if (com.onurkat.reclazz.reload.RecordShapeCheck.changed(type, raw)
+            if (nativeRepairPending(type)) pendingRepairs.add(type.getName());
+            boolean admitted = stock && com.onurkat.reclazz.transform.KeepBaseline.hasVirtualRecordReceipt(type);
+            if (pendingRepairs.contains(type.getName())
+                    || com.onurkat.reclazz.reload.RecordShapeCheck.changed(type, raw)
                     || com.onurkat.reclazz.transform.KeepBaseline.recordMetadataChanged(type, raw)
-                    || stock&&com.onurkat.reclazz.transform.KeepBaseline.hasVirtualRecordReceipt(type)) shape = true;
+                    || admitted && com.onurkat.reclazz.transform.KeepBaseline.requiresVirtualRecordPublication(type, raw)) {
+                shapeOwners.add(type.getName());
+            } else if (admitted) {
+                bodyOnly.add(type.getName());
+            }
         }
-        if (!shape) return null;
+        if (shapeOwners.isEmpty()) return null;
         NativeRecordSave save;
         if(stock) {
             RecordStockSelfCheck.Result capability=stockRecordCapability;
@@ -1436,7 +1444,15 @@ public class ReclazzAgent {
                 }
             }
             if(!capability.usable())return null;
-            save=new NativeRecordSave(com.onurkat.reclazz.reload.RecordStockBatch.prepare(incoming,census,
+            // Independent body edits use their already admitted record slots in reloadWithCacheBoundary.
+            // Keep ambiguous names in preflight so the existing loader guard sees every candidate.
+            Map<String, byte[]> cohort = incoming;
+            if (!bodyOnly.isEmpty()) {
+                cohort = new java.util.LinkedHashMap<>(incoming);
+                bodyOnly.removeAll(shapeOwners);
+                cohort.keySet().removeAll(bodyOnly);
+            }
+            save=new NativeRecordSave(com.onurkat.reclazz.reload.RecordStockBatch.prepare(cohort,census,
                     name->transformContext.isWatched(name.replace('.','/')),instrumentation,transformContext,stockRecordVersion.incrementAndGet(),pendingRepairs));
             // S already owns pending sites. Every later preflight failure must reach the save cleanup.
             nativeRecordSave.set(save);
@@ -2236,9 +2252,14 @@ public class ReclazzAgent {
         if (v != null) v.invalidateUntracked(className);
         if (cacheTrackingInstalled) CacheDependencyLedger.beginMutation();
         try {
-            ClassReloader.ReloadResult result = structuralReloader != null && transformContext != null
-                    && transformContext.isWatched(internalName) ? structuralReloader.reload(className, bytecode, owner)
-                    : reloader.reload(className, bytecode, owner);
+            ClassReloader.ReloadResult result;
+            if (structuralReloader == null || transformContext == null || !transformContext.isWatched(internalName)) {
+                result = reloader.reload(className, bytecode, owner);
+            } else if (com.onurkat.reclazz.transform.KeepBaseline.hasVirtualRecordReceipt(owner)) {
+                result = structuralReloader.reloadRecordBodies(owner, bytecode, reloader);
+            } else {
+                result = structuralReloader.reload(className, bytecode, owner);
+            }
             SwitchMapRefresh.result(owner, result.isSuccess());
             if (frameworkBatchDepth == 0) SwitchMapRefresh.complete(structuralReloader);
             return result;

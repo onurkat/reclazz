@@ -2652,7 +2652,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-IN
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PROVEN_WITH_SCOPE. Added setters/fields populate both new and held mutable DTOs from HTTP JSON.
 
@@ -2664,7 +2664,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-OUT
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PROVEN_WITH_SCOPE. Added getters/fields appear in fresh mapper output with current saved metadata.
 
@@ -2676,7 +2676,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-NAMING
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PROVEN_WITH_SCOPE. Fresh mapper discovery honors saved names and aliases across rename/removal/restoration.
 
@@ -2688,7 +2688,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-INCLUSION
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PROVEN_WITH_SCOPE. HTTP output retains measured ignore, null and empty inclusion policies.
 
@@ -2700,7 +2700,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-CUSTOM
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PROVEN_WITH_SCOPE. Custom property/DTO serializers and deserializers remain in control in the HTTP fixtures.
 
@@ -2846,7 +2846,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-GETTER-MIXIN
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PARTIAL. Jackson applies getter mix-in metadata.
 
@@ -2858,7 +2858,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-FIELD-MIXIN
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PARTIAL. Jackson field mix-in metadata participates in fresh discovery after removal/restoration.
 
@@ -2870,7 +2870,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-GETTER-ACCESS
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PARTIAL. Private getter respects each mapper access policy.
 
@@ -2882,7 +2882,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-WRITE-ACCESS
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PARTIAL. Private setter/field respects each mapper access policy.
 
@@ -2894,7 +2894,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-READ-ONLY
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PARTIAL. Read-only property is not populated by JSON input.
 
@@ -2906,7 +2906,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-WRITE-ONLY
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PARTIAL. Write-only property is omitted from JSON output.
 
@@ -2918,7 +2918,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-GENERIC-IN
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PARTIAL. Concrete generic collection input retains converted element types.
 
@@ -2930,7 +2930,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-ERRORS
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PARTIAL. Invalid conversion and thrown setter retain native mapping errors/root cause.
 
@@ -2942,7 +2942,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-GETTER-ERROR
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PARTIAL. Throwing getter retains native mapping error/root cause.
 
@@ -2954,7 +2954,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-HELD-WRITER
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** PARTIAL. Retained writer follows retargeted bodies while fresh discovery follows new shape.
 
@@ -3158,7 +3158,7 @@ This package classifies the measured MVC slice and explicitly records missing va
 
 ### P3B-JACKSON-FINAL-REFUSAL
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `c4723d227daf7c1063a70b1d40e22615cc12c02043ba9869e9825d3d2e074397`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a`); this block (digest in JSON).
 
 **Verdict:** EXPECTED. Final added fields cannot be written even with access override.
 

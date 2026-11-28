@@ -29,6 +29,8 @@ public final class KeepBaseline {
         Map<String,Long> physicalConstructors;
         Map<String,Long> physicalInitializers;
         Map<String,Long> logicalRecordConstructors;
+        byte[] logicalRecordDeclaration;
+        Map<String,Long> logicalRecordInitializers;
         long reloads;
         final boolean witnessedLoad;
         Entry(Fingerprint fingerprint) {
@@ -149,7 +151,10 @@ public final class KeepBaseline {
             if(!constructors.equals(admitted.constructors().keySet()))return false;
             entry.recordMetadata=recordMetadataToken(raw);
             entry.physicalConstructors=admitted.constructors();entry.physicalInitializers=admitted.initializers();
-            entry.logicalRecordConstructors=null;return true;
+            entry.logicalRecordConstructors=null;
+            entry.logicalRecordDeclaration=null;
+            entry.logicalRecordInitializers=null;
+            return true;
         }catch(RuntimeException|LinkageError unavailable){return false;}
     }
 
@@ -164,7 +169,11 @@ public final class KeepBaseline {
             Fingerprint admitted=fingerprint(raw);
             String canonical="("+(node.recordComponents==null?"":node.recordComponents.stream().map(c->c.descriptor).collect(java.util.stream.Collectors.joining()))+")V";
             if(!admitted.constructors().containsKey(canonical))return false;
-            entry.logicalRecordConstructors=admitted.constructors();return true;
+            byte[] declaration = recordDeclaration(raw);
+            entry.logicalRecordConstructors=admitted.constructors();
+            entry.logicalRecordInitializers=admitted.initializers();
+            entry.logicalRecordDeclaration=declaration;
+            return true;
         }catch(RuntimeException|LinkageError unavailable){return false;}
     }
 
@@ -173,6 +182,22 @@ public final class KeepBaseline {
         if(type==null||!type.isRecord())return false;
         Entry entry=owners(type.getClassLoader(),false).get(type.getName().replace('.','/'));
         return entry!=null&&entry.logicalRecordConstructors!=null;
+    }
+
+    /** Ordinary methods can change independently after the logical declarations and initializers are admitted. */
+    public static synchronized boolean requiresVirtualRecordPublication(Class<?> owner, byte[] raw) {
+        if (!hasVirtualRecordReceipt(owner)) return false;
+        Entry entry = owners(owner.getClassLoader(), false).get(owner.getName().replace('.', '/'));
+        if (!Arrays.equals(entry.logicalRecordDeclaration, recordDeclaration(raw))) return true;
+        Fingerprint changed = fingerprint(raw);
+        return !entry.logicalRecordConstructors.equals(changed.constructors())
+                || !entry.logicalRecordInitializers.equals(changed.initializers());
+    }
+
+    private static byte[] recordDeclaration(byte[] raw) {
+        ClassWriter declaration = new ClassWriter(0);
+        new ClassReader(raw).accept(declaration, ClassReader.SKIP_CODE | ClassReader.SKIP_FRAMES);
+        return declaration.toByteArray();
     }
 
     /** Consult only a committed virtual record receipt; ordinary physical checks keep their old semantics. */

@@ -1359,7 +1359,7 @@ in place. Other saves keep their existing reload path.
 |---|---|
 | Native enhanced VM, successful record self-check, record first loaded under the watch, unique defining owner | One native record/caller cohort; applied after framework and retained-codec repair |
 | Supported stock JVM, successful private record/metadata/construction self-check, witnessed watched load and unique owner | One record plus its changed watched caller chain; stable physical admission, then one logical publication |
-| Stock save containing multiple changed records, or changing physical record/caller interfaces or class modifiers | Refused as a whole; restart for the unsupported combined change |
+| Stock save changing the component or metadata declarations of multiple records, or changing physical record/caller interfaces or class modifiers | Refused as a whole; restart for the unsupported combined change |
 | Record loaded before watch installation, even if a later body save succeeded | Restart |
 | Ambiguous owners across defining loaders | Refused; restart with an unambiguous owner |
 | Ordinary class changed to a record, or a record changed to an ordinary class | Restart |
@@ -1370,9 +1370,10 @@ not proof: an unsuccessful runtime self-check keeps the restart fallback, before
 application classes are changed. Stock admission preserves the real physical
 record layout and Record attribute. Private companions and a record-owned logical
 member snapshot provide the new components, constructors, metadata and bodies.
-A body-only edit of an already reloaded record also counts as a record change.
-If several such records change in one stock-JVM save, save them separately or
-restart to apply the combined change.
+After a record shape has been admitted, ordinary method-body edits can be saved
+on several records together. Each record updates its own method bodies and
+retains its admitted components and constructors. A save can also combine a
+component change on one record with independent body edits on another.
 
 Stock caller preparation covers direct watched callers and one further watched
 caller layer, through at most two typed links to the record at the initial load.

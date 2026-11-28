@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ## [1.12.0] - 2026-11-28
+### Record reload
+
+- A single save can update method bodies on several previously reloaded records, including alongside an independent component change on one record.
 
 ### Interface reload
 

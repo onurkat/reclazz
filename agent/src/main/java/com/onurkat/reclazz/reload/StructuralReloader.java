@@ -127,6 +127,41 @@ public class StructuralReloader {
         };
     }
 
+    /** An admitted stock record has logical members absent from its physical JVM definition.
+     * Publish its new bodies on that owner's existing dispatch slot, without redefining a cohort.
+     */
+    public ClassReloader.ReloadResult reloadRecordBodies(Class<?> owner, byte[] incoming, ClassReloader reloader) {
+        LookupCapture.requireTrustedCaller(StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).getCallerClass(),
+                "reloading admitted record bodies");
+        try {
+            var slot = com.onurkat.reclazz.bootstrap.RecordSchema.slot(owner);
+            var previous = slot.current();
+            var rejection = BytecodeVersion.rejectionReason(incoming);
+            if (rejection != null) return ClassReloader.ReloadResult.failure(rejection, false);
+            if (!com.onurkat.reclazz.transform.KeepBaseline.hasVirtualRecordReceipt(owner)
+                    || com.onurkat.reclazz.transform.KeepBaseline.requiresVirtualRecordPublication(owner, incoming))
+                return ClassReloader.ReloadResult.failure("Record declaration changed during body reload", false);
+            var aftermath = prepareRecordAftermath(owner, incoming, reloader);
+            int version = versionCounters.merge(owner.getName().replace('.', '/'), 1, Integer::sum);
+            var bodies = RecordCompanion.prepare(owner, LookupCapture.get(owner), incoming, context, version).snapshot();
+            try (var publication = slot.prepareVirtual(bodies.members())) {
+                if (slot.current() != previous)
+                    return ClassReloader.ReloadResult.failure("Record changed during body reload", false);
+                publication.stageDispatch(owner, bodies.targets());
+                if (!publication.commit())
+                    return ClassReloader.ReloadResult.failure("Record changed during body reload", false);
+            }
+            try {
+                return aftermath.get();
+            } catch (RuntimeException | LinkageError failure) {
+                return ClassReloader.ReloadResult.failure("Record bodies are installed; cache refresh failed: "
+                        + Failures.describe(failure) + ". Save the record again to retry.", false);
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
+            return ClassReloader.ReloadResult.failure(Failures.describe(failure), false);
+        }
+    }
+
     private List<TransformContext.MethodSig> previousPublishedMethods(Class<?> owner) {
         List<TransformContext.MethodSig> previous = new ArrayList<>(publishedMethods.get(owner).get());
         // Also covers a held logical Method published by another reloader instance.
