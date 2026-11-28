@@ -19,7 +19,7 @@ final class AddedOperationMetadata {
     private static final Set<String> CACHE = Set.of("Lorg/springframework/cache/annotation/Cacheable;",
             "Lorg/springframework/cache/annotation/CachePut;", "Lorg/springframework/cache/annotation/CacheEvict;",
             "Lorg/springframework/cache/annotation/Caching;");
-    private static final Set<String> CLASS_METADATA = Set.of("Lorg/springframework/stereotype/Service;",
+    static final Set<String> CLASS_METADATA = Set.of("Lorg/springframework/stereotype/Service;",
             "Lorg/springframework/stereotype/Component;", "Lorg/springframework/stereotype/Repository;",
             "Lorg/springframework/cache/annotation/CacheConfig;", "Ljava/lang/Deprecated;");
     // Owned by other added-method adapters. A method carrying one of these is

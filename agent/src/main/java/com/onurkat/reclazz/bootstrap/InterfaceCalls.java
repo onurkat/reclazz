@@ -10,7 +10,9 @@ public final class InterfaceCalls {
     private InterfaceCalls() { }
 
     private static volatile boolean active;
+    public record ManagedOperation(Class<?> implementation, MethodHandle jdkTarget) { }
     private static final class Targets {
+        java.util.Map<String, ManagedOperation> services = java.util.Map.of();
         java.util.Map<Method, MethodHandle> methods = java.util.Map.of();
     }
     private static final ClassValue<Targets> published = new ClassValue<>() {
@@ -33,6 +35,14 @@ public final class InterfaceCalls {
         targets.methods = methods;
     }
 
+    public static void publishServiceOperations(Class<?> owner, java.util.Map<String, ManagedOperation> operations) {
+        LookupCapture.requireTrusted(StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE).getCallerClass(),
+                "publishing managed interface call targets");
+        var targets = published.get(owner);
+        if (!Thread.holdsLock(targets)) throw new IllegalStateException("Interface publication requires its owner lock");
+        targets.services = java.util.Map.copyOf(operations);
+    }
+
     /** JDK Lookup.findStatic entry hook. Null lets the original JVM lookup run. */
     public static MethodHandle logicalStatic(MethodHandles.Lookup caller, Class<?> owner, String name,
                                             MethodType type) throws IllegalAccessException {
@@ -45,7 +55,28 @@ public final class InterfaceCalls {
         if (!active) return null;
         var targets = published.get(owner);
         java.util.Map<Method, MethodHandle> snapshot;
-        synchronized (targets) { snapshot = targets.methods; }
+        ManagedOperation service;
+        synchronized (targets) {
+            snapshot = targets.methods;
+            service = statik ? null : targets.services.get(name + type.toMethodDescriptorString());
+        }
+        if (service != null) {
+            caller.accessClass(owner);
+            Class<?> implementation = caller.accessClass(service.implementation());
+            MethodType siteType = type.insertParameterTypes(0, owner);
+            try {
+                MethodHandle concrete = ReclazzBootstrap.bootstrapMethod(caller, name, type.insertParameterTypes(0, implementation),
+                        implementation.getName().replace('.', '/'), InjectedNames.descHash(type.toMethodDescriptorString())).dynamicInvoker();
+                MethodHandle isConcrete = MethodHandles.publicLookup().findVirtual(Class.class, "isInstance",
+                        MethodType.methodType(boolean.class, Object.class)).bindTo(implementation)
+                        .asType(MethodType.methodType(boolean.class, owner));
+                return MethodHandles.guardWithTest(isConcrete, concrete.asType(siteType), service.jdkTarget().asType(siteType));
+            } catch (IllegalAccessException failure) {
+                throw failure;
+            } catch (Throwable failure) {
+                throw new BootstrapMethodError("Cannot link managed interface operation " + owner.getName() + "." + name, failure);
+            }
+        }
         for (var entry : snapshot.entrySet()) {
             Method m = entry.getKey();
             if (m.getDeclaringClass() == owner && m.getName().equals(name)

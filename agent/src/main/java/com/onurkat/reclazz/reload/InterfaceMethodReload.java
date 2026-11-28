@@ -87,11 +87,19 @@ final class InterfaceMethodReload implements Opcodes {
 
     static Prepared prepare(Class<?> owner, MethodHandles.Lookup lookup, byte[] incoming, RawClassSchema physical,
                             Predicate<String> watched, History history) throws ReflectiveOperationException {
+        return prepare(owner, lookup, incoming, physical, watched, history, List.of());
+    }
+
+    static Prepared prepare(Class<?> owner, MethodHandles.Lookup lookup, byte[] incoming, RawClassSchema physical,
+                            Predicate<String> watched, History history,
+                            List<com.onurkat.reclazz.transform.InterfaceOperationCalls.Route> operations) throws ReflectiveOperationException {
         ClassNode node=new ClassNode();
         new ClassReader(incoming).accept(node,0);
         if (!watched.test(node.name))
             throw new IllegalArgumentException("the interface is outside the watched roots; restart to apply member changes");
         if ((node.access & ACC_ANNOTATION)!=0) throw new IllegalArgumentException("annotation interface member changes require a restart");
+        node.methods.removeIf(method -> (method.access & ACC_ABSTRACT) != 0 && operations.stream()
+                .anyMatch(route -> route.method().equals(method.name) && route.descriptor().equals(method.desc)));
         var physicalMembers=new HashSet<>(physical.methods());
         var added=new ArrayList<MethodNode>();
         var privateInstance=new HashSet<String>();

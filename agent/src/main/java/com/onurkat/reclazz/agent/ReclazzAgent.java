@@ -871,7 +871,7 @@ public class ReclazzAgent {
                         public ReloadQueue.SavePlan prepare(java.util.List<ChangeEvent> captured) {
                             return prepareSwitchMaps(captured, watcher);
                         }
-                        public void complete() { try { SwitchMapRefresh.end(); } finally { closeRecordSave(); } }
+                        public void complete() { try { SwitchMapRefresh.end(); } finally { closeRecordSave(); if (transformContext != null) transformContext.interfaceOperations().finish(); } }
                     });
 
             reloadQueue.setVerification(verification);
@@ -1499,7 +1499,10 @@ public class ReclazzAgent {
             Map<String, byte[]> incoming, com.onurkat.reclazz.util.ClassLookup.LoadedClasses loaded) {
         if (probeResult != null && probeResult.hasEnhancedRedefinition()) return null;
         var hold = com.onurkat.reclazz.reload.JpaBatchCheck.check(incoming, loaded);
-        if (hold == null) hold = com.onurkat.reclazz.reload.InterfaceBatchCheck.check(incoming, loaded);
+        if (transformContext != null) transformContext.interfaceOperations().finish();
+        if (hold == null) hold = com.onurkat.reclazz.reload.InterfaceBatchCheck.check(incoming, loaded, transformContext,
+                () -> platformContext == null ? List.of() : platformContext.getAllApplicationContexts(),
+                name -> agentConfig == null || agentConfig.isClassExcluded(name), instrumentation);
         if (hold != null) {
             RestartLedger.note(hold.subject(), hold.reason());
             StatusReporter.warn(hold.reason());
@@ -2027,7 +2030,7 @@ public class ReclazzAgent {
                     Map<String,byte[]> attempted = new java.util.LinkedHashMap<>(compiledClasses); attempted.putAll(prepared);
                     v.apply(attempted, sources, reload);
                 }
-            } finally { try { SwitchMapRefresh.end(); } finally { closeRecordSave(); compiledSaveRefusals.remove(); } }
+            } finally { try { SwitchMapRefresh.end(); } finally { closeRecordSave(); compiledSaveRefusals.remove(); if (transformContext != null) transformContext.interfaceOperations().finish(); } }
         };
         if (agentConfig != null && agentConfig.isRequestBoundary()) RequestReloadBoundary.run(apply);
         else apply.run();

@@ -157,7 +157,7 @@ public class ReclazzTransformer implements ClassFileTransformer {
             ClassReader peek = new ClassReader(classfileBuffer);
             if ((peek.getAccess() & Opcodes.ACC_INTERFACE) != 0) {
                 if (classBeingRedefined == null) AdmittedBytes.defined(loader, className, classfileBuffer);
-                byte[] linked = InterfaceMethodCalls.rewrite(classfileBuffer,context::isWatched,java.util.Set.of());
+                byte[] linked = InterfaceMethodCalls.rewrite(context.interfaceOperations().rewrite(classfileBuffer, loader),context::isWatched,java.util.Set.of());
                 return linked == classfileBuffer ? null : linked;
             }
 
@@ -256,6 +256,7 @@ public class ReclazzTransformer implements ClassFileTransformer {
     }
 
     private byte[] doTransform(String className, byte[] classfileBuffer, ClassLoader loader, Long originalUid) {
+        classfileBuffer = context.interfaceOperations().rewrite(classfileBuffer, loader);
         classfileBuffer = InterfaceMethodCalls.rewrite(classfileBuffer,context::isWatched,java.util.Set.of());
         classfileBuffer = StaticFieldPreparation.stableSchema(loader, className, classfileBuffer);
         ClassReader reader = new ClassReader(classfileBuffer);

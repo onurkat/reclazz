@@ -287,7 +287,7 @@ public class StructuralReloader {
                                 InterfaceMethodReload.Prepared prepared;
                                 try {
                                     prepared = InterfaceMethodReload.prepare(loaded, interfaceLookup(loaded),
-                                            newBytecode, old, context::isWatched, history);
+                                            newBytecode, old, context::isWatched, history, context.interfaceOperations().routes(loaded));
                                 } catch (ReflectiveOperationException | RuntimeException | LinkageError failure) {
                                     return interfaceRefusal(className, Failures.describe(failure));
                                 }
@@ -296,6 +296,10 @@ public class StructuralReloader {
                                     var result = reloadInterfaceBodies(loaded, prepared.definition(), newBytecode);
                                     if (result.isSuccess()) {
                                         prepared.publish(loaded, history);
+                                        var operations = context.interfaceOperations().pendingManagedOperations(loaded);
+                                        if (operations != null)
+                                            com.onurkat.reclazz.bootstrap.InterfaceCalls.publishServiceOperations(loaded, operations);
+                                        context.interfaceOperations().installed(loaded);
                                         com.onurkat.reclazz.bootstrap.InterfaceCalls.publish(loaded, targets);
                                         com.onurkat.reclazz.transform.ReflectionMethodTransformer.invalidate(instrumentation, loaded);
                                     }

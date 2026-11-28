@@ -15,8 +15,8 @@ import java.util.*;
 
 /** Reflective adapter for Spring-owned transaction/cache interceptors on added singleton methods. */
 public final class SpringAddedOperations {
-    private static final String TX_ADVISOR = "org.springframework.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor";
-    private static final String CACHE_ADVISOR = "org.springframework.cache.interceptor.BeanFactoryCacheOperationSourceAdvisor";
+    static final String TX_ADVISOR = "org.springframework.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor";
+    static final String CACHE_ADVISOR = "org.springframework.cache.interceptor.BeanFactoryCacheOperationSourceAdvisor";
     private static final Set<String> CREATORS = Set.of(
             "org.springframework.aop.framework.autoproxy.InfrastructureAdvisorAutoProxyCreator",
             "org.springframework.aop.aspectj.annotation.AnnotationAwareAspectJAutoProxyCreator");
@@ -49,6 +49,69 @@ public final class SpringAddedOperations {
         state.keys = Set.copyOf(routes.keySet());
         AddedOperationBridge.publish(owner, routes);
         return Set.copyOf(covered);
+    }
+
+    /** Check the original managed receiver identities before any of the three saved classes changes. */
+    public static String interfaceReceiverRefusal(Class<?> contract, Class<?> implementation, List<Object> contexts,
+                                                  List<SpringJdkServiceReceiver> jdkReceivers, boolean stableTargetType)
+            throws ReflectiveOperationException {
+        boolean found = false;
+        for (Object context : contexts) {
+            Object factory = SpringBeans.getBeanFactory(context);
+            if (factory == null) continue;
+            ClassLoader loader = context.getClass().getClassLoader();
+            Class<?> advised = Class.forName("org.springframework.aop.framework.Advised", false, loader);
+            Method singleton = factory.getClass().getMethod("getSingleton", String.class);
+            boolean ownsReceiver = false;
+            boolean allJdk = true;
+            for (String name : (String[]) factory.getClass().getMethod("getSingletonNames").invoke(factory)) {
+                Object bean = singleton.invoke(factory, name);
+                if (!contract.isInstance(bean)) continue;
+                boolean jdk = Proxy.isProxyClass(bean.getClass());
+                allJdk &= jdk;
+                if (jdk && (!advised.isInstance(bean) || Proxy.getInvocationHandler(bean).getClass()
+                        != Class.forName("org.springframework.aop.framework.JdkDynamicAopProxy", false, loader)))
+                    return "opaque interface proxy";
+                if (advised.isInstance(bean)) {
+                    if ((boolean) advised.getMethod("isFrozen").invoke(bean)) return "frozen proxy";
+                    Object source = advised.getMethod("getTargetSource").invoke(bean);
+                    if (!source.getClass().getName().equals("org.springframework.aop.target.SingletonTargetSource"))
+                        return "dynamic or custom target source";
+                    Object target = source.getClass().getMethod("getTarget").invoke(source);
+                    if (target == null || target.getClass() != implementation) return "unknown proxy target";
+                    Object[] advisors = (Object[]) advised.getMethod("getAdvisors").invoke(bean);
+                    for (Object advisor : advisors) {
+                        if (!supported(advisor) || (jdk && !SpringJdkServiceReceiver.standardAdvisor(advisor)))
+                            return "additional proxy advisor " + advisor.getClass().getSimpleName();
+                    }
+                    if (jdk) {
+                        Class<?> advisorType = Class.forName("org.springframework.aop.Advisor", false, loader);
+                        for (Object advisor : advisors) {
+                            String refusal = interceptorRefusal(advisor, advisorType.getMethod("getAdvice").invoke(advisor));
+                            if (refusal != null) return refusal;
+                        }
+                    }
+                    if (jdk) jdkReceivers.add(new SpringJdkServiceReceiver(bean, target, source, advised, advisors));
+                } else if (bean.getClass() != implementation) {
+                    return "opaque proxy or additional implementation";
+                }
+                ownsReceiver = true;
+            }
+            if (ownsReceiver) {
+                Class<?> advisorType = Class.forName("org.springframework.aop.Advisor", false, loader);
+                String[] names = (String[]) factory.getClass()
+                        .getMethod("getBeanNamesForType", Class.class, boolean.class, boolean.class)
+                        .invoke(factory, advisorType, true, false);
+                for (String name : names) {
+                    Object candidate = singleton.invoke(factory, name);
+                    if (candidate == null || (!supported(candidate)
+                            && !(allJdk && stableTargetType && excludesJdkImplementation(candidate, implementation, loader))))
+                        return "additional candidate advisor " + name;
+                }
+                found = true;
+            }
+        }
+        return found ? null : "no managed singleton receiver";
     }
 
     private static final class State {
@@ -229,14 +292,8 @@ public final class SpringAddedOperations {
                     advice.add(SpringModernSecurityAdvice.inspect(advisor).interceptor());
                     continue;
                 }
-                boolean tx = advisor.getClass().getName().equals(TX_ADVISOR);
-                String expected = tx ? "org.springframework.transaction.interceptor.TransactionInterceptor"
-                        : "org.springframework.cache.interceptor.CacheInterceptor";
-                if (!interceptor.getClass().getName().equals(expected)) throw refused(subject, "custom operation interceptor");
-                Object source = call(interceptor, tx ? "getTransactionAttributeSource" : "getCacheOperationSource");
-                String sourceType = tx ? "org.springframework.transaction.annotation.AnnotationTransactionAttributeSource"
-                        : "org.springframework.cache.annotation.AnnotationCacheOperationSource";
-                if (source == null || !source.getClass().getName().equals(sourceType)) throw refused(subject, "custom operation metadata source");
+                String unsupported = interceptorRefusal(advisor, interceptor);
+                if (unsupported != null) throw refused(subject, unsupported);
                 advice.add(interceptor);
             }
             return new Invocation(entry.method(), target, args, direct, advice, loader, exposure, exposedMethod).proceed();
@@ -315,6 +372,34 @@ public final class SpringAddedOperations {
         return null;
     }
 
+    /** Only absent candidates reach this check. An attached nonstandard advisor always holds the save. */
+    private static boolean excludesJdkImplementation(Object advisor, Class<?> implementation, ClassLoader loader) {
+        try {
+            Class<?> xmlAdvisor = Class.forName("org.springframework.aop.support.DefaultBeanFactoryPointcutAdvisor", false, loader);
+            Class<?> aspectAdvisor = Class.forName("org.springframework.aop.aspectj.AspectJPointcutAdvisor", false, loader);
+            if (advisor.getClass() != xmlAdvisor && advisor.getClass() != aspectAdvisor) return false;
+            Class<?> api = Class.forName("org.springframework.aop.Pointcut", false, loader);
+            Object pointcut = Class.forName("org.springframework.aop.PointcutAdvisor", false, loader)
+                    .getMethod("getPointcut").invoke(advisor);
+            Class<?> expressionType = Class.forName("org.springframework.aop.aspectj.AspectJExpressionPointcut", false, loader);
+            Class<?> composed = Class.forName("org.springframework.aop.support.ComposablePointcut", false, loader);
+            if (pointcut == null || (pointcut.getClass() != expressionType && pointcut.getClass() != composed)) return false;
+            // XML aspect advice uses a ComposablePointcut with the expression's class filter
+            // and an additional method matcher. Retain the actual factory objects for both checks.
+            Object filter = api.getMethod("getClassFilter").invoke(pointcut);
+            Object matcher = api.getMethod("getMethodMatcher").invoke(pointcut);
+            if (filter.getClass() != expressionType || (boolean) Class.forName("org.springframework.aop.MethodMatcher", false, loader)
+                    .getMethod("isRuntime").invoke(matcher)) return false;
+            Object expression = expressionType.getMethod("getPointcutExpression").invoke(filter);
+            Object parsed = expression.getClass().getMethod("getUnderlyingPointcut").invoke(expression);
+            if (!staticExecutionPointcut(parsed)) return false;
+            return !(boolean) Class.forName("org.springframework.aop.ClassFilter", false, loader)
+                    .getMethod("matches", Class.class).invoke(filter, implementation);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
+            return false;
+        }
+    }
+
     static boolean excludesAddedMethod(Object advisor, Class<?> owner, Method saved, ClassLoader loader) {
         if (!advisor.getClass().getName().equals("org.springframework.aop.aspectj.annotation.InstantiationModelAwarePointcutAdvisorImpl"))
             return false;
@@ -374,6 +459,18 @@ public final class SpringAddedOperations {
         String message = "Added Spring operation refused for " + key + ": " + reason;
         if (RestartLedger.noteOnce(key, reason)) StatusReporter.warn(message);
         return new IllegalStateException(message);
+    }
+
+    static String interceptorRefusal(Object advisor, Object interceptor) throws ReflectiveOperationException {
+        boolean tx = advisor.getClass().getName().equals(TX_ADVISOR);
+        String expected = tx ? "org.springframework.transaction.interceptor.TransactionInterceptor"
+                : "org.springframework.cache.interceptor.CacheInterceptor";
+        if (interceptor == null || !interceptor.getClass().getName().equals(expected)) return "custom operation interceptor";
+        Object source = interceptor.getClass().getMethod(tx ? "getTransactionAttributeSource" : "getCacheOperationSource")
+                .invoke(interceptor);
+        String sourceType = tx ? "org.springframework.transaction.annotation.AnnotationTransactionAttributeSource"
+                : "org.springframework.cache.annotation.AnnotationCacheOperationSource";
+        return source != null && source.getClass().getName().equals(sourceType) ? null : "custom operation metadata source";
     }
 
     private static boolean supported(Object advisor) {

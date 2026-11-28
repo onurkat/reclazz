@@ -4067,13 +4067,34 @@ follows a body edit and throws `NoSuchMethodError` after removal. Compile
 affected callers together. A direct call from outside watched output still
 requires the method to exist physically, so restart for that caller.
 
-When a save adds an abstract method to a loaded service interface on a stock
-JVM, Reclazz lists the interface method and the classes held in that save.
-Their previous bodies keep serving requests until restart. To continue
-without restarting, revert the interface addition and save the other edits
-again.
+On a stock JVM, compile a new public abstract service operation together with
+its public implementation and the watched code that calls it. A direct interface
+call can reach the new operation on a plain Spring singleton, a supported CGLIB
+proxy, or a retained Spring JDK proxy with a static singleton target. The JDK
+proxy uses its existing native interceptor chain. Its transaction or cache
+advisor must already be attached when the new operation needs that advice.
+A separate XML advisor with a static AspectJ pointcut can coexist with the
+JDK proxy when Spring's class filter excludes the same unannotated target
+type. An uncertain match, including a bean-name or runtime condition, holds
+the save. For example, a retained SAP Commerce facade can have a JDK proxy
+whose chain omits an advisor that matches the implementation class and needs
+runtime evaluation. The receipt names that candidate advisor and requests a
+restart. The previous implementation and caller keep serving until restart.
+Put operation annotations on the implementation.
+The physical interface retains its startup methods, including for reflection.
 
-Restart on stock JVMs for new default or abstract methods, field changes,
+This path requires one implementation and a watched caller in the captured save.
+Reclazz holds the whole save for an opaque proxy, a dynamic or unknown target,
+an additional unsupported advisor, or an identifiable caller outside watched
+output. The receipt names the reason and the previous bodies keep serving
+requests. A direct call from unwatched code first loaded after the save needs
+a restart. On a JDK proxy, an operation with additional security or custom advice
+metadata also requires a restart. Restart to change the advice metadata of an
+admitted JDK proxy operation. Method references to the added operation, extra interface shape
+changes, and removing or retyping the added operation also require a restart.
+
+Restart on stock JVMs for new default methods, other abstract-method additions,
+field changes,
 changes to the superinterface list, and removal or retyping of an original
 method. An added method containing a direct superinterface body call also
 requires a restart. A compatible enhanced-redefinition JVM can apply physical

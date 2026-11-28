@@ -26,6 +26,13 @@ public class TransformContext {
     private final Set<String> watchedClassNames = ConcurrentHashMap.newKeySet();
 
     // Set of class output directories to scan for watchable classes
+    private final InterfaceOperationCalls interfaceOperations = new InterfaceOperationCalls();
+    public InterfaceOperationCalls interfaceOperations() { return interfaceOperations; }
+    public Set<Path> watchedOutputRoots() {
+        WatchInventory scope = currentInventory();
+        return Set.copyOf(scope == null ? watchedClassDirs : scope.roots());
+    }
+
     private final Set<Path> watchedClassDirs = ConcurrentHashMap.newKeySet();
 
     private final Set<Path> backofficeClassDirs = ConcurrentHashMap.newKeySet();
