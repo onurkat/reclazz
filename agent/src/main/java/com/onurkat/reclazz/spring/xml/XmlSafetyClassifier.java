@@ -84,6 +84,16 @@ final class XmlSafetyClassifier {
             if (XmlDefinitionMetadataGuard.classify(beanName, existing, newBd, out)) continue;
             if (XmlLookupMethodGuard.classify(beanName, existing, newBd, out)) continue;
 
+            if (XmlBeanRecreator.changesClass(existing,newBd)) {
+                try {
+                    out.recreated.add(XmlBeanRecreator.prepare(liveFactory,tempFactory,beanName,existing,newBd,xmlPath));
+                } catch (Exception failure) {
+                    out.unsafe.add(new BeanDefinitionDiff.UnsafeChange(beanName,
+                            "class attribute changed; " + SpringReflection.rootCause(failure)));
+                }
+                continue;
+            }
+
             if (shapeReason != null) {
                 out.unsafe.add(new BeanDefinitionDiff.UnsafeChange(beanName, shapeReason));
                 continue;

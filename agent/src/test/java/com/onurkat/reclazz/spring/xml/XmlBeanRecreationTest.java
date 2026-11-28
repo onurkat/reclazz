@@ -236,6 +236,181 @@ class XmlBeanRecreationTest {
         }
     }
 
+    public interface Operation { String read(); }
+    public static class First implements Operation {public String read(){return "first";}}
+    public static class Second implements Operation {public String read(){return "second";}}
+    public static class InterfaceHolder {
+        Operation value;
+        public void setValue(Operation value){this.value=value;}
+    }
+    public static class NarrowHolder {
+        Object value;
+        public void setValue(First value){this.value=value;}
+    }
+    public static class InterfaceCtor {
+        Operation value;
+        public InterfaceCtor(Operation value){this.value=value;}
+    }
+    public static class NarrowCtor {
+        Object value;
+        public NarrowCtor(First value){this.value=value;}
+    }
+    private static String implementation(Class<?> target, Class<?> consumer, boolean constructor, boolean lazy) {
+        return "<bean id='impl' class='"+target.getName()+"'/><alias name='impl' alias='selected'/>"
+                +"<bean id='consumer' class='"+consumer.getName()+"' lazy-init='"+lazy+"'>"
+                +(constructor?"<constructor-arg ref='selected'/>":"<property name='value' ref='selected'/>")+"</bean>";
+    }
+    @Test void compatibleClassSwapRepairsTheRetainedInterfaceHolder() throws Exception {
+        String candidate=implementation(Second.class,InterfaceHolder.class,false,false);
+        try(var warm=new Scope(implementation(First.class,InterfaceHolder.class,false,false)); var cold=new Scope(candidate)) {
+            var retained=warm.context.getBean(InterfaceHolder.class);
+            assertEquals("first",retained.value.read());
+            warm.reload(candidate);
+            assertSame(warm.context.getBean("selected"),retained.value);
+            assertEquals(cold.context.getBean(InterfaceHolder.class).value.read(),retained.value.read());
+        }
+    }
+    @Test void narrowLazySetterHoldsClassSwapBeforeTheFirstLookup() throws Exception {
+        try(var scope=new Scope(implementation(First.class,NarrowHolder.class,false,true))) {
+            Object old=scope.context.getBean("impl");
+            scope.reload(implementation(Second.class,NarrowHolder.class,false,true));
+            assertFalse(scope.context.getBeanFactory().containsSingleton("consumer"));
+            assertSame(old,scope.context.getBean("impl"));
+            assertSame(old,scope.context.getBean(NarrowHolder.class).value);
+            assertTrue(RestartLedger.digest().stream().anyMatch(s->s.contains("consumer") && s.contains("setter")),RestartLedger.digest().toString());
+        }
+    }
+    @Test void lazyConstructorParameterControlsClassSwap() throws Exception {
+        try(var compatible=new Scope(implementation(First.class,InterfaceCtor.class,true,true))) {
+            compatible.reload(implementation(Second.class,InterfaceCtor.class,true,true));
+            assertEquals("second",compatible.context.getBean(InterfaceCtor.class).value.read());
+        }
+        try(var narrow=new Scope(implementation(First.class,NarrowCtor.class,true,true))) {
+            Object old=narrow.context.getBean("impl");
+            narrow.reload(implementation(Second.class,NarrowCtor.class,true,true));
+            assertSame(old,narrow.context.getBean(NarrowCtor.class).value);
+            assertTrue(RestartLedger.digest().stream().anyMatch(s->s.contains("consumer") && s.contains("constructor")));
+        }
+    }
+
+    public static class GenericHolder<T> {
+        T value;
+        public void setValue(T value) { this.value=value; }
+    }
+    public static class FirstHolder extends GenericHolder<First> { }
+
+    @Test void unresolvedGenericSetterKeepsOriginalForLazyConsumer() throws Exception {
+        try (var warm=new Scope(implementation(First.class,FirstHolder.class,false,true))) {
+            Object before=warm.context.getBean("impl");
+            warm.reload(implementation(Second.class,FirstHolder.class,false,true));
+            assertSame(before,warm.context.getBean("impl"));
+            assertSame(before,warm.context.getBean(FirstHolder.class).value);
+        }
+    }
+
+    public static class NestedFactory {
+        public static Object create() { return new Object(); }
+        public static Object from(Operation dependency) { return dependency; }
+    }
+    public static class NestedConsumer {
+        public void setDependency(Object dependency) { }
+    }
+
+    private String nestedConsumer(String recipe) {
+        return "<bean id='outer' lazy-init='true' class='"+NestedConsumer.class.getName()+"'>"
+                +"<property name='dependency'><bean class='"+NestedFactory.class.getName()+"' "+recipe
+                +"</property></bean>";
+    }
+
+    @Test void unrelatedUnresolvedNestedFactoryAllowsClassSwap() throws Exception {
+        String root="<bean id='impl' class='"+First.class.getName()+"'/>";
+        String nested=nestedConsumer("factory-method='create'/>");
+        try(var warm=new Scope(root+nested)) {
+            warm.reload(root.replace(First.class.getName(),Second.class.getName())+nested);
+            assertEquals("second",warm.context.getBean("impl",Operation.class).read());
+            assertFalse(warm.context.getBeanFactory().containsSingleton("outer"));
+        }
+    }
+
+    @Test void unresolvedNestedFactoryReportsItsOwnerAndMethod() throws Exception {
+        String root="<bean id='impl' class='"+First.class.getName()+"'/>";
+        String nested=nestedConsumer("factory-method='from'><constructor-arg ref='impl'/></bean>");
+        try(var warm=new Scope(root+nested)) {
+            Object original=warm.context.getBean("impl");
+            warm.reload(root.replace(First.class.getName(),Second.class.getName())+nested);
+            assertSame(original,warm.context.getBean("impl"));
+            assertFalse(warm.context.getBeanFactory().containsSingleton("outer"));
+            assertTrue(RestartLedger.digest().stream().anyMatch(s->s.contains("from") && s.contains("outer")));
+        }
+    }
+
+    public static class ByTypeHolder {
+        public void setValue(Second value) { }
+    }
+
+    @Test void lazyByTypeSetterThatWouldGainACandidateHoldsTheSwap() throws Exception {
+        String root="<bean id='impl' class='"+First.class.getName()+"'/>";
+        String other="<bean id='byType' lazy-init='true' autowire='byType' class='"+ByTypeHolder.class.getName()+"'/>";
+        try(var warm=new Scope(root+other)) {
+            Object original=warm.context.getBean("impl");
+            warm.reload(root.replace(First.class.getName(),Second.class.getName())+other);
+            assertSame(original,warm.context.getBean("impl"));
+            assertFalse(warm.context.getBeanFactory().containsSingleton("byType"));
+            assertTrue(RestartLedger.digest().stream().anyMatch(s->s.contains("by-type injection on byType")));
+        }
+    }
+
+    public interface Codec<T> { }
+    public static class CodecConsumer {
+        public void setCodecs(List<Codec<?>> codecs) { }
+    }
+
+    @Test void wildcardInsideUnrelatedCollectionElementIsNotAProviderCandidate() throws Exception {
+        String root="<bean id='impl' class='"+First.class.getName()+"'/>";
+        String other="<bean id='codecs' lazy-init='true' autowire='byType' class='"+CodecConsumer.class.getName()+"'/>";
+        try(var warm=new Scope(root+other)) {
+            warm.reload(root.replace(First.class.getName(),Second.class.getName())+other);
+            assertInstanceOf(Second.class,warm.context.getBean("impl"));
+            assertFalse(warm.context.getBeanFactory().containsSingleton("codecs"));
+        }
+    }
+
+    public static class NamedHolder {
+        @javax.annotation.Resource(name="${implementation.name}")
+        First value;
+    }
+
+    @Test void lazyNamedResourcePlaceholderSelectsTheActualConsumer() throws Exception {
+        String root="<bean id='impl' class='"+First.class.getName()+"'/>";
+        String holder="<bean id='named' lazy-init='true' class='"+NamedHolder.class.getName()+"'/>";
+        try(var warm=new Scope(root+holder)) {
+            var beanFactory=warm.context.getBeanFactory();
+            beanFactory.addEmbeddedValueResolver(s->s.replace("${implementation.name}","impl"));
+            var processor=new org.springframework.context.annotation.CommonAnnotationBeanPostProcessor();
+            processor.setBeanFactory(beanFactory);
+            beanFactory.addBeanPostProcessor(processor);
+            Object original=warm.context.getBean("impl");
+            warm.reload(root.replace(First.class.getName(),Second.class.getName())+holder);
+            assertSame(original,warm.context.getBean("impl"));
+            assertFalse(beanFactory.containsSingleton("named"));
+            assertSame(original,warm.context.getBean(NamedHolder.class).value);
+        }
+    }
+
+    @Test void childSingletonWithDirectReferenceKeepsOriginalClass() throws Exception {
+        String current="<bean id='impl' class='"+First.class.getName()+"'/>";
+        try (var warm=new Scope(current); var child=new GenericApplicationContext(warm.context)) {
+            InterfaceHolder retained=new InterfaceHolder();
+            retained.setValue(warm.context.getBean(First.class));
+            child.getBeanFactory().registerSingleton("retained",retained);
+            child.refresh();
+            ApplicationContextHolder.register(child);
+            warm.reload(current.replace(First.class.getName(),Second.class.getName()));
+            assertSame(retained.value,warm.context.getBean("impl"));
+            assertTrue(RestartLedger.digest().stream().anyMatch(s->s.contains("child context")));
+        }
+    }
+
     private class Scope implements AutoCloseable {
         final Path file; final GenericApplicationContext context=new GenericApplicationContext(); final SpringXmlReloader reloader;
         Scope(String body) throws Exception {

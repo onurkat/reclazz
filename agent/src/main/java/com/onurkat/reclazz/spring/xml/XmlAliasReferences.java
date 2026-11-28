@@ -37,6 +37,7 @@ final class XmlAliasReferences {
     private final Set<Class<?>> inspected = new HashSet<>();
     private final boolean visible;
     private String bean;
+    private XmlClassConsumers classChange;
 
     private XmlAliasReferences(Object factory, String alias, boolean visible) {
         this.factory = factory;
@@ -65,14 +66,21 @@ final class XmlAliasReferences {
         }
     }
 
+    static void checkClass(Object factory, String name, XmlClassConsumers change) throws Exception {
+        var scan = new XmlAliasReferences(factory,name,true);
+        scan.classChange = change;
+        scan.check();
+    }
+
     private void check() throws Exception {
-        require(RESOLVERS.contains(call(factory, "getAutowireCandidateResolver").getClass().getName()),
+        if (classChange == null) require(RESOLVERS.contains(call(factory, "getAutowireCandidateResolver").getClass().getName()),
                 "custom autowire candidate resolver");
         for (String name : (String[])call(factory, "getBeanDefinitionNames")) {
             bean = name;
             Object definition = call(factory, "getMergedBeanDefinition", name);
             definition(definition, Collections.newSetFromMap(new IdentityHashMap<>()), name);
         }
+        if (classChange != null) return;
         for (String name : (String[])call(factory, "getSingletonNames")) {
             bean = name;
             Object singleton = call(factory, "getSingleton", name);
@@ -95,14 +103,37 @@ final class XmlAliasReferences {
     }
 
     private void definition(Object def, Set<Object> seen, String registeredName) throws Exception {
+        String consumer = registeredName == null ? bean : registeredName;
         referenced(call(def, "getFactoryBeanName"));
         String[] depends = (String[])call(def, "getDependsOn");
         if (depends != null) for (String dependency : depends) referenced(dependency);
         Object props = call(def, "getPropertyValues");
-        for (Object entry : (Object[])call(props, "getPropertyValues")) value(call(entry, "getValue"), seen);
+        for (Object entry : (Object[])call(props, "getPropertyValues")) {
+            Object raw = call(entry, "getValue");
+            if (classChange != null && classChange.matchesReference(raw,alias)) {
+                classChange.checkNamedConsumer(def,registeredName,consumer);
+                classChange.setter(def,consumer,(String)call(entry,"getName"));
+            } else value(raw,seen);
+        }
         Object args = call(def, "getConstructorArgumentValues");
-        for (Object holder : ((Map<?, ?>)call(args, "getIndexedArgumentValues")).values()) value(call(holder, "getValue"), seen);
-        for (Object holder : (Collection<?>)call(args, "getGenericArgumentValues")) value(call(holder, "getValue"), seen);
+        var indexed = (Map<?,?>)call(args,"getIndexedArgumentValues");
+        var generic = (Collection<?>)call(args,"getGenericArgumentValues");
+        int count = indexed.size() + generic.size();
+        for (var arg : indexed.entrySet()) {
+            Object raw = call(arg.getValue(),"getValue");
+            if (classChange != null && classChange.matchesReference(raw,alias)) {
+                classChange.checkNamedConsumer(def,registeredName,consumer);
+                classChange.constructor(def,consumer,(Integer)arg.getKey(),count);
+            } else value(raw,seen);
+        }
+        for (Object holder : generic) {
+            Object raw = call(holder,"getValue");
+            if (classChange != null && classChange.matchesReference(raw,alias)) {
+                classChange.checkNamedConsumer(def,registeredName,consumer);
+                classChange.constructor(def,consumer,count==1?0:-1,count);
+            } else value(raw,seen);
+        }
+        if (classChange != null) classChange.autowiring(def,registeredName,consumer,count);
         Object overrides = call(def, "getMethodOverrides");
         for (Object override : (Set<?>)call(overrides, "getOverrides")) {
             if (is(override, SUPPORT + "LookupOverride")) referenced(call(override, "getBeanName"));
@@ -124,6 +155,7 @@ final class XmlAliasReferences {
             for (var property : Introspector.getBeanInfo(type).getPropertyDescriptors())
                 if (property.getWriteMethod() != null) referenced(property.getName());
         }
+        if (classChange != null) return;
         if (Reflect.findMethod(def.getClass(), "getResolvedFactoryMethod") != null) {
             Method method = (Method)call(def, "getResolvedFactoryMethod");
             if (method != null) executable(method, true);
@@ -138,6 +170,7 @@ final class XmlAliasReferences {
         String config = "org.springframework.beans.factory.config.";
         if (v instanceof String s) expression(s);
         else if (is(v, config + "RuntimeBeanReference") || is(v, config + "RuntimeBeanNameReference")) {
+            if (classChange != null) classChange.referenceType(v,bean);
             Object name = call(v, "getBeanName");
             if (name instanceof String s) {
                 expression(s);
@@ -167,6 +200,7 @@ final class XmlAliasReferences {
     }
 
     private void expression(String text) throws Exception {
+        if (classChange != null && !text.contains(alias)) return;
         if (!text.contains("#{") || !visible && !text.contains(alias) || !checkedExpressions.add(text)) return;
         try {
             if (parser == null) {
@@ -305,6 +339,10 @@ final class XmlAliasReferences {
     }
 
     private Annotation merged(AnnotatedElement element, String annotation) throws Exception {
+        return merged(element,annotation,loader);
+    }
+
+    static Annotation merged(AnnotatedElement element,String annotation,ClassLoader loader) throws Exception {
         Class<?> annotationType;
         try { annotationType = Class.forName(annotation, false, loader); }
         catch (ClassNotFoundException absent) { return null; }

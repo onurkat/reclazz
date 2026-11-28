@@ -2864,7 +2864,18 @@ are updated by identity, including previously replaced plain holders still held
 by application code. These old holders are remembered weakly across saves.
 Their own state is not reset or globally copied from the new holder.
 
-Preflight requires exact file ownership, the same concrete product type, stable
+A save that changes only the XML `class` of an ordinary singleton can replace
+one implementation with another. Reclazz checks the declared setters and
+constructor parameters of named references, including aliases and lazy beans,
+before publishing the new definition. Supported direct holders receive the
+replacement. An incompatible or unresolved injection, a collection holding the
+old instance, or an affected child context requires a restart. The warning
+identifies the bean and the reason for keeping its previous definition.
+In a SAP Commerce indexing check, selecting a second `FieldValueProvider`
+implementation through the same XML bean name produced the same Solr input
+document field value on save and after a restart.
+
+For constructor, factory and lifecycle edits, preflight requires exact file ownership, the same concrete product type, stable
 class/factory-bean/alias metadata and an ordinary singleton definition. An instance
 factory must already be a local singleton; factory methods must be public and
 unambiguous with a concrete return type. Scalar/reference argument and property

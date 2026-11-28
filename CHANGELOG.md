@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- Changing only the implementation class of an ordinary Spring XML singleton can update compatible direct consumers on save. Restart warnings identify the bean and reason on one line.
+
 ## [1.12.0] - 2026-11-28
 ### Record reload
 

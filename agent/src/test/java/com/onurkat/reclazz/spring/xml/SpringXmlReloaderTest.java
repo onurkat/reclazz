@@ -199,7 +199,18 @@ class SpringXmlReloaderTest {
                 </beans>
                 """);
 
-        reloader.reload(xml);
+        var warnings = new java.util.ArrayList<String>();
+        com.onurkat.reclazz.ui.StatusReporter.StatusListener listener = (level, message) -> {
+            if (message.startsWith("Restart required for")) warnings.add(message.lines().findFirst().orElseThrow());
+        };
+        com.onurkat.reclazz.ui.StatusReporter.addListener(listener);
+        try {
+            reloader.reload(xml);
+        } finally {
+            com.onurkat.reclazz.ui.StatusReporter.removeListener(listener);
+        }
+        assertTrue(warnings.stream().anyMatch(line -> line.contains("target") && line.contains("class attribute changed")),
+                warnings.toString());
 
         // Live context unchanged, class still the original TestBean
         assertEquals(originalClass, liveContext.getBean("target").getClass().getName());

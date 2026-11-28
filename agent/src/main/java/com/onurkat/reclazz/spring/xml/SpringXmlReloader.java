@@ -133,7 +133,8 @@ public final class SpringXmlReloader {
     /** Entry for filenames recognized by captured resource identity, never by bean names. */
     public synchronized void reloadLoaded(Path xmlPath) {
         discardHold(xmlPath);
-        List<Object> owners = SpringXmlResources.owners(xmlPath, gatherCandidateContexts());
+        List<Object> candidates = gatherCandidateContexts();
+        List<Object> owners = SpringXmlResources.owners(xmlPath, candidates);
         if (owners.isEmpty()) {
             StatusReporter.info("Spring XML " + xmlPath.getFileName() + ", no active owner; nothing applied");
             return;
@@ -177,7 +178,7 @@ public final class SpringXmlReloader {
                 StatusReporter.warn("Spring XML: application bean classloader unavailable");
             }
         }
-        applyToOwners(xmlPath, changes, owners);
+        applyToOwners(xmlPath, changes, owners, candidates);
         // Every owner and added singleton is visible before evaluating sibling names.
         processRegistrations.accept(com.onurkat.reclazz.platform.SapProcessDefinitions.registeredFrom(xmlPath));
     }
@@ -275,7 +276,7 @@ public final class SpringXmlReloader {
                     : " [context " + (i + 1) + "/" + owningContexts.size() + "]";
             changes.add(new OwnerChange(tempFactory, appContext, liveFactory, ctxLabel, false, null));
         }
-        applyToOwners(xmlPath, changes, owningContexts);
+        applyToOwners(xmlPath, changes, owningContexts, candidates);
     }
 
     static final class OwnerChange {
@@ -298,7 +299,7 @@ public final class SpringXmlReloader {
         void activate() { if (tenantLoader != null) PlatformTenant.ensureActive(tenantLoader); }
     }
 
-    private void applyToOwners(Path xmlPath, List<OwnerChange> changes, List<Object> owners) {
+    private void applyToOwners(Path xmlPath, List<OwnerChange> changes, List<Object> owners, List<Object> candidates) {
         // Integration endpoints are swapped first, before the raw baseline is captured,
         // so the generic classifier compares against the swapped definitions and sees
         // only what is left.
@@ -336,6 +337,7 @@ public final class SpringXmlReloader {
             XmlAliasDiagnostics.classify(change.context, change.factory, change.temporary, xmlPath, change.diff,
                     change.endpoints.derivedAliases());
         }
+        XmlClassConsumers.preflight(changes, owners, candidates);
         var definitionOwners=changes.stream().map(change->new XmlDefinitionTransaction.Owner(change.context,change.factory,change.temporary,change.diff,change.observed)).toList();
         var converterOwners = changes.stream().filter(owner -> !owner.securityHandled)
                 .map(owner -> new SapConverterLists.Owner(owner.factory, owner.temporary, owner.diff, owner::activate)).toList();
@@ -601,15 +603,10 @@ public final class SpringXmlReloader {
         }
         StatusReporter.info(summary.toString());
 
-        if (!diff.unsafe.isEmpty()) {
-            for (BeanDefinitionDiff.UnsafeChange unsafe : diff.unsafe) {
-                RestartLedger.note(fileName, "bean " + unsafe.beanName + ": " + unsafe.reason);
-            }
-            StringBuilder warn = new StringBuilder("Restart required for").append(ctxLabel).append(":");
-            for (BeanDefinitionDiff.UnsafeChange u : diff.unsafe) {
-                warn.append("\n  - ").append(u.beanName).append(" (").append(u.reason).append(")");
-            }
-            StatusReporter.warn(warn.toString());
+        for (BeanDefinitionDiff.UnsafeChange unsafe : diff.unsafe) {
+            RestartLedger.note(fileName, "bean " + unsafe.beanName + ": " + unsafe.reason);
+            StatusReporter.warn("Restart required for" + ctxLabel + ": " + unsafe.beanName
+                    + " (" + unsafe.reason + ")");
         }
     }
 

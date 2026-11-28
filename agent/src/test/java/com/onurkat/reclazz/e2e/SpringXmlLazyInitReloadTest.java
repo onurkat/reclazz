@@ -33,9 +33,9 @@ class SpringXmlLazyInitReloadTest {
                         line.substring(line.indexOf("PROBE")), app.tail());
             }
             app.awaitOrFail("CREATED=true:corrected:2", "native creation after refused edits is incorrect");
-            assertEquals(2, app.output().stream().filter(v -> v.contains("Restart required")).count(), app.tail());
+            assertEquals(4, app.output().stream().filter(v -> v.contains("Restart required")).count(), app.tail());
             for (String name : new String[]{"warm", "cold"})
-                assertEquals(2, app.output().stream().filter(v -> v.contains("- " + name + " (definition metadata changed (lazy-init)")).count(), app.tail());
+                assertEquals(2, app.output().stream().filter(v -> v.contains("Restart required for: " + name + " (definition metadata changed (lazy-init)")).count(), app.tail());
         }
     }
     private long reports(WatchedApp app) {

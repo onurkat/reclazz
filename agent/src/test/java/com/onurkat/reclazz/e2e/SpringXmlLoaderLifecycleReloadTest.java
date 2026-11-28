@@ -27,12 +27,17 @@ class SpringXmlLoaderLifecycleReloadTest {
             for (int n = 2; n <= 3; n++) {
                 save(app, xml, "rejected" + n, "other" + n, n); probe(app, n, "other" + n);
                 assertEquals(5 * (n - 1), warnings(app), app.tail());
-                assertEquals(n - 1, warningHeaders(app), app.tail());
+                assertEquals(5 * (n - 1), warningLines(app), app.tail());
+                for (String bean : new String[]{"init", "disposable", "bpp", "bfpp", "cold"}) {
+                    assertEquals(n - 1, app.output().stream().filter(line ->
+                            line.contains("Restart required for: " + bean + " (implements ")
+                                    && line.contains("lifecycle/infrastructure state was not refreshed")).count(), app.tail());
+                }
                 assertTrue(app.output().stream().anyMatch(v -> v.contains("1 change applied, 5 require restart")), app.tail());
             }
             save(app, xml, "before", "final", 4); probe(app, 4, "final");
             assertEquals(10, warnings(app), app.tail());
-            assertEquals(2, warningHeaders(app), app.tail());
+            assertEquals(10, warningLines(app), app.tail());
             Files.createFile(tmp.resolve("finish")); app.awaitOrFail("COLD=before:before", "cold creation must retain original state");
             assertFalse(app.output().stream().anyMatch(v -> v.contains("Spring property updated: init.")
                     || v.contains("Spring property updated: disposable.") || v.contains("Spring property updated: bpp.")
@@ -48,7 +53,7 @@ class SpringXmlLoaderLifecycleReloadTest {
     private long reports(WatchedApp app) { return app.output().stream().filter(v -> v.contains("Spring XML lifecycle.xml")
             && (v.contains("reloaded:") || v.contains("parsed OK"))).count(); }
     private long warnings(WatchedApp app) { return app.output().stream().filter(v -> v.contains("lifecycle/infrastructure state was not refreshed")).count(); }
-    private long warningHeaders(WatchedApp app) { return app.output().stream().filter(v -> v.contains("Restart required")).count(); }
+    private long warningLines(WatchedApp app) { return app.output().stream().filter(v -> v.contains("Restart required")).count(); }
     private void probe(WatchedApp app, int n, String other) throws Exception {
         Files.createFile(tmp.resolve("probe" + n)); app.awaitOrFail("PROBE" + n + "=", "probe missing");
         String line = app.latest("PROBE" + n + "=");

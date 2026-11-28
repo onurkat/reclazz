@@ -6338,7 +6338,7 @@
           "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlLazyInitReloadTest.java",
           "kind": "watcher",
           "assertions": "Warm/coldflags edits produceexactwarnings2; coldcount1 until nativecreation ->2.",
-          "method_sha256": "2d6807b7c23e8c2e30612b3bc33cec9c3e7feebc1fce2be1ee1ebaeaefaa344c"
+          "method_sha256": "dad7f9f0e4dae07b7945c798914b47ab68bfc65173afea00386f408db9959154"
         },
         {
           "symbol": "com.onurkat.reclazz.e2e.ModernSpringXmlLazyInitReloadTest#watchedLazyMetadataPreservesCreationStateAndDefaultsRemainEquivalent",
@@ -6348,9 +6348,9 @@
           "declaration": {
             "symbol": "com.onurkat.reclazz.e2e.SpringXmlLazyInitReloadTest#watchedLazyMetadataPreservesCreationStateAndDefaultsRemainEquivalent",
             "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlLazyInitReloadTest.java",
-            "method_sha256": "2d6807b7c23e8c2e30612b3bc33cec9c3e7feebc1fce2be1ee1ebaeaefaa344c"
+            "method_sha256": "dad7f9f0e4dae07b7945c798914b47ab68bfc65173afea00386f408db9959154"
           },
-          "method_sha256": "2d6807b7c23e8c2e30612b3bc33cec9c3e7feebc1fce2be1ee1ebaeaefaa344c"
+          "method_sha256": "dad7f9f0e4dae07b7945c798914b47ab68bfc65173afea00386f408db9959154"
         }
       ],
       "shipped_surfaces": [
@@ -6388,7 +6388,7 @@
           "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlLazyInitReloadTest.java",
           "kind": "watcher",
           "assertions": "Six saves exactidentityflags/count1 and correctedlabels; CREATED=true:corrected:2 onlyatend.",
-          "method_sha256": "2d6807b7c23e8c2e30612b3bc33cec9c3e7feebc1fce2be1ee1ebaeaefaa344c"
+          "method_sha256": "dad7f9f0e4dae07b7945c798914b47ab68bfc65173afea00386f408db9959154"
         },
         {
           "symbol": "com.onurkat.reclazz.e2e.ModernSpringXmlLazyInitReloadTest#watchedLazyMetadataPreservesCreationStateAndDefaultsRemainEquivalent",
@@ -6398,9 +6398,9 @@
           "declaration": {
             "symbol": "com.onurkat.reclazz.e2e.SpringXmlLazyInitReloadTest#watchedLazyMetadataPreservesCreationStateAndDefaultsRemainEquivalent",
             "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlLazyInitReloadTest.java",
-            "method_sha256": "2d6807b7c23e8c2e30612b3bc33cec9c3e7feebc1fce2be1ee1ebaeaefaa344c"
+            "method_sha256": "dad7f9f0e4dae07b7945c798914b47ab68bfc65173afea00386f408db9959154"
           },
-          "method_sha256": "2d6807b7c23e8c2e30612b3bc33cec9c3e7feebc1fce2be1ee1ebaeaefaa344c"
+          "method_sha256": "dad7f9f0e4dae07b7945c798914b47ab68bfc65173afea00386f408db9959154"
         }
       ],
       "shipped_surfaces": [
@@ -6588,7 +6588,7 @@
           "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlUnsupportedNoOpReloadTest.java",
           "kind": "watcher",
           "assertions": "First3 saves no warnings, identitytrue, labelsbefore, made1/init0/count3, siblingschange.",
-          "method_sha256": "44c7d2bb472a66509b0ca651d378b02c3b84b2e65d4f6048f1f383c7956f205d"
+          "method_sha256": "d057d12b471ced49947ae8e4ab01ea99ffc1e84ce29304285969c4bb84b08f21"
         },
         {
           "symbol": "com.onurkat.reclazz.e2e.ModernSpringXmlUnsupportedNoOpReloadTest#unchangedShapesStayQuietAndRealEditsStillWarn",
@@ -6598,9 +6598,9 @@
           "declaration": {
             "symbol": "com.onurkat.reclazz.e2e.SpringXmlUnsupportedNoOpReloadTest#unchangedShapesStayQuietAndRealEditsStillWarn",
             "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlUnsupportedNoOpReloadTest.java",
-            "method_sha256": "44c7d2bb472a66509b0ca651d378b02c3b84b2e65d4f6048f1f383c7956f205d"
+            "method_sha256": "d057d12b471ced49947ae8e4ab01ea99ffc1e84ce29304285969c4bb84b08f21"
           },
-          "method_sha256": "44c7d2bb472a66509b0ca651d378b02c3b84b2e65d4f6048f1f383c7956f205d"
+          "method_sha256": "d057d12b471ced49947ae8e4ab01ea99ffc1e84ce29304285969c4bb84b08f21"
         }
       ],
       "shipped_surfaces": [
@@ -6638,7 +6638,7 @@
           "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlUnsupportedNoOpReloadTest.java",
           "kind": "watcher",
           "assertions": "Saves4/5 restartheaders1/2 and3require; labelsbefore, closeoriginalonce.",
-          "method_sha256": "44c7d2bb472a66509b0ca651d378b02c3b84b2e65d4f6048f1f383c7956f205d"
+          "method_sha256": "d057d12b471ced49947ae8e4ab01ea99ffc1e84ce29304285969c4bb84b08f21"
         },
         {
           "symbol": "com.onurkat.reclazz.e2e.ModernSpringXmlUnsupportedNoOpReloadTest#unchangedShapesStayQuietAndRealEditsStillWarn",
@@ -6648,9 +6648,9 @@
           "declaration": {
             "symbol": "com.onurkat.reclazz.e2e.SpringXmlUnsupportedNoOpReloadTest#unchangedShapesStayQuietAndRealEditsStillWarn",
             "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlUnsupportedNoOpReloadTest.java",
-            "method_sha256": "44c7d2bb472a66509b0ca651d378b02c3b84b2e65d4f6048f1f383c7956f205d"
+            "method_sha256": "d057d12b471ced49947ae8e4ab01ea99ffc1e84ce29304285969c4bb84b08f21"
           },
-          "method_sha256": "44c7d2bb472a66509b0ca651d378b02c3b84b2e65d4f6048f1f383c7956f205d"
+          "method_sha256": "d057d12b471ced49947ae8e4ab01ea99ffc1e84ce29304285969c4bb84b08f21"
         }
       ],
       "shipped_surfaces": [
@@ -6838,7 +6838,7 @@
           "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlLoaderLifecycleReloadTest.java",
           "kind": "watcher",
           "assertions": "Eachsave5refusals; original raw/mergedidentitytrue, counter0; siblingsother2/3; COLD=before:before.",
-          "method_sha256": "fd8f5c7f960ea3345e9ffb1c8511999ff51207291858ae703a6521e942613e50"
+          "method_sha256": "20a55a1405dcb0e40d1f2508df06e6ce371edf2b5a3d81395cd9193c4be62e1d"
         },
         {
           "symbol": "com.onurkat.reclazz.e2e.ModernSpringXmlLoaderLifecycleReloadTest#lifecycleEditsRefuseInNormalAndChildLoadersWhileSiblingsReload",
@@ -6848,9 +6848,9 @@
           "declaration": {
             "symbol": "com.onurkat.reclazz.e2e.SpringXmlLoaderLifecycleReloadTest#lifecycleEditsRefuseInNormalAndChildLoadersWhileSiblingsReload",
             "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlLoaderLifecycleReloadTest.java",
-            "method_sha256": "fd8f5c7f960ea3345e9ffb1c8511999ff51207291858ae703a6521e942613e50"
+            "method_sha256": "20a55a1405dcb0e40d1f2508df06e6ce371edf2b5a3d81395cd9193c4be62e1d"
           },
-          "method_sha256": "fd8f5c7f960ea3345e9ffb1c8511999ff51207291858ae703a6521e942613e50"
+          "method_sha256": "20a55a1405dcb0e40d1f2508df06e6ce371edf2b5a3d81395cd9193c4be62e1d"
         }
       ],
       "shipped_surfaces": [
@@ -6957,12 +6957,12 @@
         {
           "path": "docs/usage.md",
           "quote": "For an existing bean in a watched Spring XML resource",
-          "block_sha256": "078685b6e7c1a7d8fd8b3491339a352149948dd881f93b90a582ae6580f6a9ff"
+          "block_sha256": "62685b79b9a679d08defc25ca4ea7c48c684c25a9467147e58ab849213402575"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-SINGLETON-RECREATE",
-          "block_sha256": "65916d49f25e5de60e4a7e5ff54015353a91ac7e3f4a360e483926bc53e7b200"
+          "block_sha256": "4931a936aeddb724baf08cbcd4de0dcc230a1ff6a7ff10fb28861b5d1ebce890"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7007,12 +7007,12 @@
         {
           "path": "docs/usage.md",
           "quote": "For an existing bean in a watched Spring XML resource",
-          "block_sha256": "078685b6e7c1a7d8fd8b3491339a352149948dd881f93b90a582ae6580f6a9ff"
+          "block_sha256": "62685b79b9a679d08defc25ca4ea7c48c684c25a9467147e58ab849213402575"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-SINGLETON-NOOP",
-          "block_sha256": "a035a86d2514a981f5bfdf9ec3cae36594267ffa03827d5e27217a3a2079bdae"
+          "block_sha256": "062d21670a12382bb5a4a0003d0be4d35900f2a7dc079acfbd2c346d298a07c5"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7767,12 +7767,12 @@
         {
           "path": "docs/usage.md",
           "quote": "For an existing bean in a watched Spring XML resource",
-          "block_sha256": "078685b6e7c1a7d8fd8b3491339a352149948dd881f93b90a582ae6580f6a9ff"
+          "block_sha256": "62685b79b9a679d08defc25ca4ea7c48c684c25a9467147e58ab849213402575"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-RECREATE-INIT-FAILURE",
-          "block_sha256": "14af9cdd78d4494000bfdd46963aacdb38f67c612619ef11b285126e4b0dd3ec"
+          "block_sha256": "0fe11adf022917e82792e0cafc4dac5fbf2bc61fe81767b41093e222dacd2a7e"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7805,12 +7805,12 @@
         {
           "path": "docs/usage.md",
           "quote": "For an existing bean in a watched Spring XML resource",
-          "block_sha256": "078685b6e7c1a7d8fd8b3491339a352149948dd881f93b90a582ae6580f6a9ff"
+          "block_sha256": "62685b79b9a679d08defc25ca4ea7c48c684c25a9467147e58ab849213402575"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-RECREATE-RESTORE-FAILURE",
-          "block_sha256": "63d6a2e0ee61878111759345846bc597a9e0d515e7651a72b26a4a8f73bee8f9"
+          "block_sha256": "e64dbb739f58a7f53f9c0fdd52287e27754475132175cb59496e75f5514670eb"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7843,12 +7843,12 @@
         {
           "path": "docs/usage.md",
           "quote": "For an existing bean in a watched Spring XML resource",
-          "block_sha256": "078685b6e7c1a7d8fd8b3491339a352149948dd881f93b90a582ae6580f6a9ff"
+          "block_sha256": "62685b79b9a679d08defc25ca4ea7c48c684c25a9467147e58ab849213402575"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-RECREATE-FINAL-HOLDER",
-          "block_sha256": "a950ef6490d22b641672e62edb7a7c32d9a0c64b979852602ba0f16f8e912b90"
+          "block_sha256": "49b6ac2f7c8b8db4cbbb6c0aad83c90c91a174c09b2b86d53fbcf2d1168317f4"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7881,12 +7881,12 @@
         {
           "path": "docs/usage.md",
           "quote": "For an existing bean in a watched Spring XML resource",
-          "block_sha256": "078685b6e7c1a7d8fd8b3491339a352149948dd881f93b90a582ae6580f6a9ff"
+          "block_sha256": "62685b79b9a679d08defc25ca4ea7c48c684c25a9467147e58ab849213402575"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-RECREATE-CONTAINER-HOLDER",
-          "block_sha256": "be40af3e64a1dfc636bd193550c68b1cefddb07a13c6797f85e08841eaf8a158"
+          "block_sha256": "4781ce5c32f267a2c0fd063aa708f89041cac0a9da26852bc7137ca000a6c0d5"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7919,12 +7919,12 @@
         {
           "path": "docs/usage.md",
           "quote": "For an existing bean in a watched Spring XML resource",
-          "block_sha256": "078685b6e7c1a7d8fd8b3491339a352149948dd881f93b90a582ae6580f6a9ff"
+          "block_sha256": "62685b79b9a679d08defc25ca4ea7c48c684c25a9467147e58ab849213402575"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-RECREATE-CONTEXTS",
-          "block_sha256": "b3fd269e63d45ae58e5283e4d47b80108789dfdd4fed8efb6842bad90860210a"
+          "block_sha256": "72a65dadb78f43fc4c5c049042c22df5739bb36121b1235baf5b9a9371e32c19"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",

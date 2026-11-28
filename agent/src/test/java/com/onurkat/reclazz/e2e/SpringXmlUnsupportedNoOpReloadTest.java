@@ -29,8 +29,13 @@ class SpringXmlUnsupportedNoOpReloadTest {
             for (int n = 4; n <= 5; n++) {
                 save(app, xml, "rejected", "other" + n, n); probe(app, n, "other" + n);
                 long until = System.nanoTime() + Duration.ofSeconds(20).toNanos();
-                while (System.nanoTime() < until && warnings(app) < n - 3) Thread.sleep(25);
-                assertEquals(n - 3, warnings(app), app.tail());
+                while (System.nanoTime() < until && warnings(app) < 2 * (n - 3)) Thread.sleep(25);
+                assertEquals(2 * (n - 3), warnings(app), app.tail());
+                assertEquals(n - 3, app.output().stream().filter(line ->
+                        line.contains("Restart required for: template (abstract bean")).count(), app.tail());
+                assertEquals(n - 3, app.output().stream().filter(line ->
+                        line.contains("Restart required for: resource (")
+                                && line.contains("org.springframework.beans.factory.InitializingBean")).count(), app.tail());
                 assertTrue(app.output().stream().anyMatch(v -> v.contains("2 require restart")), app.tail());
             }
             Files.createFile(tmp.resolve("close")); app.awaitOrFail("CLOSED=1", "original lifecycle resource must close once");
