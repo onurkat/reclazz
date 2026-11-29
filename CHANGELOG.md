@@ -7,6 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 - SAP Commerce can compile just the changed DTOs when a generated property and its accessors are removed. A possible source consumer triggers the full native build. Spring and Apache BeanUtils also see a restored property on an already loaded DTO. Removing a whole DTO now names the type and explains how to clean the generated output before restarting.
+- With SAP Commerce auto-import off, saving a small ImpEx file reports invalid headers, including headers using macros or line continuations, with the filename, original line and HAC diagnostic.
 
 - SAP Commerce saves containing only `items.xml` prepare the DTO baseline after bytecode admission while the native schema update runs.
 

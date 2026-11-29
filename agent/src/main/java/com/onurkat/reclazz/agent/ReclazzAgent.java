@@ -1284,9 +1284,10 @@ public class ReclazzAgent {
                 }
                 case LOGGING_CONFIG -> handleLoggingConfigChange(event);
                 case IMPEX -> {
-                    if (config.isAutoImpex() && platformContext != null
-                            && platformContext.getPlatformId() == PlatformContext.Platform.HYBRIS) {
-                        platformChanges.apply(Capability.IMPEX_IMPORT, event);
+                    if (platformContext != null && platformContext.getPlatformId() == PlatformContext.Platform.HYBRIS) {
+                        if (config.isAutoImpex()) platformChanges.apply(Capability.IMPEX_IMPORT, event);
+                        else if (modules.has(Capability.IMPEX_VALIDATE))
+                            platformChanges.apply(Capability.IMPEX_VALIDATE, event);
                     }
                 }
                 case LOCALIZATION -> {

@@ -259,7 +259,7 @@ class PremiumModuleOptionalTest extends TransformTestBase {
         Thread dispatchThread = Thread.currentThread();
         var modules = new PremiumModules(c -> { admitted.add(c); return new PremiumAdmission.Admission(true, ""); });
         Set<Capability> capabilities = Set.of(Capability.CODEGEN, Capability.CONFIG_APPLY,
-                Capability.IMPEX_IMPORT, Capability.LOCALIZATION_RELOAD, Capability.BACKOFFICE_RELOAD);
+                Capability.IMPEX_IMPORT, Capability.IMPEX_VALIDATE, Capability.LOCALIZATION_RELOAD, Capability.BACKOFFICE_RELOAD);
         assertTrue(modules.register(() -> new PremiumModule() {
             public Set<Capability> capabilities() { return capabilities; }
             public Map<Capability, PlatformChangeHandler> changeHandlers() {
@@ -292,6 +292,10 @@ class PremiumModuleOptionalTest extends TransformTestBase {
             assertEquals(files.stream().map(tmp::resolve).toList(), seen.stream().map(PlatformChangeHandler.Change::path).toList());
             assertTrue(seen.stream().allMatch(c -> c.eventType().equals("MODIFIED")
                     && c.moduleName().equals("example") && c.sourceRoot().equals("resources")));
+            seen.clear();
+            dispatch.invoke(null, new ChangeEvent(tmp.resolve("data.impex"), ChangeEvent.Type.MODIFIED, "example", "resources"),
+                    null, null, null, modules, changes, AgentConfig.parse(null));
+            assertEquals(List.of(Capability.IMPEX_VALIDATE), seen.stream().map(PlatformChangeHandler.Change::capability).toList());
         } finally { field.set(null, previous); watcher.stopWatching(); }
     }
 

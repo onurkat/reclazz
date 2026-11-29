@@ -22,6 +22,7 @@ public final class AdviceOnlyChangeHandler implements PlatformChangeHandler {
         String reason = switch (change.capability()) {
             case CODEGEN -> "Automatic code generation is unavailable; run `ant build` manually to apply.";
             case RUNNING_SYSTEM_UPDATE -> "Run Update Running System in HAC to apply the schema change.";
+            case IMPEX_VALIDATE -> "Check the ImpEx headers manually in HAC.";
             case IMPEX_IMPORT -> "Import the changed ImpEx file manually in HAC.";
             case INTERCEPTOR_REFRESH -> "Interceptor registration was not refreshed; restart required.";
             case CONFIG_APPLY -> "Platform properties were not applied; restart required.";

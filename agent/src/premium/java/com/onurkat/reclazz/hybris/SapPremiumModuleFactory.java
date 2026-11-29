@@ -30,6 +30,7 @@ public final class SapPremiumModuleFactory implements PremiumModuleFactory {
 
     private static final class Assembly {
         private final PremiumContext context;
+        private final ImpexHeaderCheck impexHeaders = new ImpexHeaderCheck();
         private final PlatformContext platformContext;
         private final PropertyFileSnapshots propertySnapshots;
         private final Instrumentation instrumentation;
@@ -80,10 +81,16 @@ public final class SapPremiumModuleFactory implements PremiumModuleFactory {
             });
             java.util.Set<Capability> capabilities = java.util.EnumSet.of(Capability.BACKOFFICE_RELOAD);
             if (sap) {
-                capabilities.addAll(java.util.EnumSet.of(Capability.INTERCEPTOR_REFRESH, Capability.IMPEX_IMPORT,
+                capabilities.addAll(java.util.EnumSet.of(Capability.INTERCEPTOR_REFRESH, Capability.IMPEX_IMPORT, Capability.IMPEX_VALIDATE,
                         Capability.CONFIG_APPLY, Capability.LOCALIZATION_RELOAD, Capability.PROCESS_RELOAD,
                         Capability.SOLR_REINDEX));
                 handlers.put(Capability.PROCESS_RELOAD, new SapProcessDefinitionReloader());
+                handlers.put(Capability.IMPEX_VALIDATE, change -> {
+                    if (!config.isAutoImpex() && !change.eventType().equals("DELETED")) {
+                        impexHeaders.check(change.path(), platform::getApplicationContext);
+                    }
+                    return PlatformChangeHandler.Outcome.HANDLED;
+                });
                 handlers.put(Capability.IMPEX_IMPORT, change -> {
                     handleImpexChange(changeEvent(change), importer);
                     return PlatformChangeHandler.Outcome.HANDLED;
