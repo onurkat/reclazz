@@ -1430,7 +1430,6 @@ public class StructuralReloader {
             afterSwitch(className, "making added properties available to Jackson", () -> {
                 jacksonGetters.addAll(JacksonAddedGetters.publish(targetClass, newBytecode,
                         getterLookup, newTargets));
-                LibraryCaches.flushIfMembersChanged(targetClass);
                 com.onurkat.reclazz.bootstrap.OrikaBridge.reloaded(targetClass,
                         com.onurkat.reclazz.bootstrap.JacksonBridge.hasGetters(targetClass) ? newBytecode : null);
             });
@@ -1519,6 +1518,10 @@ public class StructuralReloader {
                 }
             }
             });
+
+            // Descriptor caches observe the published shape, including names hidden by this save.
+            afterSwitch(className, "refreshing caches for the published members",
+                    () -> LibraryCaches.flushIfMembersChanged(targetClass));
 
             // Two different limits, and they used to be reported as one.
             //

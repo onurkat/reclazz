@@ -27,12 +27,14 @@ final class DtoFastBuild {
 
     GeneratedBuildTransaction.Result build(Path platform, Path saved, Set<CodegenReloader.Kind> kinds, BooleanSupplier full) throws IOException {
         Path bootstrap = platform.resolve("bootstrap");
+        var removedTypes = new java.util.TreeSet<String>();
+        var removedProperties = new java.util.TreeSet<String>();
         try {
             var result = GeneratedBuildTransaction.run(platform, () -> {
                 if (known == null) throw new IOException(missing);
                 if (!kinds.equals(Set.of(CodegenReloader.Kind.BEANS))) throw new IOException("item generation may change ordinary extension output");
                 workspace = new NativeBuildWorkspace(platform);
-                return stage(platform, saved);
+                return stage(platform, saved, removedTypes, removedProperties);
             }, () -> {
                 known = null;
                 pending = null;
@@ -54,7 +56,9 @@ final class DtoFastBuild {
                 return true;
             });
             if (result.success() && result.fullReason() == null) known = pending;
-            return result;
+            if (!result.success()) return result;
+            return new GeneratedBuildTransaction.Result(true, result.fastClasses(), result.fullReason(),
+                    List.copyOf(removedTypes), List.copyOf(removedProperties));
         } finally {
             pending = null;
             if (workspace != null) {
@@ -114,7 +118,8 @@ final class DtoFastBuild {
         }
     }
 
-    private GeneratedBuildTransaction.Candidate stage(Path platform, Path saved) throws IOException {
+    private GeneratedBuildTransaction.Candidate stage(Path platform, Path saved, Set<String> removedTypes,
+                                                       Set<String> removedProperties) throws IOException {
         Path bootstrap = platform.resolve("bootstrap");
         Path jar = bootstrap.resolve("bin/models.jar");
         if (Files.size(jar) != known.outputs().jarSize())
@@ -125,6 +130,13 @@ final class DtoFastBuild {
         workspace.generate(known.settings());
         if (!known.extensions().equals(workspace.properties("extensions.properties"))) throw new IOException("extension graph changed");
         Map<Path,String> generated = GeneratedSources.inventory(workspace.path.resolve("sources"));
+        for (Path old : known.dtos().keySet()) {
+            if (generated.containsKey(old)) continue;
+            String source = old.toString().replace(old.getFileSystem().getSeparator(), "/");
+            String binary = source.substring(0, source.length() - ".java".length());
+            if (known.outputs().classes().containsKey(Path.of(binary + ".class")))
+                removedTypes.add(binary.replace('/', '.'));
+        }
         List<Path> changed = GeneratedSources.changes(known.dtos(), generated);
         if (changed.isEmpty()) throw new IOException("no changed DTO class confirmed");
         workspace.compile(changed);
@@ -138,16 +150,33 @@ final class DtoFastBuild {
                     workspace.path.resolve("sources").resolve(source)));
         }
         Set<String> names = new HashSet<>();
+        Set<String> removedNames = new HashSet<>();
         for (var file : compiled.entrySet()) {
             Path relative = Path.of("modelclasses").resolve(file.getKey());
             Path original = bootstrap.resolve(relative);
             String before = known.outputs().classes().getOrDefault(file.getKey(), "-");
             byte[] previous = before.equals("-") ? null : Files.readAllBytes(original);
             byte[] next = Files.readAllBytes(file.getValue());
-            if (previous != null && !GeneratedClassCompatibility.preservesDeclarations(previous, next))
-                throw new IOException("existing generated declaration or constant changed");
+            if (previous != null && !GeneratedClassCompatibility.preservesDeclarations(previous, next)) {
+                var removal = GeneratedClassCompatibility.removedMembers(previous, next);
+                if (removal.isEmpty()) throw new IOException("existing generated declaration or constant changed");
+                String owner = new org.objectweb.asm.ClassReader(previous).getClassName().replace('/', '.');
+                for (var member : removal) {
+                    removedNames.add(member.name());
+                    String descriptor = member.descriptor();
+                    removedProperties.add(owner + "." + member.name() + (descriptor.startsWith("(") ? "" : ":") + descriptor);
+                }
+            }
             names.addAll(GeneratedClassCompatibility.newNames(previous, next));
             changes.add(new GeneratedPublication.Change(relative, before, file.getValue()));
+        }
+        if (!removedNames.isEmpty()) {
+            names.addAll(removedNames);
+            Path sources = bootstrap.resolve("gensrc");
+            var unchanged = known.outputs().sources().keySet().stream().filter(p -> !changed.contains(p))
+                    .map(sources::resolve).toList();
+            if (!NativeBuildInputs.possibleConsumerNames(unchanged, removedNames, Set.of()).isEmpty())
+                throw new IOException("unchanged generated consumer may use a removed DTO property");
         }
         if (!current.possibleConsumerNames(names, Set.of()).isEmpty()) throw new IOException("ordinary consumer may require recompilation");
         Path nextJar = workspace.path.resolve("models.jar");

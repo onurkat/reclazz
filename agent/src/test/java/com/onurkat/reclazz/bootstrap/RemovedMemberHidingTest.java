@@ -48,6 +48,28 @@ class RemovedMemberHidingTest {
                 + "endpoint cannot see the handler a save just restored");
     }
 
+    @Test
+    void removalIsScopedToTheLoadedDtoOwner() throws Exception {
+        byte[] bytes;
+        try (var input = Sample.class.getResourceAsStream("RemovedMemberHidingTest$Sample.class")) {
+            assertNotNull(input);
+            bytes = input.readAllBytes();
+        }
+        class DtoLoader extends ClassLoader {
+            Class<?> defineDto() { return defineClass(Sample.class.getName(), bytes, 0, bytes.length); }
+        }
+        Class<?> removed = new DtoLoader().defineDto();
+        Class<?> sibling = new DtoLoader().defineDto();
+        ReflectionBridge.hideRemovedMembers(removed, Set.of(), Set.of("gone"));
+        try {
+            assertThrows(NoSuchMethodException.class, () -> ReflectionBridge.getDeclaredMethod(removed, "gone"));
+            assertSame(sibling, ReflectionBridge.getDeclaredMethod(sibling, "gone").getDeclaringClass());
+        } finally {
+            ReflectionBridge.unhideRestoredMembers(removed, Set.of(), Set.of("gone"));
+        }
+        assertSame(removed, ReflectionBridge.getDeclaredMethod(removed, "gone").getDeclaringClass());
+    }
+
     /** Unhiding a name that was never hidden is what a declared-name sweep does. */
     @Test
     void unhidingANameThatWasNeverHiddenChangesNothing() throws Exception {

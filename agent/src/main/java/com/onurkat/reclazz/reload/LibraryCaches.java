@@ -31,7 +31,8 @@ public final class LibraryCaches {
      * from what they were (added members count; removing them again counts too, though the bytes then match the original).
      */
     static void flushIfMembersChanged(Class<?> owner) {
-        Set<String> now = shape(owner.getDeclaredFields(), owner.getDeclaredMethods());
+        Set<String> now = shape(com.onurkat.reclazz.bootstrap.ReflectionBridge.getDeclaredFields(owner),
+                com.onurkat.reclazz.bootstrap.ReflectionBridge.getDeclaredMethods(owner));
         Set<String> before = SHAPES.get(owner);
         if (before == null) before = shape(com.onurkat.reclazz.bootstrap.ReflectionBridge.physicalDeclaredFields(owner),
                 com.onurkat.reclazz.bootstrap.ReflectionBridge.physicalDeclaredMethods(owner));

@@ -20,6 +20,31 @@ class LibraryCachesTest {
         public String getName() { return name; }
     }
 
+    public static class CachedDescriptors {
+        int clears;
+        public void clearDescriptors() { clears++; }
+    }
+
+    @Test void hidingAndRestoringAPhysicalGetterRefreshesDescriptorsOncePerChange() {
+        var cache = new CachedDescriptors();
+        com.onurkat.reclazz.bootstrap.TrackedInstances.track(cache, "beanutils");
+        var getter = java.util.Set.of("getName");
+        var fields = java.util.Set.<String>of();
+        LibraryCaches.flushIfMembersChanged(Sample.class);
+        int warm = cache.clears;
+        com.onurkat.reclazz.bootstrap.ReflectionBridge.hideRemovedMembers(Sample.class, fields, getter);
+        try {
+            LibraryCaches.flushIfMembersChanged(Sample.class);
+            assertEquals(warm + 1, cache.clears);
+            LibraryCaches.flushIfMembersChanged(Sample.class);
+            assertEquals(warm + 1, cache.clears);
+        } finally {
+            com.onurkat.reclazz.bootstrap.ReflectionBridge.unhideRestoredMembers(Sample.class, fields, getter);
+            LibraryCaches.flushIfMembersChanged(Sample.class);
+        }
+        assertEquals(warm + 2, cache.clears);
+    }
+
     private static byte[] bytes() throws Exception {
         try (var in = Sample.class.getResourceAsStream("LibraryCachesTest$Sample.class")) { return in.readAllBytes(); }
     }

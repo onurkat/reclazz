@@ -96,6 +96,96 @@ class DtoFastBuildTest {
                 Files.readAllBytes(platform.resolve("bootstrap/modelclasses/NewDto.class")));
     }
 
+    private static final String DROPPED = "private String dropped; public String getDropped(){return dropped;}"
+            + "public void setDropped(String value){this.dropped=value;}";
+    private static final String EXTRA = "private int extra; public int getExtra(){return extra;}"
+            + "public void setExtra(int value){this.extra=value;}";
+
+    private Result changeShape(String members) throws Exception {
+        return changeShape("implements java.io.Serializable", members);
+    }
+
+    private Result changeShape(String parents, String members) throws Exception {
+        Path source = Files.writeString(platform.resolve("fixture/sources/Shape.java"),
+                "public class Shape " + parents + " {" + members + "}");
+        assertEquals(0, ToolProvider.getSystemJavaCompiler().run(null, null, null,
+                "-d", platform.resolve("fixture/classes").toString(), source.toString()));
+        Files.writeString(beans, "<beans><!-- " + members.hashCode() + " --></beans>");
+        return save(beans, Set.of(Kind.BEANS));
+    }
+
+    private void seedShape(String members) throws Exception {
+        assertTrue(save(beans, Set.of(Kind.BEANS)).success());
+        assertNull(changeShape(members).fullReason());
+    }
+
+    @Test void isolatedPropertyRemovalAndMixedAdditionStayFastAndCanBeRestored() throws Exception {
+        seedShape(DROPPED);
+        var removed = changeShape("");
+        assertNull(removed.fullReason());
+        assertTrue(removed.removedProperties().contains("Shape.getDropped()Ljava/lang/String;"));
+        assertNull(changeShape(DROPPED).fullReason());
+        var mixed = changeShape(EXTRA);
+        assertNull(mixed.fullReason());
+        assertTrue(mixed.removedProperties().contains("Shape.setDropped(Ljava/lang/String;)V"));
+        assertTrue(mixed.removedTypes().isEmpty());
+        assertEquals(1, fullBuilds);
+    }
+
+    @Test void unchangedGeneratedConsumerOfRemovedAccessorForcesNativeCompile() throws Exception {
+        Files.writeString(platform.resolve("bootstrap/gensrc/Unchanged.java"), "class Unchanged { /* getDropped */ }");
+        seedShape(DROPPED);
+        Result result = changeShape("");
+        assertEquals("unchanged generated consumer may use a removed DTO property", result.fullReason());
+        assertFalse(result.removedProperties().isEmpty());
+    }
+
+    @Test void ordinarySourceConsumerOfRemovedAccessorForcesNativeCompile() throws Exception {
+        Path dir = Files.createDirectories(platform.resolve("ext/src"));
+        Files.writeString(dir.resolve("Other.java"), "class Other { /* getDropped */ }");
+        seedShape(DROPPED);
+        assertEquals("ordinary consumer may require recompilation", changeShape("").fullReason());
+    }
+
+    @Test void disappearingGeneratedSourceRequiresNativeBuildAndNamesTheType() throws Exception {
+        seedShape(DROPPED);
+        Files.delete(platform.resolve("fixture/sources/Shape.java"));
+        Files.writeString(beans, "<beans/>");
+        Result result = save(beans, Set.of(Kind.BEANS));
+        assertNotNull(result.fullReason());
+        assertEquals(List.of("Shape"), result.removedTypes());
+        assertTrue(result.removedProperties().isEmpty());
+    }
+
+    @Test void survivingOverloadCannotBeHiddenAsAWholeProperty() throws Exception {
+        String overload = "public String getDropped(int index){return null;}";
+        seedShape(DROPPED + overload);
+        assertEquals("existing generated declaration or constant changed", changeShape(overload).fullReason());
+    }
+
+    @Test void aPropertyRetypeUsesNativeCompilation() throws Exception {
+        seedShape(DROPPED);
+        assertNotNull(changeShape(DROPPED.replace("String", "Integer")).fullReason());
+    }
+
+    @Test void aChangedSurvivingConstantBlocksFastRemoval() throws Exception {
+        seedShape(DROPPED + "public static final int LIMIT=1;");
+        assertNotNull(changeShape("public static final int LIMIT=2;").fullReason());
+    }
+
+    @Test void aChangedSurvivingAnnotationBlocksFastRemoval() throws Exception {
+        seedShape(DROPPED + "@Deprecated public int value(){return 1;}");
+        assertNotNull(changeShape("public int value(){return 1;}").fullReason());
+    }
+
+    @Test void anInheritedGetterIsNotAProvenPropertyRemoval() throws Exception {
+        String parents = "extends java.util.Date";
+        assertTrue(save(beans, Set.of(Kind.BEANS)).success());
+        assertNull(changeShape(parents, "private long time; public long getTime(){return time;}"
+                + "public void setTime(long value){time=value;}").fullReason());
+        assertNotNull(changeShape(parents, "").fullReason());
+    }
+
     // The fake native generator emits the same manifest as NativeBeanStaging.
     private void snapshotNativeInputs() throws Exception {
         var snapshot = NativeBuildInputs.capture(platform, compiler, extensions).fingerprint();

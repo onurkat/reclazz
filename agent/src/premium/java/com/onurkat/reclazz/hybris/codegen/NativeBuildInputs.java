@@ -96,9 +96,13 @@ final class NativeBuildInputs {
     }
 
     Set<String> possibleConsumerNames(Set<String> names, Set<Path> generated) throws IOException {
+        return possibleConsumerNames(inputs.keySet(), names, generated);
+    }
+
+    static Set<String> possibleConsumerNames(Iterable<Path> sources, Set<String> names, Set<Path> generated) throws IOException {
         Set<String> found = new HashSet<>();
         if (names.isEmpty()) return found;
-        for (Path candidate : inputs.keySet()) {
+        for (Path candidate : sources) {
             if (!source(candidate) || generated.contains(candidate)) continue;
             String text = Files.readString(candidate);
             // Unicode escapes may spell an otherwise invisible Java identifier.

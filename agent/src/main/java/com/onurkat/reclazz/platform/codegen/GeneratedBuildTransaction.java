@@ -7,7 +7,12 @@ import java.util.function.BooleanSupplier;
 
 public final class GeneratedBuildTransaction {
     public record Candidate(List<GeneratedPublication.Change> outputs, int classes) { }
-    public record Result(boolean success, int fastClasses, String fullReason) { }
+    public record Result(boolean success, int fastClasses, String fullReason, List<String> removedTypes,
+                         List<String> removedProperties) {
+        public Result(boolean success, int fastClasses, String fullReason) {
+            this(success, fastClasses, fullReason, List.of(), List.of());
+        }
+    }
 
     @FunctionalInterface
     public interface Stage {

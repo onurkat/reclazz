@@ -232,6 +232,34 @@ class CodegenReloaderTest {
         }
     }
 
+    @Test void dtoReceiptsDistinguishRemovedTypesUnverifiedRemovalAndFastAdmission() {
+        var extension = new ExtensionInfo("shape", tempDir, List.of(), true, false, true);
+        var messages = new java.util.ArrayList<String>();
+        com.onurkat.reclazz.ui.StatusReporter.StatusListener listener =
+                (level, message) -> messages.add(level + " " + message);
+        com.onurkat.reclazz.ui.StatusReporter.addListener(listener);
+        try {
+            var beans = java.util.Set.of(CodegenReloader.Kind.BEANS);
+            reloader.reportSuccess(extension, beans, 1000, false,
+                    new com.onurkat.reclazz.platform.codegen.GeneratedBuildTransaction.Result(
+                            true, 0, "source disappeared", List.of("com.example.Shape"), List.of()));
+            assertTrue(messages.stream().anyMatch(m -> m.startsWith("WARN ") && m.contains("com.example.Shape")
+                    && m.contains("models.jar") && m.contains("restart")), messages.toString());
+            assertTrue(messages.stream().noneMatch(m -> m.contains("DTOs ready")));
+            messages.clear();
+            reloader.reportSuccess(extension, beans, 1000, false,
+                    new com.onurkat.reclazz.platform.codegen.GeneratedBuildTransaction.Result(true, 0, "first save"));
+            assertTrue(messages.stream().anyMatch(m -> m.contains("admitted") && m.contains("removal parity was not verified")));
+            messages.clear();
+            reloader.reportSuccess(extension, beans, 1000, false,
+                    new com.onurkat.reclazz.platform.codegen.GeneratedBuildTransaction.Result(true, 1, null));
+            assertTrue(messages.stream().anyMatch(m -> m.startsWith("OK ") && m.contains("DTOs ready") && m.contains("(fast path)")));
+        } finally {
+            com.onurkat.reclazz.ui.StatusReporter.removeListener(listener);
+            com.onurkat.reclazz.ui.RestartLedger.clear();
+        }
+    }
+
     @Test void acceptedCallbackRunsAfterSuccessAndPersistence() throws Exception {
         assertEquals(List.of("expose","admitted","success","schema","accepted"),acceptedRun(true,true,false));
     }
