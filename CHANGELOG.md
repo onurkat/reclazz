@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-11-29
+
+### Now applies without a restart
+
+- **New methods on interfaces.** Add a method to a Spring service interface, implement it and call it from your code: save, and the call works in the running app.
+- **New Spring Data queries.** Add a query method such as `findByStatus` or an `@Query` to a JPA repository and call it: save, and it runs with the same results and transactions as after a restart. Editing the query again works too.
+- **SAP Commerce `@Value` properties.** Change a key in a properties file and every `@Value("${key}")` field or setter that uses it gets the new value.
+- **More Spring XML edits:**
+  - change a bean's `class=` to a compatible class
+  - point an existing alias at another bean
+  - edit a FactoryBean's properties or class
+  - change `primary`, `autowire-candidate` or `lazy-init`
+  - delete a bean nothing uses yet
+- **MVC interceptors.** Add, remove or reorder interceptors in `WebMvcConfigurer.addInterceptors` and the next request uses the new chain.
+- **Records.** Edit method bodies in several records at once and save them together.
+
+When a change still needs a restart, Reclazz names the bean and the reason on a single line.
+
+### Fixed
+
+- **Windows:** the agent no longer leaves a folder in your temp directory every time an app stops. Folders left by apps that were force-stopped (for example with the IDE Stop button) are cleaned up the next time the agent starts.
+- **Windows:** the app's log file and working folder are released as soon as the app exits, so you can delete or move them right away.
+
+### Details
+
 ### Windows
 
 - The agent removes its temporary bootstrap JAR after normal shutdown. Application logs and the working directory can be removed immediately after exit while cleanup continues. A later agent start can also reclaim a stopped JVM’s bootstrap JAR from the same temporary directory.

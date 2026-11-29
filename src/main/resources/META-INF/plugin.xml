@@ -110,6 +110,22 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>1.13.0</h3>
+        <p><b>Now applies without a restart</b></p>
+        <ul>
+            <li><b>New methods on interfaces.</b> Add a method to a Spring service interface, implement it and call it from your code: save, and the call works in the running app.</li>
+            <li><b>New Spring Data queries.</b> Add a query method such as <code>findByStatus</code> or an <code>@Query</code> to a JPA repository and call it: save, and it runs with the same results and transactions as after a restart. Editing the query again works too.</li>
+            <li><b>SAP Commerce <code>@Value</code> properties.</b> Change a key in a properties file and every <code>@Value("${key}")</code> field or setter that uses it gets the new value.</li>
+            <li><b>More Spring XML edits:</b> change a bean's <code>class=</code> to a compatible class, point an existing alias at another bean, edit a FactoryBean's properties or class, change <code>primary</code>, <code>autowire-candidate</code> or <code>lazy-init</code>, or delete a bean nothing uses yet.</li>
+            <li><b>MVC interceptors.</b> Add, remove or reorder interceptors in <code>WebMvcConfigurer.addInterceptors</code> and the next request uses the new chain.</li>
+            <li><b>Records.</b> Edit method bodies in several records at once and save them together.</li>
+        </ul>
+        <p>When a change still needs a restart, Reclazz names the bean and the reason on a single line.</p>
+        <p><b>Fixed</b></p>
+        <ul>
+            <li><b>Windows:</b> the agent no longer leaves a folder in your temp directory every time an app stops. Folders left by apps that were force-stopped (for example with the IDE Stop button) are cleaned up the next time the agent starts.</li>
+            <li><b>Windows:</b> the app's log file and working folder are released as soon as the app exits, so you can delete or move them right away.</li>
+        </ul>
         <h3>1.12.0</h3>
         <ul>
             <li>Adding a static or private method to a permitted subinterface keeps its sealed parent intact. Changing an added method between an array parameter and varargs preserves previously obtained handles.</li>
