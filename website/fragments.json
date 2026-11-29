@@ -423,6 +423,7 @@
     "when-a-reload-goes-wrong",
     "state-during-a-reload",
     "spring-data-repository-refresh",
+    "query-methods-added-to-a-jpa-repository",
     "backoffice-java-modules",
     "backoffice-socket-actions",
     "debugging-reloaded-code",
