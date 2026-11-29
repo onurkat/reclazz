@@ -113,6 +113,27 @@ very regeneration that used to remove it.
 The path in these lines is specific to this machine, so keep the change out of
 version control (a per-developer config layer or an untracked `local.properties`).
 
+## Reload one storefront instead of the server
+
+A few storefront changes only take effect when the web application starts:
+its `WEB-INF/web.xml` (a new filter or mapping), or a class of the storefront
+web extension whose shape the running JVM cannot change, such as a new
+superclass. Reclazz still says these need a restart. When the change belongs to
+exactly one running web application, it also says which one, for example:
+
+```text
+Reloading only the web application /yacceleratorstorefront applies it in a few seconds without a restart (its sessions end): reclazz_webapp_reload /yacceleratorstorefront.
+```
+
+Ask for it with the MCP tool `reclazz_webapp_reload` (`path`
+`/yacceleratorstorefront`) or the `WEBAPP reload` command of the
+[status protocol](protocol.md#reloading-one-web-application). On a SAP Commerce
+2211 storefront it took about 2 s; Tomcat startup alone was about 56 s on the
+same installation. The JVM, the core Spring context and the other web
+applications keep running. The storefront's sessions end, so logged-in users
+and session carts are gone. HAC and Backoffice are never reloaded, and Reclazz
+never does this on a save.
+
 ## Spring Security XML access rules
 
 For a successfully observed local security XML file containing one `security:http`

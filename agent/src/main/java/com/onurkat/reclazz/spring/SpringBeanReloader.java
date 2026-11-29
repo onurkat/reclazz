@@ -395,6 +395,17 @@ public class SpringBeanReloader {
     private static final java.util.Map<Class<?>, java.lang.reflect.Field[]> FIELD_CACHE =
             java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
+    /**
+     * The cached fields name their declaring class, so a weak key alone never
+     * lets go of a reloaded web application's classes. Called after such a
+     * reload.
+     */
+    public static void dropRetiredFields() {
+        synchronized (FIELD_CACHE) {
+            FIELD_CACHE.keySet().removeIf(type -> com.onurkat.reclazz.util.RetiredLoaders.isRetired(type.getClassLoader()));
+        }
+    }
+
     static java.lang.reflect.Field[] candidateFields(Class<?> type) {
         return FIELD_CACHE.computeIfAbsent(type, t -> {
             java.util.List<java.lang.reflect.Field> out = new java.util.ArrayList<>();

@@ -211,7 +211,7 @@ final class EventSubscription implements AutoCloseable {
 
     private static boolean isReceipt(String level, String message) {
         return level.equals("INFO") && (message.startsWith("DOCTOR_RESULT ") || message.startsWith("VERIFY_RESULT ")
-                || message.startsWith("RELOAD_STATE ") || message.startsWith("BUILD_ACK ") || message.startsWith("BUILD_REJECTED "));
+                || message.startsWith("RELOAD_STATE ") || message.startsWith("WEBAPP_RESULT ") || message.startsWith("BUILD_ACK ") || message.startsWith("BUILD_REJECTED "));
     }
     private static int chars(Event event) {
         return event.level().length() + event.message().length() + (event.timestamp() == null ? 0 : event.timestamp().length());

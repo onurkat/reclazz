@@ -67,7 +67,7 @@ public final class ClassLookup {
         }
         public Class<?> reloadTarget(String name) {
             if (BackofficePreparedOwners.contains(name.replace('.', '/'))) return find(name);
-            List<Class<?>> matches = snapshot().names().getOrDefault(name, List.of());
+            List<Class<?>> matches = running(snapshot().names().getOrDefault(name, List.of()));
             if (matches.size() > 1) throw new AmbiguousDefinition(name);
             return matches.isEmpty() ? null : matches.get(0);
         }
@@ -79,6 +79,14 @@ public final class ClassLookup {
                 if (current==null) return null;
             }
         }
+    }
+
+    /** Definitions left behind by a stopped or reloaded web application do not count as a second owner. */
+    static List<Class<?>> running(List<Class<?>> matches) {
+        if (matches.isEmpty()) return matches;
+        List<Class<?>> live = new ArrayList<>(matches.size());
+        for (Class<?> type : matches) if (!RetiredLoaders.isRetired(type.getClassLoader())) live.add(type);
+        return live;
     }
 
     /** A name-only observation has no defining loader and leaves the index incomplete. */
@@ -135,7 +143,7 @@ public final class ClassLookup {
         Class<?> found = null;
         for (ClassLoader loader : loaders) {
             Class<?> candidate = recordedDefinition(name, loader, inst);
-            if (candidate == null) continue;
+            if (candidate == null || RetiredLoaders.isRetired(candidate.getClassLoader())) continue;
             if (found != null && candidate != found) throw new AmbiguousDefinition(name);
             found = candidate;
         }
@@ -149,7 +157,7 @@ public final class ClassLookup {
         Class<?> found = null;
         if (instrumentation != null) {
             for (Class<?> type : instrumentation.getAllLoadedClasses()) {
-                if (!className.equals(type.getName())) continue;
+                if (!className.equals(type.getName()) || RetiredLoaders.isRetired(type.getClassLoader())) continue;
                 if (found != null && found != type) throw new AmbiguousDefinition(className);
                 found = type;
             }

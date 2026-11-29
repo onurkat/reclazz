@@ -901,7 +901,19 @@ public class ReclazzAgent {
                 // PENDING asks for this read-only record too; link it before jar replacement.
                 reloadQueue.control("status", watcher::scanNow).fields();
                 statusServer.setReloadControl(action -> reloadQueue.control(action, watcher::scanNow).fields());
+                // One web application instead of the server: only on request, for one named context.
+                com.onurkat.reclazz.util.RetiredLoaders.isRetired(null);
+                com.onurkat.reclazz.platform.WebappContexts.listJson();
+                com.onurkat.reclazz.platform.WebappContexts.reload("not a path").json();
+                statusServer.setWebapps(com.onurkat.reclazz.platform.WebappContexts::listJson,
+                        path -> com.onurkat.reclazz.platform.WebappContexts.reload(path).json());
             }
+            com.onurkat.reclazz.platform.WebappContexts.afterReload(
+                    com.onurkat.reclazz.platform.ApplicationContextHolder::dropClosed);
+            com.onurkat.reclazz.platform.WebappContexts.afterReload(
+                    com.onurkat.reclazz.spring.SpringBeanReloader::dropRetiredFields);
+            RestartLedger.setScopeResolver(subject ->
+                    com.onurkat.reclazz.platform.WebappContexts.scopeOf(subject, instrumentation));
 
             // Register Java saves on the reload queue, after this pass's codegen inputs.
             // An older drain cannot see these callers before the XML handler admits the run.

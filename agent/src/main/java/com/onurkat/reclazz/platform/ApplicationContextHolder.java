@@ -78,6 +78,25 @@ public class ApplicationContextHolder {
     }
 
     /**
+     * Forget contexts that were closed, such as those of a web application
+     * that was just reloaded. Its new contexts registered themselves on refresh.
+     */
+    public static int dropClosed() {
+        int before = contexts.size();
+        contexts.removeIf(ref -> {
+            Object ctx = ref.get();
+            if (ctx == null) return true;
+            try {
+                java.lang.reflect.Method active = ctx.getClass().getMethod("isActive");
+                return Boolean.FALSE.equals(active.invoke(ctx));
+            } catch (ReflectiveOperationException | RuntimeException unknown) {
+                return false;
+            }
+        });
+        return before - contexts.size();
+    }
+
+    /**
      * Clear all registered contexts.
      */
     public static void clear() {

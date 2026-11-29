@@ -298,6 +298,7 @@ application is a separate condition: `reclazz_status` reports `attached:false`.
 | `reclazz_scan` | Wait for a correlated scan/enqueue receipt from the Java agent; reload completion remains separate |
 | `reclazz_pending` | Restart-required changes plus manual-pause and pending counts |
 | `reclazz_reload_control` | Pause/resume automatic reload admission or inspect its state; never releases BUILD holds |
+| `reclazz_webapp_reload` | Reload one web application (for example a SAP Commerce storefront) instead of restarting the server; without `path`, list them |
 | `reclazz_diagnose` | Why a given class did or did not reload last time (requires `className`) |
 | `reclazz_await_reload` | Checkpoint received events before saving, then wait for an exact-owner event and same-session byte receipt; reports errors, holds and bounded timeouts |
 | `reclazz_events` | List bounded received-event pages from that checkpoint with exact filters; observations never confirm a reload |
@@ -362,6 +363,7 @@ these newer fields.
 |---|---|
 | `reclazz_doctor` | `status:observed` with JVM/watch/capability evidence, or `unavailable`; separate `clientWorkingDirectory`, `nextActions`, `reloadConfirmed:false` |
 | `reclazz_reload_control` | `status:acknowledged` with `action`, `paused`, pending counts and `buildHold`, or `unavailable`; `reloadConfirmed:false` |
+| `reclazz_webapp_reload` | `status` `ok`, `failed`, `unknown`, `busy`, `refused` or `unavailable`, with `path`, `state`, `millis`, `cleared`, `sessionsEnded`, `detail`; a list answers `contexts` |
 | `reclazz_status` | Existing `attached`, optional `agent`, `protocol`, `port`, `health`, `reason` fields |
 | `reclazz_scan` | `status:queued` or `unavailable`, `enqueued` on success, `requestId`, `sessionId`, `detail`, `reloadConfirmed:false` |
 | `reclazz_build` | `status:acknowledged` or `unavailable`, requested `state` and `owner`, `detail`, `reloadConfirmed:false` |
@@ -768,6 +770,29 @@ exact-byte receipts, up-to-date barriers and offline refusal before output.
 Logs and `evidence.json` stay in the work directory. A missing tool/dependency is
 a failed prerequisite, never a silently skipped success. Mac/Linux local results
 do not prove Windows compatibility.
+
+## Reload one web application instead of the server
+
+Some changes only take effect when a web application starts: its
+`WEB-INF/web.xml`, or a class of that application whose shape the running JVM
+cannot change, such as a new superclass. On SAP Commerce and other standalone
+Tomcat servers, `reclazz_pending` then says which web application to reload,
+for example `/yacceleratorstorefront`. Reloading only that application took
+about 2 s on a SAP Commerce 2211 storefront, against close to a minute for the
+server to start.
+
+```json
+{"name":"reclazz_webapp_reload","arguments":{"path":"/yacceleratorstorefront"}}
+```
+
+The JVM keeps running and other web applications are not touched. The sessions
+of the reloaded application end, so a logged-in shopper or a cart kept in its
+session is gone. Only `status: "ok"` is success: the container returned and the
+application is running again. `cleared` counts the restart notes it applied.
+`unknown` means it was still reloading after 120 s; ask for the list before
+retrying. HAC and Backoffice are never reloaded. Without `path`, the tool lists
+the web applications and which of them can be reloaded. Reclazz never does this
+on its own.
 
 ## Pause and resume automatic reload
 

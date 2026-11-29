@@ -51,13 +51,27 @@ final class SuperCallTarget {
     /** Bounded: this is a lookup table, not a record of the application. */
     private static final int MAX_CACHED = 4096;
 
-    private static final Map<String, Shape> SHAPES =
-            Collections.synchronizedMap(new LinkedHashMap<>(256, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, Shape> eldest) {
-                    return size() > MAX_CACHED;
-                }
-            });
+    /**
+     * Per defining loader: a reloaded web application defines the same names
+     * again in a new loader, possibly with another superclass, and the old
+     * loader's answer must not be used for the new class.
+     */
+    private static final Map<ClassLoader, Map<String, Shape>> SHAPES_BY_LOADER =
+            Collections.synchronizedMap(new java.util.WeakHashMap<>());
+    private static final Map<String, Shape> BOOT_SHAPES = shapes();
+
+    private static Map<String, Shape> shapes() {
+        return Collections.synchronizedMap(new LinkedHashMap<>(256, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, Shape> eldest) {
+                return size() > MAX_CACHED;
+            }
+        });
+    }
+
+    private static Map<String, Shape> shapesFor(ClassLoader loader) {
+        return loader == null ? BOOT_SHAPES : SHAPES_BY_LOADER.computeIfAbsent(loader, ignored -> shapes());
+    }
 
     private record Shape(String superName, Set<String> declared) {
     }
@@ -82,7 +96,8 @@ final class SuperCallTarget {
     }
 
     private static Shape shapeOf(ClassLoader loader, String internalName) {
-        Shape cached = SHAPES.get(internalName);
+        Map<String, Shape> cache = shapesFor(loader);
+        Shape cached = cache.get(internalName);
         if (cached != null) return cached;
 
         byte[] bytes = read(loader, internalName);
@@ -110,7 +125,7 @@ final class SuperCallTarget {
         }
 
         Shape shape = new Shape(superName[0], declared);
-        SHAPES.put(internalName, shape);
+        cache.put(internalName, shape);
         return shape;
     }
 

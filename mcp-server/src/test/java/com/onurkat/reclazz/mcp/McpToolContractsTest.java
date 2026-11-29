@@ -25,7 +25,7 @@ class McpToolContractsTest {
     private static final String MODERN = "2025-06-18";
     private static final String LEGACY = "2024-11-05";
     private static final List<String> TOOLS = List.of("reclazz_status", "reclazz_scan", "reclazz_pending",
-            "reclazz_diagnose", "reclazz_build", "reclazz_verify", "reclazz_doctor", "reclazz_verify_batch", "reclazz_reload_control", "reclazz_await_reload", "reclazz_events");
+            "reclazz_diagnose", "reclazz_build", "reclazz_verify", "reclazz_doctor", "reclazz_verify_batch", "reclazz_reload_control", "reclazz_await_reload", "reclazz_events", "reclazz_webapp_reload");
     private static final String SOCKET_CREDENTIAL = "ab".repeat(32);
     @TempDir Path dir;
 
@@ -131,7 +131,7 @@ class McpToolContractsTest {
         assertTrue(tools(modern).get("reclazz_status").has("outputSchema"));
     }
 
-    @Test void elevenToolsAdvertiseTypedOutputsAndConservativeHints() {
+    @Test void everyToolAdvertisesTypedOutputsAndConservativeHints() {
         Map<String, JsonObject> t = tools(client(MODERN)); assertEquals(new HashSet<>(TOOLS), t.keySet());
         for (String name : TOOLS) {
             JsonObject tool = t.get(name);
@@ -140,7 +140,7 @@ class McpToolContractsTest {
             assertEquals("object", schema.get("type").getAsString());
             assertFalse(schema.getAsJsonArray("required").isEmpty());
             JsonObject hints = tool.getAsJsonObject("annotations");
-            boolean mutates = name.equals("reclazz_build") || name.equals("reclazz_scan") || name.equals("reclazz_reload_control");
+            boolean mutates = name.equals("reclazz_build") || name.equals("reclazz_scan") || name.equals("reclazz_reload_control") || name.equals("reclazz_webapp_reload");
             assertEquals(!mutates, hints.get("readOnlyHint").getAsBoolean(), name);
             assertEquals(mutates, hints.get("openWorldHint").getAsBoolean(), name);
             if (mutates) {
@@ -150,7 +150,7 @@ class McpToolContractsTest {
         }
     }
 
-    @ParameterizedTest @ValueSource(strings={"reclazz_status","reclazz_scan","reclazz_pending","reclazz_diagnose","reclazz_build","reclazz_verify","reclazz_doctor","reclazz_verify_batch","reclazz_reload_control"})
+    @ParameterizedTest @ValueSource(strings={"reclazz_status","reclazz_scan","reclazz_pending","reclazz_diagnose","reclazz_build","reclazz_verify","reclazz_doctor","reclazz_verify_batch","reclazz_reload_control","reclazz_webapp_reload"})
     void offlineResultsAreStructuredAndLegacyRemainsText(String name) throws Exception {
         JsonObject data = checked(client(MODERN), name, args(), !name.equals("reclazz_status"), "offline");
         if (name.equals("reclazz_status")) assertFalse(data.get("attached").getAsBoolean());

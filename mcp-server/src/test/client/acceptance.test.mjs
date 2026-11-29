@@ -411,5 +411,5 @@ test('official SDK against packaged MCP and a persistent application JVM', { tim
     tools: [...called].sort(), negativeWitnesses, resources, templates, prompts, prompt, resourceResults, results
   }, null, 2) + '\n');
   evaluation.finish();
-  t.diagnostic(`11 tools; ${negativeWitnesses} invalid output mutations rejected; same JVM and object state preserved`);
+  t.diagnostic(`12 tools; ${negativeWitnesses} invalid output mutations rejected; same JVM and object state preserved`);
 });

@@ -4203,5 +4203,79 @@
         }
       }
     ]
+  },
+  "reclazz_webapp_reload": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "failed",
+          "unknown",
+          "busy",
+          "refused",
+          "unavailable"
+        ]
+      },
+      "path": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "state": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "millis": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "cleared": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "sessionsEnded": {
+        "type": "boolean"
+      },
+      "detail": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "reloadConfirmed": {
+        "const": false
+      },
+      "contexts": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "reloadable": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "path",
+            "state",
+            "reloadable"
+          ]
+        }
+      }
+    },
+    "required": [
+      "status"
+    ],
+    "$schema": "https://json-schema.org/draft/2020-12/schema"
   }
 }

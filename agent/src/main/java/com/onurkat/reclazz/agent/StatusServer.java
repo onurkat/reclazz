@@ -82,6 +82,21 @@ public class StatusServer implements StatusReporter.StatusListener {
 
     void setReloadControl(java.util.function.Function<String, String> control) { reloadControl = control; }
 
+    private static final String WEBAPP = "WEBAPP";
+    private volatile java.util.function.Supplier<String> webappList;
+    private volatile java.util.function.Function<String, String> webappReload;
+
+    /** Listing and reloading one web application; each answer is JSON for WEBAPP_RESULT. */
+    void setWebapps(java.util.function.Supplier<String> list, java.util.function.Function<String, String> reload) {
+        webappList = list;
+        webappReload = reload;
+    }
+
+    private static void webappReply(java.util.function.Consumer<String> reply, String token, String json) {
+        reply.accept(String.format("{\"level\":\"INFO\",\"message\":\"%s\",\"timestamp\":\"%s\"}",
+                escapeJson("WEBAPP_RESULT " + token + " " + json), Instant.now().toString()));
+    }
+
     private static final String BUILD = "BUILD";
     private static final String VERIFY = "VERIFY";
     private static final String DOCTOR = "DOCTOR";
@@ -222,6 +237,37 @@ public class StatusServer implements StatusReporter.StatusListener {
                 String message = "RELOAD_STATE " + parts[2].substring(8) + " " + parts[1] + " " + control.apply(parts[1]);
                 reply.accept(String.format("{\"level\":\"INFO\",\"message\":\"%s\",\"timestamp\":\"%s\"}",
                         escapeJson(message), Instant.now().toString()));
+                return;
+            }
+            if (trimmed.startsWith(WEBAPP + " ")) {
+                String[] parts = trimmed.split("\\s+");
+                String request = parts[parts.length - 1];
+                if (!request.matches("request=[A-Za-z0-9_-]{1,64}")) return;
+                String token = request.substring(8);
+                String unavailable = com.onurkat.reclazz.platform.WebappContexts.unavailableJson();
+                if (parts.length == 3 && parts[1].equals("list")) {
+                    var list = webappList;
+                    String json;
+                    try { json = list == null ? unavailable : list.get(); }
+                    catch (RuntimeException failure) { json = unavailable; }
+                    webappReply(reply, token, json);
+                } else if (parts.length == 4 && parts[1].equals("reload")
+                        && com.onurkat.reclazz.platform.WebappContexts.validPath(parts[2])) {
+                    var reload = webappReload;
+                    if (reload == null) { webappReply(reply, token, unavailable); return; }
+                    String path = parts[2];
+                    // The container work can take a while; this connection keeps reading meanwhile.
+                    Thread waiting = new Thread(() -> {
+                        String json;
+                        try { json = reload.apply(path); }
+                        catch (RuntimeException | LinkageError failure) {
+                            json = com.onurkat.reclazz.platform.WebappContexts.failedJson(path, Failures.describe(failure));
+                        }
+                        webappReply(reply, token, json);
+                    }, "Reclazz-WebappRequest");
+                    waiting.setDaemon(true);
+                    waiting.start();
+                }
                 return;
             }
             if (trimmed.startsWith(DOCTOR + " ")) {

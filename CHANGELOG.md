@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- SAP Commerce and other standalone Tomcat servers: when a change in a storefront needs a restart, such as a new superclass for one of its classes or an edit to its `web.xml`, Reclazz says that reloading only that web application applies it, and `reclazz_webapp_reload` (or the `WEBAPP reload` command) does it in about 2 s instead of a server restart. That application's sessions end; HAC and Backoffice are never reloaded. A save after such a reload no longer reports the class as having two defining loaders.
 - SAP Commerce can compile just the changed DTOs when a generated property and its accessors are removed. A possible source consumer triggers the full native build. Spring and Apache BeanUtils also see a restored property on an already loaded DTO. Removing a whole DTO now names the type and explains how to clean the generated output before restarting.
 - With SAP Commerce auto-import off, saving a small ImpEx file reports invalid headers, including headers using macros or line continuations, with the filename, original line and HAC diagnostic.
 

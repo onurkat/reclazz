@@ -75,7 +75,7 @@ a client that stops reading rather than blocking a reload on it.
 A client may send one line at a time, at most 512 characters (4096 for CONFIG); anything not
 listed here is ignored without an answer, and a line that never ends closes
 the connection. Every answer arrives as ordinary `INFO` lines on the stream,
-to every client, except requested BUILD receipts, RELOAD state, DOCTOR observations, SCAN results and VERIFY results, which go only to the requesting connection.
+to every client, except requested BUILD receipts, RELOAD state, WEBAPP results, DOCTOR observations, SCAN results and VERIFY results, which go only to the requesting connection.
 
 | Command | Answer |
 |---|---|
@@ -86,6 +86,7 @@ to every client, except requested BUILD receipts, RELOAD state, DOCTOR observati
 | `VERIFY <token> <class> <sha256>` | read the latest exact-byte reload receipt for one class; requester-only structured result (below) |
 | `DOCTOR <token>` | read bounded JVM, session, watcher and capability evidence; requester-only result (below) |
 | `RELOAD <action> request=<token>` | pause/resume/status automatic reload admission; requester-only correlated state (below) |
+| `WEBAPP <list | reload <path>> request=<token>` | list the server's web applications, or reload one of them instead of restarting the server; requester-only result after completion (below) |
 | `CONFIG <action> <id> ...` | GET reads effective runtime options; SET with base and key/value pairs applies one atomic revision; requester-only correlated results (below) |
 | `SCAN [request=<token>]` | look at the watched directories now, instead of on the next poll. Files changed since their recorded baseline, or first seen with an mtime after the original watched-root registration, are handled as usual. Older unseen files establish a silent baseline and are not auto-applied just because they were found. Send it when a build has just finished |
 
@@ -165,6 +166,40 @@ Pause does not interrupt a batch, roll back changes, prevent an application
 classloader from first loading new disk output, or freeze application requests.
 A pause during class capture postpones the unadmitted batch. No selective
 application, rollback or transactional reload is implied.
+
+## Reloading one web application
+
+Some changes only take effect when a web application starts: its
+`WEB-INF/web.xml`, or a class of that application whose shape the running JVM
+cannot change. On a standalone Tomcat, such as SAP Commerce, Reclazz can start
+that one application again instead of the whole server. It only does so when a
+client asks, for one named context. The JVM keeps running; that application's
+sessions end.
+
+`WEBAPP list request=<token>` answers with one requester-only INFO message
+`WEBAPP_RESULT <token> {"status":"ok","contexts":[{"path":"/yacceleratorstorefront","state":"STARTED","reloadable":true}, ...]}`.
+The root context is `/`.
+
+`WEBAPP reload <path> request=<token>` answers once, when the reload is over,
+with `WEBAPP_RESULT <token> <json>`. The connection keeps reading meanwhile.
+The JSON has `status`, `path`, `state` (the context state read after the
+container returned), `millis`, `cleared` (restart notes this reload applied),
+`sessionsEnded` and `detail`. `status` is one of:
+
+- `ok`: the container returned and the context is STARTED again;
+- `failed`: the container threw, or returned with the context not STARTED;
+- `unknown`: still running after 120 s; the container may still finish it;
+- `busy`: another web application reload is running;
+- `refused`: no such path, the path is deployed more than once, the context is
+  not running, or it is `/hac` or `/backoffice`;
+- `unavailable`: this agent cannot list or reload web applications at all.
+
+Without a standalone Tomcat the agent can read, `list` answers an empty `contexts` array and
+`reload` answers `refused`.
+
+Reclazz never retries, never stops the JVM and never does this on a save. When
+a restart note belongs to exactly one running web application, the note itself
+and `PENDING` say that reloading that application applies it.
 
 ## Holding a build until it succeeds
 

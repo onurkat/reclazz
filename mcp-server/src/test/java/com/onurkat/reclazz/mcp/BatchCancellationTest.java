@@ -51,7 +51,7 @@ class BatchCancellationTest {
                 child.send(wait); assertTrue(waiting.await(3, TimeUnit.SECONDS));
                 child.send(cancel("41")); child.send(rpc("43", "ping"));
                 assertEquals(43, child.read().get("id").getAsInt());
-                child.send(rpc("44", "tools/list")); assertEquals(11, child.read().getAsJsonObject("result").getAsJsonArray("tools").size());
+                child.send(rpc("44", "tools/list")); assertEquals(12, child.read().getAsJsonObject("result").getAsJsonArray("tools").size());
                 JsonObject other = BatchVerificationTest.request(agent.server.getLocalPort(), BatchVerificationTest.items("A")); other.addProperty("id", 45);
                 child.send(other); assertEquals(-32000, child.read().getAsJsonObject("error").get("code").getAsInt());
                 if (eof) child.input.close(); else child.send(cancel("42"));
@@ -81,7 +81,7 @@ class BatchCancellationTest {
                 JsonObject page = RecentEventsTest.request(agent.server.getLocalPort(), cp, "timeoutMs", "60000"); page.addProperty("id", 42);
                 child.send(page); assertTrue(blocked.await(3, TimeUnit.SECONDS));
                 child.send(rpc("43", "ping")); assertEquals(43, child.read().get("id").getAsInt());
-                child.send(rpc("44", "tools/list")); assertEquals(11, child.read().getAsJsonObject("result").getAsJsonArray("tools").size());
+                child.send(rpc("44", "tools/list")); assertEquals(12, child.read().getAsJsonObject("result").getAsJsonArray("tools").size());
                 for (JsonObject other : List.of(RecentEventsTest.request(agent.server.getLocalPort(), cp), AwaitReloadTest.waitRequest(agent.server.getLocalPort(), cp),
                         BatchVerificationTest.request(agent.server.getLocalPort(), BatchVerificationTest.items("A")))) {
                     other.addProperty("id", 45); child.send(other);
@@ -176,7 +176,7 @@ class BatchCancellationTest {
                 malformed=cancel("1");malformed.addProperty("id",31);child.send(malformed);
                 assertEquals(-32000,child.read().getAsJsonObject("error").get("code").getAsInt());
                 child.send(rpc("2","ping"));assertEquals(2,child.read().get("id").getAsInt());assertFalse(peer.isDone());
-                child.send(rpc("3","tools/list"));assertEquals(11,child.read().getAsJsonObject("result").getAsJsonArray("tools").size());
+                child.send(rpc("3","tools/list"));assertEquals(12,child.read().getAsJsonObject("result").getAsJsonArray("tools").size());
                 JsonObject other=BatchVerificationTest.request(listener.getLocalPort(),BatchVerificationTest.items("C"));other.addProperty("id",4);
                 child.send(other);assertEquals(-32000,child.read().getAsJsonObject("error").get("code").getAsInt());
                 child.send(cancel("1.0")); // Numeric ID equivalence; string "1" above was distinct.

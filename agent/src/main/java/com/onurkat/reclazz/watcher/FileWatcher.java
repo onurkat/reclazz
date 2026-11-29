@@ -1642,6 +1642,12 @@ public class FileWatcher {
         if ("webroot".equals(pending.sourceRoot())) {
             Path path = pending.path();
             evictWebResource(path);
+            if (isDeploymentDescriptor(path)) {
+                String reason = "web.xml is read only when its web application starts";
+                if (RestartLedger.reasonsFor(path.toString()).isEmpty())
+                    StatusReporter.warn(path.getFileName() + " changed: " + reason);
+                RestartLedger.note(path.toString(), reason);
+            }
             // Before webroot subscription these exact resources were delivered by
             // polling. Native directory ownership must not swallow their reload.
             if (path.getFileName().toString().endsWith(".xml")) {
@@ -1906,6 +1912,12 @@ public class FileWatcher {
      */
     void evictWebResource(Path file) {
         TomcatContextScanner.evictWebResource(file);
+    }
+
+    static boolean isDeploymentDescriptor(Path file) {
+        Path parent = file.getParent();
+        return file.getFileName() != null && file.getFileName().toString().equals("web.xml")
+                && parent != null && parent.getFileName() != null && parent.getFileName().toString().equals("WEB-INF");
     }
 
     private Set<Path> webRecoveryDirectories(String sourceRoot) {

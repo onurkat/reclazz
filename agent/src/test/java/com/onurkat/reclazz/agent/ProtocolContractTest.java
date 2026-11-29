@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -147,6 +148,38 @@ class ProtocolContractTest {
             assertTrue(replies.get(replies.size()-1).contains("RELOAD_STATE a " + action + " paused=true"));
         }
         assertEquals(List.of("pause", "resume", "status"), calls);
+    }
+
+    @Test void webappCommandAnswersOnlyTheRequesterOnceAndIgnoresMalformedLines() throws Exception {
+        for (String required : List.of("WEBAPP list request=<token>", "WEBAPP reload <path> request=<token>",
+                "WEBAPP_RESULT <token>", "sessionsEnded", "`refused`", "`busy`", "`unknown`"))
+            assertTrue(doc().contains(required), required);
+        var server = new StatusServer(0, null);
+        var replies = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        server.handleCommand("WEBAPP list request=a", replies::add);
+        assertEquals(1, replies.size());
+        assertTrue(replies.get(0).contains("WEBAPP_RESULT a ") && replies.get(0).contains("unavailable"), replies.get(0));
+        var calls = new java.util.concurrent.CopyOnWriteArrayList<String>();
+        var release = new java.util.concurrent.CountDownLatch(1);
+        server.setWebapps(() -> "{}", path -> {
+            calls.add(path);
+            try { release.await(5, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            return "{\"status\":\"ok\"}";
+        });
+        replies.clear();
+        for (String invalid : List.of("WEBAPP reload /store", "WEBAPP reload store request=a", "WEBAPP reload /a b request=a",
+                "WEBAPP restart /store request=a", "WEBAPP reload /store request=bad!", "WEBAPP list", "WEBAPP list extra request=a"))
+            server.handleCommand(invalid, replies::add);
+        assertTrue(calls.isEmpty());
+        assertTrue(replies.isEmpty(), replies.toString());
+        server.handleCommand("WEBAPP reload /store request=r1", replies::add);
+        assertTrue(replies.isEmpty(), "the answer comes when the reload is over, and the reader is not held");
+        release.countDown();
+        long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (replies.isEmpty() && System.nanoTime() < until) Thread.sleep(10);
+        assertEquals(List.of("/store"), calls);
+        assertEquals(1, replies.size());
+        assertTrue(replies.get(0).contains("WEBAPP_RESULT r1 {\\\"status\\\":\\\"ok\\\"}"), replies.get(0));
     }
 
     @Test void scanCompletionGrammarAndMeaningAreDocumented() throws Exception {

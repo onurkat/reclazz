@@ -76,6 +76,25 @@ public final class TomcatContextScanner {
     }
 
     /** Invalidate a single exploded resource after a filesystem save. */
+    /** Every Tomcat context of the running server, in any state; empty without Tomcat. */
+    static java.util.List<Object> allContexts() {
+        java.util.List<Object> found = new java.util.ArrayList<>();
+        try {
+            Object server = findCatalinaServer();
+            if (server == null) return found;
+            Object[] services = (Object[]) invoke(server, "findServices");
+            if (services == null) return found;
+            for (Object service : services) {
+                Object engine = invoke(service, "getContainer");
+                if (engine == null) continue;
+                for (Object host : children(engine)) found.addAll(java.util.List.of(children(host)));
+            }
+        } catch (Exception | LinkageError unavailable) {
+            // No Tomcat, or not one this agent can read: nothing to offer.
+        }
+        return found;
+    }
+
     public static void evictWebResource(Path file) {
         try {
             Object server = findCatalinaServer();

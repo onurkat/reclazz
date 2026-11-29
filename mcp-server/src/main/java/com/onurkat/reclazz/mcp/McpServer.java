@@ -131,6 +131,14 @@ public final class McpServer implements AutoCloseable {
         control.getAsJsonObject("inputSchema").getAsJsonObject("properties").add("action", action);
         control.getAsJsonObject("inputSchema").getAsJsonArray("required").add("action");
         tools.add(control);
+        JsonObject webapp = tool("reclazz_webapp_reload",
+                "Reload one web application of a standalone Tomcat (SAP Commerce storefront) instead of restarting the server, "
+                        + "when reclazz_pending says reloading it applies a restart-required change. Its sessions end; the JVM keeps running. "
+                        + "Without path, lists the web applications and which can be reloaded. Never retries; waits up to 130 s.", false);
+        JsonObject path = stringProp("Context path to reload, for example /yacceleratorstorefront; / is the root context. Omit to list.");
+        path.addProperty("maxLength", 260);
+        webapp.getAsJsonObject("inputSchema").getAsJsonObject("properties").add("path", path);
+        tools.add(webapp);
         JsonObject build = tool("reclazz_build",
                 "Signal compilation state. Wait for acknowledged started BEFORE compiling. Send ok only "
                         + "after exit zero, failed otherwise. SCAN cannot release a failed build. "
@@ -287,7 +295,7 @@ public final class McpServer implements AutoCloseable {
         JsonObject arguments = params.has("arguments") ? params.getAsJsonObject("arguments") : new JsonObject();
 
         Map<String, String> opts = new LinkedHashMap<>();
-        for (String key : List.of("projectDir", "portFile", "port", "hybrisHome", "timeoutMs", "className", "sha256", "state", "owner", "action", "sessionId", "subscriptionId", "afterCursor", "filePath", "ownerClassName", "sinceCursor", "limit", "level", "fileBasename")) {
+        for (String key : List.of("projectDir", "portFile", "port", "hybrisHome", "timeoutMs", "className", "sha256", "state", "owner", "action", "path", "sessionId", "subscriptionId", "afterCursor", "filePath", "ownerClassName", "sinceCursor", "limit", "level", "fileBasename")) {
             if (!arguments.has(key)) continue;
             if (!isString(arguments.get(key))) return error(request, -32602, key + " must be a string");
             String value = arguments.get(key).getAsString();
@@ -382,6 +390,22 @@ public final class McpServer implements AutoCloseable {
                 } catch (java.io.IOException | IllegalArgumentException e) {
                     data = ToolContracts.operation("unavailable", e.getMessage());
                     data.addProperty("action", action);
+                    isError = true;
+                }
+                text = data.toString();
+                break;
+            }
+            case "reclazz_webapp_reload": {
+                String path = opts.get("path");
+                if (!BuildSession.validWebappPath(path))
+                    return error(request, -32602, "reclazz_webapp_reload path must be / or a context path such as /yacceleratorstorefront");
+                // A cancelled request closes this socket, so other tools are not held for the whole wait.
+                long until = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(BuildSession.WEBAPP_RELOAD_WAIT_MS + 5_000);
+                try (BuildSession session = BuildSession.open(opts, cancellation, until)) {
+                    data = session.webapp(path);
+                    isError = !"ok".equals(data.get("status").getAsString());
+                } catch (java.io.IOException | IllegalArgumentException e) {
+                    data = ToolContracts.operation("unavailable", e.getMessage());
                     isError = true;
                 }
                 text = data.toString();

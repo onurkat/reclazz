@@ -146,6 +146,39 @@ final class BuildSession implements AutoCloseable {
         }
     }
 
+    static boolean validWebappPath(String path) {
+        return path == null || path.matches("/|(/[A-Za-z0-9._~-]{1,64}){1,4}");
+    }
+
+    /** The agent waits up to 120 s for the container; the answer may need a little longer to arrive. */
+    static final long WEBAPP_RELOAD_WAIT_MS = 130_000;
+
+    /** Lists web applications (path null) or reloads one; the agent's answer, unchanged. */
+    JsonObject webapp(String path) throws IOException {
+        if (!validWebappPath(path)) throw new IOException("path must be / or a context path such as /yacceleratorstorefront");
+        String token = UUID.randomUUID().toString();
+        String command = path == null ? "WEBAPP list request=" + token : "WEBAPP reload " + path + " request=" + token;
+        socket.getOutputStream().write((command + "\n").getBytes(StandardCharsets.UTF_8));
+        socket.getOutputStream().flush();
+        String prefix = "WEBAPP_RESULT " + token + " ";
+        long until = path == null ? deadline() : System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(WEBAPP_RELOAD_WAIT_MS);
+        try {
+            while (true) {
+                JsonObject event = read(until);
+                if (!"INFO".equals(text(event, "level"))) continue;
+                String message = text(event, "message");
+                if (!message.startsWith(prefix)) continue;
+                JsonObject result = STRICT_JSON.fromJson(message.substring(prefix.length()), JsonObject.class);
+                if (result == null || !result.has("status") || !result.get("status").isJsonPrimitive())
+                    throw new IOException("Malformed web application result");
+                return result;
+            }
+        } catch (IOException | RuntimeException e) {
+            throw new IOException(path == null ? "Web application list not received"
+                    : "Reload of " + path + " not confirmed; it may still finish. Ask for the list before retrying.", e);
+        }
+    }
+
     JsonObject scan() throws IOException {
         JsonObject evidence = doctor();
         if (!"observed".equals(text(evidence, "status"))

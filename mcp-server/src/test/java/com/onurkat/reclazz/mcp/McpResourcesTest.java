@@ -37,7 +37,7 @@ class McpResourcesTest {
                 assertEquals(1, templates.getAsJsonArray("resourceTemplates").size());
                 assertEquals("reclazz://events/{session}/{subscription}?since={since}{&limit}",
                     templates.getAsJsonArray("resourceTemplates").get(0).getAsJsonObject().get("uriTemplate").getAsString());
-                assertEquals(11, result(s, "tools/list", null).getAsJsonArray("tools").size());
+                assertEquals(12, result(s, "tools/list", null).getAsJsonArray("tools").size());
             }
         }
     }
