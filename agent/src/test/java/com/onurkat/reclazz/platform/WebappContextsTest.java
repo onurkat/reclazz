@@ -301,6 +301,58 @@ class WebappContextsTest {
     }
 
     @Test
+    void webContextSpringXmlBelongsToItsApplicationButCoreXmlDoesNot(@TempDir Path dir) throws Exception {
+        Path root = Files.createDirectories(dir.resolve("mystore/web/webroot"));
+        Path mvc = Files.writeString(Files.createDirectories(root.resolve("WEB-INF/config")).resolve("spring-mvc-config.xml"), "<beans/>");
+        Path jsp = Files.writeString(root.resolve("index.jsp"), "x");
+        Path packaged = Files.writeString(Files.createDirectories(root.resolve("WEB-INF/classes")).resolve("a-spring.xml"), "<beans/>");
+        Path core = Files.writeString(Files.createDirectories(dir.resolve("mystore/resources")).resolve("mystore-spring.xml"), "<beans/>");
+        use(new FakeContext("/store", "STARTED", root.toString()));
+        assertEquals("/store", WebappContexts.scopeOf(mvc.toString(), null));
+        assertNull(WebappContexts.scopeOf(jsp.toString(), null), "a view is live already");
+        assertNull(WebappContexts.scopeOf(packaged.toString(), null));
+        assertNull(WebappContexts.scopeOf(core.toString(), null), "the core context is not reloaded with the storefront");
+        assertNull(WebappContexts.scopeOf("spring-mvc-config.xml", null), "a bare file name places nothing");
+
+        String reason = "bean demoAlias: owner set incomplete" + System.nanoTime();
+        RestartLedger.setScopeResolver(subject -> WebappContexts.scopeOf(subject, null));
+        try {
+            RestartLedger.note("spring-mvc-config.xml", reason, mvc.toString());
+            assertTrue(String.join("\n", RestartLedger.digest()).contains("reclazz_webapp_reload /store"));
+            assertTrue(String.join("\n", RestartLedger.digest()).contains("spring-mvc-config.xml: " + reason), "the line still shows the file name");
+            assertEquals(1, RestartLedger.resolveScope("/store"));
+        } finally {
+            RestartLedger.setScopeResolver(null);
+        }
+    }
+
+    @Test
+    void theSameConcernFromTwoApplicationsIsClearedByNeither() {
+        String reason = "bean handlerMapping: implements InitializingBean" + System.nanoTime();
+        String[] answer = {"/b2c"};
+        RestartLedger.setScopeResolver(s -> answer[0]);
+        try {
+            RestartLedger.note("spring-mvc-config.xml", reason, "/x/b2c/WEB-INF/config/spring-mvc-config.xml");
+            answer[0] = "/b2b";
+            RestartLedger.note("spring-mvc-config.xml", reason, "/x/b2b/WEB-INF/config/spring-mvc-config.xml");
+            assertEquals(0, RestartLedger.resolveScope("/b2b"));
+            assertEquals(0, RestartLedger.resolveScope("/b2c"));
+            assertFalse(String.join("\n", RestartLedger.digest()).contains("reclazz_webapp_reload"), "no single reload is offered");
+        } finally {
+            RestartLedger.setScopeResolver(null);
+            RestartLedger.resolve("spring-mvc-config.xml", reason);
+        }
+    }
+
+    @Test
+    void onlyXmlUnderWebInfIsScopedByPath(@TempDir Path dir) throws Exception {
+        Path root = Files.createDirectories(dir.resolve("mystore/web/webroot"));
+        Path props = Files.writeString(Files.createDirectories(root.resolve("WEB-INF/config")).resolve("logging.properties"), "x=1");
+        use(new FakeContext("/store", "STARTED", root.toString()));
+        assertNull(WebappContexts.scopeOf(props.toString(), null), "a platform-wide setting is not applied by one reload");
+    }
+
+    @Test
     void listingMarksWhatCanBeReloaded() {
         use(new FakeContext("", "STARTED", "/p/ext/hac/web/webroot"),
                 new FakeContext("/store", "STARTED", "/x/mystore/web/webroot"),

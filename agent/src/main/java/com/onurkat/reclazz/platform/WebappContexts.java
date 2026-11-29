@@ -118,15 +118,15 @@ public final class WebappContexts {
     /**
      * The one running web application a restart note belongs to, or null.
      * A class counts only when every loaded definition of that name was
-     * defined by the same running web application loader; a file counts when
-     * it is that application's {@code WEB-INF/web.xml}.
+     * defined by the same running web application loader; an XML file counts
+     * when it lies under that application's {@code WEB-INF}.
      */
     public static String scopeOf(String subject, Instrumentation instrumentation) {
         if (subject == null) return null;
         List<Context> running = new ArrayList<>();
         for (Context c : list()) if (reloadable(c)) running.add(c);
         if (running.isEmpty()) return null;
-        if (subject.endsWith("web.xml")) return scopeOfDescriptor(subject, running);
+        if (subject.endsWith(".xml") && looksLikeFile(subject)) return scopeOfFile(subject, running);
         if (instrumentation == null || !CLASS_NAME.matcher(subject).matches()) return null;
         Map<ClassLoader, Context> byLoader = new IdentityHashMap<>();
         for (Context c : running) byLoader.put(c.loader(), c);
@@ -165,7 +165,21 @@ public final class WebappContexts {
         index = null;
     }
 
-    static String scopeOfDescriptor(String file, List<Context> running) {
+    private static boolean looksLikeFile(String subject) {
+        try {
+            return Path.of(subject).isAbsolute();
+        } catch (RuntimeException notAPath) {
+            return false;
+        }
+    }
+
+    /**
+     * A file under one running application's {@code WEB-INF}: its web.xml, or
+     * the Spring XML of its web contexts, which that application reads again
+     * when it starts. Anything else (the core context's XML, a file outside
+     * every docBase) has no single application to reload.
+     */
+    static String scopeOfFile(String file, List<Context> running) {
         Path real;
         try {
             Path saved = Path.of(file).toAbsolutePath().normalize();
@@ -177,7 +191,8 @@ public final class WebappContexts {
         for (Context c : running) {
             if (c.docBase() == null) continue;
             try {
-                if (!real.equals(Path.of(c.docBase()).toRealPath().resolve("WEB-INF").resolve("web.xml"))) continue;
+                Path webInf = Path.of(c.docBase()).toRealPath().resolve("WEB-INF");
+                if (!real.startsWith(webInf) || real.startsWith(webInf.resolve("lib")) || real.startsWith(webInf.resolve("classes"))) continue;
             } catch (IOException | RuntimeException unreadable) {
                 continue;
             }

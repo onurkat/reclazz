@@ -116,9 +116,10 @@ version control (a per-developer config layer or an untracked `local.properties`
 ## Reload one storefront instead of the server
 
 A few storefront changes only take effect when the web application starts:
-its `WEB-INF/web.xml` (a new filter or mapping), or a class of the storefront
-web extension whose shape the running JVM cannot change, such as a new
-superclass. Reclazz still says these need a restart. When the change belongs to
+its `WEB-INF/web.xml` (a new filter or mapping), the Spring XML of its web
+contexts under `WEB-INF` when a change there cannot be applied live, or a
+class of the storefront web extension whose shape the running JVM cannot
+change, such as a new superclass. Reclazz still says these need a restart. When the change belongs to
 exactly one running web application, it also says which one, for example:
 
 ```text

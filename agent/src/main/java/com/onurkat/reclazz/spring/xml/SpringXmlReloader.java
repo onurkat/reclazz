@@ -607,7 +607,7 @@ public final class SpringXmlReloader {
         StatusReporter.info(summary.toString());
 
         for (BeanDefinitionDiff.UnsafeChange unsafe : diff.unsafe) {
-            RestartLedger.note(fileName, "bean " + unsafe.beanName + ": " + unsafe.reason);
+            RestartLedger.note(fileName, "bean " + unsafe.beanName + ": " + unsafe.reason, xmlPath.toAbsolutePath().toString());
             StatusReporter.warn("Restart required for" + ctxLabel + ": " + unsafe.beanName
                     + " (" + unsafe.reason + ")");
         }
