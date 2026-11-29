@@ -25,12 +25,12 @@ final class DtoFastBuild {
     private NativeBuildWorkspace workspace;
     private Known pending;
 
-    GeneratedBuildTransaction.Result build(Path platform, Path saved, boolean beansOnly, BooleanSupplier full) throws IOException {
+    GeneratedBuildTransaction.Result build(Path platform, Path saved, Set<CodegenReloader.Kind> kinds, BooleanSupplier full) throws IOException {
         Path bootstrap = platform.resolve("bootstrap");
         try {
             var result = GeneratedBuildTransaction.run(platform, () -> {
                 if (known == null) throw new IOException(missing);
-                if (!beansOnly) throw new IOException("item generation may change ordinary extension output");
+                if (!kinds.equals(Set.of(CodegenReloader.Kind.BEANS))) throw new IOException("item generation may change ordinary extension output");
                 workspace = new NativeBuildWorkspace(platform);
                 return stage(platform, saved);
             }, () -> {
@@ -41,19 +41,12 @@ final class DtoFastBuild {
                     missing = "native build did not produce models.jar";
                     return true;
                 }
-                try (var capture = new NativeBuildWorkspace(platform)) {
-                    var options = capture.captureSettings();
-                    NativeCompilerPolicy.classpath(platform, options);
-                    capture.generate(options);
-                    var outputs = GeneratedBaseline.capture(bootstrap);
-                    var dtos = GeneratedSources.inventory(capture.path.resolve("sources"));
-                    for (var dto : dtos.entrySet()) {
-                        if (!dto.getValue().equals(outputs.sources().get(dto.getKey())))
-                            throw new IOException("full build and staged DTO sources disagree");
-                    }
-                    var extensions = capture.properties("extensions.properties");
-                    known = new Known(options, extensions, outputs, dtos,
-                            NativeBuildInputs.capture(platform, options, extensions));
+                if (kinds.equals(Set.of(CodegenReloader.Kind.ITEMS))) {
+                    missing = "the previous items-only build cleared the DTO baseline";
+                    return true;
+                }
+                try {
+                    known = captureBaseline(platform, 0, () -> true);
                 } catch (IOException | RuntimeException failure) {
                     missing = "baseline unavailable: " + Failures.describe(failure);
                     StatusReporter.detail("Codegen " + missing);
@@ -70,6 +63,54 @@ final class DtoFastBuild {
                 try { completed.close(); }
                 catch (IOException cleanup) { StatusReporter.warn("Codegen staging cleanup failed: " + Failures.describe(cleanup)); }
             }
+        }
+    }
+
+    // The run loop joins this job before dispatching another build. Only the worker holds the
+    // installation writer lease here; the schema update is a database operation on the caller.
+    java.util.concurrent.CompletableFuture<Void> itemsAdmitted(Path platform, BooleanSupplier current) {
+        if (!Files.isRegularFile(platform.resolve("bootstrap/bin/models.jar")))
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
+        return java.util.concurrent.CompletableFuture.runAsync(() -> {
+            long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(15);
+            try {
+                known = GeneratedBuildTransaction.inspect(platform, () -> {
+                    Known seed = captureBaseline(platform, deadline, current);
+                    if (!current.getAsBoolean() || System.nanoTime() >= deadline)
+                        throw new IOException("DTO baseline expired or a new edit arrived");
+                    return seed;
+                });
+            } catch (Exception failure) {
+                known = null;
+                missing = "baseline unavailable: " + Failures.describe(failure);
+                StatusReporter.detail("Codegen " + missing);
+            }
+        }, task -> {
+            var worker = new Thread(task, "reclazz-dto-baseline");
+            worker.setDaemon(true);
+            worker.start();
+        });
+    }
+
+    private Known captureBaseline(Path platform, long deadline, BooleanSupplier current) throws IOException {
+        try (var capture = new NativeBuildWorkspace(platform, deadline)) {
+            if (!current.getAsBoolean()) throw new IOException("another edit arrived before DTO baseline preparation");
+            if (deadline != 0) Files.createFile(capture.path.resolve("verify-seed"));
+            var options = capture.captureSettings();
+            NativeCompilerPolicy.classpath(platform, options);
+            if (!current.getAsBoolean()) throw new IOException("another edit arrived during DTO baseline preparation");
+            capture.generate(options);
+            var outputs = GeneratedBaseline.capture(platform.resolve("bootstrap"));
+            var dtos = GeneratedSources.inventory(capture.path.resolve("sources"));
+            for (var dto : dtos.entrySet()) {
+                if (!dto.getValue().equals(outputs.sources().get(dto.getKey())))
+                    throw new IOException("full build and staged DTO sources disagree");
+            }
+            var extensions = capture.properties("extensions.properties");
+            var inputs = NativeBuildInputs.capture(platform, options, extensions);
+            if (deadline != 0 && !inputs.fingerprint().equals(capture.properties("seed-inputs.properties")))
+                throw new IOException("native inputs changed during DTO baseline preparation");
+            return new Known(options, extensions, outputs, dtos, inputs);
         }
     }
 

@@ -284,7 +284,7 @@ public class CodegenReloader {
 
                 long started = System.currentTimeMillis();
                 ExtensionInfo owner = ext;
-                var outcome = fastBuild.build(platformDirectory(), file, batchKinds.equals(Set.of(Kind.BEANS)), () -> {
+                var outcome = fastBuild.build(platformDirectory(), file, batchKinds, () -> {
                     com.onurkat.reclazz.platform.BootstrapGeneratedCopies.remove(hybrisContext.getPlatformHome(),
                             hybrisContext.getExtensions().values().stream()
                                     .filter(candidate -> watchedExtensions.test(candidate.getName())).toList());
@@ -376,10 +376,15 @@ public class CodegenReloader {
                         ? "full platform build: " + outcome.fullReason()
                         : "generated " + outcome.fastClasses() + " changed model/DTO classes in "
                                 + String.format(java.util.Locale.ROOT, "%.1f", elapsedMs / 1000.0) + " s (fast path)"));
-        if (hasItems) {
-            handleNewPersistence(updateRunningSystem, runningSystemUpdater);
+        var seed = hasItems && !hasBeans
+                ? fastBuild.itemsAdmitted(platformDirectory(), () -> { synchronized (lock) { return !rerunPending; } })
+                : java.util.concurrent.CompletableFuture.<Void>completedFuture(null);
+        try {
+            if (hasItems) handleNewPersistence(updateRunningSystem, runningSystemUpdater);
+            notifyGeneratedOutputAccepted();
+        } finally {
+            seed.join();
         }
-        notifyGeneratedOutputAccepted();
     }
 
     /**

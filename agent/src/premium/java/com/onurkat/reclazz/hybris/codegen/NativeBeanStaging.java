@@ -56,6 +56,15 @@ public final class NativeBeanStaging {
             }
         }
 
+        if (Files.exists(destination.resolveSibling("verify-seed"))) {
+            var options = new Properties();
+            try (var in = Files.newInputStream(destination.resolveSibling("compiler.properties"))) { options.load(in); }
+            var before = NativeBuildInputs.capture(Path.of(properties.get("platformhome")), options, inputs);
+            try (var out = Files.newOutputStream(destination.resolveSibling("seed-inputs.properties"))) {
+                before.fingerprint().store(out, null);
+            }
+        }
+
         Class<?> generatorType = Class.forName(BOOT + "beangenerator.BeanGenerator");
         Object generator = generatorType.getConstructor(String.class, String.class, Map.class)
                 .newInstance(properties.get("platformhome"), destination.toString(), extensions);

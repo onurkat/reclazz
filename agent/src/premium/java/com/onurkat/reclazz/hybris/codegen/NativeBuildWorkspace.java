@@ -14,8 +14,14 @@ import java.util.Properties;
 final class NativeBuildWorkspace implements AutoCloseable {
     private final Path platform;
     final Path path;
+    private final long deadline;
 
     NativeBuildWorkspace(Path platform) throws IOException {
+        this(platform, 0);
+    }
+
+    NativeBuildWorkspace(Path platform, long deadline) throws IOException {
+        this.deadline = deadline;
         this.platform = platform;
         this.path = Files.createTempDirectory(platform.resolve(".reclazz-codegen"), "work-");
     }
@@ -77,7 +83,9 @@ final class NativeBuildWorkspace implements AutoCloseable {
                 : List.of("/bin/bash", "-c", "source ./setantenv.sh && " + args);
         try {
             var invocation = new ProcessBuilder(command).directory(platform.toFile());
-            var result = BoundedProcess.run(invocation, Duration.ofMinutes(5), ignored -> {}, 1000);
+            Duration timeout = deadline == 0 ? Duration.ofMinutes(5) : Duration.ofNanos(deadline - System.nanoTime());
+            if (timeout.toMillis() <= 0) throw new IOException("DTO baseline preparation timed out");
+            var result = BoundedProcess.run(invocation, timeout, ignored -> {}, 1000);
             if (result.timedOut() || result.exitCode() != 0) throw new IOException("Native Ant stage failed (" + target + ")");
         } catch (InterruptedException interrupted) {
             Thread.currentThread().interrupt();

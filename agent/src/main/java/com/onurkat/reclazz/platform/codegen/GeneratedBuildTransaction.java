@@ -19,6 +19,16 @@ public final class GeneratedBuildTransaction {
         return run(GeneratedPublication.installation(platform), stage, full);
     }
 
+    /** Takes the same installation writer lease as native builds and generated publication. */
+    public static <T> T inspect(java.nio.file.Path platform, java.util.concurrent.Callable<T> capture) throws Exception {
+        var publication = GeneratedPublication.installation(platform);
+        try (var lease = publication.acquire()) {
+            if (!java.nio.file.Files.notExists(platform.resolve(".reclazz-codegen/pending")))
+                throw new IOException("Generated publication recovery pending");
+            return capture.call();
+        }
+    }
+
     static Result run(GeneratedPublication publication, Stage stage, BooleanSupplier full) throws IOException {
         try (var lease = publication.acquire()) {
             publication.recover();

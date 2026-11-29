@@ -297,7 +297,7 @@ for development only. With it, a saved locales file also writes the names it key
 the types (what Backoffice shows), only those keys rather than the whole "Localize
 types" step. A property added to a WsDTO shows in OCC responses after the regen.
 
-After the first full SAP Commerce build in a server session, eligible additive `beans.xml` changes compile only the changed DTOs. The receipt reports the class count or explains why the full build ran. Opt-in schema updates report elapsed time and use a worker-owned transaction on HSQLDB. A new SET relation whose generated accessors are unavailable requires a restart.
+A full build that includes `beans.xml` prepares a baseline so subsequent eligible additive DTO edits compile only the changed DTOs. An `items.xml`-only save clears the old baseline and prepares its replacement after bytecode admission, alongside the native schema update. An edit during preparation or a failed verification sends the next DTO save through the full build. The receipt reports the class count or explains why the full build ran. Opt-in schema updates report elapsed time and use a worker-owned transaction on HSQLDB. A new SET relation whose generated accessors are unavailable requires a restart.
 
 After a SAP property save, the receipt identifies the keys applied to Config. Per-request Config reads see the new values. An existing consumer that cached a value at startup can keep the old value. Supported XML scalar setters report their own refresh.
 

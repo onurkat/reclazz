@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+- SAP Commerce saves containing only `items.xml` prepare the DTO baseline after bytecode admission while the native schema update runs.
+
 ## [1.13.0] - 2026-11-29
 
 ### Now applies without a restart

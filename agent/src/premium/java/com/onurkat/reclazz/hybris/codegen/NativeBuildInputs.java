@@ -51,6 +51,13 @@ final class NativeBuildInputs {
         return new NativeBuildInputs(files, compile);
     }
 
+    Properties fingerprint() {
+        var result = new Properties();
+        inputs.forEach((path, digest) -> result.setProperty("input." + path, digest));
+        compilePath.forEach((path, digest) -> result.setProperty("classpath." + path, digest));
+        return result;
+    }
+
     void verify(NativeBuildInputs current, Path edited) throws IOException {
         if (!compilePath.equals(current.compilePath)) throw new IOException("Native compile classpath changed");
         if (!inputs.keySet().equals(current.inputs.keySet())) throw new IOException("Build input was added or removed");
