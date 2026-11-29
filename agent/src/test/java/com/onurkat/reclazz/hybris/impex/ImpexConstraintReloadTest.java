@@ -12,12 +12,18 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ImpexConstraintReloadTest {
+    private static final String VALIDATION = "SAP validation engine";
+    private static final String RELOAD_FAILURE =
+            "Persisted constraints could not refresh the validation engine; reload it manually or restart";
     @TempDir Path root;
     final class Fixture implements AutoCloseable {
         final ClassLoader caller=Thread.currentThread().getContextClassLoader();
         final List<Object> contexts=ApplicationContextHolder.getAllContexts();
         final List<String> messages=new ArrayList<>();
         final StatusReporter.StatusListener listener=(level,text)->messages.add(level+": "+text);
+        // The running platform owns its context. The production holder deliberately references it weakly.
+        final Object applicationContext;
+        final boolean hadFailure = RestartLedger.reasonsFor(VALIDATION).contains(RELOAD_FAILURE);
         final URLClassLoader loader; final Class<?> state; Path file;
         Fixture(String mode,boolean nullCaller)throws Exception {
             Map<String,String> sources=new LinkedHashMap<>();
@@ -87,7 +93,9 @@ class ImpexConstraintReloadTest {
             assertEquals(0,ToolProvider.getSystemJavaCompiler().run(null,null,null,args.toArray(String[]::new)));
             loader=new URLClassLoader(new java.net.URL[]{root.toUri().toURL()},null);state=loader.loadClass("com.example.Context");mode(mode);
             file=Files.writeString(root.resolve("owned.impex"),"UPDATE Title;code[unique=true]\n;owned\n");
-            ApplicationContextHolder.clear();ApplicationContextHolder.register(state.getConstructor().newInstance());StatusReporter.addListener(listener);RestartLedger.clear();
+            applicationContext=state.getConstructor().newInstance();
+            ApplicationContextHolder.clear();ApplicationContextHolder.register(applicationContext);StatusReporter.addListener(listener);
+            if (hadFailure) RestartLedger.resolve(VALIDATION, RELOAD_FAILURE);
             Thread.currentThread().setContextClassLoader(nullCaller?null:new ClassLoader(null){});
         }
         void mode(String value)throws Exception{state.getField("mode").set(null,value);}
@@ -95,7 +103,17 @@ class ImpexConstraintReloadTest {
         boolean message(String value){return messages.stream().anyMatch(s->s.contains(value));}
         void invoke()throws Exception{ClassLoader original=Thread.currentThread().getContextClassLoader();new ImpexAutoImporter().importFile(file,null);assertSame(original,Thread.currentThread().getContextClassLoader());assertFalse(message("private-native-data"),messages.toString());}
         void ok(){assertTrue(message("OK: ImpEx imported: owned.impex"),messages.toString());}
-        @Override public void close()throws Exception{Thread.currentThread().setContextClassLoader(caller);StatusReporter.removeListener(listener);ApplicationContextHolder.clear();for(Object c:contexts)ApplicationContextHolder.register(c);RestartLedger.clear();loader.close();}
+        boolean needsValidationRestart() { return RestartLedger.reasonsFor(VALIDATION).contains(RELOAD_FAILURE); }
+        @Override public void close() throws Exception {
+            Thread.currentThread().setContextClassLoader(caller);
+            StatusReporter.removeListener(listener);
+            ApplicationContextHolder.clear();
+            for (Object previous : contexts) ApplicationContextHolder.register(previous);
+            RestartLedger.resolve(VALIDATION, RELOAD_FAILURE);
+            if (hadFailure) RestartLedger.note(VALIDATION, RELOAD_FAILURE);
+            loader.close();
+            java.lang.ref.Reference.reachabilityFence(applicationContext);
+        }
     }
     void changed(String mode)throws Exception{try(var f=new Fixture(mode,false)){f.invoke();f.ok();assertEquals(1,f.value("reloads"));assertEquals(4,f.value("queries"));assertEquals(1,f.messages.stream().filter(s->s.contains("Validation engine reloaded after ImpEx changed constraints: owned.impex")).count());}}
     @Test void changedConstraintRootReloadsExactlyOnceAfterFinishedSuccessfulImport()throws Exception{changed("constraint");}
@@ -104,7 +122,16 @@ class ImpexConstraintReloadTest {
     @Test void countChangeReloadsOnce()throws Exception{changed("count");}
     @Test void unchangedRootsDoNotReload()throws Exception{try(var f=new Fixture("unchanged",false)){f.invoke();f.ok();assertEquals(0,f.value("reloads"));assertTrue(f.messages.stream().noneMatch(s->s.contains("Validation engine")));}}
     @Test void emptyRootsHaveNullMaxAndDoNotReload()throws Exception{try(var f=new Fixture("empty",false)){f.invoke();f.ok();assertEquals(0,f.value("reloads"));assertFalse(f.message("skipped"));}}
-    void unavailable(String mode)throws Exception{try(var f=new Fixture(mode,false)){f.invoke();f.ok();assertEquals(0,f.value("reloads"));assertTrue(f.message("refresh skipped"),f.messages.toString());assertEquals(0,RestartLedger.size());}}
+    void unavailable(String mode) throws Exception {
+        try (var f = new Fixture(mode, false)) {
+            var previous = new HashSet<>(RestartLedger.reasonsFor(VALIDATION));
+            f.invoke();
+            f.ok();
+            assertEquals(0, f.value("reloads"));
+            assertTrue(f.message("refresh skipped"), f.messages.toString());
+            assertEquals(previous, new HashSet<>(RestartLedger.reasonsFor(VALIDATION)));
+        }
+    }
     @Test void missingSearchService()throws Exception{unavailable("missing-search");}
     @Test void missingValidationService()throws Exception{unavailable("missing-validation");}
     @Test void queryFailureBefore()throws Exception{unavailable("before-query");}
@@ -122,7 +149,27 @@ class ImpexConstraintReloadTest {
     @Test void unfinishedResultDoesNotReload()throws Exception{try(var f=new Fixture("unfinished",false)){f.invoke();f.ok();assertEquals(0,f.value("reloads"));}}
     @Test void nullCallerRestored()throws Exception{try(var f=new Fixture("constraint",true)){f.invoke();f.ok();assertEquals(1,f.value("reloads"));}}
     @Test void importMutatingTcclDoesNotAffectNativeRefreshOrCaller()throws Exception{changed("mutate");}
-    @Test void reloadFailurePreservesOKAndLaterSuccessfulFileResolvesOnlyOwnConcern()throws Exception{try(var f=new Fixture("reload-failure",false)){RestartLedger.note("other","other reason");RestartLedger.note("SAP validation engine","other reason");f.invoke();f.ok();assertEquals(3,RestartLedger.size());assertTrue(f.message("could not reload"));f.mode("constraint");f.file=root.resolve("later.impex");Files.writeString(f.file,"UPDATE Title;code[unique=true]\n;other\n");f.invoke();assertEquals(2,RestartLedger.size());assertEquals(2,f.value("reloads"));assertTrue(String.join("\n",RestartLedger.digest()).contains("other reason"));}}
-    @Test void unchangedImportDoesNotResolveFailure()throws Exception{try(var f=new Fixture("reload-failure",false)){f.invoke();f.mode("unchanged");f.invoke();assertEquals(1,RestartLedger.size());assertEquals(1,f.value("reloads"));}}
-    @Test void reloadLinkageFailurePreservesOKAndRecordsConcern()throws Exception{try(var f=new Fixture("reload-linkage",false)){f.invoke();f.ok();assertEquals(1,RestartLedger.size());assertTrue(f.message("could not reload"));}}
+    @Test void reloadFailurePreservesOKAndLaterSuccessfulFileResolvesOnlyOwnConcern() throws Exception {
+        String unrelated = root.getFileName().toString();
+        try (var f = new Fixture("reload-failure", false)) {
+            RestartLedger.note(unrelated, "other reason");
+            RestartLedger.note(VALIDATION, unrelated);
+            f.invoke();
+            f.ok();
+            assertTrue(f.needsValidationRestart());
+            assertTrue(f.message("could not reload"));
+            f.mode("constraint");
+            f.file = Files.writeString(root.resolve("later.impex"), "UPDATE Title;code[unique=true]\n;other\n");
+            f.invoke();
+            assertFalse(f.needsValidationRestart());
+            assertEquals(2, f.value("reloads"));
+            assertTrue(RestartLedger.reasonsFor(VALIDATION).contains(unrelated));
+            assertTrue(RestartLedger.reasonsFor(unrelated).contains("other reason"));
+        } finally {
+            RestartLedger.resolve(unrelated, "other reason");
+            RestartLedger.resolve(VALIDATION, unrelated);
+        }
+    }
+    @Test void unchangedImportDoesNotResolveFailure()throws Exception{try(var f=new Fixture("reload-failure",false)){f.invoke();f.mode("unchanged");f.invoke();assertTrue(f.needsValidationRestart());assertEquals(1,f.value("reloads"));}}
+    @Test void reloadLinkageFailurePreservesOKAndRecordsConcern()throws Exception{try(var f=new Fixture("reload-linkage",false)){f.invoke();f.ok();assertTrue(f.needsValidationRestart());assertTrue(f.message("could not reload"));}}
 }
