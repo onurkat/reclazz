@@ -63,7 +63,7 @@ Finish with [your first reload](#your-first-reload).
 
 ### Setup wizard
 
-After installing, click **Set Up Reclazz** on the notification, or open
+The setup wizard opens automatically on first use after installation. To reopen it, choose
 **Tools → Set Up Reclazz**. The wizard opens as the **Setup** tab of the Reclazz tool
 window. For a SAP Commerce project it has three steps:
 
@@ -78,16 +78,17 @@ window. For a SAP Commerce project it has three steps:
 For any other project the wizard turns Reclazz on (the IDE adds the Java agent to the
 Java run configurations you start) and offers the same optional AI assistant step.
 
-The manual steps below are what the wizard does for an IDE-started application.
-2. Open the project and enable **Settings → Tools → Reclazz → Enable Reclazz in this project**.
+To set up an IDE-started application manually:
+
+1. Open the project and enable **Settings → Tools → Reclazz → Enable Reclazz in this project**.
    It is off by default. This also works for non-SAP Commerce projects.
-3. Start a Java run configuration handled by the IDE. Reclazz supplies its bundled
+2. Start a Java run configuration handled by the IDE. Reclazz supplies its bundled
    Java agent and watches the IDE's module compiler outputs. For a run delegated to
    Gradle or Maven, follow the [Gradle](#gradle) or [Maven](#maven) setup rather than assuming IDE injection.
    IDE-managed JUnit, TestNG and Spock test runs are skipped by default; enable
-   **Also attach the Java agent to IDE test runs** to opt in. Delegated builds keep
+   **Attach Reclazz to IDE test runs (JUnit, TestNG)** to opt in. Delegated builds keep
    their separate [Gradle `applyToTest`](gradle-plugin.md) and [Maven `skip`](maven.md) settings.
-4. Compile a small edit with the build that writes those watched outputs, then
+3. Compile a small edit with the build that writes those watched outputs, then
    check the running application's response. Detailed options: [usage](usage.md).
 
 The ZIP contains `agent/reclazz-agent.jar` under the plugin's installed root;

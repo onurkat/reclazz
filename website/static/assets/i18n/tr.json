@@ -80,7 +80,7 @@
   "cmp.state.devtools": "Uygulama classloader’ı ile durum sıfırlanır (restart mekanizmasından çıkarım)",
   "cmp.state.hotswap": "JVM çalışmaya devam eder; nesne durumu açıklanmamış",
   "cmp.structural-stock-jdk.label": "Standart JDK’da metot ve alan ekleme/kaldırma",
-  "cmp.structural-stock-jdk.reclazz": "Desteklenen JDK 17+ yollarında yeniden derlenen çağıranlar üzerinden evet; eklenen üyeler sıradan reflection’a görünmez",
+  "cmp.structural-stock-jdk.reclazz": "Stok JDK 17+ üzerinde yeniden derlenen, izlenen çağıranlar desteklenir. Eklenen üyeler özgün sınıfın JVM tanımına eklenmez.",
   "cmp.structural-stock-jdk.jrebel": "Standart JVM’lerde sınıf yapısı değişiklikleri; üreticinin makalesi mekanizmayı açıklar",
   "cmp.structural-stock-jdk.devtools": "Restart ile uygulanır",
   "cmp.structural-stock-jdk.hotswap": "JetBrains Runtime (DCEVM) gibi gelişmiş JVM gerekir",
@@ -102,7 +102,7 @@
   "step.ant": "2. ant server çalıştırın",
   "step.ant.body": "Sihirbaz çalıştırır ve çıktıyı gösterir. Sunucunuz hâlâ açıksa önce kapatmanızı söyler.",
   "step.assistant": "3. Bir AI asistanı bağlayın (isteğe bağlı)",
-  "step.assistant.body": "Claude Code, Cursor ya da Codex bir değişikliğin yüklenip yüklenmediğini görebilir. Kullanmıyorsanız atlayın.",
+  "step.assistant.body": "Claude Code, Cursor, VS Code veya Codex bir değişikliğin yüklenip yüklenmediğini görebilir. Kullanmıyorsanız atlayın.",
   "install.link": "Kurulum rehberini açın",
   "sap.title": "Her değişiklik için restart, birikince ciddi zaman eder",
   "sap.intro": "Her SAP Commerce restart'ı, sunucunun açılmasını beklemek, tekrar giriş yapmak ve test ettiğiniz sayfaya geri dönmek demek. Günde on değişiklik, epey bekleme demek.",
@@ -111,7 +111,7 @@
   "flow.reload": "Reclazz ile",
   "flow.reload.steps": "Build alın. Sayfayı yenileyin. Değişikliğe bakın.",
   "features.title": "Restart'sız neleri değiştirebilirsiniz",
-  "features.intro": "Metot gövdeleri, yeni metotlar, Spring bean'leri, yapılandırma, JSP, ImpEx ve dahası. Bir sınıfın üst sınıfını değiştirmek gibi bazı değişiklikler hâlâ restart ister. Reclazz bunu söyler ve hangi dosyanın sebep olduğunu gösterir.",
+  "features.intro": "Metot gövdeleri, yeni metotlar, Spring bean'leri, yapılandırma, JSP, ImpEx ve dahası. 1.13 ile yeni: arayüze eklenen metotlar, yeni Spring Data sorguları, SAP Commerce @Value değerleri ve daha fazla Spring XML değişikliği. Bir sınıfın üst sınıfını değiştirmek gibi bazı değişiklikler hâlâ restart ister. Reclazz bunu söyler ve hangi dosyanın sebep olduğunu gösterir.",
   "features.all": "Tam listeye bakın",
   "how.title": "Nasıl çalışır",
   "how.limits": "Hâlâ restart gerektirenler",
@@ -132,5 +132,9 @@
   "film.refresh": "Ürün sayfasını yenileyin. Aynı sunucuda fiyat 72,00 avrodan 68,00 avroya düşer.",
   "site.skip": "İçeriğe geç",
   "site.search": "Belgelerde ara",
-  "site.openSource": "Apache 2.0 · Açık kaynak olarak geliştiriliyor."
+  "site.openSource": "Apache 2.0 · Açık kaynak olarak geliştiriliyor.",
+  "card.repository.title": "Spring Data sorgusu ekleyin",
+  "card.repository.body": "JPA repository arayüzüne bir sorgu ekleyin. İlk kayıtta arayüzü ve sorguyu çağıran izlenen sınıfı birlikte derleyin.",
+  "card.repository.status": "Koşullu olarak yenilenir",
+  "card.repository.link": "Ayrıntılar"
 }

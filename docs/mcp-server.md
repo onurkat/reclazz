@@ -429,7 +429,7 @@ Decoded `contents[0].text`, showing only the recorded attachment fields:
 {
   "attached": true,
   "agent": "1.13.0",
-  "protocol": 1
+  "protocol": 2
 }
 ```
 
@@ -520,7 +520,7 @@ success or a resource-not-found error.
 
 ### Recorded client coverage
 
-Recorded locally on **2026-11-10**, with matching locally built Java agent and MCP 1.5.0:
+Historical verification on **2026-11-10**, with matching locally built Java agent and MCP 1.5.0:
 
 | Client/check | Observed | Explicit limit |
 |---|---|---|

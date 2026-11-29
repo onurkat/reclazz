@@ -3479,12 +3479,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| `@Value` field picks up",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-FIELD",
-          "block_sha256": "b64b4b75ad493b753f821fa4d826ecbfeec4ca36f767ff99085e2b6d19414241"
+          "block_sha256": "dcd657f48e7ff31b06b3678e6d4d31934cac18dc9c1eba1a2414a7f87da9dda2"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -3529,12 +3529,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| `@Value` field picks up",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-FIELD-REJECT",
-          "block_sha256": "a2dbb290db8e0af00a4d770bab75d06f1622449e3b48119bea535db078b63909"
+          "block_sha256": "b94cc2e7497f7f7dbf6acf905c205f421aa61add931a54808ff125dcc2b3fbba"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -3579,12 +3579,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| `@Value` field picks up",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-FIELD-UNSAFE",
-          "block_sha256": "1f573072abddcfcd599a616a0c0ae8497e11c691cc236b9a747cfdaee235d639"
+          "block_sha256": "f2af3de75b9dde549b3ecb439a7cf0f85abc1151aee78c7538b775eee25d59a1"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -3629,12 +3629,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-CONSTRUCTOR",
-          "block_sha256": "33a75107cb25f4c1adc80b15d934b04a0705604cf73e27947734b3a3229b9958"
+          "block_sha256": "2099914dbd3a733174f60a5a538884da170df2f5e8e081b4b0616d541585bd2c"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -3679,12 +3679,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-CONSTRUCTOR-REJECT",
-          "block_sha256": "7b786f72404a72be3d905fe66cb535776b05ced53cfa07d32b1bb910c7972cb1"
+          "block_sha256": "d7d6013fb582aa6d63169ba85f80cfd485934c26fc5a4d5fad2039b1ea9b8f14"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -3729,12 +3729,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-CONSTRUCTOR-UNSAFE",
-          "block_sha256": "6c499d65b6a4ab82ec73998a2e8150d1671e2e2086eae55e02fccb75e765c75e"
+          "block_sha256": "5c42d80043fc1e4e949f1f2dc249f3f9fcf001fd04209817e5339a930470ad2b"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -3779,12 +3779,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| `@Value` field picks up",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-TEXT-TEMPLATE",
-          "block_sha256": "fb63328cfe9d8dbb497af2c13c18961e43d53f24243908c6b688701fc63e4958"
+          "block_sha256": "0807ce462c36e17eeff49866b752f7894843d2e79a43365a9839f7289fa749cb"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -3829,12 +3829,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| `@Value` field picks up",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-TEXT-UNSAFE",
-          "block_sha256": "f95e2333f7efd4f7b640a6401d4362c926289d86fc0e5c81914ba10760ce105c"
+          "block_sha256": "9d081cb422c1a4476239d029c9e55497be9682a9b2711a3e88651389f2277d24"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -3879,12 +3879,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| `@Value` field picks up",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-COLLECTION",
-          "block_sha256": "e3cf22469729533049c278d6e648b0df6d0b2d0ea8c531a330a3cece7e9cefdd"
+          "block_sha256": "7116ad7db39b445168544a42d7d2021886c4fb234de67d508d603f615542406f"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -3929,12 +3929,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| `@Value` field picks up",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-COLLECTION-REJECT",
-          "block_sha256": "c6315ea7a7d7388a07365e2d61fd80f1f851a08a20ca9abdff3b0e24ca919d1b"
+          "block_sha256": "6be675964aab75b4bb9f5148173953a33add88b5a8bf0d294100ce110fe8cbe0"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -3979,12 +3979,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| `@Value` field picks up",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-INDIRECT-CHAIN",
-          "block_sha256": "40676bcfc673e27e360f0bf429c31d39e7001c2558c4ad73403ad4b1df1c2bd2"
+          "block_sha256": "0f9d01cf7becc1ea80f8b4940c20b465dd4b8dde7ff74795486ae03aa20b83ee"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -4029,12 +4029,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| `@Value` field picks up",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-INDIRECT-INVALID",
-          "block_sha256": "884a952967b26f0be16aada369beed4ec00b5a4db2aa78404c67b8220e14bc9f"
+          "block_sha256": "636b82fa6faac370ef9f8ad7d151d7f0938d73b01e00745b230d701de27b1af9"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -4079,12 +4079,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| `@Value` field picks up",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-INDIRECT-CYCLE",
-          "block_sha256": "1f9610fc5c27a969ead2de9863e7b7b61cb07809e35661508a50ebbc3401f924"
+          "block_sha256": "d30d97720515246f051134d4a242f2ac73cea8c103de3089c21ead8a80c2296f"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -4148,12 +4148,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-FACTORY-ARGUMENT",
-          "block_sha256": "5d5d2b9fff29daefe75dc50f503af022794ed759148f4faed82884e4879bce02"
+          "block_sha256": "f5d5331a63b5e254a971552d8d23c29fa83478e8cc04d0036de792060d63dc79"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -4217,12 +4217,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-FACTORY-REJECT",
-          "block_sha256": "faf802f80cdb27d879e027ba98d29ea60f8bd72659e2d386ca67b2f75d17a251"
+          "block_sha256": "bead61a3a9c6de900014186fc6a421aec2c16d09a3ef5583eee326b33f1da98d"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -4286,12 +4286,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-FACTORY-UNSAFE",
-          "block_sha256": "5b63e467b7fa5a0be940e52e21c01537d2e43a4e8ccd0e1dc52280292ad09744"
+          "block_sha256": "8ed5eda3eb0321f4bde19811f5588c7da5e48190d42c6c41df4e34bfe3f5eb91"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -4336,12 +4336,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-ADDED-FACTORY-ARGUMENT",
-          "block_sha256": "459b1e0292e1c24a6a4fd92c446d89e5546039d4a36ae9bc4448878ee5826caf"
+          "block_sha256": "065945693262f30445c09c0e9bf7a725d93651646692f579e0af4c32f74b8585"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -4386,12 +4386,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-ADDED-FACTORY-LIFECYCLE",
-          "block_sha256": "d2d5de7ebee2ee83d008774e725be1a9d1924ebb195ee754067538bce1a81b9d"
+          "block_sha256": "86d709b22bbea3da977e66aded40b86fb4a32bbfac298f1e7ca57a7c9620a8ba"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -4436,12 +4436,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-ADDED-FACTORY-DEPENDENCY-EDIT",
-          "block_sha256": "74bdefc2fd2bf398603a7d7bfae455970b537673ca3584afb6c8602615eb0751"
+          "block_sha256": "0961f0637b4cbee970c2c92714fcae2c27bba29e0a271618b15ea1f01311260c"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -4486,12 +4486,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-ADDED-FACTORY-REJECT",
-          "block_sha256": "036a3203c0844cfd773592d0bd2e253a0936f4827b3fbd4202891a50739638ab"
+          "block_sha256": "c765117301b852eb51d42ea1a84ad8d543b2669fc5a465cc44189ae19e75c73a"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -4548,12 +4548,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-TRANSACTION-PROXY",
-          "block_sha256": "a5c3e1bab2f5c30139356b9013b79cb12997d32d922f8fa5b3013a8948d2a710"
+          "block_sha256": "e43dd9ccbbd27ceb7a5dc4e7aa40a2296c759a67533f4b5808b2afcb97833d9e"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -4610,12 +4610,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-TRANSACTION-ROLLBACK",
-          "block_sha256": "4b1267b89c015ea562627897dad210dd6794e4dab322f37ebe9a0e823c0c4954"
+          "block_sha256": "0d97d2d3de152b9f62838b78b7c928657b6fd6838544704b8827b6fe30ef596b"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -4665,12 +4665,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-SECURITY-PROXY",
-          "block_sha256": "4c57bc815fa2470dead437b7255abb73194f45bb29b13f98a79cda6db1b4b473"
+          "block_sha256": "1574096d6b1c7f531dc4b59dc3b742752808274b74336a2b5ff363c1611ad994"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5691,12 +5691,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-CONSTRUCTOR-PARTIAL",
-          "block_sha256": "d6af1110f44af02722c77d54be546063c77aa0bc0c9f4a0b6bc55275d4dfe25f"
+          "block_sha256": "e0a8e141122676c5fdc387606b221691a9bcdb637317b5c8b4d02bf28b6f3701"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5729,12 +5729,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-CONSTRUCTOR-NOCHECK-SIDE-EFFECT",
-          "block_sha256": "31e20ea6f8c834ae6b8bb7680be9ad06b1ff0a0af7dd0702ed50062a42e3ee3e"
+          "block_sha256": "4fb180f923909bfc6df0c745f56c9cec342dd01059fb9372c58adcc21ac6498f"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5767,12 +5767,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-FACTORY-PARTIAL",
-          "block_sha256": "c5a8236a6a914efa7de49a48530357971aaa808a4742ed762864dc938356404f"
+          "block_sha256": "ecaf893b374fd466b44e540ae760cff20df292db017ccc6b8434f4187024c5ca"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5805,12 +5805,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-FACTORY-DEFERRED",
-          "block_sha256": "abec3f446dfa00fb7ac8c4d6250e6ab6bb433c5a4a7eba6bb8fc613960df249f"
+          "block_sha256": "e47bfac620bae5bc61ba18f0616930902d2bf90222cbd9319e378b99ebfe1dc8"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5843,12 +5843,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-FACTORY-COLLECTION-REFUSAL",
-          "block_sha256": "bac9b47eb06afe0686d018f433e3dbeddd8da235578206bc76bfd4b8d7093259"
+          "block_sha256": "f9fa591589e23608a7ef89709273dec829128803c9fef87fcc813f6fc0133403"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5881,12 +5881,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-FACTORY-OWNER-REFUSAL",
-          "block_sha256": "265c1ac86990c07f19729a855000e26c1b3cc6947007c949323bc3d99301bd11"
+          "block_sha256": "467ec47707f33372df27350caf0a457326210e5940fac52470f037db5e629fcd"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5919,12 +5919,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Computed `@Value` constructor",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-VALUE-FACTORY-RESOLVER-REFUSAL",
-          "block_sha256": "d22340201397f52269a2b43c84cc858d6b948006f9b5108c63a24f79cf2e4853"
+          "block_sha256": "2d0d9847f39740f8ae1000dd228eaf9619c91ddad0475ca36f4799412e9dd60e"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -5957,12 +5957,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| `@Value` field picks up",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-INDIRECT-CONTEXT-ISOLATION",
-          "block_sha256": "bed4c12adbb50ea6c98f7988d2d16d0a100c129f1c5a81809834f52ee533753a"
+          "block_sha256": "f67151879033c88d0d49c846e86511d25b2f883308c07f0b06a74346037a741b"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8159,12 +8159,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Message bundle",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-MESSAGE-NATIVE-WATCHER",
-          "block_sha256": "ed05af81af4173ffc7eb944ec63db6852a5b8db0e6102854a652d3be0b4e2492"
+          "block_sha256": "5ddbc43bdc1d2a3522451db945a49c1bec47ee4821a299e99d418463d2493021"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8209,12 +8209,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Message bundle",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-MESSAGE-NATIVE-CACHE-CONTROL",
-          "block_sha256": "d71347ef70c1ee33ce033b9e7800f0fa5dbcf5a0f44ce06dacd4e61fdc932da9"
+          "block_sha256": "ff5f33c1bf48a017a05d4cf64611ece66dd6a880c1a90a3da5bd4b7a57ab740a"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8247,12 +8247,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Message bundle",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-MESSAGE-ANCESTOR-HOOK",
-          "block_sha256": "6ab4d55de6c24121e27e961bfc8a3526540f3c81007ddd0fbf4641d8205dd99b"
+          "block_sha256": "413fec4d55cf452a3befcb55ec9acd5cd71449647a7c8d4a3290a91d16d46ff4"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8285,12 +8285,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Message bundle",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-MESSAGE-UNKNOWN-REFUSAL",
-          "block_sha256": "0f917e65501d42204b22d9db80de6366b79bc70d3be7509dffea519b0ab613db"
+          "block_sha256": "1874b3045af16f737a61da2c904f9635958a615633c1f325d31316f43468e015"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8323,12 +8323,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Message bundle",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-MESSAGE-THROWING-REFUSAL",
-          "block_sha256": "dea615a0601ab93d1f228114ee6a4bbe03804c84f7bbb417094646141deedba3"
+          "block_sha256": "5b6fa8693144f9629663b1a7cb5b1efa7e74901a1ba141161b8057eeea25aed2"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8361,12 +8361,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Message bundle",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-BUNDLE-PARENT-CACHE",
-          "block_sha256": "adaec9eef85c1868549d1ff1d41beb0d1bf9c86ebdeb116b99f43c8719f5a775"
+          "block_sha256": "dd9a9ff33b22d7250c4c49e1a72125effc943ba374b08e2dfabfc82cd060e834"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8399,12 +8399,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Template reload",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-TEMPLATE-NATIVE-RENDER",
-          "block_sha256": "0677d41deed8c543206e6787c84546804d1fa5339d165af3e4db31a8ec1799e8"
+          "block_sha256": "923ea65e5c0ecdb540d6a8b8784ffbb09923f9ae37c9f260899dfd5d1c3070d5"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8437,12 +8437,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Template reload",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-TEMPLATE-MALFORMED-RECOVERY",
-          "block_sha256": "a411d16da8116b8be6361998d37107fb2864157c50e05a8697d9d68d837a75e1"
+          "block_sha256": "8975a26cc110d88bc242cb679226c1967ef70aa5c345a1aefe3ba2580848b192"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8475,12 +8475,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Template reload",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-TEMPLATE-NATIVE-CACHE-CONTROL",
-          "block_sha256": "77f93563fa5d8bf328c33e24009c29c108feb7d31ee729e28edc3a3eaa79d303"
+          "block_sha256": "20146a27e302daec99969349df147842edbaea418e661274397c0c1ee7533ee5"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8513,12 +8513,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Template reload",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-TEMPLATE-NO-ENGINE",
-          "block_sha256": "2275552d60e85ae61fe68b294dd559f8bdb966cf9c36cf64e54efce25e422126"
+          "block_sha256": "0cbe3b57b7b93d22db23729bf5f22292933576525a461994a45ef66f512da155"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8551,12 +8551,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Template reload",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-TEMPLATE-UNKNOWN-ENGINE",
-          "block_sha256": "fa47f3fa9a9ca3e58d69060d1fa4381dd9231cf08a5f9bbf5738c3d1d94993d6"
+          "block_sha256": "6d5f415a0820266b8140e3ab73e8b5eaaa8c5c267f0b9fac6ea525fae3be0c99"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8608,12 +8608,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Template reload",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-PACKAGED-RESOURCES",
-          "block_sha256": "721761620b401d5e55ac64db3f93570bd7e84f7ef82254c5837c83bcc4383a29"
+          "block_sha256": "5c8c7fbba5724861bee372a701c7641465423fa39649d2da16e361eabe53ed44"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8635,12 +8635,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Message bundle",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-MESSAGE-ANCESTOR-NATIVE",
-          "block_sha256": "09ad8e7bf504f41c7682c80f8496dde27b133b26d62c138f3ca48823fcb65a29"
+          "block_sha256": "a2b03311f88fc009efafee0c128efa1eba27fdab90360cb42f1355870140790a"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8662,12 +8662,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Message bundle",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-MESSAGE-CUSTOM-BASENAME",
-          "block_sha256": "7c804019f8fb4cb968e383d2e657c08de1943dadc667dd94d296c2f91c3ca222"
+          "block_sha256": "f0a4c3fbc9408a78e29123d95ab3778fa796e26bca774d39c5a50320e62c646d"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -8689,12 +8689,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Template reload",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-TEMPLATE-WEB-INTEGRATION",
-          "block_sha256": "064b6d8a7a0751554a80f9eb3b0dda2deb889a93869d7c8f6f8729dd42be107f"
+          "block_sha256": "ebf3177b5d15d764ab55df6c2dd7100cc59dc1f6402b6440f51b804a49fd1f22"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",

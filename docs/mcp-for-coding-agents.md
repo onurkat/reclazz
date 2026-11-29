@@ -382,7 +382,7 @@ Recorded result excerpt:
 {
   "attached": true,
   "agent": "1.13.0",
-  "protocol": 1
+  "protocol": 2
 }
 ```
 
@@ -420,7 +420,7 @@ Recorded attachment fields decoded from the resource's `contents[0].text`:
 {
   "attached": true,
   "agent": "1.13.0",
-  "protocol": 1
+  "protocol": 2
 }
 ```
 
@@ -474,7 +474,7 @@ effects; inspect their conservative hints and require appropriate permissions.
 
 ## Follow the proof, then check your application
 
-The documented behavior is present in matching locally built Java agent and MCP 1.5.0.
+The original verification used matching locally built Java agent and MCP 1.5.0 artifacts.
 Source presence does not establish that an older published release contains it;
 follow the [matching-build instructions](mcp-server.md#build-and-install-locally).
 

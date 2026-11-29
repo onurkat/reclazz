@@ -2071,12 +2071,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "New `@Service` / `@Component` / `@Controller` class",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-REGISTER-NEW",
-          "block_sha256": "d9e432d7193159f324ea42e308566a475ce8d6fb1de9e90b35818a1625793445"
+          "block_sha256": "a8ca2b8fe5b16a2cc706102056810a497a704172c16f0d26c90a45348e522941"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2109,12 +2109,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "New `@Service` / `@Component` / `@Controller` class",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-COMPONENT-PROFILE",
-          "block_sha256": "e240e7a688914c8e1b675fff7c71c3b5dd347c4ee31b07d36e400f66511fc881"
+          "block_sha256": "d23bb12c374a016803eeaf79ca1e34c2d04c6a63ee2795bd1257d6ec1ee49213"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2147,12 +2147,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "New `@Service` / `@Component` / `@Controller` class",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-COMPONENT-CONDITIONAL",
-          "block_sha256": "0c7b5091dee849c9b0cf95c879577ac8a61c69bf16cd868f37da9e46170cbc7c"
+          "block_sha256": "078f465855553b3d68c3d0cfdde98650270f9ad79711ce3a40d2a5a11e71313f"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2299,12 +2299,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "its constructor autowired",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-NEW-CONSTRUCTOR-INJECTION",
-          "block_sha256": "b54504137b1b532fa57f1ae246ec3be36a3352b25a0ad4f90812fa51e4f5eac5"
+          "block_sha256": "e32b1fa518a6bd79a268a6eb663cda1030483a64bfd9ee32a0461d35946f4905"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2326,12 +2326,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Spring bean refresh",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-REFRESH",
-          "block_sha256": "cfe70433b17d8df2ae5631e662e1b82383073d0335e4501a864b08d90ecfdb03"
+          "block_sha256": "ab999fa104a9578cf36e9775f21f47663fdbbb1d330c919bf4faa3ece0b1eb61"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2402,12 +2402,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "`@Autowired` added to an existing field",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-INJECTION-AUTOWIRED",
-          "block_sha256": "ef902afa6c76f0374449a62d5e66fb5fa702cd16a5f7572d39eefb9111acdc6d"
+          "block_sha256": "7c6925c974b28ddb8b2385f763ca39d90dfa27c61381c8f76bd84f8efb985716"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2440,12 +2440,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "`@Autowired` added to an existing field",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-INJECTION-VALUE",
-          "block_sha256": "973e5b42137923a7cc4310d9a2ffbecd47f253eb9a329dbbd2d0327967249296"
+          "block_sha256": "77d49b34faee129bedee88a8896ee3fa38532fe2d4e53a443e8372e60225ed84"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2478,12 +2478,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "`@Autowired` added to an existing field",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-INJECTION-RESOURCE",
-          "block_sha256": "c06395964729fcbe2013ff15965044300993c4f946a737d2f7bf80c99a433038"
+          "block_sha256": "32aadaea92669f59692b1ae86ca9b177dac5ce87709c092965a187e7947dfc33"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2516,12 +2516,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "`@Bean` method added after startup",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-LITE-CONFIG",
-          "block_sha256": "cca5f12f592b8a62c24e2c40212ed4c201fa0b20aeee4ef0111191f7b44acd3d"
+          "block_sha256": "a1e3a5597f16c5a511553af0b571464c30e6c824dd52133f5cdb0b96faa69a7c"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2554,12 +2554,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "`@Bean` method added after startup",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-ARGS",
-          "block_sha256": "e5d99210b683e50696792bb614b1e61d936c9cde1bf029e535222da1ede4bcaf"
+          "block_sha256": "907ef52fb0a75930e881568037817ad96bb531479a928fed9d1f2610c7e5d965"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2592,12 +2592,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "`@Bean` method added after startup",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-RICH-ARGS",
-          "block_sha256": "e662446c82b6a0675adec63682b5bfd9ac610e7c0ebaf08a15e790cf29cf86e4"
+          "block_sha256": "b4f2c2150d6e987cecf7617646609325e3777a7e455a33c2f1f43ed0f80108ac"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2630,12 +2630,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "`@Bean` method added after startup",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-PROVIDER",
-          "block_sha256": "b7285c47654a152624cd30942d8413941f34a6c7b0c558810bcd4c704aaae5b0"
+          "block_sha256": "3693ccf9bb21e2d7177c842ee62c01b4bb300f82870bf5db16e4477e9f93ed1e"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2668,12 +2668,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "`@Bean` method added after startup",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-PRIMITIVE-VALUE",
-          "block_sha256": "a2945245b9869a3d9dd058ce73cfb2b77a8119e31f24ac44096997df4804040d"
+          "block_sha256": "64f7d1ce27138f524763ecdd372f8dd803796b1a34fdc657153fa352fcfae055"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2782,12 +2782,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Scalar `@Value` inputs",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-VALUE-PROPERTY",
-          "block_sha256": "c62934218f9cd7895315ebfb8bb3226abbfac2e350125690f340b673273dedc8"
+          "block_sha256": "cb0d21f56c810b15368d5dd0f2279b4aff3661510d23569a9257bf1090c62709"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2820,12 +2820,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Multiple names register one singleton",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-ALIASES",
-          "block_sha256": "fcf0c789ffa18bc2a551ee723a769249d3194e8916068f749bf36dfc6b289851"
+          "block_sha256": "fe5dad08acebf6bd03ee5bd99dbb1a76f8f46bb60728ee1aa59c7317b8fe6f2b"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2858,12 +2858,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Direct `@Primary`/`@Qualifier`",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-QUALIFIER",
-          "block_sha256": "90110aed905b7c892ba7f3ce50d809748f7cdd945df79785b006051aad5cf744"
+          "block_sha256": "1aea0b7205f332c6902a2c81fc29a1ca88cabc6cbe56e5da659db8abc55881e5"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2896,12 +2896,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Direct `@Primary`/`@Qualifier`",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-PRIMARY",
-          "block_sha256": "b4ec9c532dcdbafea149299c46b6b55626cd8f14c01e224d8e181fe731367d29"
+          "block_sha256": "de86050869522cdfa7b540174029ea98ccdada30ce159298abdc95c4b3d11687"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2934,12 +2934,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Direct method-level `@Conditional`",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-CONDITIONAL",
-          "block_sha256": "162960d326bc1d8bff7eb1f2461b55aaab2bd3ddb36a8e4bc009e1b344c75fed"
+          "block_sha256": "b42476ffd35822b63e848168e4b25588daea252725f5ae8d02eae0c41a513341"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2972,12 +2972,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Direct Boot `@ConditionalOnProperty`",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-BOOT-PROPERTY",
-          "block_sha256": "351ae618792d7755347efc7eed058d30df81d05e613b830538d228a106a3a087"
+          "block_sha256": "6c0a70e35f486a988c07ed02e82e4cd978f720438fffc623cab8be0087cf8e92"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3010,12 +3010,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Direct Boot `@ConditionalOnProperty`",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-BOOT-BEAN",
-          "block_sha256": "8a3163af08282a617938f9190a24d897ab9c830a39d001a530cbd1d9c74ebdbc"
+          "block_sha256": "974ec6c3c09980c41896c37d4b7d659693916cf53f82f0258566f32fdfedc828"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3048,12 +3048,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Direct Boot `@ConditionalOnProperty`",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-BOOT-MISSING-BEAN",
-          "block_sha256": "3c864a76f356fa85238fb541c8b8f508f398a32252be13d23f2ecb1738606b95"
+          "block_sha256": "fcfcb3eb29999e6114d9531b0ce8cae7cf5a07f1481dc7f2650e2878f94436ec"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3086,12 +3086,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "and `@Profile` registers",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-PROFILE",
-          "block_sha256": "5d8d06f6e05bb20d5c8fed8de6cc1b879d3e2e9b7d5040dc45173f234caa43cb"
+          "block_sha256": "fae1152bea5243967c3aec8409ff00dacc127457b82109bbc358f2ee5731d5b8"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3124,12 +3124,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "`@Scope(\"prototype\")` gives",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-SCOPE-PROTOTYPE",
-          "block_sha256": "911a5a874da853955052ff9d21bc6c8855de50367ac2e7adc61c83dbcd302f1c"
+          "block_sha256": "68712d5459d5dd0a411a7430fb18bce3a99bd28ecc9d6ea2541309f978b8eff7"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3162,12 +3162,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Direct `@Lazy` creates",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-LAZY",
-          "block_sha256": "6b91ca4f24d6f285041448dff6264c23306d377722caf31e21377c44d28d8017"
+          "block_sha256": "37af6e1cbad9280eb792ddb42d2f9cef04f63ee442827984c1556164d18b7f1e"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3200,12 +3200,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Default `@Configuration` also supports",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-FULL-CONFIG",
-          "block_sha256": "20fcc1d034115ed94adb6185bcb6715c9173e5ba412c8032734eae147913e135"
+          "block_sha256": "a146c4db096eb71671865e6ab64086b6fbaf97d9f1200c51ae66238cc656293f"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3238,12 +3238,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "preserve supported explicit-argument/prototype semantics",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-FULL-CONFIG-ARGS",
-          "block_sha256": "82e7afadbff29e6c6dfc617ef1770fe5389fa9f6d9d9633215ec70b0eb2bff7b"
+          "block_sha256": "01d42e17ef202f486a713a600020e8d41eba0e08d74d79b0abe6472a135e2309"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3314,12 +3314,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Static factories retain plain Java call semantics",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-FULL-CONFIG-STATIC-JAVA",
-          "block_sha256": "bc15bf381088b8ec9a20c8b31bd648ab0b2c736f89269d345f6003f538b96e2f"
+          "block_sha256": "0dafe45d6e2bbc16c711f2cca0c610b85821328207d750a1176c594a0c3ebb6c"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3352,12 +3352,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Entirely new `@PostConstruct` / `@PreDestroy` methods",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-LIFECYCLE-INIT",
-          "block_sha256": "0d1d0958cc4053ba60bd77b79b1b0fd80a1d5bb78b1517e7d7c3cb74354fc01c"
+          "block_sha256": "b4d4673ab6338e411f73175563939337094adaced83c1f9ac77dd5d9f5ed6c6f"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3397,12 +3397,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Entirely new `@PostConstruct` / `@PreDestroy` methods",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-LIFECYCLE-DESTROY",
-          "block_sha256": "719e3ab989b8cdc68c41c11a0fd7a193d757f161344afd4d30929ff7f963bbf7"
+          "block_sha256": "45ae5740e39a60e97e8eb8434ea2b7554c4227a5ad05b4c743b8f3f53dbcbe0b"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3442,12 +3442,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Entirely new `@PostConstruct` / `@PreDestroy` methods",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-LIFECYCLE-NATIVE-LIFECYCLE",
-          "block_sha256": "cf3593d8c40eba767e2652df2b76ccac692aefcbbb0e7a497d161d422b8a86c6"
+          "block_sha256": "641393b1458f6d01c3dc2b46557df97aa232b2d5fba2f47164ef2b2f1ed0b983"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3487,12 +3487,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "New service methods with `@Transactional`",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-ADDED-OPERATIONS-PLAIN",
-          "block_sha256": "8ddc8e8d069cab6a44a1af33f9bb3924200261681b31db671c01d9489182e027"
+          "block_sha256": "5ccb431e52b16f471586f497f2b7692c0e087be9f04e7d4da48b5a54638bc09b"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3525,12 +3525,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "New service methods with `@Transactional`",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-ADDED-OPERATIONS-HELD",
-          "block_sha256": "1661173111cb5c3e8866736bbe031cbf59d0c3fa26e2ace6e581c82f30ed9cb5"
+          "block_sha256": "3430f5224cef29cfe2556d0b2ed557eef2234a2ca84c5f1dee16f38b4f2d524e"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3563,12 +3563,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Commit/rollback, cache hits",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-TX-ROLLBACK",
-          "block_sha256": "9e2a7746dc23592a41ab03b71b128a340365060cf3f3c4626798bf52072b4134"
+          "block_sha256": "38ab2bfb326f772429ff9ca41cca9ee7344a5bb88875f9a1547f46e068b9b48b"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3608,12 +3608,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Commit/rollback, cache hits",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-CACHE-HIT",
-          "block_sha256": "f53313c8cf10ba37e473eef500e308bf9aa1d68646e5240098b45afbe424840d"
+          "block_sha256": "3211e0dadd3c0fc0576aa63d0261ad6f477e66c03a45f309280580cb30c63973"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3653,12 +3653,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Commit/rollback, cache hits",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-CACHE-PUT",
-          "block_sha256": "6ed7df1182aec9cbf0b83e6e6f116fde5b082da66da3f8da65282d43c029f8e5"
+          "block_sha256": "ffb0c80ba2e6b8338a6bea5ca2db1bfe6d1f5ff075ded0d10a583342e49e211c"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3698,12 +3698,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Commit/rollback, cache hits",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-CACHE-EVICT",
-          "block_sha256": "400c96a7fb1af9f701334cefc3fd173d49a1ae1fbe96b03efa6b5b735f99c419"
+          "block_sha256": "f53b11256d1017b343c153eedc3b5f1c928621ba17c711d6a15d996ce3ea929e"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3788,12 +3788,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Supported [composed transaction]",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-COMPOSED-TRANSACTION",
-          "block_sha256": "3a4c417af3254a8e31bac5eb5f4e86bd8a2dc557674c4abfca81beb8d7103317"
+          "block_sha256": "4b26b97915bdf0036e320ace2d7b1c04c2a9070c0b0cae3519a356a2a1067a67"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3826,12 +3826,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "[composed cache annotations]",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-COMPOSED-CACHE",
-          "block_sha256": "af2cebf58191d48932f773f9329ba82202e25e6ad81cde5161c2413af8d35b30"
+          "block_sha256": "f328193f57d76e758b6856912da759a7db8e8671e352b8905de104d13a1d7ac6"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3864,12 +3864,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Edited `@Aspect` pointcut",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-AOP-REFRESH",
-          "block_sha256": "9502e0ffa577e955d633b756b41c369906ab4e5dc5d4c23593dea4e815b5fc5b"
+          "block_sha256": "b6c34c4a8cdc87834f3af38d44946556ebe2a7626784563ddbc296a303b6421d"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3909,12 +3909,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "New service methods with `@PreAuthorize`",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-SECURITY-PRE-POST",
-          "block_sha256": "56dc5cbf0e6710734587ba28e1e00ce31ba763a762d7d509512fc442c30b4d3f"
+          "block_sha256": "447f080f473bed8573ec86d7ac43d094c31219472b804a319c0151c658ca3511"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -3959,12 +3959,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "fixed composed markers",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-COMPOSED-SECURITY",
-          "block_sha256": "f0e19025cba1d4704a4edc5bde7d5e258eb20c0a419c71b2fe67d17d390ba594"
+          "block_sha256": "0d5e81f504cb28f9db9b024dcfcabea17aa82065ae44ee5b80ac141d269d37d8"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -4202,12 +4202,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Cache eviction | **Yes** | Yes (restart) | Yes |",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-CACHE-RELOAD-EVICTION",
-          "block_sha256": "ad666509c9fe94371ee9d3631695606a4863b41eb7ac6168601d350184bc22b7"
+          "block_sha256": "b5dac177f5b8cc67d4a8b32de24aa9a3bf75bde5c79968893db237c11245655c"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -4279,12 +4279,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Edited `@Transactional` / `@Cacheable` annotation",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-EXISTING-TX-METADATA",
-          "block_sha256": "217b2e8f0c16dd45e3d962ac30a1791f742cd61a91582c348abcf89375d7890b"
+          "block_sha256": "35267514fbd713f4bfcffeb5d7bea8ceb224ebb267503b7b62a5f1b90cf37c81"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -4329,12 +4329,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Edited `@Transactional` / `@Cacheable` annotation",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-EXISTING-CACHE-METADATA",
-          "block_sha256": "dadfba4b6f48b88b85ffd1fa28ab92a6d2ebe1fa04f6f3acdddc35adcd3bcf38"
+          "block_sha256": "041ed47b6424f738916e55b48414b7e595c8231dfe419335275a506453571680"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -4379,12 +4379,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "preserve aliases and class defaults",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-TX-CLASS-DEFAULTS",
-          "block_sha256": "df2b9ea34b97defcfe81375b37b756edec21297198faff665689f3ab341b0407"
+          "block_sha256": "bed98d92a395288fc7e052aed2bfda8a56eed0203b58f19623bb446240985072"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -4417,12 +4417,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "preserve aliases and class defaults",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-CACHE-CLASS-DEFAULTS",
-          "block_sha256": "cc2ee489c55145fe9ab4f276ad9e7a1eeafd656df0f4d11b06b69c60d6032197"
+          "block_sha256": "73f2e4f960a2582dccd46523a7bc0dcd1a4584d3e848e266de98d01fe3eca954"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -4455,12 +4455,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "the filter chain is rebuilt and swapped into the live proxy",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-SECURITY-FILTER-CHAIN-SWAP",
-          "block_sha256": "6898a8fa84dd36a39f24683da1b2adf773e0c4e1aa6e71ad38809c7324f6371a"
+          "block_sha256": "daa991d9ea3c6ba50784365211c89dbb6d0d4d6c1651cc4733b37d960c4b173d"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",

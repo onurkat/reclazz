@@ -49,7 +49,7 @@ Spring Boot DevTools restarts the application context after a code change. Recla
 | `@EventListener` refresh | **Yes**, including a method added after startup: direct annotation, one reference event parameter, `void` or a single event object return, on a supported singleton (including standard transaction/cache proxies). Supported public callbacks also accept direct transaction/cache annotations; void ordinary listeners can use direct `@Async` with the application's executor and error handler. Spring publishes a returned event; null produces none. Preserves filtering, conditions and `@Order`; later saves replace or remove its registration. [Scope and example](usage.md#event-listener-methods-added-after-startup) | Yes (restart) | Yes |
 | `@TransactionalEventListener` added after startup | **Yes**, for direct `void` listeners on supported unproxied singletons. Spring handles all four phases, fallback, conditions and order. Reload/removal retires queued callbacks from the previous added registration. [Scope](usage.md#transactional-event-listeners-added-after-startup) | Yes (restart) | Not verified here |
 | AOP proxy refresh | **Yes** | Yes (restart) | Yes |
-| Spring Data repo refresh | Warm singleton repository products are recreated and ordinary singleton holders are re-pointed within the [tested scope](usage.md#spring-data-repository-refresh) | Yes (restart) | Yes |
+| Spring Data repo refresh | Warm singleton repository products are recreated and ordinary singleton holders are re-pointed within the [existing-query scope](usage.md#spring-data-repository-refresh). A watched caller can also use an [added derived query or `@Query`](usage.md#query-methods-added-to-a-jpa-repository) on the original bean | Yes (restart) | Yes |
 | `@Async` re-processing | **Yes**, including direct public service methods added after startup with `void`, `Future<T>` or `CompletableFuture<T>` results, native executor/error handling and supported transaction/cache advice. [Scope](usage.md#async-service-methods-added-after-startup) | Yes (restart) | Yes |
 | JPA entity class reload | **Yes** | Yes (restart) | Yes |
 | JPA mapping picks up a new field | **Yes, opt-in** (`jpaRefresh=true`): on JBR/DCEVM with `ddl-auto` at update, Reclazz rebuilds the persistence unit (65ms measured on the demo app), the schema action creates the column, and repositories injected before the rebuild keep working. Previously opened persistence contexts can finish on the retained factory. Up to five previous factories stay available until shutdown. In every other configuration Reclazz names the field, says it is neither saved nor loaded, and reads your `ddl-auto` to tell you whether a restart is enough or the column has to exist first | Yes (restart) | Yes, the mapping is refreshed; the database column is still yours to add |
@@ -61,7 +61,7 @@ Spring Boot DevTools restarts the application context after a code change. Recla
 | Computed `@Value` constructor parameter | **Yes**, for supported scalar expressions on directly constructed singletons with one constructor, including [supported transaction and method-security proxies](usage.md#transaction-proxies-and-property-recreation). Arguments are checked before the bean is rebuilt; existing singleton holders are re-pointed. [Scope and lifecycle](usage.md#computed-value-constructor-parameters) | Yes (restart) | Not verified here |
 | Constructor-bound `@ConfigurationProperties` (a record) | The [P5 property-save claim](feature-evidence.md#p5-boot-record) remains component-verified on Boot 2.7.18. Separately, supported native and stock record component edits use an actual runtime self-check and cover Boot 2.7.18 / 3.3.5 / 4.1.2, existing holders, HTTP binding and retained Jackson 2/3 codecs. Stock uses one changed record with concrete ordinary callers prepared within two initial watched links to the record, and preserves physical interfaces/modifiers; pre-watch and ambiguous-owner edits still need a restart. [Admission and old-object contract](usage.md#record-component-edits) | Yes (restart) | Yes |
 | A lambda added to an edited method body | **Yes (supported JDK 17+ paths)**, the synthetic body travels with the companion and links through Reclazz's own factory. The object is a reflective proxy rather than a spun class, and a serializable lambda loses serializability until restart | Yes (restart) | Yes |
-| Other methods you add that a framework was going to find | **Named.** Added methods live in the companion, which ordinary reflection does not see. Spring MVC endpoints, exception handlers, binders and model attributes, `@Bean` factories, `@Scheduled`, event and transactional listeners, `@PostConstruct`/`@PreDestroy`, transactional and cacheable service methods, Jackson properties and Kafka, JMS and RabbitMQ listeners use adapters; a framework scan without one still needs a restart and is named | Yes (restart) | Yes |
+| Other methods you add that a framework was going to find | **Named.** Added methods live in the companion, which ordinary reflection does not see. Spring MVC endpoints, exception handlers, binders and model attributes, `@Bean` factories, `@Scheduled`, event and transactional listeners, `@PostConstruct`/`@PreDestroy`, transactional and cacheable service methods, Jackson properties, new Spring Data JPA queries called from watched code, and Kafka, JMS and RabbitMQ listeners use adapters; a framework scan without one still needs a restart and is named | Yes (restart) | Yes |
 | Members you deleted stop being visible | **Yes**, a removed field or method is hidden from reflection, so a deleted getter stops being serialised. Old code already holding it keeps the implementation it had, one outcome rather than three: a live caller is never made to throw for a removal you made on purpose | Yes (restart) | Yes |
 | Changed compile-time constant (`static final`) | **Named, and the dependents found**: javac inlines the value and leaves no reference behind, so the changed class cannot reach them, but the sources that read it can be found and are listed by name. With `autoCompile` they are rebuilt and hot-swapped, so the new value is live without a restart. A constants-only holder is covered too, though the JVM never loads it | Yes (restart) | Same limitation, undocumented |
 | Message bundle (`messages.properties`) | **Yes within the tested scope**, native Spring message sources reread watched physical bundles. [Versions and resource limits](usage.md#message-bundles-and-cached-templates) | Yes (restart) | Yes |
@@ -540,16 +540,7 @@ for the `NO_COLOR` environment variable; it is not a Java agent argument.
 
 ### IntelliJ Plugin Settings
 
-Go to **Settings** > **Tools** > **Reclazz**:
-
-| Setting | Default | Description |
-|---|---|---|
-| Enable Reclazz | Off | Master switch |
-| Auto-detect JDK | On | Detects JDK version and JBR, adds recommended flags |
-| Verbose logging | Off | Extra detail in the Reclazz tool window |
-| AutoCompile | Off | Compile `.java` files internally instead of using build tool |
-| Debounce (ms) | 500 | Delay before processing file changes |
-| Startup delay (s) | 30 | Wait before watching files after server start |
+See [project settings and managed SAP Commerce startup](usage.md#project-settings-and-managed-sap-startup) for the current controls, defaults and when they take effect.
 
 ## Verified On
 
@@ -558,11 +549,13 @@ from the code. What that means concretely:
 
 | Environment | Version | Covered |
 |---|---|---|
-| SAP Commerce | 2211-jdk21.8 (Java 21, Spring 6.2) | 21/23 integration scenarios on a live server. The two that do not pass are named rather than hidden: the ImpEx scenario needs `autoImpex=true` in the Java agent arguments, and an enum scenario has a 404 flake in the harness that predates the current release |
+| SAP Commerce | 2211-jdk21.8 (Java 21, Spring 6.2) | [Default live scenarios, required outcomes and recorded runs](sap-commerce-live-tests.md) |
 | Spring Boot | 3.3 | class reload, structural reload, bean refresh, cache, MVC, properties, logging |
 | Spring Boot | 2.7 | the same six, including a new endpoint mapped without a restart |
-| JDK | SapMachine 17 and 21, JBR 25 | companion-class engine on both, plus native enhanced redefinition |
+| Spring Boot | 4.1.2 | Added Jackson getters and subsequent body edits served over HTTP in the manual-agent sample |
+| JDK | Stock SapMachine 17, 21 and 25; JBR 25 | Stock record-component checks and native enhanced redefinition on JBR |
 | Spring Framework | 6.2 (through the SAP Commerce run) and 5.3 / 6.1 (through Spring Boot 2.7 / 3.3) | bean refresh, MVC re-scan, cache, scheduler, events |
+| Spring Framework | 7.0.10 | [Spring bean and proxy refresh on the tested layouts](usage.md#spring-beans-and-components) |
 | IntelliJ IDEA | 2023.3 to 2026.3 | the range the plugin declares |
 
 Older or newer versions are likely to work, and are not claimed to until they

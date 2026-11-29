@@ -69,15 +69,15 @@ installation message describes. Other startup-only options still use that path.
 
 | Control | Default | Scope |
 |---|---|---|
-| Also attach the Java agent to IDE test runs (JUnit, TestNG) | Off | IDE-managed JUnit, TestNG and Spock only; delegated Gradle/Maven builds keep their separate settings |
+| Attach Reclazz to IDE test runs (JUnit, TestNG) | Off | IDE-managed JUnit, TestNG and Spock only; delegated Gradle/Maven builds keep their separate settings |
 | Import ImpEx files on save | Off | SAP Commerce; imports a saved watched ImpEx file |
 | Allow REMOVE statements | Off | Available only when ImpEx import on save is on; permits live row deletion on save |
 | Reset Backoffice configuration on save | On | SAP Commerce; the native F4 reset, which also resets configuration made in the Backoffice UI. Off sends `backofficeConfigReset=false` |
 | Update the running system after items.xml changes | Off | SAP Commerce development only; opt-in schema additions and keyed localization writes to the live database |
 | Update Solr documents after a provider reloads | Off | SAP Commerce development only; bounded native updates with normal listeners/bookkeeping, no proof of field freshness |
 | Apply reloads | Immediately | At the next request boundary requires the Java agent at JVM startup; dynamic attach explicitly warns and applies immediately |
-| Reload added and removed members (Advanced) | On | Off limits reloads to method bodies |
-| Re-run changed static initializers (Advanced) | Off | Applies on the next launch; eligible static finals become non-final. Existing captured copies retain the old object |
+| Reload added or removed fields and methods (Advanced) | On | Off limits reloads to method bodies |
+| Re-run changed static field initializers (Advanced) | On (Off for SAP Commerce) | Applies on the next launch. Eligible changed initializers run again. Existing captured copies retain the old object |
 | Exclude classes (Advanced) | Empty | Semicolon-separated class-name globs the Java agent never instruments |
 | Ignore files (Advanced) | Empty | Semicolon-separated globs; matching changed files are not reloaded |
 
@@ -1259,6 +1259,9 @@ Spring nor AspectJ and does not enable AspectJ weaving.
 
 ### Jackson properties added after startup
 
+Spring Boot MVC also reloads Jackson customizers for its auto-configured mapper.
+A custom mapper or converter configuration receives a restart notice.
+
 Start with `-javaagent`, then add a getter to an already loaded DTO and compile:
 
 ```java
@@ -1568,7 +1571,10 @@ unknown receivers and unsupported metadata also cause an explicit exception
 before the operation body runs. No unmanaged/prototype instance is assumed to
 be a singleton merely because its class matches one.
 
-This does not add interface methods to existing JDK proxies, add reflective
+For a newly declared abstract service operation on a retained JDK or CGLIB proxy,
+compile the interface, implementation and watched caller together. See [interface method edits](#interface-method-edits).
+
+The concrete service-method path does not add interface methods to existing JDK proxies, add reflective
 methods to the original class, or cover new overrides of already-resolvable
 inherited methods. Static/private/final methods, final service classes, generic
 metadata, composed annotations outside the transaction/cache/security scopes below, additional
@@ -3841,12 +3847,26 @@ and another context retain their identities, both entity-manager factories stay
 open and unchanged, and the row count remains three.
 
 Successful shape-preserving JVM redefinition reaches repository refresh even
-though an interface has no companion metadata. New interface methods and interface
-default/static method hot reload are outside this acceptance. The SQL evidence is
+though an interface has no companion metadata. These tests edit existing query
+declarations. For a new declaration, see [query methods added to a JPA repository](#query-methods-added-to-a-jpa-repository). The SQL evidence is
 limited to scalar H2 queries, not other database dialects, native pagination,
 projection interfaces or parameter-binding variants. It does not certify an
 entity-manager-factory swap, concurrent publication, all Spring Data modules,
 versions, proxy shapes or custom factory behavior.
+
+### Query methods added to a JPA repository
+
+Add an abstract derived query or an `@Query` method to an existing Spring Data JPA
+repository. Save and compile the repository and its watched caller together the
+first time. For example, add `long countByLabel(String label);` to a repository
+whose entity has a `label` property, and call `items.countByLabel("new")` from
+the watched caller. The call uses the original repository bean.
+
+Once that caller is linked, you can change the query on the repository and
+compile the repository alone. The same caller sees the new result. If the
+derived query names an invalid property, correct it and save again. An
+unwatched caller, ambiguous repository ownership or unsupported advice requires
+a restart.
 
 ### Backoffice Java modules
 

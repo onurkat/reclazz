@@ -159,7 +159,7 @@ acceptance does not establish a hosted CI or all-client compatibility result.
 
 ## Installed coding clients
 
-Observed locally on **2026-11-10**, macOS arm64, Java 21, matching locally built
+Historical client checks ran on **2026-11-10**, macOS arm64, Java 21, matching locally built
 Reclazz Java agent and MCP server 1.5.0, against an isolated copy of the Spring Boot 3.3.5 Maven
 sample. These checks establish discovery and read-only attachment status, not
 reload correctness or every tool's execution. See

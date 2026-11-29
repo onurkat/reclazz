@@ -67,7 +67,7 @@ below supply different evidence; an attachment check is not a reload receipt.
   ```
 
   ```json
-  {"attached":true,"agent":"1.13.0","protocol":1,"port":54123,"health":["Reloads: 3, failures: 0, median 12ms"]}
+  {"attached":true,"agent":"1.13.0","protocol":2,"port":54123,"health":["Reloads: 3, failures: 0, median 12ms"]}
   ```
 
   `{"attached":false,"reason":"..."}` when nothing is running. See
@@ -107,8 +107,8 @@ that support build receipts. Plain compile commands do not provide that barrier.
 The basic loop: edit code, recompile (`./gradlew classes` or `mvn
 compile`), let the Java agent swap it, then hit the endpoint or run the test. If a
 change did not take, call `reclazz_diagnose` with `className` and the same explicit
-`portFile`, or inspect the logs. `reclazz_pending` lists what genuinely needs a restart (a changed superclass, a
-reordered enum). Restart only for those.
+`portFile`, or inspect the logs. `reclazz_pending` lists what genuinely needs a restart (a changed superclass or a
+new extension). Restart only for those.
 
 ## Drop-in AGENTS.md recipe
 
@@ -142,7 +142,7 @@ Apply a code change while it runs:
    run the test. An attached status or rising reload count alone proves no edit.
 
 Restart only when Reclazz reports the change as pending (for example a changed
-superclass or a reordered enum). Check with `./gradlew reclazzStatus`, or the
+superclass or a new extension). Check with `./gradlew reclazzStatus`, or the
 `reclazz_pending` MCP tool if configured. An empty pending list does not prove
 an edit applied. Require the exact-byte receipt and the behavior check above;
 consult the documented reload support and tested SAP scenarios for scope.

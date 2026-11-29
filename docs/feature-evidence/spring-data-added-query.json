@@ -1,0 +1,51 @@
+{
+  "format_version": 1,
+  "capability": "spring-data-added-query",
+  "claims": [
+    {
+      "id": "SPRING-DATA-ADDED-QUERY",
+      "statement": "An added JPQL query runs on the original repository bean and a subsequent predicate edit reaches the previously linked caller.",
+      "limitation": "The checked-in watcher test uses Spring Data JPA and H2. Its derived-property case checks rejection of an unknown property.",
+      "shipped_surfaces": [
+        {
+          "path": "docs/usage.md",
+          "quote": "### Query methods added to a JPA repository",
+          "block_sha256": "ce21a427120973dbc0eec94255549f1a586402313ce39115cac46718ebeca842"
+        },
+        {
+          "path": "docs/reload-support.md",
+          "quote": "| repository | Persistence |",
+          "block_sha256": "319da193d5aa145ec0a644e44e6517cb2cec3a0ed95f6869bd079125fcef4874"
+        },
+        {
+          "path": "docs/feature-evidence.md",
+          "quote": "### SPRING-DATA-ADDED-QUERY",
+          "block_sha256": "b2c4c609d1b98daab61aec5c4cb9c8d4a87b86e1dedf2c1a5005e09da69b7c6f"
+        }
+      ],
+      "tests": [
+        {
+          "path": "agent/src/springSixTest/java/com/onurkat/reclazz/e2e/SpringDataDerivedCallerReloadTest.java",
+          "symbol": "com.onurkat.reclazz.e2e.SpringDataDerivedCallerReloadTest#linkedCallerReadsTheNextNativeQueryOnTheOriginalBean",
+          "method_sha256": "87112d4c501cd0dd46676557dff56189dfd1fa0cc0c1dfba300dcccc814e0650"
+        },
+        {
+          "path": "agent/src/springSixTest/java/com/onurkat/reclazz/e2e/SpringDataDerivedCallerReloadTest.java",
+          "symbol": "com.onurkat.reclazz.e2e.SpringDataDerivedCallerReloadTest#unprovenOwnerOrPolicyKeepsTheOriginalCaller",
+          "method_sha256": "3f32d4b348d3ecd4db5e655e660b212902797a48f95c2fe3a2627561bc19e3c2"
+        }
+      ]
+    }
+  ],
+  "boot_h2_observation": {
+    "scope": "Watched caller on the retained original bean, compared with fresh startup.",
+    "derived_count": 2,
+    "derived_find_ids": [
+      2,
+      3
+    ],
+    "derived_exists": true,
+    "annotated_count": 2,
+    "annotated_count_after_repository_only_save": 1
+  }
+}

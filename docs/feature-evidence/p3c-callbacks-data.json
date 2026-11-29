@@ -5013,12 +5013,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-NEW-ENTITY",
-          "block_sha256": "5fe515d78034b21438fa585d732309faa09b85a157af5124c43edf47155296e7"
+          "block_sha256": "96331f3811a9c51ad520001d8128732d7e4b3b6ed2c65b4177536e41f9a475ea"
         }
       ],
       "opt_in": "jpaRefresh=true; sole standard Spring ORM/Hibernate unit with prepared validate schema; autoCompile varied explicitly.",
@@ -5051,12 +5051,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-PENDING-METADATA",
-          "block_sha256": "fcf9e4f17ee44b8044c86d3da75a6dee3f4dffbcf6648b68c34fa5221e7cd769"
+          "block_sha256": "80179c53d9684aa9b6803e42390a8898cb8257c3fa9269403d470c5fb4c268ec"
         }
       ],
       "opt_in": "jpaRefresh=true; supported validate mode and original pending mapping.",
@@ -5089,12 +5089,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-VALIDATION-FAILURE",
-          "block_sha256": "69f6df08377fbe8d28de1f3b79c68074ed87acfe5a937daa411e5d636be48ffb"
+          "block_sha256": "236d683e8447832b46a56fd096a54d2fa7f6339db8893b1ee4b291c7346c5afb"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5127,12 +5127,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-PREPARED-SCHEMA",
-          "block_sha256": "83710b702120a1d98cf4c9bf89775b99bb15cf9fedcb995480630e5dbd088dab"
+          "block_sha256": "2d9731df0df61353738a2f4a9734f5c093889e2a1b4d3e71da6c7b47fff08251"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5165,12 +5165,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-SCHEMA-OVERRIDES",
-          "block_sha256": "f974ca252ffe17f8b1a0c033827415e2403bf9916e63634e515cb8c6b3658688"
+          "block_sha256": "ac49ff1d1c55c63d8becfe80de7e5b937550927a7c0847789db35cbfa366be5a"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5203,12 +5203,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-OPTIN-AMBIGUITY",
-          "block_sha256": "dd190dadcbe061d11142a9a7dc9e45a04c2ec3bb6d107f3a1a7c714cbd83aa97"
+          "block_sha256": "370eb1afabec32a32a96a67263a2b1937bfffcb008f2207061f4fc211a188553"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5241,12 +5241,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-CLOSE-REPORT",
-          "block_sha256": "c886d0bb5f2cc8ef2a9d698dc68ee03e9e51bd0809aac4028e30b5fe734173fe"
+          "block_sha256": "98dfd225806311a2e50045a12ff384b9cf90743862037a61c428775b1b04177c"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5289,12 +5289,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Native query edits and repeated saves are tested",
-          "block_sha256": "7f5ba76f7b1face804d07917623d56aa3c08e9bf9222ea37261a73470a6e08fd"
+          "block_sha256": "779ab84bf8fbc35f84c93c81908a4e586cb8d0275f5620395db7c53a9ff7de93"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-QUERY-WATCHER",
-          "block_sha256": "d9127317fd42cf6b5bcb834839623db377f825cbeebaa4e3b079e2a0c3e86528"
+          "block_sha256": "ca2940a9e2275be5c56556a033bf3b57dbbc7482708b824ee1430025a3159a31"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5327,12 +5327,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Native query edits and repeated saves are tested",
-          "block_sha256": "7f5ba76f7b1face804d07917623d56aa3c08e9bf9222ea37261a73470a6e08fd"
+          "block_sha256": "779ab84bf8fbc35f84c93c81908a4e586cb8d0275f5620395db7c53a9ff7de93"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-QUERY-COMPONENT",
-          "block_sha256": "48c4b9d9b84252da764f1c9bd27084232bad880706e267a96cdf08573cc0e976"
+          "block_sha256": "7d9d8453491bf06b27cf0cd3093ed1a9821a77757eb63d4685fd85e9c69fef49"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5438,12 +5438,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-FIELD-DETECTION",
-          "block_sha256": "5cb06874ad57c722f50b468c018af1d5d92640271ad25bd2f5063f82c01befb6"
+          "block_sha256": "afee1b2888e7f8c138edef1e0ab690b558059ad7c953a02c0cbff62a54c19e32"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5476,12 +5476,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-UPDATE-ADVICE",
-          "block_sha256": "c543e9e0782aea40f696dad2c1cc7c9f5947f537f46b40e5024b3704cefd6ed1"
+          "block_sha256": "6d2de09b682168d46f136fc19871c25b2762731dcd50b4badab189f46f389727"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5514,12 +5514,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-VALIDATE-ADVICE",
-          "block_sha256": "bba0b2b6bed2967b14113693d102094cc27ff7766e6a5a3550ba26b58a90e4bc"
+          "block_sha256": "9247b5f88e9f16a2298c46505dbcbc291a64967a6c589aea0941a8861da80416"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5552,12 +5552,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-FIELD-REFRESH-GATE",
-          "block_sha256": "8bd9166d403a5646ef5d4308f12d2e93c95387a244bba5f42cb3e209881140bc"
+          "block_sha256": "2e0265ecf4f2c0283ed0727ead810e8e4d923ea7f5a68abc7afbb129ff582d8e"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5590,12 +5590,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-DDL-GATE",
-          "block_sha256": "7600f46dbb017858b7dcaf3c2fb5e9a7314bd01229fc8898aa4b5a8da6d9ddc0"
+          "block_sha256": "472e1d5da03f8ad42cec09cf77939fd094ec443d5d2d1750b3e77668e254daac"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5620,12 +5620,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-ENHANCED-FIELD",
-          "block_sha256": "9f1a6e72e470911b3eacded0b1ebda567c417096be2e97d5a3be4624cda21996"
+          "block_sha256": "57cf7dd4dbfaca87c637df4d1b3d89fc5080684f8030c500a9d9b66673976181"
         }
       ],
       "opt_in": "jpaRefresh=true plus enhanced structural redefinition and supported schema-creating setting.",
@@ -5648,12 +5648,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-SPRING5",
-          "block_sha256": "eb2aab7575c1f9d7812925dcc6cba817129e6857e3848ea3ace24ac542928fc5"
+          "block_sha256": "d9bfd1a42f71c558e64e550cb089143397f7c120b6d50531a447dff8d8e0aee7"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -6088,12 +6088,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Native query edits and repeated saves are tested",
-          "block_sha256": "7f5ba76f7b1face804d07917623d56aa3c08e9bf9222ea37261a73470a6e08fd"
+          "block_sha256": "779ab84bf8fbc35f84c93c81908a4e586cb8d0275f5620395db7c53a9ff7de93"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-SQL-NATIVE-QUERY",
-          "block_sha256": "71d704e4abdb01e68bc110dfc81ba46742904324050b5faff90230e9aba277b9"
+          "block_sha256": "60c4053a60b7e2c7d2b7b1ce7124c5741c4c9420827d01720d877402d700fe6e"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",

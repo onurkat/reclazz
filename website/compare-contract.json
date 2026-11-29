@@ -114,7 +114,7 @@
     {
       "row": "structural-stock-jdk",
       "product": "reclazz",
-      "text": "Yes on supported JDK 17+ paths, through hot-compiled callers; new members are not visible to plain reflection",
+      "text": "Supported on stock JDK 17+ through recompiled watched callers. Added members do not become native declarations on the original class.",
       "verdict": "partial",
       "source_key": "record:added-method"
     },

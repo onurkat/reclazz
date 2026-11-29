@@ -324,7 +324,7 @@
       "level": 3,
       "title": "Operations on added service methods",
       "id": "operations-on-added-service-methods",
-      "body_sha256": "a175683fcdde0884d1ec0ef7841008042b0ffc1f40c3d72131269b55d4a9e742",
+      "body_sha256": "faf94f73705f9651fec9ab53a32c03cec8a8afabdabb51239b5bd28cca8bf2f8",
       "heading": "### Operations on added service methods\n"
     },
     {
@@ -402,7 +402,7 @@
       "level": 3,
       "title": "Jackson properties added after startup",
       "id": "jackson-properties-added-after-startup",
-      "body_sha256": "787b2ff4accf7ad48edd159a1fae4462fc3197cf201dbb39d83f69e4de27512c",
+      "body_sha256": "160094d45a26e987ff14e291e8a1a35daf1e27fb2a22aaadc93c0f73ca122e9b",
       "heading": "### Jackson properties added after startup\n"
     },
     {
@@ -739,7 +739,7 @@
       "level": 3,
       "title": "Project settings and managed SAP Commerce startup",
       "id": "project-settings-and-managed-sap-startup",
-      "body_sha256": "6841980e1cddd4991525f3f3a1b09d976c8b7135a7a654604abbdfdff2b46668",
+      "body_sha256": "17c1d3d3cbe6f6e37055b09008157db081b329fec91de335fc896174cce86b11",
       "heading": "### Project settings and managed SAP Commerce startup<a id=\"project-settings-and-managed-sap-startup\"></a>\n"
     },
     {
@@ -996,8 +996,21 @@
       "level": 3,
       "title": "Spring Data repository refresh",
       "id": "spring-data-repository-refresh",
-      "body_sha256": "e44b23e4035446cf8cb9b667120174fe1f3a0026fb2cdd7cf8d977f25038f23b",
+      "body_sha256": "1b273b024a95ab68e2cc21b48b57e7070f5074b889178b6b616fdd89ae99c9a9",
       "heading": "### Spring Data repository refresh\n"
+    },
+    {
+      "key": "query-methods-added-to-a-jpa-repository",
+      "identity": [
+        "When a Reload Goes Wrong",
+        "Query methods added to a JPA repository"
+      ],
+      "occurrence": 0,
+      "level": 3,
+      "title": "Query methods added to a JPA repository",
+      "id": "query-methods-added-to-a-jpa-repository",
+      "body_sha256": "444cb1da3dba20aa28c750c279c01eb171c9f931b825772b1e50abc9ce5aeb8f",
+      "heading": "### Query methods added to a JPA repository\n"
     },
     {
       "key": "backoffice-java-modules",

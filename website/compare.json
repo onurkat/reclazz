@@ -197,7 +197,7 @@
       "label": "Add or remove methods and fields on a stock JDK",
       "cells": {
         "reclazz": {
-          "text": "Yes on supported JDK 17+ paths, through hot-compiled callers; new members are not visible to plain reflection",
+          "text": "Supported on stock JDK 17+ through recompiled watched callers. Added members do not become native declarations on the original class.",
           "verdict": "partial",
           "source": {
             "record": "added-method"

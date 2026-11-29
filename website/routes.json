@@ -564,7 +564,8 @@
       "p4-kafka-concurrency-option": "p4-kafka-concurrency-option",
       "p4-kafka-autostart-idgroup": "p4-kafka-autostart-idgroup",
       "p4-kafka-null-group": "p4-kafka-null-group",
-      "changed-static-initializer-reset": "changed-static-initializer-reset"
+      "changed-static-initializer-reset": "changed-static-initializer-reset",
+      "spring-data-added-query": "spring-data-added-query"
     }
   },
   "/docs/reference/publishing/": {

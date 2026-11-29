@@ -1876,12 +1876,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Entirely new `@ExceptionHandler` method",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-EXCEPTION-MODERN",
-          "block_sha256": "475e1148cb0955c2381ae17ac50261c6723957a5e6529821ccbe9cea5dbdb2a6"
+          "block_sha256": "80b56e2e94d66e3c0b0403f46040ecc158a5ded23b1e5ea09ed81f534cd5fc35"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -2221,12 +2221,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Jackson still decides which properties to read and write.",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-IN",
-          "block_sha256": "0e8c133247bd1c58a9397e7947e24f06e035234fa27468e0c2a5cf6459fa8dfe"
+          "block_sha256": "b1a43fd63a2ffdf7c57d4eb588313ed3d3a094beb1c13ce07d80ee7a543396c7"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -2309,12 +2309,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Jackson still decides which properties to read and write.",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-OUT",
-          "block_sha256": "871fc99a7cc35875a524de02562ec9c4c0c9883af9b51bf68f4ac3ce6a8b683b"
+          "block_sha256": "051afe7e6f8c93e9d3a76c2892da5daf894e149e310b280a84f80dd62fc9049b"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -2397,12 +2397,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Jackson still decides which properties to read and write.",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-NAMING",
-          "block_sha256": "72ebb2703a9912fccd1c4bb623c9a7cfcdbcfc64375017dcda81f58786c17f1d"
+          "block_sha256": "5adf2d0d816b175bbef433ac4751609b0826f477b3281bfa047e2d6d1bf15deb"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -2447,12 +2447,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Jackson still decides which properties to read and write.",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-INCLUSION",
-          "block_sha256": "76e0b23f87d1ff72bdf0ef35ae28870fccfff9b7bf39ab2c6814da9361cb01a4"
+          "block_sha256": "248d6d4597b63572ed1690b125fa1c7ea10f8b03aeace3add81b1b1e934117b9"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -2535,12 +2535,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Jackson still decides which properties to read and write.",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-CUSTOM",
-          "block_sha256": "abda0e4319ebf450b7669036a6c04cce76f913a1fe80efc2a92c9dce2360ae2d"
+          "block_sha256": "f63f89c48f28827e3d1a1e2f36dab8abcc735006d86486abe86758d0f1ee94c6"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -2770,12 +2770,12 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-INTERCEPTOR-LIMIT",
-          "block_sha256": "62a1456c712e9d9b99a1c42da8fa607b240ba2b7e9467f6aaa741e7733b10ddf"
+          "block_sha256": "d7790bfa48b79d11912912946cd5f3569558f553621bd2f62a73ed8ff413dc81"
         },
         {
           "path": "docs/product-reference.md",
           "quote": "Registered MVC interceptor dependency state",
-          "block_sha256": "a9117769c87097287407f0f2d754df78479c0540fec4cf26015037ab2a81ed37"
+          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -3036,12 +3036,12 @@
         {
           "path": "docs/usage.md",
           "quote": "field/method mix-ins",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-GETTER-MIXIN",
-          "block_sha256": "d7fe14a2a6a6d9b3e81bbdd7ef1e5bc4e497745df1f4ff0b252f81fc6495c64a"
+          "block_sha256": "0a07aaa799dc050a62516ee090e9aec0fd028dbd4ddeb232793cc7541294e149"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -3074,12 +3074,12 @@
         {
           "path": "docs/usage.md",
           "quote": "field/method mix-ins",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-FIELD-MIXIN",
-          "block_sha256": "c760cd1664379632045bd35ae0d82217adf9fc93d2ee021f39921a1b1f6b6afb"
+          "block_sha256": "6afcfd3f9f066e1b09d5882f7f7a38d818e13c80cd37236f7e0751c274258966"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -3112,12 +3112,12 @@
         {
           "path": "docs/usage.md",
           "quote": "one mapper granting access",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-GETTER-ACCESS",
-          "block_sha256": "7231d259d8adc8dc609a18e453832961e4b188346ca99581cdd5410cd1420bbf"
+          "block_sha256": "f654646163c28f7c07ff2157410349b09edf406403fda1e9be8e09f75ac019da"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -3150,12 +3150,12 @@
         {
           "path": "docs/usage.md",
           "quote": "one mapper granting access",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-WRITE-ACCESS",
-          "block_sha256": "103c156df87bef1e0d47b6e70f4db7bb3927bb31a4a099123b0460edf3f2c609"
+          "block_sha256": "e226389efb87124b7fe7fb5f5b51ea229906ef2d91d79c87ac5a0a605a39fb50"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -3188,12 +3188,12 @@
         {
           "path": "docs/usage.md",
           "quote": "read/write-only",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-READ-ONLY",
-          "block_sha256": "edfbdef31c2a580a304378dc59960db82443450a6c60d859ec5cad75bbd55695"
+          "block_sha256": "bd28e64b61cb193233c1635d4622987462c31feb403198e228b2e5be380e5bf3"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -3226,12 +3226,12 @@
         {
           "path": "docs/usage.md",
           "quote": "read/write-only",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-WRITE-ONLY",
-          "block_sha256": "2960b97e57d1dcf1d67fbf937688cc6910463a5184ff3eba1b02d14cbd472a13"
+          "block_sha256": "efff0aa32051b97325a3803aac66285ad03184ae8c9f72da6fd4f282e7651a21"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -3264,12 +3264,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Concrete generic collections",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-GENERIC-IN",
-          "block_sha256": "70243e309e8ac3ce194c66e04f49c366926146c035f70be4ae093b29100a53c7"
+          "block_sha256": "218acfd68b0a077a39ace525bb679f792a10e730d8f2c8ea249478b380c5d9be"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -3302,12 +3302,12 @@
         {
           "path": "docs/usage.md",
           "quote": "mapping-error path",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-ERRORS",
-          "block_sha256": "64a66e6e1bbf03c2c83826b7fe7b67dddae28ae3cf1013b0a3d80fce27620650"
+          "block_sha256": "2b44df6da716c3b9ac2b5d86e0e10ea1d6c2c86b8f2b6a8f53f267bb4138dc8b"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -3340,12 +3340,12 @@
         {
           "path": "docs/usage.md",
           "quote": "mapping-error path",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-GETTER-ERROR",
-          "block_sha256": "5d9fac6b805600321ef3309c12595ad42c5ee69c2a039666baa8e55aac229eb7"
+          "block_sha256": "1395b4eabbfd06b9bab5790b176bc77944345382c30fbf3d316d0d4ffc2604a0"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -3378,12 +3378,12 @@
         {
           "path": "docs/usage.md",
           "quote": "ObjectWriter retained",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-HELD-WRITER",
-          "block_sha256": "a3248d1e4e211e0cdec87a92a64e6c5c102954d7687afab49735550466a7135a"
+          "block_sha256": "7b0e302740ed303788d2783efa9602e6e29c2093ca36da2eeadb7b54b115225e"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -4024,12 +4024,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Final added fields can be read",
-          "block_sha256": "af626dd4c642d2d3d0749383f1f54bb7121e577e360cceb3b3f022a5188b9d9a"
+          "block_sha256": "67262c8ae8759db9a94d2b2ca85ff4f701b7d604abbf6ed91ee038a78e86eefd"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-JACKSON-FINAL-REFUSAL",
-          "block_sha256": "9a6d9773b10a70ceba6a4ae25ae58969b70793385da3b1e6d9582ada2c138d6b"
+          "block_sha256": "8d6aa70c1c8b556451d3a9d620994d4cd8ff27df193c3909ec94dee0d4bf3c83"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",

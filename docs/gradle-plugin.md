@@ -124,12 +124,12 @@ person or an AI assistant to check the inner loop:
 ```
 
 ```json
-{"attached":true,"agent":"1.13.0","protocol":1,"port":54123,"health":["Reloads: 3, failures: 0, median 12ms"]}
+{"attached":true,"agent":"1.13.0","protocol":2,"port":54123,"health":["Reloads: 3, failures: 0, median 12ms"]}
 ```
 
 When nothing is attached it prints `{"attached":false,"reason":"..."}`. It reads
 the Java agent's loopback status socket and asks nothing of it beyond its own
-state. Options: `--port-file`, `--port`, `--hybris-home`, `--timeout-ms`.
+state. Use `--port-file` for current agents. A numeric `--port` alone connects only to a legacy protocol 1 agent. Other options include `--hybris-home` and `--timeout-ms`.
 
 ## Notes
 

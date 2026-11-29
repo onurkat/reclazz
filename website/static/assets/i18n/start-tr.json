@@ -11,5 +11,11 @@
   "start.logs": "Beklenen çıktıyı hızlı başlangıç rehberinde görün",
   "start.settings": "Sihirbazı yeniden açma ve proje ayarları",
   "start.settings.body": "Proje ayarlarını görmek için Settings → Tools → Reclazz bölümünü açın. Bir kurulum adımını tekrarlamak için Tools → Set Up Reclazz menüsünü açın.",
-  "start.cli": "Gradle, Maven veya bağımsız agent ile kurulum"
+  "start.cli": "Gradle, Maven veya bağımsız agent ile kurulum",
+  "start.step.install": "Java ajanını local.properties dosyasına ekleyin",
+  "start.step.install.body": "<code>local.properties</code> değişikliklerini inceleyin, ardından <b>Install Reclazz</b> seçeneğini seçin.",
+  "start.step.ant": "ant server çalıştırın",
+  "start.step.ant.body": "<b>Run ant server</b> seçeneğini seçin. İşlem bitince Java ajanını yüklemek için sunucunuzu bir kez yeniden başlatın.",
+  "start.step.assistant": "Bir yapay zekâ asistanı bağlayın (isteğe bağlı)",
+  "start.step.assistant.body": "Yükleme sonuçlarını görmek için Claude Code, Cursor, VS Code veya Codex’i bağlayabilirsiniz. İsterseniz kurulumu tamamlayıp IDE’de devam edebilirsiniz."
 }

@@ -3,8 +3,8 @@
 ## Install from Marketplace
 
 1. In IntelliJ IDEA, open **Settings → Plugins → Marketplace**, search **Reclazz** and choose **Install**. Restart IntelliJ if prompted.
-2. Open your SAP Commerce project. In **Settings → Tools → Reclazz**, tick **Enable Reclazz in this project** and choose **Apply**.
-3. Choose **Install Java Agent** in the **SAP Commerce** section. The plugin includes the Java agent and backs up the startup-properties file it updates.
+2. Open your SAP Commerce project. The setup wizard opens on first use. Choose **Tools → Set Up Reclazz** to reopen it.
+3. In the wizard, choose **Install Reclazz** to add the bundled Java agent. You can also enable the project and choose **Install Java Agent** under **Settings → Tools → Reclazz**.
 4. Follow the setup check: if it reports different wrapper options, regenerate them with `ant server`, then restart the development server. See the [command-line steps](#enable-it-from-the-shell) if you need help with those commands.
 5. Choose **Check setup**. Once the Java agent connects, change an existing method, compile with your usual build, and repeat the same application action.
 
@@ -25,7 +25,7 @@ human setup and every Java agent argument, see the manual setup in
 recipe on top of it.
 
 For application-level proof, see [what we test live on SAP Commerce](sap-commerce-live-tests.md):
-64 default scenarios, separate opt-in profiles, their repeatability and the
+the default suite, separate opt-in profiles, their repeatability and the
 areas that still need live acceptance.
 
 ## Reload populator directive XML
@@ -195,6 +195,13 @@ using native values, without storing pending keys. Setter side effects cannot be
 undone and setters should tolerate another invocation. No default-suite expansion
 is implied by the focused master-context proof.
 
+Changing an existing key in `local.properties` also updates singleton fields and
+public JavaBean setters annotated with `@Value("${key}")` when their factory uses
+the standard SAP placeholder configurer. The factory converts the effective Config
+value to the member’s scalar type. Check the receipt for the bean and member.
+Save again to retry a failed assignment. Removed keys, defaults, nested expressions
+and constructor injection require a restart. See [property reload scope](usage.md#property-changes-keep-the-last-working-values).
+
 ## Adding a plain XML event listener while running
 
 A newly added public class directly extending SAP Commerce's
@@ -269,7 +276,7 @@ The loop on Hybris:
 1. Edit a `.java` file in an extension.
 2. `ant build` (or let the IDE compile). The Java agent hot-swaps the changed classes.
 3. Exercise the endpoint or backoffice. Only restart for what `reclazz_pending`
-   reports (a changed superclass, a reordered enum).
+   reports (a changed superclass or a new extension).
 
 Java sources held by a compilation failure are tried once more after successful
 beans.xml/items.xml codegen admits its generated classes. Saving the Java and XML
@@ -289,6 +296,8 @@ without the manual click. That option runs DDL on the live database, so it is op
 for development only. With it, a saved locales file also writes the names it keys onto
 the types (what Backoffice shows), only those keys rather than the whole "Localize
 types" step. A property added to a WsDTO shows in OCC responses after the regen.
+
+After the first full SAP Commerce build in a server session, eligible additive `beans.xml` changes compile only the changed DTOs. The receipt reports the class count or explains why the full build ran. Opt-in schema updates report elapsed time and use a worker-owned transaction on HSQLDB. A new SET relation whose generated accessors are unavailable requires a restart.
 
 After a SAP property save, the receipt identifies the keys applied to Config. Per-request Config reads see the new values. An existing consumer that cached a value at startup can keep the old value. Supported XML scalar setters report their own refresh.
 
@@ -344,8 +353,8 @@ If you must compile with ant instead:
 
 For *-items.xml / *-beans.xml changes the Java agent regenerates and reloads the
 models; a genuinely new attribute needs HAC > Update Running System for its
-column. Restart only for what reclazz_pending reports (changed superclass,
-reordered enum). If the Java agent is not attached, it was added to
+column. Restart only for what reclazz_pending reports (a changed superclass or
+a new extension). If the Java agent is not attached, it was added to
 tomcat.javaoptions and needs `ant server` then a server restart to take effect.
 ```
 

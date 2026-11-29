@@ -43,7 +43,7 @@ All properties are under the `reclazz` prefix.
 |---|---|---|
 | `reclazz.enabled` | `true` | Master switch for the starter's auto-configuration |
 | `reclazz.fail-on-missing-agent` | `false` | Fail startup when the Java agent is not attached, instead of only warning |
-| `reclazz.port` | (auto) | Connect to this Java agent status port directly |
+| `reclazz.port` | (auto) | Connect directly to a legacy protocol 1 agent only. Use `reclazz.port-file` with current agents. |
 | `reclazz.port-file` | (auto) | Path to the Java agent port file. By default its own `portFile` argument, then `.reclazz/agent.port` under the SAP Commerce home or the working directory, then `.idea/reclazz/agent.port` |
 | `reclazz.hybris-home` | (auto) | SAP Commerce home, to locate its port file |
 
@@ -70,7 +70,7 @@ GET /actuator/reclazz
   "attached": true,
   "agentFlag": "-javaagent:/.../reclazz-agent-1.13.0.jar=platform=spring",
   "agent": "1.13.0",
-  "protocol": 1,
+  "protocol": 2,
   "port": 52227,
   "health": ["Reloads: 3, failures: 0, median 12ms"]
 }
