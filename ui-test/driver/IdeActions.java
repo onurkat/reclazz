@@ -207,6 +207,34 @@ public final class IdeActions {
             processes[0].destroyProcess();
             return "stopping";
         }
+        if (command.equals("webappHint")) {
+            com.onurkat.reclazz.plugin.reload.ReloadManager.Companion.getInstance(project).postLocalMessage("INFO",
+                    "com.example.ui.UiShape: reloading only the web application /examplestorefront applies this in a few seconds "
+                    + "without a restart (its sessions end). Ask for it with reclazz_webapp_reload /examplestorefront.");
+            return "posted";
+        }
+        if (command.equals("webappLink") || command.equals("webappClick")) {
+            var tool = ToolWindowManager.getInstance(project).getToolWindow("Reclazz");
+            tool.show();
+            var component = tool.getContentManager().findContent("Reload Log").getComponent();
+            for (var ed : EditorFactory.getInstance().getAllEditors()) {
+                if (!SwingUtilities.isDescendingFrom(ed.getContentComponent(), component)) continue;
+                String label = "Reload only /examplestorefront now (its sessions end)";
+                int at = ed.getDocument().getText().lastIndexOf(label);
+                if (at < 0) return "missing";
+                var link = com.intellij.execution.impl.EditorHyperlinkSupport.get(ed).getHyperlinkAt(at + 1);
+                if (link == null) return "not a link";
+                if (command.equals("webappClick")) { link.navigate(project); return "clicked"; }
+                // What a developer sees: the whole label inside the visible console width, no horizontal scroll.
+                var start = ed.offsetToXY(at);
+                var end = ed.offsetToXY(at + label.length());
+                var visible = ed.getScrollingModel().getVisibleArea();
+                boolean sameLine = start.y == end.y;
+                boolean inside = start.x >= visible.x && end.x <= visible.x + visible.width;
+                return (sameLine && inside ? "fits" : "clipped") + " label=" + start.x + ".." + end.x + " visible=" + visible.x + ".." + (visible.x + visible.width);
+            }
+            return "missing";
+        }
         if (command.equals("log")) {
             var tool = ToolWindowManager.getInstance(project).getToolWindow("Reclazz");
             var component = tool.getContentManager().findContent("Reload Log").getComponent();

@@ -20,6 +20,13 @@ class ScriptedStatusServer(private val portFile: Path) : AutoCloseable {
     val port: Int = server.localPort
     private val clients = CopyOnWriteArrayList<Socket>()
     @Volatile var paused = false
+    /** Web application paths the IDE asked to reload. */
+    val webappRequests = CopyOnWriteArrayList<String>()
+    /** The answer to `WEBAPP reload`; by default a successful reload. */
+    @Volatile var webappReply: (String, String) -> String = { token, path ->
+        "WEBAPP_RESULT $token {\"status\":\"ok\",\"path\":\"$path\",\"state\":\"STARTED\",\"millis\":1950," +
+            "\"cleared\":1,\"sessionsEnded\":true,\"detail\":\"Reloaded $path\"}"
+    }
     private val heartbeat = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "Synthetic-Heartbeat").apply { isDaemon = true } }
 
     init {
@@ -37,6 +44,11 @@ class ScriptedStatusServer(private val portFile: Path) : AutoCloseable {
                                 while (true) {
                                     val command = input.readLine() ?: break
                                     if (command == "HEALTH") replay(client)
+                                    WEBAPP_COMMAND.matchEntire(command)?.let { match ->
+                                        val (path, token) = match.destructured
+                                        webappRequests.add(path)
+                                        send(client, event("INFO", webappReply(token, path)))
+                                    }
                                     RELOAD_COMMAND.matchEntire(command)?.let { match ->
                                         // Answers like the agent's StatusServer: requester-only RELOAD_STATE.
                                         val (action, token) = match.destructured
@@ -94,11 +106,13 @@ class ScriptedStatusServer(private val portFile: Path) : AutoCloseable {
             "INFO" to "Automatic reload: paused=true pendingClasses=1 pendingActions=0 buildHold=none",
             "INFO" to "One thing from this session needs a restart:",
             "INFO" to "  example-process.xml: SAP process definition was not applied: native process validation failed (just now)",
+            "INFO" to "com.example.web.StoreShape: reloading only the web application /examplestorefront applies this in a few seconds without a restart (its sessions end). Ask for it with reclazz_webapp_reload /examplestorefront.",
             "INFO" to "Everything else you changed is already live.",
             "INFO" to "Loaded and prepared by the agent, so a reload of it would be applied.",
             "INFO" to "Synthetic replay complete"
         )
 
+        private val WEBAPP_COMMAND = Regex("WEBAPP reload (/[A-Za-z0-9._~/-]*) request=([A-Za-z0-9_-]{1,64})")
         private val RELOAD_COMMAND = Regex("RELOAD (pause|resume|status) request=([A-Za-z0-9_-]{1,64})")
 
         private fun escape(value: String) = value.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r")

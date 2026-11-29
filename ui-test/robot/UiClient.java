@@ -192,6 +192,18 @@ public class UiClient {
         check(reconnected.contains("[DISCONNECTED]") && reconnected.lines()
                 .filter(line -> line.contains("[CONNECTED]")).count() > connections,
                 "the Reload Log did not record a new connection");
+
+        step = "reload one web application from the Reload Log";
+        act("webappHint");
+        String layout = await("webappLink", s -> !s.equals("missing"));
+        check(layout.startsWith("fits"), "the link under the suggestion is not fully visible: " + layout);
+        capture("webapp-link");
+        act("webappClick");
+        // The fixture is Spring Boot with embedded Tomcat: the real agent has no standalone context to reload.
+        String answered = await("log", s -> s.contains("Reload of /examplestorefront refused"));
+        check(answered.contains("Reloading only the web application /examplestorefront...")
+                && answered.contains("No web application is deployed at /examplestorefront"),
+                "the real agent's answer did not reach the Reload Log");
     }
 
     static void wizardPages(String scenario) throws Exception {

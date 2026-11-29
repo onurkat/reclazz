@@ -126,7 +126,9 @@ exactly one running web application, it also says which one, for example:
 Reloading only the web application /yacceleratorstorefront applies it in a few seconds without a restart (its sessions end): reclazz_webapp_reload /yacceleratorstorefront.
 ```
 
-Ask for it with the MCP tool `reclazz_webapp_reload` (`path`
+In IntelliJ IDEA, click **Reload only /yacceleratorstorefront now** under that
+line in the Reclazz Reload Log; the result appears on the next line. An AI
+assistant can ask for it with the MCP tool `reclazz_webapp_reload` (`path`
 `/yacceleratorstorefront`) or the `WEBAPP reload` command of the
 [status protocol](protocol.md#reloading-one-web-application). On a SAP Commerce
 2211 storefront it took about 2 s; Tomcat startup alone was about 56 s on the

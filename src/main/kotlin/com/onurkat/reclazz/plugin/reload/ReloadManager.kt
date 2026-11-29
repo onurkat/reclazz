@@ -190,6 +190,10 @@ class ReloadManager(private val project: Project) : Disposable {
             handleReloadState(event)
             return
         }
+        if (event.level == "INFO" && event.message.startsWith("WEBAPP_RESULT ")) {
+            handleWebappResult(event)
+            return
+        }
         when (event.level) {
             "CONNECTED" -> {
                 isConnected = true
@@ -265,6 +269,53 @@ class ReloadManager(private val project: Project) : Disposable {
      * @return false when no agent is connected to ask
      */
     fun setReloadPaused(paused: Boolean): Boolean = sendReloadControl(if (paused) "pause" else "resume")
+
+    /**
+     * Reload one web application of the server instead of restarting it, as
+     * the agent suggests for a change only that application's startup reads.
+     * The answer arrives as one line in the tool window.
+     *
+     * @return false when no agent is connected or the path is not a context path
+     */
+    fun reloadWebapp(path: String): Boolean {
+        if (!WEBAPP_PATH.matches(path)) return false
+        val token = "ide-${reloadRequests.incrementAndGet()}"
+        webappRequests[token] = path
+        val sent = statusClient?.send("WEBAPP reload $path request=$token") ?: false
+        if (sent) postLocalMessage("INFO", "Reloading only the web application $path...") else webappRequests.remove(token)
+        return sent
+    }
+
+    /** Which path each request named: some answers (an agent that cannot do it) carry none. */
+    private val webappRequests = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** `WEBAPP_RESULT <token> <json>`, a reply to this client only. */
+    private fun handleWebappResult(event: AgentEvent) {
+        val parts = event.message.split(' ', limit = 3)
+        val requested = parts.getOrNull(1)?.let { webappRequests.remove(it) }
+        val json = parts.getOrNull(2) ?: return
+        val result = try {
+            com.google.gson.JsonParser.parseString(json).asJsonObject
+        } catch (_: RuntimeException) {
+            return
+        }
+        fun text(key: String) = result.get(key)?.takeIf { it.isJsonPrimitive }?.asString
+        fun number(key: String) = text(key)?.toLongOrNull() ?: 0L
+        val path = text("path") ?: requested ?: return
+        val detail = text("detail") ?: "no detail"
+        when (text("status")) {
+            "ok" -> {
+                val seconds = number("millis") / 100 / 10.0
+                val cleared = number("cleared").toInt()
+                postLocalMessage("OK", "Reloaded only $path in $seconds s; its sessions ended." +
+                    if (cleared > 0) " It applied ${com.onurkat.reclazz.plugin.ui.plural(cleared, "change")} that waited on a restart." else "")
+            }
+            null -> return
+            "busy" -> postLocalMessage("WARN", "$path was not reloaded: another web application reload is still running. Try again when it finishes.")
+            "unknown" -> postLocalMessage("WARN", "$path is still reloading; check the server log before trying again. $detail")
+            else -> postLocalMessage("WARN", "Reload of $path ${text("status")}: $detail")
+        }
+    }
 
     private fun sendReloadControl(action: String): Boolean =
         statusClient?.send("RELOAD $action request=ide-${reloadRequests.incrementAndGet()}") ?: false
@@ -424,6 +475,10 @@ class ReloadManager(private val project: Project) : Disposable {
 
     companion object {
         val VALID_PORT_RANGE = 1..65535
+        /** The agent's own rule for a context path: "/" or up to four segments. */
+        val WEBAPP_PATH = Regex("/|(/[A-Za-z0-9._~-]{1,64}){1,4}")
+        /** The suggestion the agent attaches to a restart note that one web application's startup applies. */
+        val WEBAPP_SUGGESTION = Regex(""".*reclazz_webapp_reload (/[A-Za-z0-9._~/-]*)\.$""")
 
         fun getInstance(project: Project): ReloadManager =
             project.getService(ReloadManager::class.java)

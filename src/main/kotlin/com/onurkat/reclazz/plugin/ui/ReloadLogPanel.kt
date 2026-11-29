@@ -72,6 +72,7 @@ class ReloadLogPanel(private val project: Project) : Disposable {
 
         val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))
         consoleView.print("[$timestamp] $prefix${event.message}\n", contentType)
+        offerWebappReload(event)
 
         // Retain every displayed event, including context and warnings needed to explain a reload.
         synchronized(reloadHistory) {
@@ -80,6 +81,23 @@ class ReloadLogPanel(private val project: Project) : Disposable {
             }
             reloadHistory.addLast(ReloadEntry(timestamp, event.level, event.message))
         }
+    }
+
+    /**
+     * A restart note that only one web application's startup reads ends with
+     * the agent's suggestion. Under it, a link does that reload: about two
+     * seconds instead of a server restart.
+     */
+    private fun offerWebappReload(event: AgentEvent) {
+        if (event.level != "INFO") return
+        val path = ReloadManager.WEBAPP_SUGGESTION.matchEntire(event.message)?.groupValues?.get(1) ?: return
+        if (!ReloadManager.WEBAPP_PATH.matches(path)) return
+        consoleView.print("           ", ConsoleViewContentType.NORMAL_OUTPUT)
+        consoleView.printHyperlink("Reload only $path now (its sessions end)") {
+            if (!ReloadManager.getInstance(project).reloadWebapp(path))
+                ReloadManager.getInstance(project).postLocalMessage("WARN", "Not connected to the Java agent; $path was not reloaded.")
+        }
+        consoleView.print("\n", ConsoleViewContentType.NORMAL_OUTPUT)
     }
 
     internal fun contentType(event: AgentEvent): ConsoleViewContentType = when {
