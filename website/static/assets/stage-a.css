@@ -95,8 +95,9 @@
 .routes > div { border-top: 1px solid var(--border); padding-block: 16px; }
 .routes h3, .routes p { margin: 0; }
 .routes p { margin-top: 8px; }
+.sa-features .sa-wrap { grid-template-rows: auto auto auto 1fr; }
 .sa-features .sa-wrap > h2, .sa-features .sa-wrap > p { grid-column: 1; }
-.sa-features .change-index { grid-column: 2; grid-row: 1 / span 3; }
+.sa-features .change-index { grid-column: 2; grid-row: 1 / span 4; }
 .sa-features .text-link { grid-column: 1; }
 .change-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 16px 0; border-top: 1px solid var(--border); }
 .change-row h3, .change-row p { margin: 0; grid-column: 1; }
