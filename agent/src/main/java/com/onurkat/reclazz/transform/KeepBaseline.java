@@ -14,10 +14,16 @@ public final class KeepBaseline {
     public record Fingerprint(Map<String,Long> constructors, Map<String,Long> methods,
                               Set<String> injection, Set<String> lifecycle,
                               Set<String> fields, Set<String> publicMethods, String annotations,
-                              Map<String,String> memberAnnotations, Map<String,Long> initializers) {
+                              Map<String,String> memberAnnotations, Map<String,Long> initializers,
+                              Map<String,String> signatures) {
         public Fingerprint(Map<String,Long> constructors,Map<String,Long> methods,Set<String> injection,Set<String> lifecycle,
                            Set<String> fields,Set<String> publicMethods,String annotations,Map<String,String> memberAnnotations) {
             this(constructors,methods,injection,lifecycle,fields,publicMethods,annotations,memberAnnotations,Map.of());
+        }
+        public Fingerprint(Map<String,Long> constructors,Map<String,Long> methods,Set<String> injection,Set<String> lifecycle,
+                           Set<String> fields,Set<String> publicMethods,String annotations,Map<String,String> memberAnnotations,
+                           Map<String,Long> initializers) {
+            this(constructors,methods,injection,lifecycle,fields,publicMethods,annotations,memberAnnotations,initializers,Map.of());
         }
     }
     public record Input(Fingerprint old, byte[] newRaw) { }
@@ -261,9 +267,13 @@ public final class KeepBaseline {
         ClassNode c=read(raw);
         Map<String,Long> ctors=new TreeMap<>(), methods=new TreeMap<>(), initializers=new TreeMap<>();
         Map<String,String> members=new TreeMap<>();
+        // Generic signatures: erasure hides a List<A> -> List<B> parameter edit that listener adapters infer types from.
+        Map<String,String> signatures=new TreeMap<>();
+        if(c.signature!=null)signatures.put("<class>",c.signature);
         Set<String> injection=new TreeSet<>(), lifecycle=new TreeSet<>(), fields=new TreeSet<>(), publics=new TreeSet<>();
         for(FieldNode f:c.fields) {
             if((f.access&Opcodes.ACC_STATIC)==0) fields.add(f.name+":"+f.desc);
+            if(f.signature!=null)signatures.put("field "+f.name+":"+f.desc,f.signature);
             String metadata=annotations(f.visibleAnnotations)+annotations(f.invisibleAnnotations);
             if(!metadata.isEmpty())members.put(f.name+":"+f.desc,metadata);
             points(f.name+":"+f.desc,f.visibleAnnotations,injection,lifecycle);
@@ -280,6 +290,7 @@ public final class KeepBaseline {
                 if((m.access&Opcodes.ACC_PUBLIC)!=0) publics.add(key);
             }
             if((m.access&Opcodes.ACC_SYNTHETIC)==0) {
+                if(m.signature!=null)signatures.put(key,m.signature);
                 String metadata=annotations(m.visibleAnnotations)+annotations(m.invisibleAnnotations);
                 if(m.visibleParameterAnnotations!=null) for(int i=0;i<m.visibleParameterAnnotations.length;i++) {
                     String parameter=annotations(m.visibleParameterAnnotations[i]);
@@ -300,7 +311,7 @@ public final class KeepBaseline {
             if(m.name.equals("afterPropertiesSet")||m.name.equals("destroy")) lifecycle.add(key);
         }
         return new Fingerprint(Map.copyOf(ctors),Map.copyOf(methods),Set.copyOf(injection),Set.copyOf(lifecycle),
-                Set.copyOf(fields),Set.copyOf(publics),annotations(c.visibleAnnotations)+annotations(c.invisibleAnnotations),Map.copyOf(members),Map.copyOf(initializers));
+                Set.copyOf(fields),Set.copyOf(publics),annotations(c.visibleAnnotations)+annotations(c.invisibleAnnotations),Map.copyOf(members),Map.copyOf(initializers),Map.copyOf(signatures));
     }
     public static boolean injection(String desc) {
         return Set.of("Lorg/springframework/beans/factory/annotation/Autowired;","Lorg/springframework/beans/factory/annotation/Value;",

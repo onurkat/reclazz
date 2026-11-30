@@ -373,10 +373,19 @@ public class SpringReloadOrchestrator {
             boolean listenerOwner = jmsReloader.hasListeners(reloadedClass, newBytecode)
                     || kafkaReloader.hasListeners(reloadedClass, newBytecode)
                     || rabbitReloader.hasListeners(reloadedClass, newBytecode);
+            // A proxied listener owner (say @KafkaListener plus @Transactional)
+            // cannot be recreated here, and a body-only save does not need it
+            // to be: the redefinition already made the new body live behind
+            // the proxy the containers dispatch through. Keep it and its
+            // consumers. Anything beyond method bodies takes the path below.
+            java.util.List<String> keptListenerOwners = listenerOwner
+                    ? ProxiedListenerOwnerKeep.keep(platformContext.getAllApplicationContexts(), reloadedClass,
+                            keepInput, isStructural, annotationsChanged, addedMethodSigs)
+                    : null;
             // Every broker validates its consumers of this bean before any of
             // them retires one, so a refusal on one broker leaves the bean's
             // consumers running on all of them.
-            if (!ListenerRetirement.retireAll(className, java.util.List.of(
+            if (keptListenerOwners == null && !ListenerRetirement.retireAll(className, java.util.List.of(
                     ListenerRetirement.broker("Kafka", () -> kafkaReloader.prepareBeanRefresh(reloadedClass, newBytecode)),
                     ListenerRetirement.broker("JMS", () -> jmsReloader.prepareBeanRefresh(reloadedClass, newBytecode)),
                     ListenerRetirement.broker("Rabbit", () -> rabbitReloader.prepareBeanRefresh(reloadedClass, newBytecode, addedMethodSigs)))))
@@ -384,7 +393,13 @@ public class SpringReloadOrchestrator {
             if (!lifecycle.install()) return;
             // Repository products have one refresh owner, including when their
             // interface also carries the ordinary Spring @Repository stereotype.
-            if (!SpringDataReloader.isRepository(reloadedClass)) {
+            if (keptListenerOwners != null) {
+                for (String name : keptListenerOwners) {
+                    ReloadEffects.note("bean " + name + " kept, state preserved");
+                    StatusReporter.detail("Proxied listener bean " + name
+                            + " kept with its consumers: only method bodies changed");
+                }
+            } else if (!SpringDataReloader.isRepository(reloadedClass)) {
                 beanReloader.refreshBean(className, reloadedClass, raw, keepInput, listenerOwner, security == null);
                 operationSourceReloader.nativeRecreated(reloadedClass,beanReloader.nativeProxyReceipts());
             }
