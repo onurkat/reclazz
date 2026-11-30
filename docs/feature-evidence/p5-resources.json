@@ -6957,12 +6957,12 @@
         {
           "path": "docs/usage.md",
           "quote": "For an existing bean in a watched Spring XML resource",
-          "block_sha256": "46885e9652594b6b5e9f026a75500ec706ade8ac6a074c1eb211dc8a21d46963"
+          "block_sha256": "89d5a9dd09ae97d8a30bfdf4eaba6b038ac4b912234b6a30563391c0a2c57fcc"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-SINGLETON-RECREATE",
-          "block_sha256": "31f9a3955c4b2214c665489a3d6c5fa8daf87aeccf2e651165c6727b6f17a3b7"
+          "block_sha256": "a894c147a41db80ee1fa2fcbaa6c3184ad4281086aebf47a96f1b0f729c62616"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7007,12 +7007,12 @@
         {
           "path": "docs/usage.md",
           "quote": "For an existing bean in a watched Spring XML resource",
-          "block_sha256": "46885e9652594b6b5e9f026a75500ec706ade8ac6a074c1eb211dc8a21d46963"
+          "block_sha256": "89d5a9dd09ae97d8a30bfdf4eaba6b038ac4b912234b6a30563391c0a2c57fcc"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-SINGLETON-NOOP",
-          "block_sha256": "d3ae2b21f5519a566afdf474d2603608e70715934fa72614d2c92d929ced0859"
+          "block_sha256": "08a413175c38bda161a80769318e022471195ca3a89a7d291f7658e7e62a1565"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7767,12 +7767,12 @@
         {
           "path": "docs/usage.md",
           "quote": "For an existing bean in a watched Spring XML resource",
-          "block_sha256": "46885e9652594b6b5e9f026a75500ec706ade8ac6a074c1eb211dc8a21d46963"
+          "block_sha256": "89d5a9dd09ae97d8a30bfdf4eaba6b038ac4b912234b6a30563391c0a2c57fcc"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-RECREATE-INIT-FAILURE",
-          "block_sha256": "0c4528b0b108a34659452f8802c247434c9506b0b32f294b53d09db21d287b7e"
+          "block_sha256": "6a776df699a9509a89cac941911669a1e8d8d21a8d1e981d981ecb7434e88f42"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7805,12 +7805,12 @@
         {
           "path": "docs/usage.md",
           "quote": "For an existing bean in a watched Spring XML resource",
-          "block_sha256": "46885e9652594b6b5e9f026a75500ec706ade8ac6a074c1eb211dc8a21d46963"
+          "block_sha256": "89d5a9dd09ae97d8a30bfdf4eaba6b038ac4b912234b6a30563391c0a2c57fcc"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-RECREATE-RESTORE-FAILURE",
-          "block_sha256": "538bfac1cc0d44873c309e8b8d3c404520d6834b17534af623d36b938035de6e"
+          "block_sha256": "3064ca79e1001131164a6c619eeac4a644f3d9485ea11e1cef3a1f47b65b8b31"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7843,12 +7843,12 @@
         {
           "path": "docs/usage.md",
           "quote": "For an existing bean in a watched Spring XML resource",
-          "block_sha256": "46885e9652594b6b5e9f026a75500ec706ade8ac6a074c1eb211dc8a21d46963"
+          "block_sha256": "89d5a9dd09ae97d8a30bfdf4eaba6b038ac4b912234b6a30563391c0a2c57fcc"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-RECREATE-FINAL-HOLDER",
-          "block_sha256": "8958db97c0cdbd0433db4cfe5fd92cca3f94e5588ef303ec6b06121087a0befd"
+          "block_sha256": "110f659e5b8ed8f2ddba0b6bba4d1da1baa87ebe0eafe548ffc62cf4c2cc7deb"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7881,12 +7881,12 @@
         {
           "path": "docs/usage.md",
           "quote": "For an existing bean in a watched Spring XML resource",
-          "block_sha256": "46885e9652594b6b5e9f026a75500ec706ade8ac6a074c1eb211dc8a21d46963"
+          "block_sha256": "89d5a9dd09ae97d8a30bfdf4eaba6b038ac4b912234b6a30563391c0a2c57fcc"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-RECREATE-CONTAINER-HOLDER",
-          "block_sha256": "7d195498e33461aecb46d32f2b36acc62b00f477ba9ce6a2f309616393cd585f"
+          "block_sha256": "9499e107748cfa51a53718167d3381738c00f54b8566b92747340840fd21fb7f"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
@@ -7919,12 +7919,12 @@
         {
           "path": "docs/usage.md",
           "quote": "For an existing bean in a watched Spring XML resource",
-          "block_sha256": "46885e9652594b6b5e9f026a75500ec706ade8ac6a074c1eb211dc8a21d46963"
+          "block_sha256": "89d5a9dd09ae97d8a30bfdf4eaba6b038ac4b912234b6a30563391c0a2c57fcc"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-RECREATE-CONTEXTS",
-          "block_sha256": "ac6406f0f362d1587fdb2d1d0a4867f39e8986cdfd9eca80ac83056d397ba03b"
+          "block_sha256": "d9aee54ac73d856314108cbd93512d5e5116c126e4277a2ccd38cb682d8c1f4c"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",

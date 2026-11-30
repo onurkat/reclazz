@@ -8,6 +8,27 @@ package com.onurkat.reclazz.spring.xml;
 final class XmlLifecyclePropertyGuard {
     private XmlLifecyclePropertyGuard() { }
 
+    /**
+     * Owners of an afterPropertiesSet that only derives state from injected values and
+     * does not need to run again when a property changes. SAP Commerce's AbstractService
+     * copies currentTenant into tenant, nothing else.
+     */
+    private static final java.util.Set<String> IDEMPOTENT_INITIALIZERS = java.util.Set.of(
+            "de.hybris.platform.servicelayer.internal.service.AbstractService");
+
+    /** True when the most-derived afterPropertiesSet of {@code type} is declared by a known owner. */
+    static boolean idempotentInitialization(Class<?> type) {
+        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+            for (java.lang.reflect.Method method : current.getDeclaredMethods()) {
+                if (method.getName().equals("afterPropertiesSet") && method.getParameterCount() == 0
+                        && !method.isBridge() && !method.isSynthetic()
+                        && !java.lang.reflect.Modifier.isStatic(method.getModifiers()))
+                    return IDEMPOTENT_INITIALIZERS.contains(current.getName());
+            }
+        }
+        return false;
+    }
+
     static boolean classify(Object factory, Object parsedFactory, String name, Object previous,
                             Object candidate, BeanDefinitionDiff diff) {
         return classify(factory, parsedFactory, name, previous, candidate, diff, null, null);
@@ -63,6 +84,9 @@ final class XmlLifecyclePropertyGuard {
                 if (marker.equals("org.springframework.beans.factory.InitializingBean") && previous == null
                         && admission != null && admission.factory() == factory
                         && admission.definition() == candidate && admission.type() == declared) continue;
+                if (marker.equals("org.springframework.beans.factory.InitializingBean") && previous != null
+                        && idempotentInitialization(declared)
+                        && (instance == null || !initializing.isInstance(instance) || idempotentInitialization(instance.getClass()))) continue;
                 Class<?> contract = Class.forName(marker, false, springLoader);
                 if (contract.isAssignableFrom(declared) || (instance != null && contract.isInstance(instance))) {
                     reason = marker.substring(marker.lastIndexOf('.') + 1);

@@ -2856,6 +2856,17 @@ unchanged standard declarations stay quiet, and supported sibling edits can
 still apply. This does not replay lifecycle callbacks or extend the existing
 constructor/factory/explicit-lifecycle recreation rules below.
 
+One exception: a service that extends SAP Commerce's `AbstractService` (for
+example through `parent="abstractBusinessService"` or a `Default*Service`
+class) gets property and `ref` edits applied in place through the setter, like
+any ordinary bean. `AbstractService.afterPropertiesSet` only copies
+`currentTenant` into `tenant`, so it does not need to run again. This holds
+only while that is the `afterPropertiesSet` the bean actually runs: if your
+class or a class between it and `AbstractService` overrides
+`afterPropertiesSet`, the restart guard stays. A property edit on a child
+definition with `parent=` applies the same way; an edit to the abstract parent
+definition itself still needs a restart.
+
 An XML property or implementation-class edit can replace a warmed, directly
 declared singleton `FactoryBean`. The factory must use Spring's default
 singleton policy and have a cached product of a known concrete generic type.
