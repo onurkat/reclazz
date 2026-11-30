@@ -255,6 +255,56 @@ class SpringRabbitReloaderTest {
         public List<String> getNames() { return List.of(name, "route-two"); }
         public List<Object> getMixed() { return List.of(getQueue(), "route-two"); }
     }
+    public static class QueueListener {
+        @RabbitListener(id = "orders", queues = "${app.queue}")
+        public void onOrder(String value) { }
+        @RabbitListener(id = "declared", queuesToDeclare = @org.springframework.amqp.rabbit.annotation.Queue("${app.declared:declared-v1}"))
+        public void onDeclared(String value) { }
+    }
+
+    @Test void propertySaveNamesTheQueueOfADeclaringRabbitListener() throws Exception {
+        try (var context = queueContext()) {
+            var outcome = new SpringPropertyRebinder(List.of(context)).apply(Map.of("app.declared", "declared-v2"));
+            assertEquals(PropertyChangeOutcome.State.APPLIED, outcome.state(), outcome.findings().toString());
+            String digest = String.join("\n", RestartLedger.digest());
+            assertTrue(digest.contains("Rabbit listener QueueListener.onDeclared: still consumes queue declared-v1; "
+                    + "the changed property app.declared takes effect after a restart"), digest);
+            assertEquals(1, RestartLedger.size(), digest);
+        }
+    }
+
+    private static AnnotationConfigApplicationContext queueContext() {
+        var context = new AnnotationConfigApplicationContext();
+        context.getEnvironment().getPropertySources().addFirst(new org.springframework.core.env.MapPropertySource(
+                "app", Map.of("app.queue", "orders-v1", "app.unrelated", "one")));
+        context.registerBean("rabbitConnectionFactory", CachingConnectionFactory.class,
+                () -> new CachingConnectionFactory("127.0.0.1", 1));
+        context.register(Config.class, QueueListener.class);
+        context.refresh();
+        return context;
+    }
+
+    @Test void propertySaveNamesTheRabbitListenerThatStillConsumesTheOldQueue() throws Exception {
+        try (var context = queueContext()) {
+            var container = (SimpleMessageListenerContainer) context.getBean(RabbitListenerEndpointRegistry.class).getListenerContainer("orders");
+            var outcome = new SpringPropertyRebinder(List.of(context)).apply(Map.of("app.queue", "orders-v2"));
+            assertEquals(PropertyChangeOutcome.State.APPLIED, outcome.state(), outcome.findings().toString());
+            assertArrayEquals(new String[]{"orders-v1"}, container.getQueueNames());
+            String digest = String.join("\n", RestartLedger.digest());
+            assertTrue(digest.contains("Rabbit listener QueueListener.onOrder: still consumes queue orders-v1; "
+                    + "the changed property app.queue takes effect after a restart"), digest);
+            assertEquals(1, RestartLedger.size(), digest);
+        }
+    }
+
+    @Test void propertySaveOfAnUnrelatedKeyNamesNoRabbitListener() throws Exception {
+        try (var context = queueContext()) {
+            var outcome = new SpringPropertyRebinder(List.of(context)).apply(Map.of("app.unrelated", "two"));
+            assertEquals(PropertyChangeOutcome.State.APPLIED, outcome.state(), outcome.findings().toString());
+            assertEquals(0, RestartLedger.size(), RestartLedger.digest().toString());
+        }
+    }
+
     public static class NativeExpressionOwner {
         @RabbitListener(id = "native-expression", queues = "${route.expression}")
         public void receive(String value) { }

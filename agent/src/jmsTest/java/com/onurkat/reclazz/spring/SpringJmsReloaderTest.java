@@ -73,6 +73,34 @@ class SpringJmsReloaderTest {
             f.setAutoStartup(false); return f;
         }
     }
+    public static class DestinationListener {
+        @JmsListener(id = "orders", destination = "${app.dest}")
+        public void onOrder(String value) { }
+    }
+
+    @Test void propertySaveNamesTheJmsListenerThatStillConsumesTheOldDestination() throws Exception {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.getEnvironment().getPropertySources().addFirst(new org.springframework.core.env.MapPropertySource(
+                    "app", Map.of("app.dest", "orders-v1", "app.unrelated", "one")));
+            context.register(Config.class, DestinationListener.class);
+            context.refresh();
+            var container = (DefaultMessageListenerContainer) context.getBean(JmsListenerEndpointRegistry.class).getListenerContainer("orders");
+            var rebinder = new SpringPropertyRebinder(List.of(context));
+            assertEquals(PropertyChangeOutcome.State.APPLIED, rebinder.apply(Map.of("app.unrelated", "two")).state());
+            assertEquals(0, RestartLedger.size(), RestartLedger.digest().toString());
+            var outcome = rebinder.apply(Map.of("app.dest", "orders-v2"));
+            assertEquals(PropertyChangeOutcome.State.APPLIED, outcome.state(), outcome.findings().toString());
+            assertEquals("orders-v1", container.getDestinationName());
+            String digest = String.join("\n", RestartLedger.digest());
+            assertTrue(digest.contains("JMS listener DestinationListener.onOrder: still consumes destination orders-v1; "
+                    + "the changed property app.dest takes effect after a restart"), digest);
+            assertEquals(1, RestartLedger.size(), digest);
+            // Changed back without clearing: the earlier note is withdrawn.
+            assertEquals(PropertyChangeOutcome.State.APPLIED, rebinder.apply(Map.of("app.dest", "orders-v1")).state());
+            assertEquals(0, RestartLedger.size(), RestartLedger.digest().toString());
+        }
+    }
+
     private static class Scope implements AutoCloseable {
         final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
         final JmsListenerEndpointRegistry registry;

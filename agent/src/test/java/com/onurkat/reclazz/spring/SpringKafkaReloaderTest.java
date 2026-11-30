@@ -198,6 +198,70 @@ class SpringKafkaReloaderTest {
         }
     }
 
+    public static class OrderListener {
+        @org.springframework.kafka.annotation.KafkaListener(id = "orders", topics = "${app.topic}", autoStartup = "false")
+        public void onOrder(String value) { }
+        @org.springframework.kafka.annotation.KafkaListener(id = "audit", topics = "#{'${app.audit:audit-v1}'}", autoStartup = "false")
+        public void onAudit(String value) { }
+    }
+
+    private static AnnotationConfigApplicationContext orderContext() {
+        var context = new AnnotationConfigApplicationContext();
+        context.getEnvironment().getPropertySources().addFirst(new org.springframework.core.env.MapPropertySource(
+                "app", Map.of("app.topic", "orders-v1", "app.unrelated", "one")));
+        context.register(Config.class, OrderListener.class);
+        context.refresh();
+        return context;
+    }
+
+    @Test void propertySaveNamesTheKafkaListenerThatStillConsumesTheOldTopic() throws Exception {
+        try (var context = orderContext()) {
+            var registry = context.getBean(KafkaListenerEndpointRegistry.class);
+            var orders = registry.getListenerContainer("orders");
+            var outcome = new SpringPropertyRebinder(List.of(context)).apply(Map.of("app.topic", "orders-v2", "app.audit", "audit-v2"));
+            assertEquals(PropertyChangeOutcome.State.APPLIED, outcome.state(), outcome.findings().toString());
+            assertEquals("orders-v2", context.getEnvironment().getProperty("app.topic"));
+            // Not rerouted: the same consumer, on the same topic.
+            assertSame(orders, registry.getListenerContainer("orders"));
+            assertArrayEquals(new String[]{"orders-v1"}, orders.getContainerProperties().getTopics());
+            String digest = String.join("\n", RestartLedger.digest());
+            assertTrue(digest.contains("Kafka listener OrderListener.onOrder: still consumes topic orders-v1; "
+                    + "the changed property app.topic takes effect after a restart"), digest);
+            assertTrue(digest.contains("Kafka listener OrderListener.onAudit: still consumes topic audit-v1; "
+                    + "the changed property app.audit takes effect after a restart"), digest);
+            assertEquals(2, RestartLedger.size(), digest);
+        }
+    }
+
+    @Test void propertySaveBackToTheConsumedTopicNamesNoKafkaListener() throws Exception {
+        try (var context = orderContext()) {
+            var rebinder = new SpringPropertyRebinder(List.of(context));
+            var changed = rebinder.apply(Map.of("app.topic", "orders-v2"));
+            assertEquals(PropertyChangeOutcome.State.APPLIED, changed.state(), changed.findings().toString());
+            assertEquals(Set.of("app.topic"), changed.listenerKeys());
+            assertEquals(1, RestartLedger.size(), RestartLedger.digest().toString());
+            RestartLedger.note("unrelated subject", "an unrelated concern that must survive");
+            // Changed back: the consumer reads orders-v1 and the property says orders-v1 again,
+            // so the earlier note for this listener is withdrawn and nothing new is added.
+            var back = rebinder.apply(Map.of("app.topic", "orders-v1"));
+            assertEquals(PropertyChangeOutcome.State.APPLIED, back.state(), back.findings().toString());
+            assertEquals("orders-v1", context.getEnvironment().getProperty("app.topic"));
+            assertEquals(List.of(), RestartLedger.reasonsFor("Kafka listener OrderListener.onOrder"));
+            assertEquals(1, RestartLedger.size(), RestartLedger.digest().toString());
+            // Still accounted for, so the general "a bean read it once" note is not added either.
+            assertEquals(Set.of("app.topic"), back.listenerKeys());
+        }
+    }
+
+    @Test void propertySaveOfAnUnrelatedKeyNamesNoKafkaListener() throws Exception {
+        try (var context = orderContext()) {
+            var outcome = new SpringPropertyRebinder(List.of(context)).apply(Map.of("app.unrelated", "two", "app.topic.suffix", "x"));
+            assertEquals(PropertyChangeOutcome.State.APPLIED, outcome.state(), outcome.findings().toString());
+            assertEquals(Set.of(), outcome.listenerKeys());
+            assertEquals(0, RestartLedger.size(), RestartLedger.digest().toString());
+        }
+    }
+
     public static class NativeExpressionOwner extends Owner {
         @org.springframework.kafka.annotation.KafkaListener(id = "native-expression", topics = "${route.expression}",
                 groupId = "#{__listener.group}", autoStartup = "false")

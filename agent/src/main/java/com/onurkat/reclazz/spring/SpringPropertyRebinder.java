@@ -139,6 +139,9 @@ public final class SpringPropertyRebinder {
         List<String> rebuilt = new ArrayList<>();
         int valueFields = 0;
         List<String> failures = new ArrayList<>();
+        // Read the live consumers before anything is rebuilt: a listener the
+        // rebuild below registers again already reads the new value.
+        var listenerNotes = ListenerPlaceholderNotes.find(applicationContexts, changed);
 
         for (Object context : applicationContexts) {
             try {
@@ -156,6 +159,10 @@ public final class SpringPropertyRebinder {
         // the rebind, because the rebind is what makes the properties objects
         // current and the pool's disagreement with them is the whole signal.
         new SpringDataSourceCheck(applicationContexts).report(changed);
+        // A @KafkaListener, @RabbitListener or @JmsListener resolved its
+        // placeholders when its container was built and keeps consuming what
+        // they said then. Named, not rerouted, and never a failure of the save.
+        java.util.Set<String> listenerKeys = listenerNotes.report();
 
         if (valueFields > 0) {
             StatusReporter.success("Re-injected "
@@ -185,7 +192,7 @@ public final class SpringPropertyRebinder {
             }
         }
         return new PropertyChangeOutcome(failures.isEmpty() ? PropertyChangeOutcome.State.APPLIED
-                : PropertyChangeOutcome.State.PARTIAL, rebound, valueFields, rebuilt, failures);
+                : PropertyChangeOutcome.State.PARTIAL, rebound, valueFields, rebuilt, failures, listenerKeys);
     }
 
     void validateSelection(Map<String, String> changed, ValueSelection selection) throws Exception {

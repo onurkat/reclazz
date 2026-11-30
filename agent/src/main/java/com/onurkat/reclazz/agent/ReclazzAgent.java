@@ -2607,7 +2607,11 @@ public class ReclazzAgent {
         }
         if (!rebound.isEmpty() || applied.valueFields() > 0 || !applied.rebuilt().isEmpty()) return;
         if (levelsApplied[0] > 0 && changed.keySet().stream().allMatch(ReclazzAgent::isLoggingKey)) return;
-        if(!changed.isEmpty())reportUnconsumedProperties(changed);
+        // A key a message listener reads already has its own named note (or the
+        // listener already consumes its value); the general one would repeat it.
+        var unexplained = new java.util.LinkedHashMap<>(changed);
+        unexplained.keySet().removeAll(applied.listenerKeys());
+        if(!unexplained.isEmpty())reportUnconsumedProperties(unexplained);
     }
 
     private static void keepLoggerResetPending(com.onurkat.reclazz.spring.SpringPropertyFiles.LoggerOwner owner,java.util.Set<String> keys,String concern,String reason) {

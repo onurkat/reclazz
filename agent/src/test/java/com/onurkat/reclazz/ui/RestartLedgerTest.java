@@ -30,6 +30,20 @@ class RestartLedgerTest {
     }
 
     @Test
+    void resolveRemovesAnEntryRecordedByNoteAndOnlyThatOne() {
+        RestartLedger.note("Kafka listener OrderListener.onOrder", "still consumes topic orders-v1");
+        RestartLedger.note("Kafka listener OrderListener.onOrder", "still uses the groupId it started with");
+        RestartLedger.note("other", "still consumes topic orders-v1");
+
+        RestartLedger.resolve("Kafka listener OrderListener.onOrder", "still consumes topic orders-v1");
+
+        assertEquals(java.util.List.of("still uses the groupId it started with"),
+                RestartLedger.reasonsFor("Kafka listener OrderListener.onOrder"));
+        assertEquals(java.util.List.of("still consumes topic orders-v1"), RestartLedger.reasonsFor("other"));
+        assertEquals(2, RestartLedger.size());
+    }
+
+    @Test
     void anEntryCarriesItsSubjectAndReason() {
         RestartLedger.note("demo.Counter", "added static field(s) [TOTAL] that read as null/0");
 
