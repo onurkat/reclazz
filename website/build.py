@@ -15,7 +15,7 @@ from urllib.parse import urlsplit, unquote, quote
 from website import layout
 from website.content import EVIDENCE_GUIDES
 from website.markdown import MarkdownRenderer, reference_pages, source_dispositions, github_anchor_map
-from website.content import NOTE_IDS, OVERVIEW_IDS, COMMON_IDS, LABELS, TABLE_LABELS, metadata, support_records, guide_evidence, expand_guide, ai_index, marketing_claims, expand_claims, marketing_cards, marketing_faq, comparison_table
+from website.content import OVERVIEW_IDS, COMMON_IDS, LABELS, TABLE_LABELS, metadata, support_records, guide_evidence, expand_guide, ai_index, marketing_claims, expand_claims, marketing_cards, marketing_faq, comparison_table
 
 REPO = Path(__file__).resolve().parents[1]
 ROOT = REPO / 'website' / 'static'
@@ -153,7 +153,7 @@ def support_summary(records, renderer):
 
 def support_matrix(records,renderer):
     cats=sorted({r['category'] for r in records})
-    form='<form class="matrix-controls" hidden role="search" aria-label="Filter reload changes"><label class="matrix-query">Search changes<input id="matrix-query" type="search" placeholder="Try method, properties, endpoint" autocomplete="off"></label><label>Area<select id="matrix-category"><option value="">All areas</option>'+''.join('<option>'+escape(c)+'</option>' for c in cats)+'</select></label><label>Outcome<select id="matrix-status"><option value="">All outcomes</option>'+''.join('<option value="'+k+'">'+v+'</option>' for k,v in TABLE_LABELS.items())+'</select></label><button class="reset-filter" type="reset">Reset</button></form><p class="matrix-count" id="matrix-count" role="status" aria-live="polite">Showing '+str(len(records))+' of '+str(len(records))+' changes and scope notes</p>'
+    form='<form class="matrix-controls" hidden role="search" aria-label="Filter reload changes"><label class="matrix-query">Search changes<input id="matrix-query" type="search" placeholder="Try method, properties, endpoint" autocomplete="off"></label><label>Area<select id="matrix-category"><option value="">All areas</option>'+''.join('<option>'+escape(c)+'</option>' for c in cats)+'</select></label><label>Outcome<select id="matrix-status"><option value="">All outcomes</option>'+''.join('<option value="'+k+'">'+v+'</option>' for k,v in TABLE_LABELS.items() if any(r['status']==k for r in records))+'</select></label><button class="reset-filter" type="reset">Reset</button></form><p class="matrix-count" id="matrix-count" role="status" aria-live="polite">Showing '+str(len(records))+' of '+str(len(records))+' changes and scope notes</p>'
     def attributes(row):
         return ' id="'+row['id']+'" data-support-id="'+row['id']+'" data-category="'+escape(row['category'],quote=True)+'" data-status="'+row['status']+'" data-presentation="'+row['presentation']+'"'
     def scope(row):

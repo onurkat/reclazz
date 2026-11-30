@@ -727,14 +727,15 @@ class Stage3ContractTest(unittest.TestCase):
     def test_T1_every_row_and_note_has_the_source_badge(self):
         from website.check import rendered_records_errors
         html=self.matrix();self.assertEqual([],rendered_records_errors(html,self.records))
-        for status in ('works','conditional','restart','unverified','not-reloaded'):
+        for status in ('works','opt-in','conditional','restart','unverified','note'):
             bad=html.replace('class="badge '+status+'"','class="badge wrong"',1)
             self.assertTrue(any('badge mismatch' in e for e in rendered_records_errors(bad,self.records)),status)
         self.assertTrue(any('badge mismatch' in e for e in rendered_records_errors(html.replace('Reloads</span>','Incorrect</span>',1),self.records)))
     def test_T2_note_omission_duplicate_and_misclassification_fail(self):
         from website.check import rendered_records_errors
         html=self.matrix()
-        self.assertEqual({'jdk-new','condition-recheck','serializer','messaging-advanced','unknown-files'},{r['id'] for r in self.records if r['presentation']=='note'})
+        self.assertEqual({'jpa-retry','jpa-active','jdk-new','messaging-advanced','xml-unsupported-noop','unknown-files','serializer','condition-recheck'},{r['id'] for r in self.records if r['presentation']=='note'})
+        self.assertTrue(all((r['presentation']=='note')==(r['status']=='note') for r in self.records))
         from website.check import stage3_contract_errors
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);assets=root/'docs/assets';assets.mkdir(parents=True)
@@ -815,7 +816,7 @@ class Stage3bContractTest(unittest.TestCase):
         from website.content import GUIDE_IDS
         from website.check import guide_records_errors
         lock=json.loads((build.REPO/'website/support-status.lock.json').read_text())
-        self.assertEqual(92, len(lock))
+        self.assertEqual(93, len(lock))
         self.assertEqual(set(lock), {item for keys in GUIDE_IDS.values() for item in keys})
         self.assertIn('constructor-helper',GUIDE_IDS['spring'])
         pages={name:build.guide_rows(keys,self.records,self.renderer) for name,keys in GUIDE_IDS.items()}

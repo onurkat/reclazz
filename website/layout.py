@@ -192,6 +192,6 @@ def enhance_document(document):
     document = re.sub(r'(font-size\s*:\s*)([0-9.]+)px',lambda m:m[1]+str(max(13,float(m[2]))).removesuffix('.0')+'px',document)
     # Render only trusted, non-code blockquote notes as the callout component.
     document = re.sub(r'<blockquote>\s*<p>(?:<strong>)?(Note|Tip|Warning|Restart):(?:</strong>)?\s*(.*?)</p>\s*</blockquote>', lambda m:'<aside class="callout" data-kind="'+m[1].lower()+'"><div class="callout-label">'+icon('info' if m[1] in ('Note','Tip') else 'triangle-alert')+m[1]+'</div><p>'+m[2]+'</p></aside>', document, flags=re.S)
-    document = re.sub(r'(<span class="badge (works|conditional|restart|unverified|not-reloaded)">)', lambda m:m[1]+icon({'works':'check','conditional':'triangle-alert','restart':'rotate-cw','unverified':'circle-help','not-reloaded':'circle-minus'}[m[2]]),document)
+    document = re.sub(r'(<span class="badge (works|opt-in|conditional|restart|unverified|note|not-reloaded)">)', lambda m:m[1]+icon({'works':'check','opt-in':'check','note':'info','conditional':'triangle-alert','restart':'rotate-cw','unverified':'circle-help','not-reloaded':'circle-minus'}[m[2]]),document)
     document = re.sub(r'(<a\b[^>]*class="path-card"[^>]*>)',lambda m:m[1]+icon('book-open'),document)
     return accessible_scroll_regions(document)

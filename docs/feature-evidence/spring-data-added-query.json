@@ -15,12 +15,12 @@
         {
           "path": "docs/reload-support.md",
           "quote": "| repository | Persistence |",
-          "block_sha256": "c38b56bd1915861064e6d380e0301e3c603d00fdbb329dd7bf7b1907c9f9152d"
+          "block_sha256": "aa6978c2b1deb6e3e686eb1c3da590d56e468293a8e7f95d1b685a794a9d8a81"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### SPRING-DATA-ADDED-QUERY",
-          "block_sha256": "c3e673387f33d5a8b767cb754a6b383c2b937ff2f2990e963f602bb9a95bee65"
+          "block_sha256": "44cca378e2c285fa184b2b17c26cf27501d69c63042131819b0e8e1423e71856"
         }
       ],
       "tests": [

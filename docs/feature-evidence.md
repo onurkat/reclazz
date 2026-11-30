@@ -10187,7 +10187,7 @@ Claude audit gate.
 
 ### SPRING-DATA-ADDED-QUERY
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `ce21a427120973dbc0eec94255549f1a586402313ce39115cac46718ebeca842`); `docs/reload-support.md` (block SHA-256 `c38b56bd1915861064e6d380e0301e3c603d00fdbb329dd7bf7b1907c9f9152d`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `ce21a427120973dbc0eec94255549f1a586402313ce39115cac46718ebeca842`); `docs/reload-support.md` (block SHA-256 `aa6978c2b1deb6e3e686eb1c3da590d56e468293a8e7f95d1b685a794a9d8a81`); this block (digest in JSON).
 
 `SpringDataDerivedCallerReloadTest` saves a repository and its watched caller
 together. The new JPQL query counts two of three rows. Editing only its predicate

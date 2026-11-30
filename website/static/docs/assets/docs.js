@@ -68,7 +68,7 @@
         row.hidden = !matched;
         if (matched) visible++;
       }
-      const notes=document.querySelector('.matrix-notes');if(notes&&(terms.length||category.value||status.value))notes.open=rows.some(row=>row.dataset.presentation==='note'&&!row.hidden);
+      const notes=document.querySelector('.matrix-notes');if(notes){const filtered=terms.length||category.value||status.value;const anyNote=rows.some(row=>row.dataset.presentation==='note'&&!row.hidden);notes.hidden=Boolean(filtered)&&!anyNote;if(filtered)notes.open=anyNote;}
       count.textContent = `Showing ${visible} of ${rows.length} changes and scope notes`;
       document.getElementById('matrix-empty').hidden = visible !== 0;
       const url = new URL(location.href);

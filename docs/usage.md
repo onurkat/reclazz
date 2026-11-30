@@ -4521,8 +4521,9 @@ Tomcat/DispatcherServlet requests with native Hibernate Validator. Its constrain
 cases warm MVC and an already-held validator before adding, changing, removing
 and restoring annotations on fields that already exist in the loaded DTO. Invalid
 validation and malformed JSON are checked before controller side effects; an
-unedited DTO and context identity are controls. This is not a claim about newly
-added constrained fields, custom providers or every validation group/message policy.
+unedited DTO and context identity are controls. A newly added constrained field on a
+`@Valid` request body DTO is also enforced on the next request with Hibernate Validator.
+This is not a claim about custom providers or every validation group/message policy.
 
 With `reloadBoundary=request`, the native servlet cases hold two Callable workers
 across two saves. Finishing one request does not release the other worker's old

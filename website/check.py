@@ -399,7 +399,7 @@ def contrast_errors(css):
             value=colors[key]
             if value.startswith('var('):return color(value[6:-1])
             return value
-        for fg in ('text','muted','dim','accent','green','gold','rose','works','conditional','restart','unverified','not-reloaded'):
+        for fg in ('text','muted','dim','accent','green','gold','rose','works','opt-in','conditional','restart','unverified','note','not-reloaded'):
             for bg in ('bg','surface','surface-hover','surface-alt'):
                 if contrast_ratio(color(fg),color(bg))<4.5:errors.append('Contrast below 4.5: '+theme+' '+fg+'/'+bg)
         if contrast_ratio(color('on-accent'),color('accent-fill'))<4.5:errors.append('Button contrast below 4.5: '+theme)
@@ -701,7 +701,7 @@ def comparison_model_errors(repo, model=None):
             if 'record' in source:
                 rec=records.get(source['record'])
                 if not rec:errors.append('Unknown comparison record')
-                elif c['verdict'] not in {'works':{'yes','partial'},'conditional':{'partial'},'restart':{'no'},'unverified':{'not-documented'},'not-reloaded':{'no','not-documented'}}[rec['status']]:errors.append('Comparison record status upgraded')
+                elif c['verdict'] not in {'works':{'yes','partial'},'opt-in':{'partial'},'note':{'not-documented'},'conditional':{'partial'},'restart':{'no'},'unverified':{'not-documented'},'not-reloaded':{'no','not-documented'}}[rec['status']]:errors.append('Comparison record status upgraded')
             if 'doc' in source:
                 name,_,fragment=source['doc'].partition('#');path=repo/name
                 if not path.is_file() or fragment not in heading_ids(path):errors.append('Missing comparison document anchor: '+source['doc'])

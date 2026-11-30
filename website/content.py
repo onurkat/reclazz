@@ -11,14 +11,15 @@ from urllib.parse import urlsplit, unquote
 from markdown_it import MarkdownIt
 from website.markdown import EVIDENCE_GUIDES, slug
 
-LABELS = {'works': 'Reloads', 'conditional': 'Reloads, with a condition', 'restart': 'Needs a restart',
-          'unverified': 'Not verified yet', 'not-reloaded': 'No change applied'}
-TABLE_LABELS = dict(LABELS, conditional='With conditions', restart='Restart', unverified='Unverified', **{'not-reloaded': 'No reload'})
-NOTE_IDS = {'jdk-new','condition-recheck','serializer','messaging-advanced','unknown-files'}
+LABELS = {'works': 'Reloads', 'opt-in': 'Reloads after you turn on a setting', 'conditional': 'Reloads, with a condition',
+          'restart': 'Needs a restart', 'unverified': 'Not verified yet', 'note': 'Note',
+          'not-reloaded': 'No change applied'}
+TABLE_LABELS = dict(LABELS, **{'opt-in': 'Needs a setting'}, conditional='With conditions', restart='Restart',
+                    unverified='Unverified', **{'not-reloaded': 'No reload'})
 OVERVIEW_IDS = ['method-body','added-method','repository','bean','mvc','boot-properties','items']
 COMMON_IDS = ['method-body','added-method','repository','instance-field','bean','component','bean-factory','mvc','boot-properties','value','items','sap-config','backoffice-config']
 
-GUIDE_IDS = {'sap-commerce': ['items', 'sap-schema', 'sap-config', 'sap-value-rebind', 'sap-localization', 'impex', 'interceptor', 'occ', 'backoffice-config', 'backoffice-socket', 'backoffice-module', 'sap-process', 'sap-solr-reindex', 'webapp-reload', 'sap-webroot', 'extension'], 'spring': ['bean', 'component', 'bean-factory', 'injection', 'new-lifecycle', 'service-advice', 'security', 'aspect', 'scheduled', 'event', 'transaction-event', 'async', 'constructor-helper', 'constructor-dependency', 'custom-scope', 'mvc', 'mvc-interceptor-registration', 'exception-handler', 'binder-model', 'jackson', 'gson', 'constraint', 'web-security', 'kafka', 'jms', 'jms-reply', 'rabbit', 'listener-expression', 'property-route', 'consumer-helper', 'rabbit-helper', 'mixed-listener', 'messaging-advanced', 'condition-recheck', 'serializer'], 'configuration': ['boot-properties', 'boot-yaml', 'key-removal', 'config-topology', 'config-import', 'datasource-switch', 'value', 'xml-property', 'xml-recreate', 'xml-policy', 'xml-unsupported-noop', 'xml-resource', 'message', 'template', 'packaged-resource', 'logging', 'unknown-files'], 'persistence': ['jpa-existing', 'jpa-new', 'jpa-retry', 'jpa-active', 'repository', 'cache', 'custom-cache'], 'java': ['method-body', 'added-method', 'instance-field', 'field-caller', 'static-field', 'static-reset', 'inlined-constant', 'enum-tail', 'enum-reorder', 'interface', 'superclass', 'record-components', 'reflection', 'jdk-new'], 'troubleshooting': ['request-boundary', 'build-failure', 'dependency']}
+GUIDE_IDS = {'sap-commerce': ['items', 'sap-schema', 'sap-config', 'sap-value-rebind', 'sap-localization', 'impex', 'interceptor', 'occ', 'backoffice-config', 'backoffice-socket', 'backoffice-module', 'sap-process', 'sap-solr-reindex', 'webapp-reload', 'sap-webroot', 'extension'], 'spring': ['bean', 'component', 'bean-factory', 'injection', 'new-lifecycle', 'service-advice', 'security', 'aspect', 'scheduled', 'event', 'transaction-event', 'async', 'constructor-helper', 'constructor-dependency', 'custom-scope', 'mvc', 'mvc-interceptor-registration', 'exception-handler', 'binder-model', 'jackson', 'gson', 'constraint', 'web-security', 'kafka', 'jms', 'jms-reply', 'rabbit', 'listener-expression', 'property-route', 'consumer-helper', 'rabbit-helper', 'mixed-listener', 'messaging-advanced', 'condition-recheck', 'serializer'], 'configuration': ['boot-properties', 'boot-yaml', 'key-removal', 'config-topology', 'config-import', 'datasource-switch', 'value', 'xml-property', 'xml-recreate', 'xml-policy', 'xml-unsupported-noop', 'xml-resource', 'message', 'template', 'packaged-resource', 'logging', 'unknown-files'], 'persistence': ['jpa-existing', 'jpa-new', 'jpa-retry', 'jpa-active', 'repository', 'cache', 'custom-cache'], 'java': ['method-body', 'added-method', 'instance-field', 'field-caller', 'static-field', 'static-reset', 'inlined-constant', 'enum-tail', 'enum-reorder', 'interface', 'superclass', 'record-components', 'reflection', 'reflection-other', 'jdk-new'], 'troubleshooting': ['request-boundary', 'build-failure', 'dependency']}
 OPTION_GROUPS = {'Common': ['watchDirs', 'excludeClasses', 'excludePatterns', 'debounceMs', 'startupDelaySec', 'structuralReload', 'platform', 'mavenCompiler'], 'SAP Commerce': ['hybrisHome', 'watchExtensions', 'autoCompile', 'autoImpex', 'impexAllowRemove', 'autoUpdateRunningSystem', 'backofficeConfigReset', 'autoSolrReindex'], 'Opt-in behaviour': ['jpaRefresh', 'resetStatics', 'reloadBoundary', 'refreshOwnersOnHelper'], 'Diagnostics': ['verbose', 'statusPort', 'portFile', 'wrapOutput', 'transformDumpDir', 'verifyTransform', 'sessionLog']}
 
 SUPPORT_COLUMNS = ['ID', 'Area', 'Change', 'Outcome', 'Conditions', 'Next action', 'Reference']
@@ -72,7 +73,7 @@ def support_records(repo):
         ids.add(key)
         records.append(dict(id=key, category=area, title=title, status=status,
                             conditions=conditions, action=action, source=source,
-                            presentation='note' if key in NOTE_IDS else 'row'))
+                            presentation='note' if status == 'note' else 'row'))
     if not records: raise ValueError('Empty support table')
     return records
 
