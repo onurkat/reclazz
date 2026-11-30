@@ -437,6 +437,11 @@ public final class MemberForge {
         Constructor<?> constructor;
         try{constructor=owner.getDeclaredConstructor(type.parameterArray());}catch(NoSuchMethodException absent){
             if(RecordSchema.virtualState(owner)!=null||RecordCaller.current(owner)!=null)throw absent;
+            // A constructor the source removed is still on the loaded class with
+            // its previous body. Falling back to it ran that body, with the new
+            // version's lambdas and helpers, for a caller a restart would have
+            // failed to link: answer what a restart answers.
+            if(ReflectionBridge.removedConstructor(owner,type.parameterArray()))throw absent;
             return null;
         }
         MethodHandle snapshot=MethodForge.snapshotTarget(constructor);
@@ -501,7 +506,14 @@ public final class MemberForge {
     }
     public static Object invokeConstructor(MethodHandles.Lookup lookup,Class<?> owner,String descriptor,Object[] values) throws Throwable {
         MethodType type=MethodType.fromMethodDescriptorString(descriptor,owner.getClassLoader());
-        MethodHandle target=findConstructor(lookup,owner,type);
+        MethodHandle target;
+        try{target=findConstructor(lookup,owner,type);}catch(NoSuchMethodException absent){
+            // A `new` of a constructor that no longer exists links to nothing
+            // after a restart; the bytecode form of that answer is this error.
+            if(!ReflectionBridge.removedConstructor(owner,type.parameterArray()))throw absent;
+            throw new NoSuchMethodError("'void "+owner.getName()+".<init>"+type.toMethodDescriptorString()
+                    +"' was removed by a reload");
+        }
         if(target==null)target=lookup.findConstructor(owner,type);
         return target.asFixedArity().invokeWithArguments(values);
     }

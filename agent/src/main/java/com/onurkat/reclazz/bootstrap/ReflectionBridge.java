@@ -69,8 +69,17 @@ public final class ReflectionBridge {
         var record=RecordSchema.virtualMembers(owner);
         if(record!=null)return record.constructors().stream().filter(c->!publicOnly
                 ||java.lang.reflect.Modifier.isPublic(c.getModifiers())).toArray(java.lang.reflect.Constructor<?>[]::new);
-        var added=stateFor(owner).addedConstructors;if(added.isEmpty())return original;
-        var result=new ArrayList<java.lang.reflect.Constructor<?>>(java.util.Arrays.asList(original));
+        var added=stateFor(owner).addedConstructors;
+        // A constructor the save removed stays on the loaded class (the JVM
+        // will not delete it), and a framework that kept seeing it next to its
+        // replacement acted on both: Jackson refused a DTO whose @JsonCreator
+        // constructor gained a parameter as having two property-based
+        // creators, so every request answered 415 until a restart.
+        var removed=REMOVED_OVERLOADS.get(owner);
+        if(added.isEmpty()&&removed.isEmpty())return original;
+        var result=new ArrayList<java.lang.reflect.Constructor<?>>(original.length+added.size());
+        for(var ctor:original)if(removed.isEmpty()||!removed.contains("<init>"+descriptor(ctor.getParameterTypes(),void.class)))result.add(ctor);
+        if(added.isEmpty()&&result.size()==original.length)return original;
         for(var ctor:added)if((!publicOnly || java.lang.reflect.Modifier.isPublic(ctor.getModifiers())) && !result.contains(ctor))result.add(ctor);
         return result.toArray(java.lang.reflect.Constructor<?>[]::new);
     }
@@ -262,6 +271,13 @@ public final class ReflectionBridge {
     };
 
     /** @param methods name followed by JVM descriptor, {@code probe()Ljava/lang/String;} */
+    /** Whether a reload removed this constructor from the source; the loaded class still has it. */
+    public static boolean removedConstructor(Class<?> owner, Class<?>[] parameters) {
+        if (owner == null) return false;
+        var removed = REMOVED_OVERLOADS.get(owner);
+        return !removed.isEmpty() && removed.contains("<init>" + descriptor(parameters, void.class));
+    }
+
     public static void hideRemovedOverloads(Class<?> clazz, java.util.Set<String> methods) {
         if (clazz != null && methods != null) REMOVED_OVERLOADS.get(clazz).addAll(methods);
     }

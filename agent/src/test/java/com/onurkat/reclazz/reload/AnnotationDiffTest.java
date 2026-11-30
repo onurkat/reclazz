@@ -128,6 +128,36 @@ class AnnotationDiffTest extends TransformTestBase {
                 "removing an annotation must register");
     }
 
+    /**
+     * A creator constructor that gains a parameter moves its annotation to a
+     * new descriptor. The frameworks still re-scan (isAnnotationsChanged), but
+     * no annotation on a member both versions declare changed, so there is
+     * nothing only a redefinition could deliver and no restart to ask for.
+     */
+    @Test
+    void annotationsOnAddedOrRemovedMembersAreNotSurvivingChanges() {
+        byte[] before = compileOne(
+                "public class Subject { final String a; @Deprecated public Subject(String a) { this.a = a; }"
+                        + " @Route(\"/x\") public String handle() { return a; } }");
+        byte[] after = compileOne(
+                "public class Subject { final String a; final String b; @Deprecated public Subject(String a, String b) { this.a = a; this.b = b; }"
+                        + " @Route(\"/x\") public String handle() { return a; } @Route(\"/y\") public String added() { return b; } }");
+        var moved = StructuralAnalyzer.analyze(metadataFor(before), after);
+        assertTrue(moved.isAnnotationsChanged(), "the re-scans still see a change");
+        assertFalse(moved.isSurvivingAnnotationsChanged(), "only added and removed members carry the difference");
+
+        byte[] edited = compileOne(
+                "public class Subject { final String a; @Deprecated public Subject(String a) { this.a = a; }"
+                        + " @Route(\"/z\") public String handle() { return a; } }");
+        assertTrue(StructuralAnalyzer.analyze(metadataFor(before), edited).isSurvivingAnnotationsChanged(),
+                "a value changed on a member both versions declare");
+        byte[] classLevel = compileOne(
+                "@Route(\"/c\") public class Subject { final String a; @Deprecated public Subject(String a, String b) { this.a = a; }"
+                        + " @Route(\"/x\") public String handle() { return a; } }");
+        assertTrue(StructuralAnalyzer.analyze(metadataFor(before), classLevel).isSurvivingAnnotationsChanged(),
+                "a class annotation counts even when members moved too");
+    }
+
     @Test
     void aClassLevelAnnotationCountsToo() {
         byte[] before = compileOne(

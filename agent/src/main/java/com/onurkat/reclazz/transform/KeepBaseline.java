@@ -111,6 +111,25 @@ public final class KeepBaseline {
                     .allMatch(old -> Objects.equals(old.getValue(),next.get(old.getKey())));
         } catch(RuntimeException | LinkageError unavailable) { return false; }
     }
+    /**
+     * Whether every physical constructor the new source still declares keeps
+     * its body. A constructor the source no longer declares is not an edit
+     * of one: the removal splice keeps its previous body in the payload, and
+     * when that is not possible the reloader names the refusal itself. The
+     * strict {@link #constructorBodiesUnchanged} stays the record receipt,
+     * where a canonical constructor that went away is the change.
+     */
+    public static synchronized boolean survivingConstructorBodiesUnchanged(Class<?> type, byte[] raw) {
+        if(type==null)return false;
+        Entry entry=owners(type.getClassLoader(),false).get(type.getName().replace('.','/'));
+        if(entry==null || entry.physicalConstructors==null)return false;
+        try {
+            Map<String,Long> next=fingerprint(raw).constructors();
+            return entry.physicalConstructors.entrySet().stream()
+                    .filter(old -> next.containsKey(old.getKey()))
+                    .allMatch(old -> Objects.equals(old.getValue(),next.get(old.getKey())));
+        } catch(RuntimeException | LinkageError unavailable) { return false; }
+    }
     public static synchronized boolean staticInitializerUnchanged(Class<?> type,byte[] raw) {
         if(type==null)return false;
         Entry entry=owners(type.getClassLoader(),false).get(type.getName().replace('.','/'));
@@ -127,12 +146,20 @@ public final class KeepBaseline {
             Fingerprint admitted=fingerprint(raw);
             Map<String,Long> next=admitted.constructors();
             if(entry.physicalConstructors!=null) {
-                if(!next.keySet().containsAll(entry.physicalConstructors.keySet()))entry.physicalConstructors=null;
-                else {
-                    Map<String,Long> physical=new TreeMap<>();
-                    for(String descriptor:entry.physicalConstructors.keySet())physical.put(descriptor,next.get(descriptor));
-                    entry.physicalConstructors=Map.copyOf(physical);
+                // An ordinary class admitted without a constructor its source
+                // removed had that constructor's previous body spliced back
+                // (the JVM refuses a payload that is missing it), so it keeps
+                // the old print. A record's canonical constructor is the
+                // record receipt's business, which drops the proof as before.
+                if(type.isRecord() && !next.keySet().containsAll(entry.physicalConstructors.keySet())) {
+                    entry.physicalConstructors=null;
+                    entry.physicalInitializers=admitted.initializers();
+                    return;
                 }
+                Map<String,Long> physical=new TreeMap<>();
+                for(var old:entry.physicalConstructors.entrySet())
+                    physical.put(old.getKey(),next.containsKey(old.getKey())?next.get(old.getKey()):old.getValue());
+                entry.physicalConstructors=Map.copyOf(physical);
             }
             entry.physicalInitializers=admitted.initializers();
         } catch(RuntimeException | LinkageError unavailable) {entry.physicalConstructors=null;entry.physicalInitializers=null;}

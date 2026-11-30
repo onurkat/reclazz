@@ -57,6 +57,34 @@ class ReflectionBridgePublicLookupTest {
         assertEquals(RemovableDefault.class, ReflectionBridge.getMethod(Child.class, "changed", int.class).getDeclaringClass());
     }
 
+    public static class Creator {
+        public Creator(String name) { }
+        public Creator(String name, String note) { }
+    }
+
+    /**
+     * A constructor the save removed stays on the loaded class. Left visible
+     * next to its replacement, Jackson read two property-based creators and
+     * refused the type, so the endpoint answered 415 for every body.
+     */
+    @Test
+    void removedConstructorIsHiddenFromConstructorRootsAndComesBackWhenRestored() {
+        var roots = Creator.class.getDeclaredConstructors();
+        assertSame(roots, ReflectionBridge.mergeConstructorRoots(roots, Creator.class, false),
+                "an untouched class keeps its array, no copy");
+        var removed = java.util.Set.of("<init>(Ljava/lang/String;)V");
+        try {
+            ReflectionBridge.hideRemovedOverloads(Creator.class, removed);
+            var visible = ReflectionBridge.mergeConstructorRoots(roots, Creator.class, false);
+            assertEquals(1, visible.length, Arrays.toString(visible));
+            assertEquals(2, visible[0].getParameterCount());
+            assertEquals(1, ReflectionBridge.mergeConstructorRoots(roots, Creator.class, true).length);
+        } finally {
+            ReflectionBridge.unhideRestoredOverloads(Creator.class, removed);
+        }
+        assertEquals(2, ReflectionBridge.mergeConstructorRoots(roots, Creator.class, false).length);
+    }
+
     /** Stands in for a reloaded class; the "added" members are forged onto it. */
     public static class Host {
         public String original() { return "original"; }

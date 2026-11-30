@@ -20,6 +20,39 @@ class KeepBaselineTest {
         var m=w.visitMethod(Opcodes.ACC_PUBLIC|Opcodes.ACC_STATIC,"value","()I",null,null);
         m.visitCode();m.visitLdcInsn(constant);m.visitInsn(Opcodes.IRETURN);m.visitMaxs(1,0);m.visitEnd();w.visitEnd();return w.toByteArray();
     }
+    /** example/Baseline with the given constructors, each pushing its constant before super(). */
+    private static byte[] constructors(Map<String,Integer> bodies) {
+        var w=new ClassWriter(0);w.visit(Opcodes.V17,Opcodes.ACC_PUBLIC,"example/Baseline",null,"java/lang/Object",null);
+        for(var body:bodies.entrySet()) {
+            var m=w.visitMethod(Opcodes.ACC_PUBLIC,"<init>",body.getKey(),null,null);
+            m.visitCode();m.visitLdcInsn(body.getValue());m.visitInsn(Opcodes.POP);
+            m.visitVarInsn(Opcodes.ALOAD,0);m.visitMethodInsn(Opcodes.INVOKESPECIAL,"java/lang/Object","<init>","()V",false);
+            m.visitInsn(Opcodes.RETURN);m.visitMaxs(1,Type.getArgumentsAndReturnSizes(body.getKey())>>2);m.visitEnd();
+        }
+        w.visitEnd();return w.toByteArray();
+    }
+
+    /**
+     * A constructor the source removed is not an edited one: the removal
+     * splice keeps its previous body. One both versions declare, with a new
+     * body, still is. The strict check keeps treating the removal as a change,
+     * which the record receipt depends on.
+     */
+    @Test void survivingConstructorCheckIgnoresRemovedDescriptorsOnly() {
+        var loader=new Loader();byte[] old=constructors(Map.of("(Ljava/lang/String;)V",1));Class<?> type=loader.define(old);
+        KeepBaseline.capture(loader,"example/Baseline",old);
+        byte[] replaced=constructors(Map.of("(Ljava/lang/String;Ljava/lang/String;)V",2));
+        assertTrue(KeepBaseline.survivingConstructorBodiesUnchanged(type,replaced));
+        assertFalse(KeepBaseline.constructorBodiesUnchanged(type,replaced));
+        byte[] edited=constructors(Map.of("(Ljava/lang/String;)V",3,"(Ljava/lang/String;Ljava/lang/String;)V",2));
+        assertFalse(KeepBaseline.survivingConstructorBodiesUnchanged(type,edited));
+        // Admitted with the removed constructor's previous body spliced back:
+        // its print is kept, and the next save that still lacks it is no edit.
+        KeepBaseline.constructorBodiesApplied(type,replaced);
+        assertTrue(KeepBaseline.survivingConstructorBodiesUnchanged(type,replaced));
+        assertTrue(KeepBaseline.constructorBodiesUnchanged(type,old));
+    }
+
     private static MethodNode callback(boolean wider) {
         MethodNode method = new MethodNode(Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC, "callback", "()V", null, null);
         LabelNode start = new LabelNode(), narrowEnd = new LabelNode(), wideEnd = new LabelNode(), handler = new LabelNode();

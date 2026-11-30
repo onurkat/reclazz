@@ -129,7 +129,45 @@ public class StructuralAnalyzer {
         result.previousOperationDescriptors = original.getOperationDescriptors() == null ? null
                 : Set.copyOf(original.getOperationDescriptors());
         result.newOperationDescriptors = AnnotationSignatures.operationDescriptors(newBytecode);
+        if (annotationsChanged) {
+            result.survivingAnnotationsChanged = survivingAnnotationsChanged(original.getAnnotations(),
+                    newAnnotations, addedMethods, removedMethods, addedFields, removedFields);
+        }
         return result;
+    }
+
+    /**
+     * Whether an annotation changed on the class itself or on a member both
+     * versions declare. The ones on a member the save added or removed do not
+     * count: the added member is shown to reflection with its own annotations,
+     * and the removed one is hidden from it. Counting them made a creator
+     * constructor that gained a parameter, and so moved its @JsonCreator to a
+     * new descriptor, ask for a restart that would change nothing.
+     */
+    static boolean survivingAnnotationsChanged(Set<String> before, Set<String> after,
+                                               Set<String> addedMethods, Set<String> removedMethods,
+                                               Set<String> addedFields, Set<String> removedFields) {
+        Set<String> gone = new java.util.HashSet<>();
+        for (String key : addedMethods) gone.add("method " + key.replaceFirst(":", ""));
+        for (String key : removedMethods) gone.add("method " + key.replaceFirst(":", ""));
+        for (String key : addedFields) gone.add("field " + key);
+        for (String key : removedFields) gone.add("field " + key);
+        Set<String> changed = new LinkedHashSet<>(before);
+        changed.addAll(after);
+        Set<String> common = new LinkedHashSet<>(before);
+        common.retainAll(after);
+        changed.removeAll(common);
+        for (String signature : changed) {
+            if (!gone.contains(annotationOwner(signature))) return true;
+        }
+        return false;
+    }
+
+    /** "method name(desc)V" or "field name:desc" or "class", as AnnotationSignatures writes it. */
+    private static String annotationOwner(String signature) {
+        if (!signature.startsWith("method ") && !signature.startsWith("field ")) return "class";
+        int second = signature.indexOf(' ', signature.indexOf(' ') + 1);
+        return second < 0 ? signature : signature.substring(0, second);
     }
 
     private static class NewClassCollector extends ClassVisitor {
@@ -169,6 +207,7 @@ public class StructuralAnalyzer {
      */
     public static class StructuralDiff {
         private Set<String> previousOperationDescriptors;
+        private Boolean survivingAnnotationsChanged;
         private Set<String> newOperationDescriptors = Set.of();
         public Set<String> getPreviousOperationDescriptors() { return previousOperationDescriptors; }
         public Set<String> getNewOperationDescriptors() { return newOperationDescriptors; }
@@ -239,6 +278,15 @@ public class StructuralAnalyzer {
         }
 
         public boolean isAnnotationsChanged() { return annotationsChanged; }
+
+        /**
+         * Annotations changed on the class or on a member both versions
+         * declare: what only a redefinition delivers. For the restart note;
+         * the framework re-scans still follow {@link #isAnnotationsChanged()}.
+         */
+        public boolean isSurvivingAnnotationsChanged() {
+            return survivingAnnotationsChanged == null ? annotationsChanged : survivingAnnotationsChanged;
+        }
 
         public Set<String> getNewAnnotations() { return newAnnotations; }
 

@@ -67,6 +67,24 @@ public final class AddedMemberStripper {
                                  java.util.Set<String> addedMethods,
                                  java.util.List<TransformContext.MethodSig> removedMethods,
                                  java.util.List<TransformContext.FieldSig> removedFields) {
+        return reshape(newBytecode, addedFields, addedMethods, removedMethods, removedFields, false);
+    }
+
+    /**
+     * @param constructorStubs also put a removed constructor back, as a stub
+     *        that throws. Only for a payload whose caller then splices the
+     *        constructor's previous body over that stub: a constructor is
+     *        what other classes call with {@code new}, and a stub reaching
+     *        the loaded class would make that throw. Without a splice the
+     *        constructor stays out, the JVM refuses the redefinition, and the
+     *        previous body stays, which is the safer of the two failures.
+     */
+    public static byte[] reshape(byte[] newBytecode,
+                                 java.util.Set<String> addedFields,
+                                 java.util.Set<String> addedMethods,
+                                 java.util.List<TransformContext.MethodSig> removedMethods,
+                                 java.util.List<TransformContext.FieldSig> removedFields,
+                                 boolean constructorStubs) {
         byte[] stripped = strip(newBytecode, addedFields, addedMethods);
         if (removedMethods.isEmpty() && removedFields.isEmpty()) return stripped;
 
@@ -82,7 +100,8 @@ public final class AddedMemberStripper {
                     if (fv != null) fv.visitEnd();
                 }
                 for (var m : removedMethods) {
-                    if ("<init>".equals(m.name()) || "<clinit>".equals(m.name())) continue;
+                    if ("<clinit>".equals(m.name())) continue;
+                    if ("<init>".equals(m.name()) && !constructorStubs) continue;
                     writeStub(writer, m);
                 }
                 super.visitEnd();
@@ -109,7 +128,9 @@ public final class AddedMemberStripper {
         mv.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESPECIAL,
                 "java/lang/UnsupportedOperationException", "<init>", "(Ljava/lang/String;)V", false);
         mv.visitInsn(org.objectweb.asm.Opcodes.ATHROW);
-        mv.visitMaxs(3, 1 + org.objectweb.asm.Type.getArgumentTypes(m.descriptor()).length);
+        // Slots, not arguments: a long or double takes two (the count
+        // includes a receiver, one spare slot for a static method).
+        mv.visitMaxs(3, org.objectweb.asm.Type.getArgumentsAndReturnSizes(m.descriptor()) >> 2);
         mv.visitEnd();
     }
 

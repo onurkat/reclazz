@@ -4,7 +4,6 @@
  */
 package com.onurkat.reclazz.e2e;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,39 +34,63 @@ class ProbeJacksonAddedPropertyShapesTest {
     void addedPropertyArrives(String shape) throws Exception { exercise(shape); }
 
     /**
-     * Current behaviour for a class with an explicit {@code @JsonCreator}
-     * constructor: the constructor edit is named as waiting on a restart, and
-     * meanwhile the endpoint answers 415 for the new and the old body shape.
+     * A class with an explicit {@code @JsonCreator} constructor that gains a
+     * parameter. The removed one-argument constructor keeps its previous body
+     * in the redefinition and is hidden from reflection, so the save is
+     * admitted, Jackson sees one creator, and a later save of the same class
+     * is admitted too. Nothing waits on a restart: code that still calls the
+     * removed constructor gets NoSuchMethodError, as after one, and the
+     * notice that says so is not a restart item. It used to be refused
+     * ("attempted to delete a method"), named as a constructor edit and an
+     * annotation edit waiting on a restart, and every later save of the class
+     * was refused the same way.
      */
-    @Test void creatorConstructorEditIsNamedAsWaitingOnRestart() throws Exception {
+    @Test void creatorParameterAddedIsAdmittedAndLaterSavesApply() throws Exception {
         try (var app = builder(tmp).with("Dto", dto("creator", false)).with("Controller", CONTROLLER).start()) {
             int port = port(app);
             assertEquals("name=a", postJson(port, "/echo", "{\"name\":\"a\",\"note\":\"early\"}").body(), app.tail());
             app.rewrite("Dto", dto("creator", true));
             awaitReload(app, "Dto", 1);
-            app.awaitOrFail("Constructor bodies not refreshed for app.Dto", "constructor edit was not named");
-            app.awaitOrFail("restart to apply the constructor edit", "constructor edit did not ask for a restart");
-            app.awaitOrFail("now wait on a restart", "the save did not report pending restart work");
-            var response = postJson(port, "/echo", "{\"name\":\"b\",\"note\":\"hello\"}");
+            var response = settle(() -> postJson(port, "/echo", "{\"name\":\"b\",\"note\":\"hello\"}"),
+                    r -> r.statusCode() == 200 && r.body().equals("name=b;note=hello"));
             var oldShape = postJson(port, "/echo", "{\"name\":\"c\"}");
             System.out.println("[probe P3 creator] new-shape=" + response.statusCode() + " old-shape=" + oldShape.statusCode()
-                    + " log=" + lines(app, "restart", "Conflicting property-based creators"));
-            // Current, unwanted side effect, recorded so a fix flips this test:
-            // the endpoint that worked before the save now rejects every body.
-            // Delete these two lines when addedCreatorPropertyArrives is enabled.
-            assertEquals(415, response.statusCode(), response.body());
-            assertEquals(415, oldShape.statusCode(), oldShape.body());
+                    + " log=" + lines(app, "app.Dto", "Conflicting property-based creators"));
+            assertEquals(200, response.statusCode(), response.body() + app.tail());
+            assertEquals("name=b;note=hello", response.body(), app.tail());
+            assertEquals(200, oldShape.statusCode(), oldShape.body() + app.tail());
+            assertEquals("name=c;note=null", oldShape.body(), app.tail());
+            assertNoRestartWork(app);
+
+            // A later save of the same class: a refused first save made this
+            // one refused too, because the payload was still one constructor
+            // short of the loaded class.
+            app.rewrite("Dto", dto("creator", true).replace("return \"name=\"", "return \"v2:name=\""));
+            awaitReload(app, "Dto", 2);
+            var later = settle(() -> postJson(port, "/echo", "{\"name\":\"d\",\"note\":\"again\"}"),
+                    r -> r.statusCode() == 200 && r.body().equals("v2:name=d;note=again"));
+            assertEquals("v2:name=d;note=again", later.body(), app.tail());
+            assertEquals("v2:name=e;note=null", postJson(port, "/echo", "{\"name\":\"e\"}").body(), app.tail());
+            assertNoRestartWork(app);
         }
     }
 
+    private static void assertNoRestartWork(com.onurkat.reclazz.e2e.harness.WatchedApp app) {
+        assertTrue(lines(app, "Conflicting property-based creators").isEmpty(), app.tail());
+        assertTrue(lines(app, "Native redefine refusal for app.Dto").isEmpty(), app.tail());
+        assertTrue(lines(app, "Constructor bodies not refreshed for app.Dto").isEmpty(), app.tail());
+        assertTrue(lines(app, "Annotation metadata not refreshed for app.Dto").isEmpty(), app.tail());
+        assertFalse(lines(app, "Removed constructor Dto(String) in app.Dto").isEmpty(), app.tail());
+        assertTrue(app.output().stream().noneMatch(l -> l.contains("app.Dto")
+                && (l.contains("on a restart") || l.contains("ask PENDING"))), app.tail());
+    }
+
     /**
-     * Expected behaviour (after a restart this works). Currently the old
-     * one-argument {@code @JsonCreator} constructor stays next to the new one,
-     * Jackson fails with "Conflicting property-based creators", and the
-     * endpoint answers 415 Unsupported Media Type for every request, old shape
-     * included, until the restart Reclazz asked for.
+     * Works like after a restart. The old one-argument {@code @JsonCreator}
+     * constructor used to stay visible next to the new one, Jackson failed
+     * with "Conflicting property-based creators", and the endpoint answered
+     * 415 Unsupported Media Type for every request until a restart.
      */
-    @Disabled("probe: @JsonCreator constructor gains a parameter -> restart named, but endpoint returns 415 for every body (Conflicting property-based creators) until restart")
     @Test void addedCreatorPropertyArrives() throws Exception { exercise("creator"); }
 
     private void exercise(String shape) throws Exception {

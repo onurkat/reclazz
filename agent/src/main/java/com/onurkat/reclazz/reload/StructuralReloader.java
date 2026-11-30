@@ -570,7 +570,11 @@ public class StructuralReloader {
             StructuralAnalyzer.StructuralDiff diff) {
         java.util.Set<String> keys = new java.util.LinkedHashSet<>();
         for (var m : diff.getRemovedMethodSigs()) {
-            if ("<init>".equals(m.name()) || "<clinit>".equals(m.name())) continue;
+            // A removed constructor is kept too. Left out, the payload was one
+            // member short of the loaded class, the JVM refused it, and so it
+            // refused every later save of the class until a restart: a DTO
+            // whose @JsonCreator gained a parameter stopped taking edits.
+            if ("<clinit>".equals(m.name())) continue;
             // A body that is not there in the first place has nothing to keep.
             if ((m.access() & (Modifier.ABSTRACT | Modifier.NATIVE)) != 0) continue;
             keys.add(m.name() + ":" + m.descriptor());
@@ -617,7 +621,9 @@ public class StructuralReloader {
                     "no last-known-good bytecode is cached for this class", null);
         }
         try {
-            byte[] stripped = reshapeForRedefinition(newBytecode, diff, loadedClass);
+            // A removed constructor enters as a stub only here, where the
+            // splice below replaces it with the previous body or refuses.
+            byte[] stripped = reshapeForRedefinition(newBytecode, diff, loadedClass, true);
             // doTransform records metadata as a side effect and this payload
             // is not the class the reload installs, so the record from before
             // is put back: a refusal below must leave no trace.
@@ -670,6 +676,38 @@ public class StructuralReloader {
                     Plural.word(removal.kept().size(), "removed method ", "removed methods ")
                             + removal.kept() + " whose existing callers keep the previous implementation");
         }
+    }
+
+    private static final java.util.Set<String> KEPT_CONSTRUCTORS_SAID =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * A removed constructor whose previous body the redefinition kept. A
+     * {@code new} in watched code now fails with NoSuchMethodError (see
+     * MemberForge.invokeConstructor), which is what a restart gives a caller
+     * that was not recompiled, so this is a restart-equivalent notice and not
+     * a restart item. A Constructor or MethodHandle obtained before the save
+     * still reaches the previous body; the notice says so.
+     */
+    private static void reportKeptConstructors(String className, StructuralAnalyzer.StructuralDiff diff) {
+        java.util.List<String> kept = new java.util.ArrayList<>();
+        String simple = className.substring(className.lastIndexOf('.') + 1);
+        for (var m : diff.getRemovedMethodSigs()) {
+            if (!"<init>".equals(m.name())) continue;
+            kept.add(simple + "(" + java.util.Arrays.stream(org.objectweb.asm.Type.getArgumentTypes(m.descriptor()))
+                    .map(t -> { String n = t.getClassName(); return n.substring(n.lastIndexOf('.') + 1); })
+                    .collect(java.util.stream.Collectors.joining(", ")) + ")");
+        }
+        if (kept.isEmpty()) return;
+        String names = String.join(", ", kept);
+        // Every later save of the class keeps the same constructor again; said once.
+        if (!KEPT_CONSTRUCTORS_SAID.add(className + "#" + names)) return;
+        ReloadVerification.restartEquivalentNotice(
+                // ledger-exempt: a restart gives the stale callers NoSuchMethodError too.
+                Plural.word(kept.size(), "Removed constructor ", "Removed constructors ") + names
+                + " in " + className + ": code that still calls " + (kept.size() == 1 ? "it" : "them")
+                + " gets NoSuchMethodError, as after a restart; a Constructor or MethodHandle obtained"
+                + " before the save keeps the previous body.");
     }
 
     /** "c (calls yalnizB2, which only Base2 provides)" for each pinned method. */
@@ -1711,8 +1749,14 @@ public class StructuralReloader {
                 final byte[] payloadToApply = redefinePayload;
                 final boolean keptBodies = removedBodiesKept;
                 final RemovalPrep keptPrep = kept;
-                final boolean constructorEdit = !com.onurkat.reclazz.transform.KeepBaseline
-                        .constructorBodiesUnchanged(targetClass,newBytecode);
+                // A removed constructor is not an edit of one when its previous
+                // body went back into the payload. When it could not, the
+                // payload is short of it and the refusal below is about it.
+                boolean removedConstructorLost = !keptBodies && diff.getRemovedMethodSigs().stream()
+                        .anyMatch(m -> "<init>".equals(m.name()));
+                final boolean constructorEdit = removedConstructorLost
+                        || !com.onurkat.reclazz.transform.KeepBaseline
+                        .survivingConstructorBodiesUnchanged(targetClass,newBytecode);
                 final boolean initializerEdit=!com.onurkat.reclazz.transform.KeepBaseline.staticInitializerUnchanged(targetClass,newBytecode);
                 // What this class does with the outcome, now or at the end of
                 // the batch it is part of. See redefine().
@@ -1726,7 +1770,18 @@ public class StructuralReloader {
                         if (keptBodies && keptPrep != null && keptPrep.schema() != null) {
                             context.putMetadata(internalName, keptPrep.schema());
                         }
+                        if (keptBodies) reportKeptConstructors(className, diff);
                     } else if (outcome.refused()) {
+                        // Refused, the loaded class keeps the shape it had, which is
+                        // the shape this payload was built to match. A raw payload
+                        // gets that record from the transformer during the attempt;
+                        // a prepared one passes through it unrecorded, and the class
+                        // stayed recorded in the new logical shape: the next save
+                        // then read as body-only and objects built by the physical
+                        // constructor read the added fields as null, silently.
+                        if (keptBodies && keptPrep != null && keptPrep.schema() != null) {
+                            context.putMetadata(internalName, keptPrep.schema());
+                        }
                         if (config.isVerbose()) StatusReporter.info("Native redefine refusal for "
                                 + className + ": " + outcome.failure());
                         if(constructorEdit) {
@@ -1741,7 +1796,10 @@ public class StructuralReloader {
                                     +": the JVM refused the initializer edit; restart to apply it.");
                             RestartLedger.note(className,"a static initializer the JVM would not redefine: "+outcome.failure());
                         }
-                        if(diff.isAnnotationsChanged()) {
+                        // Only annotations on members both versions declare, or on
+                        // the class: an added member carries its own to
+                        // reflection, and a removed one is hidden from it.
+                        if(diff.isSurvivingAnnotationsChanged()) {
                             StatusReporter.warn("Annotation metadata not refreshed for " + className
                                     + ": the JVM refused redefinition; restart to apply the annotation edit.");
                             RestartLedger.note(className,"annotation metadata the JVM would not redefine: " + outcome.failure());
@@ -1845,9 +1903,15 @@ public class StructuralReloader {
     private static byte[] reshapeForRedefinition(byte[] bytecode,
                                                   StructuralAnalyzer.StructuralDiff diff,
                                                   Class<?> loaded) {
+        return reshapeForRedefinition(bytecode, diff, loaded, false);
+    }
+
+    private static byte[] reshapeForRedefinition(byte[] bytecode,
+                                                  StructuralAnalyzer.StructuralDiff diff,
+                                                  Class<?> loaded, boolean constructorStubs) {
         if (loaded == null) return AddedMemberStripper.reshape(bytecode,
                 diff.getAddedFields(), diff.getAddedMethods(),
-                diff.getRemovedMethodSigs(), diff.getRemovedFieldSigs());
+                diff.getRemovedMethodSigs(), diff.getRemovedFieldSigs(), constructorStubs);
         Set<String> methods = new HashSet<>(), fields = new HashSet<>();
         for (var method : ReflectionBridge.physicalDeclaredMethods(loaded))
             methods.add(method.getName() + ":" + org.objectweb.asm.Type.getMethodDescriptor(method));
@@ -1867,7 +1931,7 @@ public class StructuralReloader {
             if (!fields.contains(key)) addedFields.add(key);
         }
         return AddedMemberStripper.reshape(bytecode, addedFields, addedMethods,
-                diff.getRemovedMethodSigs(), diff.getRemovedFieldSigs());
+                diff.getRemovedMethodSigs(), diff.getRemovedFieldSigs(), constructorStubs);
     }
 
     /** What one class's redefinition came to, for that class's own follow-up. */
