@@ -167,7 +167,7 @@ def support_matrix(records,renderer):
     ordered=sorted(enumerate(rows),key=lambda x:(COMMON_IDS.index(x[1]['id']) if x[1]['id'] in COMMON_IDS else len(COMMON_IDS)+x[0]))
     for _,row in ordered:
         table+='<tr'+attributes(row)+'><th scope="row"><span class="row-category">'+escape(row['category'])+'</span><a class="row-anchor" href="#'+row['id']+'">'+escape(row['title'])+'</a></th><td>'+support_badge(row)+'</td><td>'+scope(row)+'</td></tr>'
-    return form+notes+table+'</tbody></table></div><p id="matrix-empty" class="empty-state" hidden>No matching change or scope note. Reset the filters to see everything.</p>'
+    return form+table+'</tbody></table></div><p id="matrix-empty" class="empty-state" hidden>No matching change or scope note. Reset the filters to see everything.</p>'+notes
 
 
 def guide_rows(keys, records, renderer):
