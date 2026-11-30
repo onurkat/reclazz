@@ -533,6 +533,34 @@
       }
     },
     {
+      "id": "sap-webapp",
+      "label": "SAP Commerce: storefront change that only applies when the web application starts",
+      "cells": {
+        "reclazz": {
+          "text": "Reloads only that storefront on request, in about 2 s; its sessions end",
+          "verdict": "partial",
+          "source": {
+            "record": "webapp-reload"
+          }
+        },
+        "jrebel": {
+          "text": "Not documented",
+          "verdict": "not-documented",
+          "source": {}
+        },
+        "devtools": {
+          "text": "Not documented",
+          "verdict": "not-documented",
+          "source": {}
+        },
+        "hotswap": {
+          "text": "Not documented",
+          "verdict": "not-documented",
+          "source": {}
+        }
+      }
+    },
+    {
       "id": "setup",
       "label": "What you install",
       "cells": {

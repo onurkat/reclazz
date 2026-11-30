@@ -14,6 +14,7 @@
     "sap-impex",
     "sap-config",
     "sap-interceptor",
+    "sap-webapp",
     "setup",
     "licence-activation",
     "network",
@@ -414,6 +415,34 @@
     },
     {
       "row": "sap-interceptor",
+      "product": "hotswap",
+      "text": "Not documented",
+      "verdict": "not-documented",
+      "source_key": ""
+    },
+    {
+      "row": "sap-webapp",
+      "product": "reclazz",
+      "text": "Reloads only that storefront on request, in about 2 s; its sessions end",
+      "verdict": "partial",
+      "source_key": "record:webapp-reload"
+    },
+    {
+      "row": "sap-webapp",
+      "product": "jrebel",
+      "text": "Not documented",
+      "verdict": "not-documented",
+      "source_key": ""
+    },
+    {
+      "row": "sap-webapp",
+      "product": "devtools",
+      "text": "Not documented",
+      "verdict": "not-documented",
+      "source_key": ""
+    },
+    {
+      "row": "sap-webapp",
       "product": "hotswap",
       "text": "Not documented",
       "verdict": "not-documented",

@@ -78,6 +78,7 @@
   "impex": "conditional",
   "interceptor": "conditional",
   "occ": "conditional",
+  "webapp-reload": "conditional",
   "extension": "restart",
   "backoffice-config": "works",
   "backoffice-socket": "conditional",

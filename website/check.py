@@ -668,7 +668,7 @@ def usage_contract_errors(repo,text=None,rendered=None,frozen=None):
     return errors
 
 
-COMPARISON_ROWS = ['price','reload-mechanism','state','structural-stock-jdk','jvm-required','superclass','spring-framework','spring-added-members','framework-breadth','sap-java','sap-model-xml','sap-impex','sap-config','sap-interceptor','setup','licence-activation','network','ide']
+COMPARISON_ROWS = ['price','reload-mechanism','state','structural-stock-jdk','jvm-required','superclass','spring-framework','spring-added-members','framework-breadth','sap-java','sap-model-xml','sap-impex','sap-config','sap-interceptor','sap-webapp','setup','licence-activation','network','ide']
 VENDOR_DOMAINS = {'www.jrebel.com','jrebel.com','manuals.jrebel.com','docs.spring.io','github.com'}
 
 
