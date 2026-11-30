@@ -6681,14 +6681,14 @@
     },
     {
       "id": "P5-XML-ALIAS-REFUSAL",
-      "statement": "Removing an alias, or retargeting one used in depends-on metadata, keeps the original lookup and reports a required restart.",
+      "statement": "Removing an alias that a bean still names in depends-on metadata, or retargeting one used there, keeps the original lookup and reports a required restart.",
       "tests": [
         {
           "symbol": "com.onurkat.reclazz.e2e.SpringXmlAliasReloadTest#aliasOnlyEditsReportRestartAndPreserveEveryLookup",
           "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlAliasReloadTest.java",
           "kind": "watcher",
           "assertions": "An alias used by a depends-on entry still resolves to the held bean after attempted retarget and removal. The application listener count stays at one.",
-          "method_sha256": "df852400320e72de35c4ee2b3413c8cb7cdebab227bf07acf28543d40bdd3138"
+          "method_sha256": "4c6e1e9bcc58215b06b29924c8dae4b7e1516838b9c341e90fe8132b82f1fb77"
         },
         {
           "symbol": "com.onurkat.reclazz.e2e.ModernSpringXmlAliasReloadTest#aliasOnlyEditsReportRestartAndPreserveEveryLookup",
@@ -6698,9 +6698,9 @@
           "declaration": {
             "symbol": "com.onurkat.reclazz.e2e.SpringXmlAliasReloadTest#aliasOnlyEditsReportRestartAndPreserveEveryLookup",
             "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlAliasReloadTest.java",
-            "method_sha256": "df852400320e72de35c4ee2b3413c8cb7cdebab227bf07acf28543d40bdd3138"
+            "method_sha256": "4c6e1e9bcc58215b06b29924c8dae4b7e1516838b9c341e90fe8132b82f1fb77"
           },
-          "method_sha256": "df852400320e72de35c4ee2b3413c8cb7cdebab227bf07acf28543d40bdd3138"
+          "method_sha256": "4c6e1e9bcc58215b06b29924c8dae4b7e1516838b9c341e90fe8132b82f1fb77"
         }
       ],
       "shipped_surfaces": [
@@ -6712,12 +6712,12 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-ALIAS-REFUSAL",
-          "block_sha256": "514dc52c83cedcced36e3b765844cdf6eabde02634e7d5db057644985f0e3af2"
+          "block_sha256": "742429247bc3c1de946f3865879022ad035ad47340e6249bcea8e44bcddf70da"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
       "bounds": "SapMachine17/21, macOS arm64. Spring5.3.39 and isolated Spring6.1.14; ordinary/child application loader only when the named parameterized observer includes both; standalone synthetic local context.",
-      "observable": "Removing an alias, or retargeting one used in depends-on metadata, keeps the original lookup and reports a required restart.",
+      "observable": "Removing an alias that a bean still names in depends-on metadata, or retargeting one used there, keeps the original lookup and reports a required restart.",
       "control": "Exact assertions described at each named method; family-level scratch RED witnesses are separate and do not certify each sub-assertion independently.",
       "execution_lanes": [
         "sapmachine-17-macos-arm64",
@@ -6731,26 +6731,26 @@
     },
     {
       "id": "P5-XML-INLINE-ALIAS-REFUSAL",
-      "statement": "Inline alias removal is captured without replacing the application reader listener.",
+      "statement": "Inline alias removal is applied live, as after a restart, without replacing the application reader listener.",
       "tests": [
         {
           "symbol": "com.onurkat.reclazz.e2e.SpringXmlAliasReloadTest#inlineAliasEventsAreCapturedWithoutReplacingApplicationListener",
           "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlAliasReloadTest.java",
           "kind": "watcher",
-          "assertions": "Removedchosen warning, actual lookup stilla andlistenercount0.",
-          "method_sha256": "eaa2e7fa8f416587943877ee7cc50f9347de01be9487eccfd2b7a165313f4ba2"
+          "assertions": "Removal receipt for chosen, the name no longer resolves, and listener count 0.",
+          "method_sha256": "a6211fcc8bb234eb1c83837e1b3bf2f062da3f517955a7f97a8bb1f86476f7c7"
         },
         {
           "symbol": "com.onurkat.reclazz.e2e.ModernSpringXmlAliasReloadTest#inlineAliasEventsAreCapturedWithoutReplacingApplicationListener",
           "path": "agent/src/springSixTest/java/com/onurkat/reclazz/e2e/ModernSpringXmlAliasReloadTest.java",
           "kind": "watcher",
-          "assertions": "Removedchosen warning, actual lookup stilla andlistenercount0.",
+          "assertions": "Removal receipt for chosen, the name no longer resolves, and listener count 0.",
           "declaration": {
             "symbol": "com.onurkat.reclazz.e2e.SpringXmlAliasReloadTest#inlineAliasEventsAreCapturedWithoutReplacingApplicationListener",
             "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlAliasReloadTest.java",
-            "method_sha256": "eaa2e7fa8f416587943877ee7cc50f9347de01be9487eccfd2b7a165313f4ba2"
+            "method_sha256": "a6211fcc8bb234eb1c83837e1b3bf2f062da3f517955a7f97a8bb1f86476f7c7"
           },
-          "method_sha256": "eaa2e7fa8f416587943877ee7cc50f9347de01be9487eccfd2b7a165313f4ba2"
+          "method_sha256": "a6211fcc8bb234eb1c83837e1b3bf2f062da3f517955a7f97a8bb1f86476f7c7"
         }
       ],
       "shipped_surfaces": [
@@ -6762,12 +6762,12 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-INLINE-ALIAS-REFUSAL",
-          "block_sha256": "e31e035b0fc9c1834af38af47a7a79be1d259d4042ce1d0177d2a8eca90720d3"
+          "block_sha256": "15f163e8e1454148d139f8cb7f362c20e820a566c4f0dceb6c6ec96469ba7cfd"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
       "bounds": "SapMachine17/21, macOS arm64. Spring5.3.39 and isolated Spring6.1.14; ordinary/child application loader only when the named parameterized observer includes both; standalone synthetic local context.",
-      "observable": "Inline alias removal is captured without replacing the application reader listener.",
+      "observable": "Inline alias removal is applied live, as after a restart, without replacing the application reader listener.",
       "control": "Exact assertions described at each named method; family-level scratch RED witnesses are separate and do not certify each sub-assertion independently.",
       "execution_lanes": [
         "sapmachine-17-macos-arm64",

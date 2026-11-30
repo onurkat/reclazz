@@ -27,7 +27,10 @@ final class BeanDefinitionDiff {
 
     final List<SapConverterLists.Edit> converterEdits = new ArrayList<>();
     final java.util.Map<String,Object> removals = new java.util.LinkedHashMap<>();
-    record AliasChange(String previous, String target) { }
+    /** {@code removed}: this file no longer declares it; target is what remains declared elsewhere, or null. */
+    record AliasChange(String previous, String target, boolean removed) {
+        AliasChange(String previous, String target) { this(previous, target, false); }
+    }
     final java.util.Map<String, AliasChange> aliases = new java.util.LinkedHashMap<>();
     final java.util.Map<String, XmlLazyPolicy.Edit> lazyPolicies = new java.util.LinkedHashMap<>();
     final java.util.Map<String,XmlSelectionPolicy.Edit> selections = new java.util.LinkedHashMap<>();

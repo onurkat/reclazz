@@ -16,6 +16,22 @@ public final class SpringXmlAliases {
     private record Entry(WeakReference<Object> owner, Map<Path, Map<String, String>> files) { }
     private static final List<Entry> pending = new ArrayList<>();
     private static final List<Entry> loaded = new ArrayList<>();
+    private static final String NON_FILE_ROOT = java.io.File.separator + "reclazz-non-file-xml";
+
+    /**
+     * What every other observed resource of this registry declares for the alias, in no
+     * particular order; null when the registry was never observed.
+     */
+    public static synchronized List<String> otherTargets(Object registry, Path path, String alias) {
+        Entry entry = find(loaded, registry);
+        if (entry == null) return null;
+        Path key = key(path);
+        List<String> targets = new ArrayList<>();
+        entry.files().forEach((file, aliases) -> {
+            if (!file.equals(key) && aliases.containsKey(alias)) targets.add(aliases.get(alias));
+        });
+        return targets;
+    }
 
     public static synchronized void begin(Object reader, Object resource) {
         try {
@@ -67,7 +83,7 @@ public final class SpringXmlAliases {
     /** Null means no successful observation; an empty map is a known alias-free resource. */
     public static synchronized Map<String, String> snapshot(Object registry, Path path) {
         Entry entry = find(loaded, registry);
-        return entry == null ? null : entry.files().get(path.toAbsolutePath().normalize());
+        return entry == null ? null : entry.files().get(key(path));
     }
 
     public static void published(List<Object> registries, Path path, String alias, String target) {
@@ -76,7 +92,7 @@ public final class SpringXmlAliases {
 
     /** Advance only the accepted name, preserving pending removals and retargets in this file. */
     public static synchronized void published(List<Object> registries, Path path, String alias, String previous, String target) {
-        Path key = path.toAbsolutePath().normalize();
+        Path key = key(path);
         var updates = new IdentityHashMap<Entry, Map<String, String>>();
         for (Object registry : registries) {
             Entry owner = find(loaded, registry);
@@ -84,7 +100,7 @@ public final class SpringXmlAliases {
             if (baseline == null || !Objects.equals(baseline.get(alias), previous))
                 throw new IllegalStateException("alias ownership baseline changed");
             var next = new LinkedHashMap<>(baseline);
-            next.put(alias, target);
+            if (target == null) next.remove(alias); else next.put(alias, target);
             updates.put(owner, Map.copyOf(next));
         }
         updates.forEach((owner, next) -> owner.files().put(key, next));
@@ -124,8 +140,30 @@ public final class SpringXmlAliases {
     private static Path path(Object resource) throws Exception {
         if (resource == null) return null;
         URL url = (URL) call(resource, "getURL");
-        return "file".equals(url.getProtocol()) ? Path.of(url.toURI()).toAbsolutePath().normalize() : null;
+        if ("file".equals(url.getProtocol())) return key(Path.of(url.toURI()));
+        // A jar's XML (a platform default) is never saved, but its declarations decide what a
+        // removed project alias resolves to after a restart. Keep them under a key no file has.
+        String key = url.toExternalForm().replaceAll("[^A-Za-z0-9._-]", "_");
+        String digest = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                .digest(url.toExternalForm().getBytes(java.nio.charset.StandardCharsets.UTF_8)), 0, 12);
+        return Path.of(NON_FILE_ROOT, (key.length() > 180 ? key.substring(key.length() - 180) : key) + "_" + digest)
+                .toAbsolutePath().normalize();
     }
+    /**
+     * One key per file however it is reached: SAP Commerce extensions are often symlinked, and
+     * the watcher reports the link path while the class path loads the real one.
+     */
+    private static Path key(Path path) {
+        Path absolute = path.toAbsolutePath().normalize();
+        try {
+            // The folder, not the file: an editor's atomic save can leave the file briefly absent.
+            Path parent = absolute.getParent();
+            return parent == null ? absolute.toRealPath() : parent.toRealPath().resolve(absolute.getFileName());
+        } catch (java.io.IOException | RuntimeException missing) {
+            return absolute;
+        }
+    }
+
     private static Entry find(List<Entry> entries, Object owner) {
         entries.removeIf(entry -> entry.owner().get() == null);
         for (Entry entry : entries) if (entry.owner().get() == owner) return entry;

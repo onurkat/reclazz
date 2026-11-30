@@ -6712,7 +6712,7 @@ Real edits to unsupported XML shapes retain original values and name restart.
 
 **Verdict:** EXPECTED.
 
-Removing or retargeting an alias keeps the original lookup and reports a required restart.
+Removing an alias that a bean still names in depends-on metadata, or retargeting one used there, keeps the original lookup and reports a required restart.
 
 **Shipped surfaces:** `docs/usage.md` (block SHA-256 `a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65`); this block (digest in JSON).
 
@@ -6722,7 +6722,7 @@ Removing or retargeting an alias keeps the original lookup and reports a require
 
 **Tests/assertions:** `com.onurkat.reclazz.e2e.SpringXmlAliasReloadTest#aliasOnlyEditsReportRestartAndPreserveEveryLookup` (watcher): The existing alias still resolves to the held bean after removal and retargeting. The application listener count stays at one. `com.onurkat.reclazz.e2e.ModernSpringXmlAliasReloadTest#aliasOnlyEditsReportRestartAndPreserveEveryLookup` (watcher): The existing alias still resolves to the held bean after removal and retargeting. The application listener count stays at one.
 
-**Observable:** Removing or retargeting an alias keeps the original lookup and reports a required restart.
+**Observable:** Removing an alias that a bean still names in depends-on metadata, or retargeting one used there, keeps the original lookup and reports a required restart.
 
 **Control:** Exact assertions described at each named method; family-level scratch RED witnesses are separate and do not certify each sub-assertion independently.
 
@@ -6736,7 +6736,7 @@ Removing or retargeting an alias keeps the original lookup and reports a require
 
 **Verdict:** EXPECTED.
 
-Inline alias removal is captured without replacing the application reader listener.
+Inline alias removal is applied live, as after a restart, without replacing the application reader listener.
 
 **Shipped surfaces:** `docs/usage.md` (block SHA-256 `a2d804fef87c32f8e0d79eb5950f6cad8ecae1209b69de4c910b6833379ddd65`); this block (digest in JSON).
 
@@ -6744,9 +6744,9 @@ Inline alias removal is captured without replacing the application reader listen
 
 **Bounds:** SapMachine17/21, macOS arm64. Spring5.3.39 and isolated Spring6.1.14; ordinary/child application loader only when the named parameterized observer includes both; standalone synthetic local context.
 
-**Tests/assertions:** `com.onurkat.reclazz.e2e.SpringXmlAliasReloadTest#inlineAliasEventsAreCapturedWithoutReplacingApplicationListener` (watcher): Removedchosen warning, actual lookup stilla andlistenercount0. `com.onurkat.reclazz.e2e.ModernSpringXmlAliasReloadTest#inlineAliasEventsAreCapturedWithoutReplacingApplicationListener` (watcher): Removedchosen warning, actual lookup stilla andlistenercount0.
+**Tests/assertions:** `com.onurkat.reclazz.e2e.SpringXmlAliasReloadTest#inlineAliasEventsAreCapturedWithoutReplacingApplicationListener` (watcher): Removal receipt for chosen, the name no longer resolves, and listener count 0. `com.onurkat.reclazz.e2e.ModernSpringXmlAliasReloadTest#inlineAliasEventsAreCapturedWithoutReplacingApplicationListener` (watcher): Removal receipt for chosen, the name no longer resolves, and listener count 0.
 
-**Observable:** Inline alias removal is captured without replacing the application reader listener.
+**Observable:** Inline alias removal is applied live, as after a restart, without replacing the application reader listener.
 
 **Control:** Exact assertions described at each named method; family-level scratch RED witnesses are separate and do not certify each sub-assertion independently.
 
@@ -10187,7 +10187,7 @@ Claude audit gate.
 
 ### SPRING-DATA-ADDED-QUERY
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `ce21a427120973dbc0eec94255549f1a586402313ce39115cac46718ebeca842`); `docs/reload-support.md` (block SHA-256 `972a7340191d6c9ae65f61b2dbf581e56b24ad587be5b67fd3e4e4c2cf60c433`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `ce21a427120973dbc0eec94255549f1a586402313ce39115cac46718ebeca842`); `docs/reload-support.md` (block SHA-256 `4e607017f661dc8b35200ae94763b89a7bde4b4e474cbff87b7f489257746246`); this block (digest in JSON).
 
 `SpringDataDerivedCallerReloadTest` saves a repository and its watched caller
 together. The new JPQL query counts two of three rows. Editing only its predicate

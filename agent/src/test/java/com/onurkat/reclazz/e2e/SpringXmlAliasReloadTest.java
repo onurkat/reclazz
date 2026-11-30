@@ -32,6 +32,7 @@ class SpringXmlAliasReloadTest {
             app.awaitOrFail("name referenced by bean ordered", "depends-on retarget warning missing");
             probe(app, 1, "true:false:false:1");
             save(app, aliases, "", 3);
+            // A bean still depends on the name: a restart would fail, so the removal is refused.
             app.awaitOrFail("alias declaration removed", "removal warning missing");
             probe(app, 2, "true:false:false:1");
             save(app, aliases, bean("c") + alias("c", "newName"), 4);
@@ -53,8 +54,8 @@ class SpringXmlAliasReloadTest {
             app.awaitOrFail("READY=true:0", "inline alias missing");
             app.awaitWatcherReady();
             Files.writeString(defs, xml(bean("a")));
-            app.awaitOrFail("alias 'chosen' (alias declaration removed", "inline alias removal warning missing");
-            probe(app, 1, "true:false:false:0");
+            app.awaitOrFail("alias 'chosen' removed live", "inline alias removal receipt missing");
+            probe(app, 1, "false:false:false:0");
         }
     }
     private void save(WatchedApp app, Path path, String content, int count) throws Exception {
@@ -99,7 +100,7 @@ class SpringXmlAliasReloadTest {
                     Path directory = Path.of(System.getProperty("test.dir"));
                     for (int n = 1; n <= 4; n++) {
                         while (!Files.exists(directory.resolve("probe" + n))) Thread.sleep(25);
-                        System.out.println("PROBE" + n + "=" + (held == context.getBean("chosen"))
+                        System.out.println("PROBE" + n + "=" + (context.containsBean("chosen") && held == context.getBean("chosen"))
                             + ":" + (context.containsBean("newName") && context.getBean("newName") == context.getBean("c")) + ":" + context.containsBean("c") + ":" + aliases);
                     }
                     while (true) Thread.sleep(100);

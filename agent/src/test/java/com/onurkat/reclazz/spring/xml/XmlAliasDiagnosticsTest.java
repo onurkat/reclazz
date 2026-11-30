@@ -113,28 +113,28 @@ class XmlAliasDiagnosticsTest {
         assertSame(b, c.getBean("ctor", Constructed.class).value);
         noAliasWarning();
     }
-    @Test void additionIsPublishedOnceWhileRemovalStaysPending() throws Exception {
+    @Test void renamingAnUnusedAliasMatchesARestart() throws Exception {
         Path defs = write("defs.xml", bean("a")); Path file = write("aliases.xml", alias("a", "oldName"));
         var c = context(defs, file); Object held = c.getBean("oldName");
-        for (int i = 0; i < 2; i++) {
-            write("aliases.xml", alias("a", "newName")); reload(file, c);
-            assertSame(held, c.getBean("oldName")); assertSame(held, c.getBean("newName"));
-            warned("oldName"); assertFalse(RestartLedger.digest().stream().anyMatch(v -> v.contains("newName")));
-        }
+        write("aliases.xml", alias("a", "newName")); reload(file, c);
+        assertSame(held, c.getBean("newName"));
+        assertFalse(c.containsBean("oldName"), "a restart no longer knows the old name");
+        assertFalse(context(defs, file).containsBean("oldName"));
+        noAliasWarning(); assertTrue(RestartLedger.digest().stream().noneMatch(v -> v.contains("Name")), RestartLedger.digest().toString());
     }
-    @Test void removalAloneWarnsEvenWithNoDefinitionsInFile() throws Exception {
+    @Test void removalAloneWithNoDefinitionsInFileMatchesARestart() throws Exception {
         Path defs = write("defs.xml", bean("a")); Path file = write("aliases.xml", alias("a", "chosen"));
         var c = context(defs, file); write("aliases.xml", ""); reload(file, c);
-        assertSame(c.getBean("a"), c.getBean("chosen")); warned("chosen");
+        assertFalse(c.containsBean("chosen"), events.toString()); noAliasWarning();
     }
     @Test void unchangedExternalAliasDoesNotBelongToBeanResource() throws Exception {
         Path defs = write("defs.xml", bean("a")); Path file = write("aliases.xml", alias("a", "chosen"));
         var c = context(defs, file); reload(defs, c); noAliasWarning(); reload(file, c); noAliasWarning();
     }
-    @Test void inlineAliasChangeIsReported() throws Exception {
+    @Test void removedInlineAliasMatchesARestart() throws Exception {
         Path file = write("settings.xml", bean("a").replace("id='a'", "id='a' name='chosen'"));
         var c = context(file); write("settings.xml", bean("a")); reload(file, c);
-        assertSame(c.getBean("a"), c.getBean("chosen")); warned("chosen");
+        assertFalse(c.containsBean("chosen"), events.toString()); noAliasWarning();
     }
     @Test void newAliasResolvesTheBeanAddedByTheSameSave() throws Exception {
         Path file = write("settings.xml", bean("a")); var c = context(file);
@@ -152,7 +152,8 @@ class XmlAliasDiagnosticsTest {
         assertSame(warm.getBean("b"), warm.getBean("chosen"), events.toString());
         assertSame(held, warm.getBean("a")); noAliasWarning();
         write("defs.xml", bean("a") + bean("b")); reload(file, warm);
-        assertSame(warm.getBean("b"), warm.getBean("chosen")); warned("chosen");
+        assertFalse(warm.containsBean("chosen"), events.toString()); noAliasWarning();
+        assertFalse(context(file).containsBean("chosen"), "as after a restart");
     }
 
     @Test void collisionInSecondOwnerLeavesFirstUnboundAndCanBeRetried() throws Exception {
@@ -251,7 +252,7 @@ class XmlAliasDiagnosticsTest {
         Path file = write("settings.xml", bean("a") + alias("a", "chosen")); var c = context(file);
         Value held = c.getBean("a", Value.class);
         write("settings.xml", bean("a").replace("/>", "><property name='text' value='after'/></bean>")); reload(file, c);
-        assertEquals("after", held.text); assertSame(held, c.getBean("chosen")); warned("chosen");
+        assertEquals("after", held.text); assertFalse(c.containsBean("chosen"), events.toString()); noAliasWarning();
     }
     @Test void sameBasenameAndSharedResourceKeepContextsIsolated() throws Exception {
         Path file = write("one/settings.xml", bean("a") + alias("a", "chosen"));
@@ -259,9 +260,9 @@ class XmlAliasDiagnosticsTest {
         var first = context(file); var second = context(file); var third = context(other);
         Object unrelated = third.getBean("chosen");
         write("one/settings.xml", bean("a") + alias("a", "next")); reload(file, first);
-        assertSame(first.getBean("a"), first.getBean("chosen"));
-        assertSame(second.getBean("a"), second.getBean("chosen"));
-        assertSame(unrelated, third.getBean("chosen")); assertFalse(third.containsBean("next")); warned("chosen");
+        assertFalse(first.containsBean("chosen"), events.toString());
+        assertFalse(second.containsBean("chosen"), "every owner of the shared file");
+        assertSame(unrelated, third.getBean("chosen")); assertFalse(third.containsBean("next")); noAliasWarning();
         assertSame(first.getBean("a"), first.getBean("next")); assertSame(second.getBean("a"), second.getBean("next"));
         reload(other, third); noAliasWarning();
     }
@@ -303,8 +304,8 @@ class XmlAliasDiagnosticsTest {
         Path imported = write("nested/aliases.xml", alias("a", "chosen"));
         Path root = write("root.xml", bean("a") + "<import resource='nested/aliases.xml'/>");
         var c = context(root); reload(root, c); noAliasWarning();
-        write("nested/aliases.xml", ""); reload(imported, c); warned("chosen");
-        assertSame(c.getBean("a"), c.getBean("chosen"));
+        write("nested/aliases.xml", ""); reload(imported, c); noAliasWarning();
+        assertFalse(c.containsBean("chosen"), events.toString());
         reload(root, c); noAliasWarning(); // The importer's own declaration set did not change.
     }
     @Test void unsuccessfulNativeParseDoesNotPublishPartialAliasBaseline() throws Exception {

@@ -41,10 +41,31 @@ final class XmlAliasDiagnostics {
                 diff.aliases.put(name, new BeanDefinitionDiff.AliasChange(old.get(name), next.get(name)));
                 continue;
             }
-            
-            diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange("alias '" + name + "'",
-                    "alias declaration removed; live aliases were not changed, restart required"));
+            String removal = removal(context, factory, path, name, old.get(name), diff);
+            if (removal != null) diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange("alias '" + name + "'",
+                    "alias declaration removed; " + removal + "; live aliases were not changed, restart required"));
         }
+    }
+
+    /**
+     * After a restart a removed alias resolves to what the other loaded resources declare
+     * (in SAP Commerce usually the platform default the project alias overrode), or to
+     * nothing. Returns why that cannot be done live, or null when it was queued.
+     */
+    private static String removal(Object context, Object factory, Path path, String name, String declared,
+                                  BeanDefinitionDiff diff) {
+        // A reader may record under the context or under its factory (@ImportResource): use both.
+        List<String> byFactory = SpringXmlAliases.otherTargets(factory, path, name);
+        List<String> byContext = context == factory ? null : SpringXmlAliases.otherTargets(context, path, name);
+        if (byFactory == null && byContext == null) return "other declarations are unknown";
+        List<String> others = new ArrayList<>();
+        if (byFactory != null) others.addAll(byFactory);
+        if (byContext != null) others.addAll(byContext);
+        Set<String> targets = new TreeSet<>(others);
+        if (targets.size() > 1) return "other files declare it for " + targets + " and their order is not known";
+        String remaining = targets.isEmpty() ? null : targets.iterator().next();
+        diff.aliases.put(name, new BeanDefinitionDiff.AliasChange(declared, remaining, true));
+        return null;
     }
 
     private static Map<String, String> without(Map<String, String> aliases, Set<String> derived) {
