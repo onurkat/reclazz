@@ -83,6 +83,20 @@ class McpServerTest {
     }
 
     @Test
+    void webappReloadAdvertisesTheTimeoutItUses() {
+        JsonObject r = server.handle(req("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}"));
+        for (var tool : r.getAsJsonObject("result").getAsJsonArray("tools")) {
+            JsonObject t = tool.getAsJsonObject();
+            if (!t.get("name").getAsString().equals("reclazz_webapp_reload")) continue;
+            String timeout = t.getAsJsonObject("inputSchema").getAsJsonObject("properties")
+                    .getAsJsonObject("timeoutMs").get("description").getAsString();
+            assertTrue(timeout.endsWith("default 5000."), timeout);
+            return;
+        }
+        org.junit.jupiter.api.Assertions.fail("reclazz_webapp_reload is not listed");
+    }
+
+    @Test
     void initializedNotificationGetsNoResponse() {
         assertNull(server.handle(req("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}")));
     }

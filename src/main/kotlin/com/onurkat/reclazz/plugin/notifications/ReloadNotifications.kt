@@ -75,7 +75,9 @@ object ReloadNotifications {
             }
             jdkInfo.capabilityLevel == JdkInfo.CapabilityLevel.COMPANION_MODE -> {
                 toolWindow(project, "$message. New members reachable from hot-compiled code; " +
-                    "reflective caches (e.g. Hybris ModelService) need a restart to see them.")
+                    "plain reflection on the original class (Class.getMethod) needs a restart to see them. " +
+                    "SAP Commerce ModelService, Jackson, Gson (fields) and Spring bean-property readers see them through " +
+                    "Reclazz adapters when the Java agent started with the JVM.")
             }
             else -> {
                 toolWindow(project, message)
