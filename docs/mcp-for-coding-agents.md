@@ -381,7 +381,7 @@ Recorded result excerpt:
 ```json
 {
   "attached": true,
-  "agent": "1.13.0",
+  "agent": "1.14.0",
   "protocol": 2
 }
 ```
@@ -419,7 +419,7 @@ Recorded attachment fields decoded from the resource's `contents[0].text`:
 ```json
 {
   "attached": true,
-  "agent": "1.13.0",
+  "agent": "1.14.0",
   "protocol": 2
 }
 ```

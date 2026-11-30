@@ -6,13 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-- A save that leaves a Spring XML bean unchanged no longer asks for a restart when the bean's class is also annotated, such as an SAP Commerce `@Service` class an extension declares in its `*-spring.xml`, with or without `@Order`.
-- Removing a Spring XML alias applies without a restart when the result is the same as after one. In SAP Commerce this is the common override: removing a project's `<alias name="myProductService" alias="productService"/>` gives the platform's default back, including where the default is declared in a jar, and the beans that injected the name are repaired. An alias that nothing declares or uses any more is removed. An alias a bean still names keeps the restart, since a restart would fail on it.
-- SAP Commerce and other standalone Tomcat servers: when a change in a storefront needs a restart, such as a new superclass for one of its classes, an edit to its `web.xml`, or a change to the Spring XML of its web contexts that cannot be applied live, Reclazz says that reloading only that web application applies it, and `reclazz_webapp_reload` (or the `WEBAPP reload` command) does it in about 2 s instead of a server restart. That application's sessions end; In IntelliJ IDEA, the Reload Log shows a "Reload only <path> now" link under the suggestion. HAC and Backoffice are never reloaded. A save after such a reload no longer reports the class as having two defining loaders.
-- SAP Commerce can compile just the changed DTOs when a generated property and its accessors are removed. A possible source consumer triggers the full native build. Spring and Apache BeanUtils also see a restored property on an already loaded DTO. Removing a whole DTO now names the type and explains how to clean the generated output before restarting.
-- With SAP Commerce auto-import off, saving a small ImpEx file reports invalid headers, including headers using macros or line continuations, with the filename, original line and HAC diagnostic.
+## [1.14.0] - 2026-11-30
 
-- SAP Commerce saves containing only `items.xml` prepare the DTO baseline after bytecode admission while the native schema update runs.
+### Now applies without a restart
+
+- **Reload just the storefront, not the whole server (SAP Commerce and standalone Tomcat).** When a storefront change needs a restart, such as a new superclass for one of its classes, a `web.xml` edit or a web-context Spring XML change that cannot be applied live, Reclazz offers to reload only that web application: about 2 s instead of a full server restart. In IntelliJ IDEA, click "Reload only /yourstorefront now" in the Reload Log. Coding agents use the new `reclazz_webapp_reload` MCP tool. That storefront's sessions end; HAC and Backoffice are never reloaded.
+- **Removing a Spring XML alias.** Remove a project alias that overrides a platform bean, such as `<alias name="myProductService" alias="productService"/>`, and the platform default is back, also when it is declared in a jar. Beans that injected the name get the default. An alias that a bean still refers to keeps the restart, because a restart would fail on it.
+- **Removing a DTO property (SAP Commerce).** Remove a generated property and its accessors and Reclazz compiles just the changed DTOs; when other source code may use the property, the full native build runs. Removing a whole DTO names the type and says how to clean the generated output before you restart.
+
+### Fixed
+
+- **No false restart for unchanged Spring XML beans.** Saving a `*-spring.xml` no longer asks for a restart for a bean you did not change when its class is also annotated, such as an SAP Commerce `@Service` class an extension declares in XML.
+- **SAP Commerce ImpEx with auto-import off:** saving a small ImpEx file reports invalid headers, including ones with macros or line continuations, with the file name, line and the HAC message.
+- After a storefront reload, the next save of one of its classes no longer reports the class as loaded twice.
+- A DTO property you add back is seen by Spring and Apache BeanUtils on DTOs that are already loaded.
 
 ## [1.13.0] - 2026-11-29
 

@@ -110,6 +110,20 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>1.14.0</h3>
+        <p><b>Now applies without a restart</b></p>
+        <ul>
+            <li><b>Reload just the storefront, not the whole server (SAP Commerce and standalone Tomcat).</b> When a storefront change needs a restart, such as a new superclass for one of its classes, a <code>web.xml</code> edit or a web-context Spring XML change that cannot be applied live, Reclazz offers to reload only that web application: about 2 s instead of a full server restart. Click "Reload only /yourstorefront now" in the Reload Log. Coding agents use the new <code>reclazz_webapp_reload</code> MCP tool. That storefront's sessions end; HAC and Backoffice are never reloaded.</li>
+            <li><b>Removing a Spring XML alias.</b> Remove a project alias that overrides a platform bean, such as <code>&lt;alias name="myProductService" alias="productService"/&gt;</code>, and the platform default is back, also when it is declared in a jar. Beans that injected the name get the default. An alias that a bean still refers to keeps the restart, because a restart would fail on it.</li>
+            <li><b>Removing a DTO property (SAP Commerce).</b> Remove a generated property and its accessors and Reclazz compiles just the changed DTOs; when other source code may use the property, the full native build runs. Removing a whole DTO names the type and says how to clean the generated output before you restart.</li>
+        </ul>
+        <p><b>Fixed</b></p>
+        <ul>
+            <li><b>No false restart for unchanged Spring XML beans.</b> Saving a <code>*-spring.xml</code> no longer asks for a restart for a bean you did not change when its class is also annotated, such as an SAP Commerce <code>@Service</code> class an extension declares in XML.</li>
+            <li><b>SAP Commerce ImpEx with auto-import off:</b> saving a small ImpEx file reports invalid headers, including ones with macros or line continuations, with the file name, line and the HAC message.</li>
+            <li>After a storefront reload, the next save of one of its classes no longer reports the class as loaded twice.</li>
+            <li>A DTO property you add back is seen by Spring and Apache BeanUtils on DTOs that are already loaded.</li>
+        </ul>
         <h3>1.13.0</h3>
         <p><b>Now applies without a restart</b></p>
         <ul>
