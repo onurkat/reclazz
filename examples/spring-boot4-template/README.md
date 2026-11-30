@@ -1,7 +1,7 @@
 # Spring Boot 4 reload sample
 
-A small Boot4.1.2 application using Java17, Spring7.0.10 and Boot's Jackson3
-stack. Its own wrapper uses Gradle8.14; the repository wrapper is unchanged.
+A small Boot 4.1.2 application using Java 17, Spring 7.0.10 and Boot's Jackson 3
+stack. Its own wrapper uses Gradle 8.14; the repository wrapper is unchanged.
 See [Boot system requirements](https://docs.spring.io/spring-boot/system-requirements.html).
 
 This is an integration research sample. A successful startup does not establish
@@ -20,7 +20,7 @@ cd examples/spring-boot4-template
 
 The sample pins the current source artifact version 1.14.0. Local publication is
 required to test the source candidate rather than a previously published jar.
-No remote publication is involved. Only run one mode at a time on port8084.
+No remote publication is involved. Only run one mode at a time on port 8084.
 
 | `reclazzMode` | Agent attachment | Starter |
 |---|---|---|

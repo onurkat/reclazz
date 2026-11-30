@@ -46,9 +46,7 @@ While an attached Gradle application runs, the plugin runs the project's own `pr
 
 ### Plain Java application run (opt-in)
 
-This option is new in the current source tree; use a plugin build containing it.
-The version-only examples elsewhere do not establish that this addition is already
-published. Keep the project's existing `application` setup and main class, then add:
+This option is available in published plugin versions since 1.4.0. Keep the project's existing `application` setup and main class, then add:
 
 ```kotlin
 reclazz {
@@ -141,10 +139,11 @@ state. Use `--port-file` for current agents. A numeric `--port` alone connects o
 
 ## Opt-in whole-build safety
 
-A plugin build containing `reclazzSafeBuild` can protect a **separate, finite
-child Gradle invocation** against partial compilation. Ordinary `build`,
+The `reclazzSafeBuild` task (published plugin versions since 1.4.0) can protect a
+**separate, finite child Gradle invocation** against partial compilation. Ordinary `build`,
 `compileJava`, `bootRun` and `test` are unchanged. Apply the plugin at the root,
-use a locally built standalone MCP jar containing the owned `BuildMain`, and
+download the standalone MCP jar (`reclazz-mcp-<version>.jar`, a
+[GitHub release](https://github.com/onurkat/reclazz/releases) asset), and
 configure the root task:
 
 ```kotlin
@@ -172,9 +171,8 @@ The standalone wrapper acquires a named BUILD hold and waits for its correlated
 acknowledgement **before launching the child**. It sends `ok` only after the
 whole child exits zero; compilation failure sends `failed` and preserves the
 hold. A missing Java agent, rejected ownership or missing acknowledgement fails the
-task. The MCP jar is an explicit local file, not a new plugin dependency or a
-network download. A plugin version without this task must be rebuilt locally;
-these instructions do not imply a published release.
+task. The MCP jar is an explicit local file, not a plugin dependency or a
+download made by the task.
 
 After a failed build, fix the sources and repeat the complete build with the
 **same owner**. A different owner cannot release or compile through that hold.

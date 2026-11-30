@@ -108,7 +108,11 @@ The basic loop: edit code, recompile (`./gradlew classes` or `mvn
 compile`), let the Java agent swap it, then hit the endpoint or run the test. If a
 change did not take, call `reclazz_diagnose` with `className` and the same explicit
 `portFile`, or inspect the logs. `reclazz_pending` lists what genuinely needs a restart (a changed superclass or a
-new extension). Restart only for those.
+new extension). Restart only for those. When a restart note names one web
+application on a standalone Tomcat, such as a SAP Commerce storefront,
+`reclazz_webapp_reload` can reload just that application instead; its sessions
+end, and Reclazz never does this on save. See
+[reload one web application](mcp-server.md#reload-one-web-application-instead-of-the-server).
 
 ## Drop-in AGENTS.md recipe
 
@@ -143,9 +147,11 @@ Apply a code change while it runs:
 
 Restart only when Reclazz reports the change as pending (for example a changed
 superclass or a new extension). Check with `./gradlew reclazzStatus`, or the
-`reclazz_pending` MCP tool if configured. An empty pending list does not prove
+`reclazz_pending` MCP tool if configured. If the note names one web application,
+`reclazz_webapp_reload` with that path reloads only it (its sessions end;
+Reclazz never does this on save). An empty pending list does not prove
 an edit applied. Require the exact-byte receipt and the behavior check above;
-consult the documented reload support and tested SAP scenarios for scope.
+consult the documented reload support and tested SAP Commerce scenarios for scope.
 ```
 
 ## Why an AI assistant can rely on this

@@ -33,7 +33,7 @@
 
 <main class="license-page setup-guide" id="main" tabindex="-1">
     <div class="container">
-        <a href="/" class="back-link">
+        <a href="/tr/" class="back-link">
             &larr; Reclazz ana sayfası
         </a>
 
@@ -44,8 +44,8 @@
         <h2 id="marketplace-kurulum">JetBrains Marketplace'ten kurun (önerilen)</h2>
         <ol>
             <li>IntelliJ IDEA'da <strong>Settings → Plugins → Marketplace</strong> ekranını açın. <strong>Reclazz</strong> arayın ve <strong>Install</strong> seçin; istenirse IntelliJ'yi yeniden başlatın.</li>
-            <li>SAP Commerce projenizi açın. <strong>Settings → Tools → Reclazz</strong> ekranında <strong>Enable Reclazz in this project</strong> kutusunu işaretleyip <strong>Apply</strong> seçin.</li>
-            <li><strong>SAP Commerce</strong> bölümündeki <strong>Install Java Agent</strong> düğmesine basın. Java ajanı eklentinin içindedir; güncellenen başlangıç ayarlarının yedeği alınır.</li>
+            <li>SAP Commerce projenizi açın. Kurulum sihirbazı ilk kullanımda kendiliğinden gelir; daha sonra <strong>Tools → Set Up Reclazz</strong> ile yeniden açabilirsiniz.</li>
+            <li>Sihirbazda <strong>Install Reclazz</strong> seçin. İsterseniz <strong>Settings → Tools → Reclazz</strong> ekranında <strong>Enable Reclazz in this project</strong> kutusunu işaretleyip <strong>SAP Commerce</strong> bölümündeki <strong>Install Java Agent</strong> düğmesini de kullanabilirsiniz. Java ajanı eklentinin içindedir; güncellenen başlangıç ayarlarının yedeği alınır.</li>
             <li>Kurulum kontrolündeki önerileri izleyin. Wrapper seçenekleri farklıysa <code>ant server</code> çalıştırın, ardından geliştirme sunucunuzu yeniden başlatın. <a href="#baslatma">Aşağıdaki adım</a> bu komutları gösterir.</li>
             <li><strong>Check setup</strong> bağlantısını açın. Java ajanı bağlanınca mevcut bir metodu değiştirin, kullandığınız yöntemle derleyin ve aynı uygulama işlemini tekrarlayın.</li>
         </ol>
@@ -120,7 +120,7 @@ tomcat.debugjavaoptions=&lt;mevcut debug bayrakları&gt; -javaagent:/Users/ad/.r
 
         <h3 id="manuel-3">Manuel 3. IntelliJ'de Reclazz'ı açın (otomatik kurulum olmadan)</h3>
         <ol>
-            <li>Projeyi IntelliJ'de açın. Bir Reclazz bildirimi <strong>Install Java Agent</strong> ya da <strong>Enable Reclazz</strong> düğmesiyle gelirse basmayın; ikisi de Java ajanı sizin yerinize ayarlara yazar. Bildirim hiç çıkmayabilir, sorun değil.</li>
+            <li>Projeyi IntelliJ'de açın. Kurulum sihirbazı açılırsa <strong>Install Reclazz</strong> seçmeden kapatın. Bildirimlerdeki <strong>Set Up Reclazz</strong>, <strong>Install Java Agent</strong> ya da <strong>Enable Reclazz</strong> düğmelerine de basmayın; bunlar Java ajanını ayarlara sizin yerinize yazar. Sihirbaz ya da bildirim hiç çıkmayabilir, sorun değil.</li>
             <li><strong>Settings → Tools → Reclazz</strong> ekranını açın.</li>
             <li>En üstteki <strong>Enable Reclazz in this project</strong> kutusunu işaretleyin. Bu kutu ayarlara bir şey yazmaz. Açıkken eklenti "Reclazz is off" önerisini artık göstermez ve ayarlardaki Java ajanı jar'ı silinmişse sizi uyarır. IntelliJ Java ajana bu kutudan bağımsız olarak bağlanır.</li>
             <li><strong>SAP Commerce</strong> bölümündeki <strong>Install Java Agent</strong> düğmesine basmayın.</li>
@@ -166,8 +166,8 @@ ant server
                     <tr><td>Debug modda breakpoint'ler çalışmıyor</td><td><code>tomcat.debugjavaoptions</code> düzenlenirken JDWP bayrakları silinmiş</td><td><code>.reclazz-bak</code> yedeğinden ya da ekibin ayarından bayrakları geri ekleyin</td></tr>
                     <tr><td>Kaydediyorum ama değişiklik gelmiyor</td><td>Java derlenmiyor ya da uzantı izlenmiyor</td><td>local.properties satırınızda <code>autoCompile=true</code> var mı bakın; <strong>Tools → Why Didn't My Class Reload?</strong> ile sınıfı sorun</td></tr>
                     <tr><td>Konsolda <code>Holding 1 source files</code></td><td>Dosya derlenemedi (örneğin yeni DTO alanı henüz üretilmedi)</td><td>Derleme hatasını kontrol edin. DTO henüz üretilmediyse beans.xml veya items.xml üretimi başarılı olduğunda Reclazz bekleyen Java dosyasını bir kez daha derler. Hâlâ hata varsa kaynağı düzeltip kaydedin.</td></tr>
-                    <tr><td>Yeni items.xml attribute'u hata veriyor</td><td>Veritabanı kolonu yok</td><td><strong>HAC → Update Running System</strong></td></tr>
-                    <tr><td>Bir değişiklik için restart isteniyor</td><td>Bazı değişiklikler (örneğin üst sınıf değişikliği) restart gerektirir</td><td><strong>Tools → What Still Needs a Restart?</strong> listesine bakın; nedeni orada yazar</td></tr>
+                    <tr><td>Yeni items.xml attribute'u hata veriyor</td><td>Veritabanı kolonu yok</td><td><strong>HAC → Update Running System</strong>; ya da <code>autoUpdateRunningSystem=true</code> açın, Reclazz şema güncellemesini sizin için çalıştırır (yalnız geliştirme için)</td></tr>
+                    <tr><td>Bir değişiklik için restart isteniyor</td><td>Bazı değişiklikler (örneğin üst sınıf değişikliği) restart gerektirir</td><td><strong>Tools → What Still Needs a Restart?</strong> listesine bakın; nedeni orada yazar. Değişiklik yalnız bir storefront'u ilgilendiriyorsa Reload Log'daki <strong>Reload only /yacceleratorstorefront now (its sessions end)</strong> bağlantısı sunucu yerine sadece o storefront'u yaklaşık 2 saniyede yeniden yükler; oturumları kapanır.</td></tr>
                 </tbody>
             </table>
         </div>

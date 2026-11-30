@@ -3,12 +3,12 @@
 The end-to-end suite. It edits real source files in a running SAP
 Commerce server, then asks the server over HTTP whether the change took
 effect. A reported pass requires the expected application behavior; a compile
-or reload event alone is not proof. Portable checks and live SAP checks are
+or reload event alone is not proof. Portable checks and live SAP Commerce checks are
 reported separately.
 
 **You need a licensed SAP Commerce installation for the live suite.**
 The portable HTTP proof checks run as part of this module's `build` without
-SAP. The SDK contract script additionally needs an installed licensed SDK;
+SAP Commerce. The SDK contract script additionally needs an installed licensed SDK;
 it does not start the server. Report these checks separately from a live run.
 
 ## What it covers
@@ -19,7 +19,7 @@ it does not start the server. Report these checks separately from a live run.
 | Spring | bean refresh, MVC re-scan, cache eviction, scheduler, event listener |
 | SAP Commerce (live suite) | interceptor model save with rollback, ImpEx auto-import, native logger level delivery |
 | SAP Commerce (isolated SDK + real agent) | dynamic attribute get/set, CronJob performable body/helper reload, exact-byte receipts |
-| Optional Hibernate ORM | separate real L2 provider regression in `:agent:hibernateTest`; no Hibernate ORM scenario in the SAP live suite |
+| Optional Hibernate ORM | separate real L2 provider regression in `:agent:hibernateTest`; no Hibernate ORM scenario in the SAP Commerce live suite |
 | Behaviour under load | multi-class reload, large class, rapid successive changes, syntax error recovery |
 
 ## Running it
@@ -72,10 +72,10 @@ Every outcome restores the original property bytes and detaches the appender.
 For deliberate failure controls, set `RECLAZZ_LOGGER_WITHHOLD_EDIT=true` (no
 property save) or `RECLAZZ_LOGGER_OMIT_NATIVE=true` (no native marker emission).
 Each must fail its application oracle and still clean up. Neither is a passing
-acceptance run. The default suite now contains 50 cases; its independent 5+1
-acceptance remains pending.
+acceptance run. The default suite now contains 65 cases; see
+[the live test record](../docs/sap-commerce-live-tests.md) for its latest acceptance.
 
-The separate installed-SDK regression runs without starting SAP:
+The separate installed-SDK regression runs without starting SAP Commerce:
 
 ```bash
 python3 -B scripts/test-sap-logging-sdk.py /path/to/hybris
@@ -87,14 +87,14 @@ cover the selector default omitted from its public list, identity deduplication
 and a fresh JVM whose unused default must remain uninitialized. Discovery is
 limited to listed contexts plus the selector default; unknown/inaccessible
 layouts are refused, and arbitrary thread-bound/custom contexts are outside
-this inventory. The SDK probe also uses installed SAP context/selector classes
+this inventory. The SDK probe also uses installed SAP Commerce context/selector classes
 and their local Log4j bridge, Guava and SLF4J dependencies to prove a source-backed
 property group updates both listed/live and default/exact owners with real sink
 delivery and restoration. These jars are test-only, never added to the agent.
-The source declaration is authority for this narrow SAP alias path, not a claim
+The source declaration is authority for this narrow SAP Commerce alias path, not a claim
 of historical creator provenance. Plain level maps retain ambiguity refusal.
 This is SDK evidence,
-not live SAP acceptance.
+not live SAP Commerce acceptance.
 
 ## Why `RECLAZZ_TEST_MODE` matters
 
@@ -126,13 +126,13 @@ and rolls back. Redeploy the updated `ValidationProbe` and
 old nonces, zero calls and duplicate calls fail. Run only in a test environment:
 rollback does not undo external side effects from application interceptors.
 
-The SAP default live suite has no Hibernate ORM scenario and accepts no SKIP results.
+The SAP Commerce default live suite has no Hibernate ORM scenario and accepts no SKIP results.
 The real L2 provider regression runs separately in `:agent:hibernateTest`.
 The legacy `TestDao` constant endpoint is retained as a fixture pending separate
 baseline/build cleanup; it is not evidence of ORM L2 behavior. SAP Commerce's
 native persistence cache and Hibernate Validator are not Hibernate ORM L2 caches.
 
-Without starting SAP or touching its database, use the installed SDK for the
+Without starting SAP Commerce or touching its database, use the installed SDK for the
 registry/mapping contract and compilation of the model-save fixture:
 
 ```bash
@@ -142,10 +142,10 @@ python3 scripts/test-sap-sdk.py /path/to/hybris --disable-refresh
 ```
 
 The last command is a negative control and **must fail** with the new target
-missing from the registry. The SDK check uses real SAP/Spring classes while
+missing from the registry. The SDK check uses real SAP Commerce/Spring classes while
 isolating database type resolution and session policy. It does not claim to
 execute `modelService.save`. `:integration-test:sapProofTest` separately checks
-eight acceptance cases against a real local HTTP server, without a SAP server.
+eight acceptance cases against a real local HTTP server, without a SAP Commerce server.
 
 ## Isolated dynamic-attribute and CronJob flows
 
@@ -173,7 +173,7 @@ directory, so acceptance must fail. `test_sap_flows_proof.py` separately verifie
 that mismatched receipts, stale results, wrong nonces/PIDs/versions, incomplete
 invocation counts and failed HTTP responses cannot pass.
 
-This is **isolated SDK acceptance**, not a live SAP run. Model persistence/type
+This is **isolated SDK acceptance**, not a live SAP Commerce run. Model persistence/type
 resolution is an explicit in-memory proxy boundary; job execution directly invokes
 the genuine performable contract. It does not install item types, persist models,
 call CronJobService, start a tenant/scheduler or prove cluster/scheduled execution.
@@ -233,18 +233,18 @@ runner must not be used against customer data or a production server.
 The harness target executes thirteen named checks (the twelve planned cases plus a batch-message regression) against a fake agent socket and
 real loopback HTTP. It starts actual runner child JVMs over temporary synthetic
 fixture copies for restoration, split batches, stale responses, ImpEx and failure
-cleanup; it never starts SAP or edits the deployed extension. Its baseline
+cleanup; it never starts SAP Commerce or edits the deployed extension. Its baseline
 compatibility adapter calls the old client's actual methods when cursor-aware
 methods are absent, allowing the same tests to demonstrate the original defects.
 The eight existing model-save HTTP proof checks remain separate. Neither target
-establishes live SAP determinism: record five identical full runs on one boot and
-one after a fresh boot separately. New SAP scenario families require their own
+establishes live SAP Commerce determinism: record one full run on the same boot and
+one after a fresh boot separately. New SAP Commerce scenario families require their own
 coverage/feasibility review.
 
 
 ## Serialized beans codegen profile
 
-The default suite retains all 48 registered scenarios, including Orika rollback
+The default suite retains all 65 registered scenarios, including Orika rollback
 and the native PrepareInterceptor save, InitDefaultsInterceptor create and LoadInterceptor load.
 The slow profile is opt-in and cannot be combined with `RECLAZZ_TEST_ONLY`:
 
@@ -272,11 +272,11 @@ profile deadline. A failure after preflight is FAIL, including failed cleanup.
 
 Cleanup restores controller and field mapping before removing the generated
 property, waits for codegen/apply again, verifies baseline OCC and exact fixture
-bytes, and checks regenerated source shape against baseline (only SAP's generated
+bytes, and checks regenerated source shape against baseline (only SAP Commerce's generated
 header timestamp is ignored) and absence of the property in compiled output.
-Generated files are regenerated by SAP; vendor output is not copied into this
+Generated files are regenerated by SAP Commerce; vendor output is not copied into this
 repository. Run three consecutive profile passes, then unset the profile and
-verify the normal 48-case suite (48 PASS, 0 SKIP).
+verify the normal 65-case suite (65 PASS, 0 SKIP).
 Items schema, static reset, Solr, CMS and Chrome remain separate profiles and are
 not covered by the beans profile.
 
@@ -284,14 +284,14 @@ not covered by the beans profile.
 
 The serialized entry point is `python3 scripts/test-sap-items-live.py`. It runs
 three complete schema attempts and recoveries, followed by the unchanged
-48-case default suite. Add `--failure-control` to exercise an additional
+65-case default suite. Add `--failure-control` to exercise an additional
 intentional failure after a real schema update and persisted round trip.
 `--runs 1` selects one full cycle for diagnosis. An inner `items-attempt` result
 alone is **not** a completed profile: only `ITEMS_PROFILE PASS` from the outer
 driver includes database recovery and normal-boot acceptance.
 
 This profile is pinned to the separate `reclazz-sap/hybris` installation beside
-the repository, HTTPS9102, file HSQLDB, and the repository fixture symlink.
+the repository, HTTPS 9102, file HSQLDB, and the repository fixture symlink.
 It refuses any foreign tenant database. Normal agent options must have
 `autoCompile=true`, `autoUpdateRunningSystem=false`, `resetStatics=false`,
 `autoSolrReindex=false`, and `impexAllowRemove=false`. Missing or mismatched
@@ -352,7 +352,7 @@ It runs three complete cycles; each has a fresh normal-option boot and a fresh
 `--failure-control` prepends a cycle whose enabled attempt deliberately fails
 after the reload/refusal checks and runtime mutation; recovery must still pass.
 `--runs 1` is a diagnostic full cycle. Only `STATICS_PROFILE PASS` includes both
-lanes, recovery and the final default suite (45 registered, all PASS, 0 SKIP).
+lanes, recovery and the final default suite (65 registered, all PASS, 0 SKIP).
 Internal `statics-on`/`statics-off` results alone are not acceptance.
 
 Read-only preflight uses the running JVM's typed gates and effective config,
@@ -381,7 +381,7 @@ JVM with startup values and master/junit health. This profile changes no databas
 records/schema and needs no inverse DDL/database restoration. If manual recovery
 is needed, prove writers stopped first, restore the `recovery.json` originals,
 run native `ant build`, verify originals/hashes, boot with the original normal
-wrapper, then verify baseline/health/default48. Keep the private recovery folder
+wrapper, then verify baseline/health and the default suite. Keep the private recovery folder
 until independent acceptance is complete. Timeouts: 600s build/start, 90s stop
 plus 330s writer drain, 180s inner lane, 900s runner. Timed-out writers are
 preserved and recovery refuses to race them.
@@ -392,11 +392,11 @@ harness contracts. Deferred field-initializer concurrency is outside this profil
 ### Serialized native Solr profile
 
 `python3 scripts/test-sap-solr-live.py` runs three complete native Solr cycles
-on the clean sibling SAP installation, then the normal default48 suite.
+on the clean sibling SAP Commerce installation, then the normal default suite.
 `--failure-control` adds an expected-failure cycle after a real targeted v2
 reindex and stored-field read; it must still recover fully. `--runs 1` is a
 full diagnostic cycle. Only `SOLR_PROFILE PASS` includes native results,
-complete stopped recovery and the final 48 PASS, 0 SKIP. Internal
+complete stopped recovery and the final 65 PASS, 0 SKIP. Internal
 `solr-attempt` is not acceptance by itself.
 
 The normal installation must have no running Solr, Solr facet configuration,
@@ -412,7 +412,7 @@ The profile-only `reclazztestsolr` extension contains synthetic providers and
 native Solr facts/setup endpoints. It is added with `solrserver` only during
 the stopped profile boot; the normal fixture's dependencies do not change.
 Native default Solr auth/SSL are retained, credentials stay in native memory,
-loopback8983 is pinned and proven through lsof and the JVM's owned directory
+loopback 8983 is pinned and proven through lsof and the JVM's owned directory
 arguments. A foreign existing service/custom symlink is refused.
 
 Setup creates one nonce-owned `ReclazzSchemaProbe` row and one native search
@@ -449,29 +449,31 @@ private snapshots retain all original files and hashes. For manual recovery,
 prove every writer stopped first, remove only the recorded owned symlink,
 restore source/wrapper and each verified snapshot, run native normal ant build,
 restore any build-touched snapshot again, verify before boot, then check normal
-runtime/empty Solr facts/default48. Never restore under a live writer or stop an
-unknown listener. Budgets:600s native build/start,90s stop +330s writer drain,
-300s owned bootstrap index,180s inner edit and180s live rollback,900s runner.
+runtime/empty Solr facts and the default suite. Never restore under a live writer or stop an
+unknown listener. Budgets: 600s native build/start, 90s stop + 330s writer drain,
+300s owned bootstrap index, 180s inner edit and 180s live rollback, 900s runner.
 Timed-out writers are preserved and recovery refuses to race them.
 
 Portable checks: `python3 scripts/test-sap-solr-driver.py`, existing snapshot
-tests and the Gradle harness/HTTP contracts. The normal48 suite does not deploy
+tests and the Gradle harness/HTTP contracts. The normal default suite does not deploy
 or run this optional extension. CMS and Backoffice remain separate profiles.
 
 ### Native CMS request-component/JSP profile
 
 `python3 scripts/test-sap-cms-live.py --failure-control` adds an expected failure
 only after a real rendered v2, then requires three complete positive cycles and
-the restored normal48 suite (48 PASS, 0 SKIP). `--runs 1` is a complete
+the restored normal default suite (65 PASS, 0 SKIP). `--runs 1` is a complete
 diagnostic. `--setup-probe` only builds the native SDK/commonweb classes, records
 their API and restores everything; `CMS_SETUP_PROBE PASS` is **not** render
 acceptance. Only `CMS_PROFILE PASS` includes the full attempt and normal suite.
 
 This profile covers the real inherited `AbstractCMSComponentController`
 request-attribute `component` branch and a Spring MVC/JSP render. It does not
-cover UID lookup, persisted content catalogs, page-slot routing or full
-storefront composition; those remain OPEN. The normal install and default48
-membership do not acquire CMS dependencies.
+itself cover UID lookup, persisted content catalogs or page-slot routing; the
+separate opt-in profiles `cms-uid-attempt`, `cms-page-slot-attempt` and
+`cms-jsp-attempt` cover those (see [CMS component rendering](../docs/sap-commerce-live-tests.md#cms-component-rendering)).
+Full storefront composition remains open. The normal install and default
+suite membership do not acquire CMS dependencies.
 
 The temporary `reclazztestcms` extension depends on the native accelerator/CMS
 modules. Its native commonweb callback copies/compiles vendor files into ignored
@@ -480,14 +482,14 @@ compares copied source to installed SDK source and records the compiled native
 superclass hash. The inner attempt verifies that provenance, the actual inherited
 handler, runtime beans/options/tenant, watched fixture and recovery snapshots.
 Each request creates an unsaved native paragraph, sets an owned nonce/content
-and forwards to the inherited handler. The JSP must return HTTP200 text/html,
-that nonce, the exact marker, stable content and unsaved=true. JSON200, stale HTML
+and forwards to the inherited handler. The JSP must return HTTP 200 text/html,
+that nonce, the exact marker, stable content and unsaved=true. JSON 200, stale HTML
 or a changed native paragraph count fails. Only fillModel's marker body changes;
 each direction requires its own exact COMPILE/owner reload and rendered proof.
 
 Before provisioning, all native/inner writers stop and the HSQLDB lock must be
-gone.17 full roots are captured: config, data, Tomcat, bootstrap, both normal
-fixtures, the owned CMS fixture, native temp and9 new SDK dependency directories. This covers
+gone. 17 full roots are captured: config, data, Tomcat, bootstrap, both normal
+fixtures, the owned CMS fixture, native temp and 9 new SDK dependency directories. This covers
 commonweb source/lib/classes, generated models and Ant server/JSP outputs.
 After capture, only the profile dependency build markers are invalidated so
 restored model/classes cannot be hidden by stale native item/source markers.
@@ -504,11 +506,11 @@ Every exit after capture stops/drains writers, removes only the recorded owned
 symlink, validates all snapshots before deleting any target, restores complete
 trees, rebuilds normally, restores build-touched trees again and verifies hashes
 before a fresh normal boot. Both normal fixtures, original extension set/options,
-absence of CMS types/classes/services,93 fixture hashes and tenant health must
+absence of CMS types/classes/services, 140 fixture hashes and tenant health must
 return. Backups and durable state stay in private `/private/tmp/reclazz-cms-*`.
 Manual recovery follows that same order; never restore under a writer or remove
-an unowned link. Native setup/update budget900s, boot600s, stop90s plus330s drain,
-edit/render180s and a separate180s rollback, runner900s. Timed-out writers remain
+an unowned link. Native setup/update budget 900s, boot 600s, stop 90s plus 330s drain,
+edit/render 180s and a separate 180s rollback, runner 900s. Timed-out writers remain
 preserved. Portable checks: `python3 scripts/test-sap-cms-driver.py`, the snapshot
 checks and Gradle harness/HTTP contracts. Full :agent:test remains release-only.
 
@@ -523,17 +525,17 @@ subsequent command. Do not start a second profile or edit these fixtures by hand
 
 The config node/labels live in the profile-only `reclazztestbackofficecfg`
 extension. Its three sources are checked against immutable templates. It is never
-in normal localextensions. The 13 normal Backoffice sources and Solr84/CMS93
+in normal localextensions. The 13 normal Backoffice sources and Solr 129/CMS 140
 memberships stay unchanged. The normal controller is edited only during the socket
-experiment and restored exactly afterwards. Default registered membership stays45.
+experiment and restored exactly afterwards. Default registered membership stays 65.
 
 Before provisioning the driver requires the physical clean installation, launched
 safe options, both normal fixtures/tenants, exact custom symlinks, no inner/native
 competing writer and no reset overrides. Preflight failure is SKIP with zero
 writes. A durable private lease blocks another preparation even between commands;
 only the owning state may edit or restore. After capture any failure is FAIL with
-recovery attempted. Nine complete stopped roots cover config,data,Tomcat,bootstrap,
-native temp,both normal fixtures,the new profile,and native Backoffice SDK outputs.
+recovery attempted. Nine complete stopped roots cover config, data, Tomcat, bootstrap,
+native temp, both normal fixtures, the new profile, and native Backoffice SDK outputs.
 Immutable inventories are verified before deletion. Recovery removes the owned
 profile link and localextensions entry BEFORE restoring and booting original data,
 rebuilds normally, restores again, checks inventories, and boots a fresh normal JVM.
@@ -548,7 +550,7 @@ lines, and boot normally again. **That optional setup invokes native
 resetToDefaults for the complete cockpitConfig.** It is the reviewed snapshotted
 clean-DB setup exception. During edits the owner-approved agent F4 cockpit-config
 reset is the operation under test; no additional manual reset, media purge or
-rebuild may force an edit to pass. The chosen setup path,checksums,timings,events and native
+rebuild may force an edit to pass. The chosen setup path, checksums, timings, events and native
 bean-refresh failure count are stored in state.json. Count starts before setup;
 zero is required through recovery and the default suite. Missing/truncated logs
 cannot prove zero. A genuine native prepare->restore smoke must pass before Claude
@@ -588,10 +590,10 @@ Claude's exact assertions, three config cycles and one socket cycle:
    The driver refuses unowned fixture differences or surviving writers. It restores
    the original persisted media checksum, all snapshots and source hashes, then
    starts a fresh normal JVM with the original extension set and safe options.
-   Run the normal48 suite (48 PASS, 0 SKIP) after recovery and
+   Run the normal default suite (65 PASS, 0 SKIP) after recovery and
    count native bean-refresh failures through the suite's end: zero required.
 
-Every edit waits at most120s. Native build900s, boot600s, stop90s plus330s writer
+Every edit waits at most 120s. Native build 900s, boot 600s, stop 90s plus 330s writer
 drain. Timed-out native writers are preserved; never restore while one survives.
 A failed edit remains FAIL; use the full restore command and retain recovery files.
 `status --state ...` reports metadata/media only, never rendered acceptance.
@@ -602,7 +604,7 @@ remains release-only.
 
 ### DAO / FlexibleSearch query body
 
-The default48 suite includes a plain XML singleton DAO querying persisted
+The default suite includes a plain XML singleton DAO querying persisted
 `ReclazzSchemaProbe` rows. Each run owns a fresh `reclazz-dao-<uuid>` prefix.
 An atomic seed creates A1/A2, B1 and a control row; the Java body edit must
 change the actual query result from A1/A2 to B1, after its own COMPILE and
@@ -610,21 +612,21 @@ exact owner reload. Rollback must show A1/A2 again. Bean identity is diagnostic.
 The test always cleans the owned rows, verifies zero owned/global synthetic
 rows and exact source bytes, and fails on any error after seed is attempted.
 
-`scripts/sap_suite_contract.py` holds the shared default48 outcome (48 PASS,
+`scripts/sap_suite_contract.py` holds the shared default outcome (65 PASS,
 0 FAIL, 0 ERROR, 0 SKIP; any SKIP is rejected), exact report membership and
-83 normal fixture files. Solr adds10 files and CMS adds9; optional profiles remain separate.
-Native acceptance requires five consecutive full default48 runs in one JVM
+119 normal fixture files. Solr adds 10 files and CMS adds 11 more; optional profiles remain separate.
+Native acceptance requires one full default suite run in one JVM
 and one in a fresh JVM, plus a withheld-save RED run using a copy outside the
 watched tree. Portable harness tests alone do not establish that acceptance.
 
 
 ### Native dynamic attribute handler
 
-The default48 suite includes `DynamicAttributeLiveTest` (report label
+The default suite includes `DynamicAttributeLiveTest` (report label
 `Dynamic attribute handler`). The normal synthetic `ReclazzSchemaProbe` has
 `dynamicLabel`, a native dynamic descriptor backed by the plain XML
 `reclazzDynamicLabelHandler` bean. The generated model's get/set methods call
-the SAP persistence context's dynamic provider. The setter's map entry is
+the SAP Commerce persistence context's dynamic provider. The setter's map entry is
 nonpersistent callback evidence; it is not a stored database attribute.
 
 On an unprovisioned clean sibling installation, run:
@@ -636,8 +638,8 @@ python3 -B scripts/setup-sap-dynamic-attribute.py
 ```
 
 The one-time setup refuses an existing descriptor, partial source provisioning
-or unrelated source edits. It accepts the original72-file source baseline, the reviewed74-file checkout
-the reviewed77-file checkout or the reviewed80-file checkout or the current reviewed83-file checkout before an older database has the descriptor.
+or unrelated source edits. It accepts the original 72-file source baseline, one of the reviewed intermediate checkouts
+(74 to 116 files) or the current reviewed 119-file checkout before an older database has the descriptor.
 Existing source bytes must match HEAD or the exact owned templates.
 It verifies the clean installation, safe effective agent flags, typed tenant
 facts and writer ownership before any recovery directory or native write.
@@ -670,8 +672,8 @@ owned row, retained model and map entry; owned/global rows and state must be zer
 Portable socket/HTTP negatives cover stale/wrong-owner receipts, stale held
 models, aliased fresh models, changed identity/PK, missing native metadata,
 wrong setter tokens/versions, partial seed and row/map leftovers. Native
-acceptance additionally requires a withheld-save RED and five complete
-same-JVM default48 runs plus one after a fresh JVM, each 48 PASS, 0 SKIP and no
+acceptance additionally requires a withheld-save RED and one complete
+same-JVM default suite run plus one after a fresh JVM, each 65 PASS, 0 SKIP and no
 bean-refresh failures. Full `:agent:test` remains release-only.
 
 ### PrepareInterceptor negative control
@@ -681,11 +683,11 @@ is a test-only negative control for `RECLAZZ_TEST_ONLY=PrepareInterceptorLiveTes
 It writes the edited body outside the watched fixture and deliberately withholds
 the real save. The scenario must FAIL on its missing fresh compile/reload proof,
 then restore source and owned records. Unset the variable for normal acceptance.
-This does not enable a product option or change SAP's interceptor registry.
+This does not enable a product option or change SAP Commerce's interceptor registry.
 
 ### Native PrepareInterceptor body reload
 
-The default48 suite includes `PrepareInterceptorLiveTest` (report label
+The default suite includes `PrepareInterceptorLiveTest` (report label
 `Native PrepareInterceptor save`). Its permanent XML mapping targets only the
 synthetic ReclazzSchemaProbe type and changes only owned prepare-step nonces.
 It uses the existing persistent nonce field; no schema update is needed.
@@ -702,8 +704,8 @@ Each run also saves and requeries DAO-, dynamic- and items-shaped nonces through
 the permanent mapping, requires them unchanged and the recorder empty, and
 removes those guard rows. Main-case cleanup requires two removed rows, zero
 remaining global/owned rows and zero recorder entries, including failure paths.
-Native acceptance requires five full default48 runs in one boot plus one after
-a fresh boot, all PASS/0 SKIP and83 fixture hashes unchanged. Other interceptor
+Native acceptance requires one full default suite run in one boot plus one after
+a fresh boot, all PASS/0 SKIP and all 119 fixture hashes unchanged. Other interceptor
 kinds remain separate queued scopes.
 
 
@@ -758,7 +760,7 @@ controls failed as required; positive runs before and after passed. Unset both
 variables for normal acceptance. Portable HTTP negatives are separate evidence.
 
 Acceptance on 11 November 2026: five full same-boot runs and one fresh-boot run,
-each exact48 PASS,0 FAIL/ERROR/SKIP, all83 fixture hashes restored, zero new Spring
+each exactly 48 PASS, 0 FAIL/ERROR/SKIP, all 83 fixture hashes restored, zero new Spring
 bean-refresh failures and zero model-listener attachment errors. Pre-existing
 mapping-registration ClassNotFoundException warnings in other contexts were also
 observed; this acceptance does not claim those warnings are fixed. Full

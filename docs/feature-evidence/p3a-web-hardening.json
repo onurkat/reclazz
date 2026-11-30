@@ -344,12 +344,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "A constraint added to a field (`@NotBlank`)",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3A-VALIDATION-ADD",
-          "block_sha256": "2e3c6e6d22ec729afcad09d3973d108987dac163db84bdcc5e11fb95d8ecc559"
+          "block_sha256": "8712b5332c7d032b63d66a3d96a51011b2ab9863d3b2f6927f4403cd612ed681"
         }
       ],
       "opt_in": "Startup javaagent and compiled annotation edits on existing DTO fields; no extra validation flag.",
@@ -394,12 +394,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "A constraint added to a field (`@NotBlank`)",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3A-VALIDATION-CHANGE",
-          "block_sha256": "ac57bed25b9e1be1ddd5ccb4719a40f6d9d530666d7d33c259d11cc071c37064"
+          "block_sha256": "cfa6f37333497dcdc29c654bde775bcffd7b0e91bb5724e3dc62dbaad19c249a"
         }
       ],
       "opt_in": "Startup javaagent and compiled annotation edits on existing DTO fields; no extra validation flag.",
@@ -444,12 +444,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "A constraint added to a field (`@NotBlank`)",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3A-VALIDATION-REMOVE-RESTORE",
-          "block_sha256": "28babad429dea730886a6e75b29a56eb1148ccc1821fb6175592b079d671d0ad"
+          "block_sha256": "73d566f8ea957e4ce5029156d2dbc649618b067c8b76b9e5123dfec457d24318"
         }
       ],
       "opt_in": "Startup javaagent and compiled annotation edits on existing DTO fields; no extra validation flag.",
@@ -494,12 +494,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "A constraint added to a field (`@NotBlank`)",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3A-VALIDATION-HELD",
-          "block_sha256": "3c1cf9a8224d1e276b904b58227c079b279a9b867dbf2f09e5a003e37662ed3d"
+          "block_sha256": "03adaaf9cf74dfe3ad9c145ac7b3dc36991d0de9030b322850e3920b9c3398f5"
         }
       ],
       "opt_in": "Startup javaagent and compiled annotation edits on existing DTO fields; no extra validation flag.",
@@ -544,12 +544,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "A constraint added to a field (`@NotBlank`)",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3A-VALIDATION-SIDE-EFFECTS",
-          "block_sha256": "4e8f69e778177e9960bd20c7cc42d24b5a1bfee94a59f75d74f3e621f197b5cb"
+          "block_sha256": "232a859821d8ac3895f16483016cfcc3b681f4aace5edadc30cec03af687d649"
         }
       ],
       "opt_in": "Startup javaagent and compiled annotation edits on existing DTO fields; no extra validation flag.",
@@ -594,12 +594,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "A constraint added to a field (`@NotBlank`)",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3A-VALIDATION-CONTROL",
-          "block_sha256": "be4ea0be35e1761366617403b407dce77fbeee0d2392f15e3ee4ad2b8351b4dd"
+          "block_sha256": "1b430080bb8799d6582f07cccfeb1aa4e36a3486f0cbaca9d896c2774bfa4943"
         }
       ],
       "opt_in": "Startup javaagent and compiled annotation edits on existing DTO fields; no extra validation flag.",

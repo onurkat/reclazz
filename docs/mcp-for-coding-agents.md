@@ -6,7 +6,7 @@ bytes applied? Is something held or waiting for a restart? What should it check
 before telling you the change works?
 
 Keep the application running while the AI assistant gathers that evidence. The bridge
-exposes eleven tools, read-only resources and a verification prompt through
+exposes twelve tools, read-only resources and a verification prompt through
 stdio, backed by the attached Reclazz Java agent's local status socket. Use the
 [MCP reference](mcp-server.md) for installation, full schemas and target selection. This page explains the developer benefits.
 
@@ -296,6 +296,10 @@ Recorded result excerpt, selecting the actionable diagnostic line:
 
 That result directs the AI assistant back to compiler output rather than a server
 restart. A pending restart requirement calls for its specific recovery instead.
+When a restart note names one web application on a standalone Tomcat, such as a
+SAP Commerce storefront, `reclazz_webapp_reload` reloads only that application;
+its sessions end and Reclazz never does this on save. See
+[reload one web application](mcp-server.md#reload-one-web-application-instead-of-the-server).
 
 **Limit:** Pending/diagnose use a legacy broadcast diagnostic stream with no
 response-end marker. `complete:false` is deliberate: the lines are observations,
@@ -366,7 +370,7 @@ for outcome meanings and recovery boundaries.
 
 ## Connect the coding client you use
 
-Claude Code and Codex CLI each discovered all eleven tools and made one real
+Claude Code and Codex CLI each discovered all eleven tools of that version and made one real
 `reclazz_status` call against the Spring sample in recorded local acceptance:
 
 ```json
@@ -381,8 +385,8 @@ Recorded result excerpt:
 ```json
 {
   "attached": true,
-  "agent": "1.14.0",
-  "protocol": 2
+  "agent": "1.5.0",
+  "protocol": 1
 }
 ```
 
@@ -419,8 +423,8 @@ Recorded attachment fields decoded from the resource's `contents[0].text`:
 ```json
 {
   "attached": true,
-  "agent": "1.14.0",
-  "protocol": 2
+  "agent": "1.5.0",
+  "protocol": 1
 }
 ```
 
@@ -448,7 +452,7 @@ Claude Code acceptance listed both resources and the prompt, but did not request
 the template, read a resource or retrieve the prompt in its constrained run.
 The official SDK separately exercised those operations. Event resources remain
 observations, not byte receipts, source-revision proof or application tests.
-Tools-only clients keep the same eleven tools. See
+Tools-only clients keep the same twelve tools. See
 [resources and prompts](mcp-server.md#read-only-resources) for selectors, errors
 and exact client coverage.
 

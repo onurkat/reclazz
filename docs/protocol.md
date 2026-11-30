@@ -122,8 +122,8 @@ unknown outcome; do not infer success, replay on another agent, or accept a late
 reply for a new request. No terminal is broadcast to another client.
 
 DOCTOR advertises `scanCompletionSupported` only when the counted hook and
-verification session are wired. This is an additive protocol-1 capability,
-separate from legacy `scanSupported`. Older reports that omit it do not
+verification session are wired. This is an additive capability, added within
+protocol 1 and kept in protocol 2, separate from legacy `scanSupported`. Older reports that omit it do not
 establish completion support. Legacy clients can continue sending bare SCAN.
 
 ## Pausing automatic reload
@@ -131,7 +131,7 @@ establish completion support. Legacy clients can continue sending bare SCAN.
 Send `RELOAD pause request=my-request` and wait for the requester-only INFO
 message `RELOAD_STATE <token> <action> paused=<true|false> pendingClasses=<count> pendingActions=<count> buildHold=<none|named|legacy>`.
 Actions are exactly `pause`, `resume`, `status` (lower-case). The mandatory
-request token uses 1–64 ASCII letters, digits, underscores or hyphens.
+request token uses 1 to 64 ASCII letters, digits, underscores or hyphens.
 Invalid commands or an unavailable listener produce no acknowledgement.
 
 Pause is an agent-wide manual switch: any local client can resume it; it is
@@ -230,7 +230,7 @@ and is too late to protect them. Sending bytes is not proof that the hold has
 been installed: wait for a receipt before starting the compiler.
 
 An optional `request=<token>` suffix asks for an acknowledgement. Tokens are
-1–64 ASCII letters, digits, underscores or hyphens; an invalid suffix causes
+1 to 64 ASCII letters, digits, underscores or hyphens; an invalid suffix causes
 the entire command to be ignored. After the build listener returns, only the
 requesting connection receives an `INFO` event whose `message` is exactly
 `BUILD_ACK <token> <state>` (state lower-case). For started/failed the hold is
@@ -248,7 +248,7 @@ accepted output; verify live behavior rather than reporting success.
 ### Build ownership
 
 Add `owner=<token>` together with `request=<token>` to protect a named build.
-Both tokens use 1–64 ASCII letters, digits, underscores or hyphens. Options may
+Both tokens use 1 to 64 ASCII letters, digits, underscores or hyphens. Options may
 appear in either order; duplicate or invalid options are ignored as a whole.
 Only `started` acquires a free named hold. A different owner, or an unowned
 command, cannot change it with started, ok or failed. Successful requests receive
@@ -313,7 +313,7 @@ the MCP build wrapper, which reads the current credential at connection time.
 ## Verifying exact compiled bytes
 
 With matching current agent/MCP jars, send `VERIFY <token> <class> <sha256>`.
-VERIFY is uppercase; token is 1–64 ASCII letters/digits/underscores/hyphens.
+VERIFY is uppercase; token is 1 to 64 ASCII letters/digits/underscores/hyphens.
 Class is a dot-separated Java binary name, up to 256 characters, including `$`
 for nested classes; identifier-ignorable control characters are rejected.
 SHA-256 is exactly 64 lower-case hex digits, calculated from the compiled class
@@ -388,7 +388,7 @@ old-agent timeout or a non-applied state must ever be treated as success.
 
 ## Doctor observation
 
-`DOCTOR <token>` accepts a token of 1–64 ASCII letters, digits, underscores or
+`DOCTOR <token>` accepts a token of 1 to 64 ASCII letters, digits, underscores or
 hyphens. The requesting connection receives an INFO event whose message is
 `DOCTOR_RESULT <token> <json>`. Parse the event, match the token, then parse the
 JSON suffix. No build, scan, reload or hold change is performed.
@@ -396,6 +396,8 @@ JSON suffix. No build, scan, reload or hold change is performed.
 `status:observed` carries `requestId`, `detail`, `sessionId` (the same process
 identity used by VERIFY), `agentVersion`, string `pid`, `javaVersion`, `vmName`,
 and target JVM `workingDirectory`. A working directory is not a repository root.
+`statusListener` describes the agent's status listener, for example
+`authenticated loopback listener` or a `disabled: ...` reason.
 `watcherState` is starting, watching, stalled, stopped or unavailable. Stalled means the live watcher has not completed a poll within its liveness bound; stopped also covers a dead watcher thread. `buildHold` is none,
 named, legacy or unavailable; owner tokens are never disclosed. Boolean
 `buildOwnershipSupported`, `verifySupported` and `scanSupported` describe wired
@@ -422,7 +424,7 @@ must report unavailable rather than assume support. The private port file contro
 
 ## Client-side batch verification
 
-MCP `reclazz_verify_batch` composes 1–32 existing VERIFY queries on one connection.
+MCP `reclazz_verify_batch` composes 1 to 32 existing VERIFY queries on one connection.
 There is no batch agent command and no atomic snapshot. Every item has its own
 correlation token; the client requires the same sessionId across validated
 receipts and one total time budget. It preserves earlier receipts and marks
@@ -435,7 +437,7 @@ build ownership are unaffected. See [MCP batch and cancellation](mcp-server.md#b
 
 `CONFIG GET <id>` returns an INFO message beginning `CONFIG <id> OK rev=<n>`,
 followed by all six effective booleans, `live=<keys>`, `watchExtensions.count=<n>`
-and `watchExtensions.sha256=<hash>`, `loadedUninstrumented=<n>` and `unwatchable=<n>`. The id is 1–64 ASCII letters, digits,
+and `watchExtensions.sha256=<hash>`, `loadedUninstrumented=<n>` and `unwatchable=<n>`. The id is 1 to 64 ASCII letters, digits,
 underscores or hyphens. Keys in `live` are the only options the peer may SET:
 
 | Key | Runtime scope |

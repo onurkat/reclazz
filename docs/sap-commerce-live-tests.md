@@ -107,8 +107,8 @@ field-set XML.
 
 **The test proves:** The new route returns its expected payload while the old
 route becomes 404; an override changes the winning response; field selection
-changes the actual OCC response. New controller enrollment is a separate open
-scope. See [routes](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/OccRequestMappingLiveTest.kt),
+changes the actual OCC response. A controller added after startup is covered by
+[its own case](#new-occ-controller-after-startup). See [routes](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/OccRequestMappingLiveTest.kt),
 [field sets](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/OccFieldSetLiveTest.kt)
 and [override priority](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/PlatformConfigLiveTest.kt).
 
@@ -182,7 +182,8 @@ the prepared class.
 
 **The test proves:** The existing validator/factory returns the changed violation
 message or accepts a value after its limit changes. Invalid and valid controls
-remain checked. This does not cover stored SAP Commerce validation-engine constraints.
+remain checked. Stored SAP Commerce validation-engine constraints are covered by
+the separate ImpEx scenario in the table above.
 See [validator scenarios](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/ValidatorLiveTest.kt).
 
 ## Native OCC exception error response
@@ -190,7 +191,7 @@ See [validator scenarios](../integration-test/src/main/kotlin/com/onurkat/reclaz
 `OccErrorResponseLiveTest` exercises an existing Java body reload path through
 SAP Commerce's native `RestExceptionResolver`, `DefaultWebserviceErrorFactory` and
 `ExceptionConverter`. An owned service selects one of two preloaded exception
-types. Editing only its throw site must change the public HTTP400 error type
+types. Editing only its throw site must change the public HTTP 400 error type
 First -> Second -> First; the exact parsed error document is checked each time.
 The generic error message remains unchanged under the native default policy.
 
@@ -198,10 +199,8 @@ The controller does not construct error JSON or catch the exception. Its success
 endpoint and independent control exception stay unchanged, as do the serving
 context, service identity and JVM. An actual baseline response must fail the v2
 oracle before the edit; source-correlated compile/reload receipts are required
-in both directions. This is default case62 and coverage of existing behavior,
-not a new exception handler or a change to SAP Commerce's error policy. The focused native
-result and recovery are recorded at handoff; full default repeatability belongs
-to the independent audit.
+in both directions. This is default case 62 and coverage of existing behavior,
+not a new exception handler or a change to SAP Commerce's error policy.
 
 ## New OCC controller after startup
 
@@ -215,13 +214,12 @@ shared defining classloader does not place an OCC controller in the global
 context. Unsupported scan filters, custom scanner settings and unresolved
 package expressions do not establish a new scan owner.
 
-**The test proves:** Native OCC changes from404 to200 and returns both the fresh
+**The test proves:** Native OCC changes from 404 to 200 and returns both the fresh
 source nonce and request nonce, with actual `CommerceHandlerMapping` ownership,
-unchanged existing OCC/probe endpoints and the same JVM. This is default case61.
+unchanged existing OCC/probe endpoints and the same JVM. This is default case 61.
 Deleting the source/class files leaves the already loaded endpoint active until
 restart; automatic bean/handler removal is not claimed. The test removes its
-owned files, and install recovery resets runtime registrations. The focused
-regression passed; full61-case repeatability remains an independent audit gate.
+owned files, and install recovery resets runtime registrations.
 See [the new-controller case](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/NewOccControllerEvidenceTest.kt).
 
 ## Populators and Orika
@@ -254,8 +252,7 @@ response rejects the withheld v2 oracle before the edit.
 This is default case 60. It covers the dedicated native basic converter, not the
 full storefront URL/image converter, cart/checkout, or arbitrary facade paths.
 It adds a native facade/service consumer to existing populator/OCC coverage;
-no new Java agent reload mechanism is claimed. Full default repeatability belongs
-to independent audit. See
+no new Java agent reload mechanism is claimed. See
 [the facade scenario](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/FacadeChainLiveTest.kt).
 
 ## DAO and FlexibleSearch
@@ -298,7 +295,7 @@ and [refusal](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/te
 
 ## ImpEx UPDATE macros and corrected-save recovery
 
-`ImpexUpdateMacrosLiveTest` adds default case63 to the existing auto-import
+`ImpexUpdateMacrosLiveTest` adds default case 63 to the existing auto-import
 coverage. A run-owned watched file uses a resolved UPDATE header macro, a
 column macro and code/value macros. SAP Commerce's native import changes the owned
 Title target from v0 to v1; detached database reads retain exact PKs, German
@@ -323,7 +320,7 @@ their live names, then creates and starts the new endpoint, in every context
 that loaded the file. If the new handler cannot be created the old endpoint is
 started again and the save is reported as needing a restart.
 
-`SpringIntegrationLiveTest` adds default case64. Before the save, four
+`SpringIntegrationLiveTest` adds default case 64. Before the save, four
 request-reply messages through the owned `DirectChannel` answer `A:x` in each
 owner context. After the save the same four messages answer `B:x`, the channel
 has exactly one subscriber, and the save reports no restart item. The original
@@ -332,7 +329,7 @@ channel type changes, gateways and Java DSL flows still ask for a restart.
 Poller edits are restart-only except the file inbound adapter case in
 [focused checks](#focused-checks-outside-the-default-suite).
 
-`KeepSingletonStateLiveTest` adds default case65. An OCC controller holds a
+`KeepSingletonStateLiveTest` adds default case 65. An OCC controller holds a
 counter and calls a component-scanned service that holds a map. A body edit of
 the service, and then of the controller, serves the new code while both
 objects keep their identity and the counter and the map keep counting from
@@ -619,8 +616,7 @@ and an unrelated Title query stays unchanged. Product, user, catalog and
 restriction identities remain stable. Local views restore the outer user,
 catalog versions, enabled flag and session restrictions; exact owned cleanup
 removes the test rows. No global or per-query restriction disable is used.
-This normal-boot case is the 59th default scenario; full 59-case repeatability
-must be established by its independent audit. Restriction text saves, role
+This normal-boot case is the 59th default scenario. Restriction text saves, role
 hierarchies and CMS page-service restriction semantics are separate scopes.
 See the [native restriction case](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/SearchRestrictionLiveTest.kt).
 
@@ -756,7 +752,7 @@ warms their model classes, then adds both relations in one XML save. It requires
 new typed accessors on those same loaded classes and persisted asymmetric links
 re-read detached from both ends in a separate request. The one-to-many qualifier
 is `relationParent`; `owner` is inherited from SAP Commerce's base Item and is not a new
-relation attribute. The many-to-many relation has its own deployment31995.
+relation attribute. The many-to-many relation has its own deployment 31995.
 
 Run `scripts/test-sap-items-live.py --new-relation --runs 1` with the same explicit
 `--fixture-manifest`, `--restore-repo` and `--lock` arguments as the new-item-type

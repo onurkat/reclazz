@@ -30,8 +30,8 @@
 - **View → Tool Windows → Reclazz** is available
 - Check IDE log (`Help → Show Log in Explorer`) for:
   ```
-  Reclazz: Detected Hybris home at /path/to/hybris
-  Reclazz: JDK detection, version=17, isJBR=true/false
+  SAP Commerce project detected: <project name>
+  JDK detected: JDK 21 (SapMachine)
   ```
 
 ## 3. JDK Detection
@@ -42,10 +42,12 @@
 
 **Expected**: `Detected JDK 21 (SapMachine), structural hot-reload enabled (companion-class mode)`
 
-The notification also mentions the one caveat of companion mode:
-reflective caches (e.g. Hybris `ModelService`) won't see newly added
-members until server restart, because `Class.getMethod(...)` on the
-original class can't reach the hidden companion nestmate.
+The notification also mentions the caveat of companion mode:
+`Class.getMethod(...)` on the original class can't reach the hidden
+companion nestmate, so reflection without a supported adapter won't see
+newly added members until server restart. SAP Commerce `ModelService`,
+Jackson and Gson fields have adapters
+([scope](usage.md#companion-class-reflective-visibility-caveat)).
 
 ### Test with JetBrains Runtime
 1. Set project SDK to JBR 17 or 21
@@ -58,19 +60,22 @@ new members are applied to the original `Class` object directly.
 
 ## 4. Agent Injection
 
-1. Enable Reclazz: **Settings → Tools → Reclazz → Enable**
+1. Enable Reclazz: **Settings → Tools → Reclazz → Enable Reclazz in this project**
 2. Create or edit a Run Configuration for Hybris server
 3. Run the server
 
 ### Verify
 - In the console output, look for:
   ```
-  [Reclazz] Agent initialized
-  [Reclazz] Hybris home: /path/to/hybris
-  [Reclazz] Watching N directories for changes
-  [Reclazz] Status server listening on port XXXXX
+  [Reclazz] [HH:mm:ss] [INFO] Agent loaded via -javaagent (premain)
+  [Reclazz] [HH:mm:ss] [INFO] Hybris home: /path/to/hybris (from ...)
+  [Reclazz] [HH:mm:ss] [INFO] Watching N directories
+  [Reclazz] [HH:mm:ss] [INFO] Status server listening on 127.0.0.1:XXXXX
   ```
-- Check `.idea/reclazz/agent.port` file exists
+- Check the port file exists: `.idea/reclazz/agent.port` for a server started
+  from an IDE run configuration, or `${HYBRIS_HOME}/.reclazz/agent.port` when the
+  Java agent was installed into the server startup properties (Set Up Reclazz or
+  **Install Java Agent**)
 - Run Configuration VM options should contain `-javaagent:.../reclazz-agent.jar=...`
 
 ### Verify JVM flags
@@ -106,8 +111,8 @@ This tests the most common scenario, changing method logic.
 4. Wait for the `.class` file to be picked up by the file watcher
 
 ### Verify
-- Tool window shows: `Hot-swapped: com.example.MyService (XXms)`
-- Status bar reload count increments: `Reclazz: 1 reloads`
+- Tool window shows: `Reloaded com.example.MyService (XXms)`
+- Status bar reload count increments: `Reclazz: 1 reload`
 - Calling the service in HAC or via API returns the new value
 
 ## 7. Hot-Reload: Spring Bean Refresh
@@ -116,12 +121,14 @@ This tests the most common scenario, changing method logic.
 2. Change a method body and compile
 
 ### Verify
-- Tool window shows:
+- For a method body change, tool window shows:
   ```
-  Reloaded com.example.MyService (XXms): bean myService re-created
+  Reloaded com.example.MyService (XXms): bean myService kept, state preserved
   ```
-- New singleton instance is created with updated logic
-- Note: existing injected references still point to old instance
+- The existing singleton keeps its state and runs the updated logic
+- A change that needs recreation (for example a constructor, an injection point
+  or a lifecycle callback) shows `bean myService re-created (<reason>)`, and a new
+  singleton instance is created with updated logic
 
 ## 8. Hot-Reload: Structural Change (any JDK 17+)
 
@@ -147,8 +154,13 @@ On standard JVMs (companion-class mode), the new members live on a
 hidden nestmate rather than on the original `Class` object. This means:
 - `Class.getMethod("getNewMethod")` on the original class still throws
   `NoSuchMethodException` until server restart
-- Reflective caches (Hybris `ModelService`, Jackson, Gson, etc.) built
-  from the original class at boot time also won't see the new members
+- Reflective caches built from the original class at boot time also won't
+  see the new members, unless a supported adapter carries them: SAP Commerce
+  `ModelService` attribute dispatch, Jackson properties and Gson fields do see
+  them ([scope](usage.md#companion-class-reflective-visibility-caveat)), and so
+  do Spring `BeanWrapper`/`BeanUtils`, SpEL, JSP/JSF EL, Velocity,
+  commons-beanutils and SAP Commerce `ConversionHelper`/OCC
+  ([scope](usage.md#companion-class-reflective-visibility-caveat))
 - Jalo-layer property access and flexible search (which go through the
   type dictionary rather than Java reflection) do see the new members
   after a HAC `updatesystem` for Hybris items.xml attributes
@@ -433,14 +445,14 @@ provider lifecycle beyond instance reuse.
    - `core`, `catalog`, `europe1`, `platformservices`, etc.
 
 ### Verify with settings
-1. In **Settings → Tools → Reclazz → Watch Extensions**, enter specific extension names
+1. In **Settings → Tools → Reclazz → Watched extensions**, enter specific extension names
 2. Restart server
 3. Only the specified extensions should be watched
 
 ## 11. Reconnection
 
 1. With server running and plugin connected, stop the server
-2. Status bar should show `Reclazz: Disconnected`
+2. Status bar should show `Reclazz: Idle`
 3. Start the server again
 4. Wait for agent to initialize
 
@@ -452,7 +464,7 @@ provider lifecycle beyond instance reuse.
 ## 12. Error Scenarios
 
 ### Server not started
-- Status bar: `Reclazz: Idle` or `Reclazz: Disconnected`
+- Status bar: `Reclazz: Idle`
 - No errors in IDE log
 
 ### Agent JAR missing
@@ -463,8 +475,9 @@ provider lifecycle beyond instance reuse.
 - JDK < 17: Agent may not load, check for error in console
 
 ### Non-Hybris project
-- Plugin should be invisible, no tool window, no status widget activity
-- Settings section still available but disabled state
+- Reclazz works with any Java run configuration once **Enable Reclazz in this project** is ticked
+- The **SAP Commerce** settings group is not shown
+- The tool window is available after Reclazz is enabled
 
 ## 13. Settings Persistence
 
@@ -475,13 +488,13 @@ provider lifecycle beyond instance reuse.
 ### Settings to test
 | Setting | Default | Test Value |
 |---------|---------|------------|
-| Enable | false | true |
-| Auto Compile | false | true |
-| Auto ImpEx | false | true |
-| Watch Extensions | (empty) | "myext1,myext2" |
-| Debounce (ms) | 500 | 1000 |
-| Verbose Logging | false | true |
-| Auto-detect JDK | true | false |
+| Enable Reclazz in this project | false | true |
+| Reclazz compiles saved Java files instead of ant | false | true |
+| Import ImpEx files on save | false | true |
+| Watched extensions | (empty) | "myext1;myext2" |
+| Wait after edits (Use a fixed delay) | adaptive: 30 ms for Java compiled by Reclazz, 500 ms otherwise | fixed, 1000 |
+| Verbose logging | false | true |
+| Set JVM options for hot-swap | true | false |
 
 ## 14. Performance
 
@@ -501,10 +514,10 @@ provider lifecycle beyond instance reuse.
 |---------|-------------|-----|
 | Server hangs on startup | Too many watched dirs | Check custom extension filter |
 | No console logs after agent | SLF4J conflict | Ensure agent JAR has no `slf4j-simple` |
-| `Reclazz: Disconnected` persists | Port mismatch | Delete `.idea/reclazz/agent.port`, restart |
-| Hot-swap fails | Schema change on OpenJDK | Use JetBrains Runtime |
+| `Reclazz: Idle` persists | Port mismatch | Delete the port file (`.idea/reclazz/agent.port`, or `${HYBRIS_HOME}/.reclazz/agent.port` for an installed Java agent), restart |
+| Hot-swap fails | Interface or superclass change on OpenJDK | Use JetBrains Runtime for interface changes; restart for a superclass change |
 | Spring bean not refreshed | Non-singleton bean | Expected, prototypes recreate automatically |
-| Agent not injected | Plugin disabled or non-Hybris project | Check Settings → Tools → Reclazz |
+| Agent not injected | Reclazz not enabled for the project | Check Settings → Tools → Reclazz → Enable Reclazz in this project |
 
 
 ## Synthetic constructor ownership on installed SDK Spring graphs
@@ -537,9 +550,9 @@ source's own COMPILE then exact-owner RELOAD, poll expected HTTP status and body
 and verify final byte-identical restoration. ImpEx must transition from a visible
 v1 baseline to v2 and back to v1, with terminal import outcomes; stale v2 data
 cannot establish success. The single nonce-based model-save POST is not retried.
-Record five identical full runs on one boot plus a fresh-boot run, the exact agent
+Record one full run on the same boot plus one on a fresh boot, the exact agent
 artifact/server identity and the fixture/ImpEx restoration checks. The SAP Commerce
-default suite has 45 scenarios and requires all 45 to PASS; any SKIP is rejected. It contains no Hibernate ORM scenario. The real Hibernate L2
+default suite has 65 scenarios and requires all 65 to PASS; any SKIP is rejected. It contains no Hibernate ORM scenario. The real Hibernate L2
 provider regression remains separate in `:agent:hibernateTest`.
 See [the runner guide](../integration-test/README.md#runner-ordering-and-restoration)
 for scope and prerequisites. Broader SAP Commerce capability coverage remains a separate

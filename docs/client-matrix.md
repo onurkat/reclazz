@@ -20,7 +20,7 @@ It covers:
 - MCP startup from an unrelated client directory with explicit project and relative
   port-file defaults; all tools check same-connection target-directory evidence.
 
-- All eleven tools and their advertised output schemas, including error results;
+- All twelve tools, including `reclazz_webapp_reload` (since 1.14.0), and their advertised output schemas, including error results;
   JSON text must match structured output. Missing required result fields are
   rejected by the SDK's own schema validator.
 - DOCTOR target PID, working directory, session and capabilities. Observation
@@ -109,8 +109,8 @@ Observed locally on **2026-09-23**, macOS aarch64, Node22.20.0:
 | Official SDK 1.30.0 / SapMachine JDK 21.0.10.0.1 | PASS | Same acceptance against a separately launched JDK21 application and MCP process |
 | Gradle 8.10.2 / SapMachine JDK 21 | PASS | Seven real two-module build scenarios using the existing fixture |
 | Maven 3.9.16 / SapMachine JDK 21 | PASS | Seven real two-module build scenarios using the existing fixture |
-| SDK / Windows JDK17 | Not run locally | CI configured; no hosted result claimed here |
-| SDK / Linux JDK17 | Not run locally | CI configured; no hosted result claimed here |
+| SDK / Windows JDK17 | PASS in hosted CI (2026-11-20, commit 72e1fb32) | The acceptance as it was then: eleven tools, before `reclazz_webapp_reload` |
+| SDK / Linux JDK17 | PASS in hosted CI (2026-11-20, commit 72e1fb32) | The acceptance as it was then: eleven tools, before `reclazz_webapp_reload` |
 | Native build fixture / Windows | Not run | SDK acceptance does not imply native Gradle/Maven fixture acceptance |
 | Inspector GUI / desktop AI clients | Not run | No GUI or account acceptance claim |
 
@@ -134,7 +134,7 @@ On **2026-10-03**, explicit-project startup also passed the local macOS aarch64
 SDK1.30.0 / Node22.20.0 / SapMachine JDK 17.0.16 acceptance: MCP ran from the jar install
 directory while the app ran from the selected consumer project. All nine tools
 worked with startup defaults; seven evaluation scenarios passed with zero false
-completions or restarts. Hosted and Windows runs for this extension remain unrun.
+completions or restarts. Hosted Linux and Windows runs of this acceptance passed later, on 2026-11-20 (see the table above).
 
 ## JDK 25 agent runtime
 
@@ -146,7 +146,7 @@ independent SDK/MCP client acceptance above.
 | --- | --- | --- |
 | JDK25 / Spring 5/6 process fixtures target21 | PASS locally | `unitTest` 2691, `e2eTest` 333 and `springSixTest` 393, no failures |
 | JDK25 / Spring 7 fixtures target25 | PASS locally | `springSevenTest` 421, no failures (includes the first-`@Bean` cases) |
-| Ubuntu/JDK25, build JDK21 | Configured; Linux CI pending | Java agent unit/e2e/Spring6 only; no hosted run dispatched or observed |
+| Ubuntu/JDK25, build JDK21 | PASS in hosted CI (2026-11-20) | Java agent unit/e2e/Spring6 only |
 | Windows/JDK25 and independent SDK/MCP on25 | Not run | Neither is implied by the local Java agent suites |
 
 The workflow installs the 25 runtime first and 21 last so Gradle8.10.2 stays

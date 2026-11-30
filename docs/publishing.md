@@ -1,6 +1,6 @@
 # Publishing Reclazz to the JetBrains Marketplace
 
-One-time setup, then three commands per release.
+One-time setup, then one script per release.
 
 ## One-time: signing certificate
 
@@ -46,7 +46,9 @@ scripts/release.sh X.Y.Z            # or --dry-run first, to see the steps
 
 The script first checks the clean `main` checkout, matching Gradle/Maven
 versions, both release-note entries and the absence of the tag. Python 3.9+,
-Maven, Node 22+/npm and `gh` must be available. Local signing keys stay local.
+Maven, Node 22+/npm and `gh` must be available, and the Orika end-to-end tests
+need a local SAP Commerce installation: set `RECLAZZ_SAP_HOME` (or
+`RECLAZZ_ORIKA_TEST_CLASSPATH`) before starting. Local signing keys stay local.
 `--skip-publish` omits Marketplace; `--skip-distribution` omits Central/Portal.
 Selected channels require their credentials before any preparation starts;
 missing credentials are errors, not silently skipped channels.
@@ -59,6 +61,15 @@ signed agent/starter Central bundles, builds the signed Maven bundle using
 `-DskipPublishing=true`, and runs Portal `--validate-only`. **All of these must
 succeed before the first upload or tag push.** Docker must be available for the
 required RabbitMQ tests; the release path does not opt out of them.
+
+The release gate (`scripts/release-checks.sh`) also runs
+`python3 scripts/test-maven-consumer.py` after building and testing the Maven
+plugin. This checks the [documented Maven consumer](../examples/maven-spring-boot/README.md#automated-local-artifact-acceptance)
+against the built artifacts in a fresh project: a matching reload receipt and
+changed response in the same JVM are both required. A failing consumer blocks
+publication. The Linux JDK 17 lane of the manually triggered CI run executes the same Maven module and consumer checks.
+Evidence remains under `build/maven-consumer/run-*/evidence/`; these local checks
+do not prove that any remote registry already serves the intended release.
 
 `build/release-gate/receipt.json` records `schemaVersion: 1`, `sourceCommit`,
 `version`, the selected `profile`, `artifactRoots` and relative artifact paths
@@ -253,9 +264,9 @@ the top of the list. Nobody who updated could see what they were getting.
 
 ## The asset must be the signed zip
 
-Attach `reclazz-X.Y.Z-signed.zip`, renamed on upload to
-`reclazz-X.Y.Z.zip` by the `#` suffix above. Two reasons, and the second
-one has already caused a near miss:
+`scripts/release.sh` attaches `reclazz-X.Y.Z-signed.zip`, copied to
+`reclazz-X.Y.Z.zip` in `build/release-gate/assets`, never the unsigned zip.
+Two reasons, and the second one has already caused a near miss:
 
 - The signed zip is the artifact that went to the Marketplace. Release
   notes claim the download is signed, and it should be true.
@@ -280,8 +291,8 @@ java -jar <marketplace-zip-signer-cli.jar> verify \
 The signer prints `Provided zip archive is not signed` when it is not,
 and says nothing at all when the signature is good. Silence is the pass.
 
-`--no-daemon` on the two tasks that read secrets is not optional. A
-running Gradle daemon keeps the environment it was started with, so a
+`scripts/release.sh` runs the tasks that read secrets with `--no-daemon`;
+keep that flag if you ever run them by hand. A running Gradle daemon keeps the environment it was started with, so a
 variable you export in your shell afterwards is invisible to the build
 and signing fails claiming the passphrase is missing even though it is
 right there in your shell.
@@ -308,8 +319,8 @@ that has been seen anywhere as spent: revoke it and issue another. The
 keychain exists so that the value only ever travels from the prompt to
 the build.
 
-`verifyPlugin` is also part of CI, so a compatibility break surfaces on
-push rather than in a rejection email.
+`verifyPlugin` is also part of the manually triggered CI run, so running it
+before a release surfaces a compatibility break rather than a rejection email.
 
 If the signing material or the passphrase is missing, the build stops
 with a message naming what is absent. It does not quietly skip signing,
@@ -372,15 +383,6 @@ search box.
       embedded-Tomcat contexts, and Windows is untested
 
 ## Version numbering
-
-The shared local/tag release gate (`scripts/release-checks.sh`) also runs
-`python3 scripts/test-maven-consumer.py` after building and testing the Maven
-plugin. This checks the [documented Maven consumer](../examples/maven-spring-boot/README.md#automated-local-artifact-acceptance)
-against the built artifacts in a fresh project: a matching reload receipt and
-changed response in the same JVM are both required. A failing consumer blocks
-publication. Normal Linux JDK 17 CI runs the same Maven module and consumer checks.
-Evidence remains under `build/maven-consumer/run-*/evidence/`; these local checks
-do not prove that any remote registry already serves the intended release.
 
 `pluginVersion` in `gradle.properties` drives the plugin version, the
 agent jar name, and the zip name. `scripts/bump-version.sh X.Y.Z` makes the

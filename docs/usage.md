@@ -11,7 +11,7 @@ Reclazz supports four modes of operation. You can use them independently or comb
 | Server runs from terminal (`./hybrisserver.sh`) | [Manual Setup](#option-1-manual-setup) |
 | Server runs from IntelliJ, compile with `ant build` | [IntelliJ Auto + ant build](#workflow-with-ant-build) |
 | Server runs from IntelliJ, want instant feedback | [IntelliJ Auto + AutoCompile](#workflow-with-intellij-build-autocompile-mode) |
-| Rapid iteration on single files | [Auto-Build on Idle](#option-3-auto-build-on-idle-optional) |
+| Rapid iteration on single files | [Compile on save](#option-3-auto-build-on-idle-optional) |
 | Server already running without the Java agent | [Attach to Running Server](#option-4-attach-to-running-server) |
 | CI/CD or headless environments | [Manual Setup](#option-1-manual-setup) with standalone Java agent |
 
@@ -133,7 +133,7 @@ This is the default and safest workflow. The IntelliJ plugin injects the Java ag
 
 4. Reclazz detects the new .class files and hot-swaps them
    └── Reclazz tool window shows reload details
-   └── Status bar updates: "Reclazz: 1 reloads"
+   └── Status bar updates: "Reclazz: 1 reload"
 
 5. Test your changes immediately
 ```
@@ -143,7 +143,7 @@ This is the default and safest workflow. The IntelliJ plugin injects the Java ag
 If you prefer to skip `ant build` entirely, enable **AutoCompile**. In this mode, Reclazz watches `.java` source files and compiles them internally using the JDK compiler API (`javax.tools`):
 
 1. Go to **Settings** > **Tools** > **Reclazz**
-2. Check **AutoCompile (compile .java files internally instead of using ant)**
+2. Check **Reclazz compiles saved Java files instead of ant**
 3. Start the server from IntelliJ
 
 ```
@@ -156,7 +156,7 @@ If you prefer to skip `ant build` entirely, enable **AutoCompile**. In this mode
    └── Reclazz detects the .java change
    └── Compiles it internally using javax.tools
    └── Hot-swaps the resulting bytecode
-   └── "Compiled: MyService.java (45ms) → Hot-swapped: com.example.MyService (8ms)"
+   └── "Compiled MyService.java (45ms)", then "Reloaded com.example.MyService (8ms)"
 
 4. Test your changes immediately, no ant build, no server restart
 ```
@@ -309,8 +309,8 @@ Arguments are passed as a comma-separated string after the `=` sign:
 | `mavenCompiler` | unset | Compiler settings snapshot supplied by the Maven plugin for Java source edits. |
 | `autoCompile` | `false` | Compile `.java` files internally instead of watching `.class` files |
 | `autoImpex` | `false` | Auto-import changed `.impex` files |
-| `debounceMs` | `500` | Collection window for rapid file writes. The default uses a 30 ms quiet window for Java source edits compiled by the agent. Source saves farther apart than that window may compile separately. Class files and mixed outputs retain the normal window. Setting this option explicitly uses that fixed window for every batch. In IntelliJ, select **Override adaptive delay** to override the adaptive default. Reinstall the managed SAP agent line and rebuild the wrapper configuration to update an existing installation. |
-| `startupDelaySec` | `30` | Seconds to wait after Java agent startup before watching files |
+| `debounceMs` | `500` | Collection window for rapid file writes. The default uses a 30 ms quiet window for Java source edits compiled by the agent. Source saves farther apart than that window may compile separately. Class files and mixed outputs retain the normal window. Setting this option explicitly uses that fixed window for every batch. In IntelliJ, select **Use a fixed delay** next to **Wait after edits** to override the adaptive default. Reinstall the managed SAP Commerce agent line and rebuild the wrapper configuration to update an existing installation. |
+| `startupDelaySec` | `30` | Longest wait after Java agent startup before watching files. A Spring application starts watching about 2 s after its context is ready, sooner than this limit |
 | `verbose` | `false` | Enable verbose logging in the console, including each framework step's own line after a reload (the reload line carries the summary either way) |
 | `statusPort` | `0` | TCP port for plugin communication (0 = auto-assign) |
 | `portFile` | (none) | Path where Java agent writes its actual port after binding |
@@ -355,7 +355,7 @@ the Java agent accepts.
    ant build
 
 4. Reclazz detects the new .class files and hot-swaps them instantly
-   └── "Hot-swapped: com.example.MyService (12ms)" appears in the console
+   └── "Reloaded com.example.MyService (12ms)" appears in the console
 
 5. Test your changes, no server restart needed
 ```
@@ -364,50 +364,49 @@ the Java agent accepts.
 
 ## Option 3: Auto-Build on Idle (Optional)
 
-> **This feature is off by default and must be explicitly enabled.** It can increase CPU usage because it triggers a build every time you stop typing, even for incomplete changes.
+> **This mode is off by default.** Reclazz compiles a Java file when you save it, not while you type. It uses the AutoCompile setting.
 
 ### How It Works
 
-When enabled, Reclazz monitors your editing activity. After you stop typing for a configurable threshold, it automatically triggers a build. Combined with the hot-swap pipeline, this means your changes are compiled and reloaded without any manual action.
+With AutoCompile on, Reclazz watches your `.java` source files. When you save a file, it waits a short quiet window for further saves, compiles the changed sources and hot-swaps the result. There is no typing or idle listener: an unsaved edit is never compiled.
 
 ### Setup
 
 1. Go to **Settings** > **Tools** > **Reclazz**
-2. Check **AutoCompile**, this is required for auto-build to work
-3. The debounce timer controls how long Reclazz waits after your last edit before triggering compilation
+2. Check **Reclazz compiles saved Java files instead of ant**
+3. Optionally, set the quiet window under **Advanced (troubleshooting)** > **Wait after edits**
 
 ### How the Debounce Timer Works
 
-The **Debounce (ms)** setting (default: 500ms) controls the delay:
+By default the window adapts to the change: 30 ms for Java sources that Reclazz compiles, and 500 ms for class files or mixed changes. Saves that arrive inside the window are compiled together:
 
 ```
-You type... type... type... [stop]
+You save... save... [no more saves]
                                   |
-                                  ├── 500ms timer starts
+                                  ├── 30 ms window starts (Java compiled by Reclazz)
                                   |
-                                  └── No more edits detected
-                                      └── Reclazz compiles the changed file
+                                  └── No more saves detected
+                                      └── Reclazz compiles the changed files
                                           └── Hot-swaps the result
 ```
 
-If you resume typing before the timer expires, it resets. This prevents unnecessary compilations while you are still editing.
+A save inside the window restarts it. Source saves farther apart than the window may compile separately.
 
 ### Adjusting the Timer
 
+To use one window for every batch, select **Use a fixed delay** next to **Wait after edits** under **Settings** > **Tools** > **Reclazz** > **Advanced (troubleshooting)** and enter a value in milliseconds. The same value is the `debounceMs` agent argument.
+
 | Setting | Effect |
 |---|---|
-| **100ms** | Very aggressive, compiles almost instantly after every pause. High CPU usage. |
-| **500ms** (default) | Good balance, compiles after a brief pause. Suitable for most workflows. |
-| **1000-2000ms** | Conservative, waits for a longer pause. Lower CPU usage, but slower feedback. |
-| **3000-5000ms** | Very conservative, only compiles after you clearly stop editing. |
-
-Adjust the timer in **Settings** > **Tools** > **Reclazz** > **Debounce (ms)**.
+| Adaptive (default) | 30 ms for Java compiled by Reclazz, 500 ms for class files or mixed changes. Suitable for most workflows. |
+| **Fixed, 100 to 500 ms** | Groups saves made in quick succession, such as Save All. |
+| **Fixed, 1000 to 5000 ms** | Waits longer for related saves to arrive together. Slower feedback. |
 
 ### Performance Considerations
 
 - **CPU:** Each compilation invokes the JDK compiler. Frequent compilations can increase CPU usage, especially on large files or slow machines.
 - **File descriptors:** The file watcher opens file descriptors for every watched directory. On large Hybris installations with many extensions, this can approach OS limits. The **Startup delay** setting (default: 30s) helps by delaying the watcher until the server has finished starting.
-- **Incomplete code:** If you pause mid-edit, Reclazz may try to compile syntactically invalid code. Compilation errors are shown in the tool window but do not affect the running server.
+- **Incomplete code:** If you save a file mid-edit, Reclazz may try to compile syntactically invalid code. Compilation errors are shown in the tool window but do not affect the running server.
 
 ### Recommendation
 
@@ -440,7 +439,7 @@ The IntelliJ plugin scans for running JVMs, identifies SAP Commerce processes (b
 **From settings:**
 
 1. Go to **Settings** > **Tools** > **Reclazz**
-2. In the **Connection** group, click **Attach to Running Server...**
+2. In the **Advanced (troubleshooting)** group, click **Attach to Running Server...**
 
 ### Workflow
 
@@ -471,7 +470,7 @@ The IntelliJ plugin scans for running JVMs, identifies SAP Commerce processes (b
 
 ### Troubleshooting
 
-- **"No running SAP Commerce JVM found"**: The server must be running before you attach. Reclazz looks for processes containing `org.tanukisoftware.wrapper.WrapperSimpleApp`, `-Dplatform.home=`, `-DHYBRIS_BIN_DIR=`, or `de.hybris.bootstrap.loader.Loader`.
+- **"No attachable Java process found. Start the server first, then try again."**: The server must be running before you attach. Reclazz looks for processes containing `org.tanukisoftware.wrapper.WrapperSimpleApp`, `-Dplatform.home=`, `-DHYBRIS_BIN_DIR=`, or `de.hybris.bootstrap.loader.Loader`.
 - **"Permission denied"**: IntelliJ and the server must run as the same OS user. If the server runs as `hybris` and IntelliJ runs as your user, the attach will be refused.
 - **"Java agent is already loaded"**: The Java agent was already attached. The plugin will reconnect to the existing Java agent instance.
 
@@ -2713,7 +2712,11 @@ that name. Writable XML property references are rebound, supported constructor c
 are recreated, and annotated injection points follow Spring's candidate selection (including
 primary beans). Direct references to the original bean and XML `idref` strings retain their
 values. A collection reference, an unsupported proxy or immutable holder, or a `depends-on`
-entry through that alias requires a restart. Removing the alias also requires a restart.
+entry through that alias requires a restart. Removing an alias applies on save when the
+result is the same as after a restart, for example when a project alias that overrides a
+platform bean is removed and the platform default takes the name back. Beans that injected
+the name get the new target. A removed alias that a bean or another alias still refers to,
+or one whose other declaring files disagree, keeps the restart.
 As with a multi-bean XML edit, a concurrent reader can observe publication in progress.
 Application code retains any object it previously saved from a lookup or provider.
 A qualified Spring `ObjectProvider` can also cache its singleton target. Reclazz
@@ -3656,8 +3659,7 @@ and prevents further rebuilds of that registry until its context is replaced or 
 application restarts. Existing instance registrations, including generated endpoint
 adapters, also cause refusal. Acceptance covers SDK bean discovery; custom handler
 mapping lifecycle overrides and programmatic bean-name registrations are outside it.
-There is no new property-file hot reload: priority values must already be available
-through the application's configuration service. Ordinary Spring MVC retains its
+Priority values are read through the application's configuration service. Ordinary Spring MVC retains its
 existing controller rescan and added-endpoint behavior.
 
 ### SAP Commerce populator and list-merge directives<a id="sap-populator-and-list-merge-directives"></a>
@@ -3669,7 +3671,7 @@ new `remove` and appends the new `add`, the same way SAP Commerce applies a dire
 startup. A populator bean added in the same save can be the new `add`. With a single directive, a restored populator is appended. If the edit cannot be applied, the list
 and the directive stay as they were and the save reports a restart.
 
-Changing a `ModifyPopulatorList` target still requires restart. SAP removes one
+Changing a `ModifyPopulatorList` target still requires restart. SAP Commerce removes one
 matching element even when `remove` is null, and the directive records neither
 the removed element's old position nor its prior absence. Moving its effect to a
 new converter cannot reconstruct that old list exactly from the directive alone.
@@ -3967,10 +3969,12 @@ body had and the new one does not has nothing to bind to, as in any rebuild.
 
 ## Other Clients and Build Tools
 
-Everything the IntelliJ plugin sees comes over a small loopback socket, and
-anything else can read it or send the four commands, `DIAGNOSE`, `PENDING`,
-`HEALTH` and `SCAN`: another IDE's extension, a Gradle or Maven build that
-nudges the Java agent when it has finished writing class files, a log shipper.
+Everything the IntelliJ plugin sees comes over a small loopback socket. A client
+first sends the credential from the private port file, then reads the JSON lines
+and sends commands such as `DIAGNOSE`, `PENDING`, `HEALTH`, `SCAN`, `BUILD`,
+`VERIFY`, `DOCTOR`, `RELOAD` (pause and resume) and `WEBAPP` (storefront reload):
+another IDE's extension, a Gradle or Maven build that nudges the Java agent when it
+has finished writing class files, a log shipper.
 The port file, the JSON lines and the commands are in
 [protocol.md](protocol.md), with a Gradle and a shell recipe for `SCAN`.
 
@@ -4019,7 +4023,7 @@ Reclazz works with **any JDK 17+** that supports the standard Java Instrumentati
 
 **Enum declaration order.** When you reorder constants, existing values keep their ordinals until restart. You can insert new constants in the same save. They receive the next free ordinals in source order. In the running JVM, `values()`, `compareTo`, `EnumSet` and `EnumMap` use that physical order. With JPA active, the only Hibernate version verified for acceptance is 6.5.3.Final. The agent must have tracked every open factory from startup. It checks effective mappings, including XML, embedded attributes, collection values and map keys. Provider-native name storage is safe. Ordinals, custom conversions and unknown factory coverage require a restart. Removing a non-tail constant also requires a restart because existing sets and maps use its ordinal to index the live constant array. A direct switch compiled against source ordinals requires a restart when an insert or reorder would change its case keys. A constant inserted in the middle can occupy the last physical slot. Removing it still requires a restart unless the removed constants form both the source and physical tail.
 
-Hibernate factories opened after an accepted edit are checked against the running enum order. Reclazz keeps the previous factory if its own rebuild introduces unsafe storage. For a factory opened by the application, a warning and restart entry name the affected mapping. Restart before writing through that factory. Native SQL, query parameters bound by application code, and ordinal calculations delegated to other classes can bypass mapping inspection. Reclazz checks entity, embeddable, ID class and registered listener methods for direct ordinal reads. A loaded MyBatis EnumOrdinalTypeHandler, a numeric Jackson enum annotation, an observed Jackson mapper configured to write ordinal indexes, or an identified Eclipse or Kotlin switch table also requires restart. A nested enum compiled for Java 8–10 requires restart when its compiled nest cannot be verified. Application-created writers, property-level overrides, custom serializers and switch consumers loaded only after the edit can escape inspection. Check those paths and migrate existing ordinal data before changing the declaration order.
+Hibernate factories opened after an accepted edit are checked against the running enum order. Reclazz keeps the previous factory if its own rebuild introduces unsafe storage. For a factory opened by the application, a warning and restart entry name the affected mapping. Restart before writing through that factory. Native SQL, query parameters bound by application code, and ordinal calculations delegated to other classes can bypass mapping inspection. Reclazz checks entity, embeddable, ID class and registered listener methods for direct ordinal reads. A loaded MyBatis EnumOrdinalTypeHandler, a numeric Jackson enum annotation, an observed Jackson mapper configured to write ordinal indexes, or an identified Eclipse or Kotlin switch table also requires restart. A nested enum compiled for Java 8 to 10 requires restart when its compiled nest cannot be verified. Application-created writers, property-level overrides, custom serializers and switch consumers loaded only after the edit can escape inspection. Check those paths and migrate existing ordinal data before changing the declaration order.
 
 A managed JPA rebuild checks the current factory and candidate settings before Hibernate starts. With a destructive schema action such as `create` or `create-drop`, the running factory and its rows stay in place. Restart to apply the mapping under the configured startup policy.
 
@@ -4139,7 +4143,7 @@ interface changes.
 ### Changed Static Initializers
 
 Start the JVM with `resetStatics=true`, or keep **Re-run changed static
-initializers** ticked in IDE Settings. The IntelliJ plugin enables it by default
+field initializers** ticked in IDE Settings (**Advanced (troubleshooting)**). The IntelliJ plugin enables it by default
 for ordinary projects; SAP Commerce projects keep it off until you tick it, and a
 hand-written `-javaagent` line defaults to off. Your explicit choice always wins.
 Keep `structuralReload=true` so first-load preparation is enabled.
@@ -4369,7 +4373,7 @@ The action depends on which part changed. Regeneration and reload do not update 
 | `*-items.xml` changes | Reclazz runs platform `ant build` and reloads generated bytecode; persistence changes also need a type-system/schema update | Run Update Running System in HAC for new persistent attributes; original-class reflection on added members needs enhanced redefinition or restart |
 | Generated model/DTO classes | Method bodies and supported structural changes reload after code generation | Use the same companion/enhanced reflection limits as handwritten classes |
 | New extensions | Extension list is fixed at startup | `ant all` + restart |
-| Superclass changes | Reclazz keeps the loaded superclass; eligible bodies may reload, dependent methods remain pinned, and class-level blockers refuse the save | Restart for the hierarchy change; [check partial/refused outcomes](superclass-feasibility.md#production-reload-reporting) |
+| Superclass changes | Reclazz keeps the loaded superclass; eligible bodies may reload, dependent methods remain pinned, and class-level blockers refuse the save | Restart for the hierarchy change; [check partial/refused outcomes](superclass-feasibility.md#production-reload-reporting). For a class of an SAP Commerce storefront web extension, [reload only that storefront](sap-commerce.md#reload-one-storefront-instead-of-the-server) |
 | New JAR dependencies | Classpath is fixed at JVM startup | Restart |
 | `*-spring.xml` and captured local Spring XML bean definitions | Supported bean-definition changes are diffed and applied | Unsupported changes are reported; follow that diagnostic instead of assuming every XML edit needs a restart |
 

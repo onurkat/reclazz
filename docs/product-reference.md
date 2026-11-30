@@ -26,14 +26,14 @@ Spring Boot DevTools restarts the application context after a code change. Recla
 | Remove the LAST enum value | **Yes on JDK 17-25**, the tail moves no ordinal, so `values()` and `valueOf` drop it while every survivor keeps its number | Yes (restart) | Yes |
 | Insert or reorder enum values | Existing constants keep their running ordinals. Inserts take the next free ordinals until restart. Direct ordinal switches and unverified JPA storage require a restart. A later incompatible Hibernate factory raises a warning, and a managed rebuild retains the previous factory. | Yes (restart) | Yes |
 | Add / remove an interface | **Yes on JetBrains Runtime or DCEVM**, existing objects included; on a stock JDK it is refused by the JVM and Reclazz names the interface | Yes (restart) | Yes |
-| Change superclass | Not applied by Reclazz. Eligible method bodies may reload while the class keeps its old superclass; dependent methods stay pinned, and unsafe signatures/constructors refuse the whole save. Restart for the hierarchy change. [Versioned evidence and limits](superclass-feasibility.md) | Yes (restart) | Not verified by this research |
-| Spring bean refresh | **Yes** (singleton destroy + recreate) | Yes (restart) | Yes |
-| `@Bean` method added after startup | **Yes on a stock JDK**, for direct instance or static `@Bean` factories on `@Configuration(proxyBeanMethods=false)`: object return and one unproxied configuration singleton. Parameters support reference beans, typed collections/maps, reference arrays, `Optional`, Spring providers and direct `@Value`, including primitives. Scalar `@Value` inputs can also refresh an existing unproxied singleton on a checked property save ([scope](usage.md#added-factory-values-on-property-changes)). Multiple names register one singleton with aliases. Direct `@Primary`/`@Qualifier` participates in Spring argument selection. Direct `@Lazy` creates the bean on first access, `@Scope("prototype")` gives every lookup a new instance, and `@Profile` registers the bean only when the environment accepts it, re-evaluated on a later save. Default `@Configuration` also supports overridable instance factories with these parameters: inter-bean calls resolve the container singleton and preserve supported explicit-argument/prototype semantics. Static factories retain plain Java call semantics. Later saves replace the product and update its metadata; removal deletes only Reclazz-owned registrations. Existing names are refused. Direct method-level `@Conditional` evaluates saved metadata against the live context before registration and re-evaluates on later configuration saves. Direct Boot `@ConditionalOnProperty`, `@ConditionalOnBean` and `@ConditionalOnMissingBean` also use native conditions, verified with Boot 2.7.18 / Spring 5.3.39. Other composed condition annotations, web/custom scopes and scoped proxies stay on restart. [Scope and lifecycle](usage.md#bean-methods-added-after-startup) | Yes (restart) | Not verified here |
+| Change superclass | Not applied by Reclazz. Eligible method bodies may reload while the class keeps its old superclass; dependent methods stay pinned, and unsafe signatures/constructors refuse the whole save. Restart for the hierarchy change; for a class of an SAP Commerce storefront web extension, [reload only that storefront](sap-commerce.md#reload-one-storefront-instead-of-the-server). [Versioned evidence and limits](superclass-feasibility.md) | Yes (restart) | Not verified by this research |
+| Spring bean refresh | **Yes**: an eligible singleton is kept with its state for body-only, added-method and supported added-field changes; other changes destroy and recreate it ([scope](usage.md#singleton-state-across-class-saves)) | Yes (restart) | Yes |
+| `@Bean` method added after startup | **Yes on a stock JDK**, for direct instance or static `@Bean` factories on `@Configuration(proxyBeanMethods=false)`: object return and one unproxied configuration singleton. Parameters support reference beans, typed collections/maps, reference arrays, `Optional`, Spring providers and direct `@Value`, including primitives. Scalar `@Value` inputs can also refresh an existing unproxied singleton on a checked property save ([scope](usage.md#added-factory-values-on-property-changes)). Multiple names register one singleton with aliases. Direct `@Primary`/`@Qualifier` participates in Spring argument selection. Direct `@Lazy` creates the bean on first access, `@Scope("prototype")` gives every lookup a new instance, and `@Profile` registers the bean only when the environment accepts it, re-evaluated on a later save. Default `@Configuration` also supports overridable instance factories with these parameters: inter-bean calls resolve the container singleton and preserve supported explicit-argument/prototype semantics. Static factories retain plain Java call semantics. Later saves replace the product and update its metadata; removal deletes only Reclazz-owned registrations. Existing names are refused. Direct method-level `@Conditional` evaluates saved metadata against the live context before registration and re-evaluates on later configuration saves. Direct Boot `@ConditionalOnProperty`, `@ConditionalOnBean` and `@ConditionalOnMissingBean` also use native conditions, verified with Boot 2.7.18 / Spring 5.3.39. Direct `@Scope` can select a registered web or custom scope, with or without a scoped proxy. Other composed condition annotations stay on restart. [Scope and lifecycle](usage.md#bean-methods-added-after-startup) | Yes (restart) | Not verified here |
 | `@Autowired` added to an existing field | **Yes**, Spring resolves a bean's injection points once and keeps them, so this used to reload, re-create the bean and leave the field null. `@Resource`, `@PostConstruct` and `@PreDestroy` come with it | Yes (restart) | Yes |
 | Entirely new `@PostConstruct` / `@PreDestroy` methods | **Yes for supported plain singleton components**, `javax.annotation` on Spring 5.3 and `jakarta.annotation` on Spring 6.1. New instances initialize after injection; each keeps its added destroy callback through later edits/removal, including context close. [Scope and lifecycle policy](usage.md#lifecycle-methods-added-after-startup) | Not verified here | Not verified here |
 | A constraint added to a field (`@NotBlank`) | **Yes**, enforced on the next request, instead of the request that should now be rejected being accepted | Yes (restart) | Yes |
 | `@ExceptionHandler` / `@InitBinder` / `@ModelAttribute` | **Yes** on a method that was already there, instead of the endpoint going on answering the framework's default | Yes (restart) | Yes |
-| Entirely new `@ExceptionHandler` method | **Yes in the measured Spring 5.3.39 and 6.1.14 / stock JDK 17–21 scope for plain controllers and controller advice**, existing and newly added endpoints in the supported scope use Spring's handler selection, including local priority and advice selectors. Later saves can edit, remove and restore the handler. [Scope](usage.md#exception-handlers-added-after-startup) | Not verified here | Not verified here |
+| Entirely new `@ExceptionHandler` method | **Yes in the measured Spring 5.3.39 and 6.1.14 / stock JDK 17 to 21 scope for plain controllers and controller advice**, existing and newly added endpoints in the supported scope use Spring's handler selection, including local priority and advice selectors. Later saves can edit, remove and restore the handler. [Scope](usage.md#exception-handlers-added-after-startup) | Not verified here | Not verified here |
 | Entirely new `@InitBinder` / `@ModelAttribute` methods | **Yes for supported plain controllers and controller advice on a stock JDK**, named binding rules and model initialization apply to existing and new endpoints, with Spring advice order/selectors preserved. [Scope](usage.md#binding-and-model-methods-added-after-startup) | Not verified here | Not verified here |
 | Registered MVC interceptor dependency state | **Yes for named plain singleton beans in the measured Spring 5.3.39 / 6.1.14 scope**: after class reload, request dispatch uses current interceptor and handler-mapping identities, preserving native ordering and mapped path filters. [Scope](usage.md#registered-mvc-interceptors-current-singleton-routing) | Not verified here | Not verified here |
 | Entirely new `@KafkaListener` method | **Yes for supported plain singleton components on a stock JDK**: literal IDs; literal, property or Spring-expression topics/group IDs, including `__listener` references to the real bean; existing listener preservation, edits/removal/restoration and consumer shutdown before bean recreation. [Scope](usage.md#kafka-listeners-added-after-startup) | Not verified here | Not verified here |
@@ -92,7 +92,7 @@ than either.
 
 ### Spring Integration
 
-- **Spring Bean Refresh**: Automatically destroys and recreates singleton beans after class reload
+- **Spring Bean Refresh**: Keeps an eligible singleton and its state when a save changes only method bodies, adds methods or adds supported fields; destroys and recreates singleton beans for other changes. See [singleton state](usage.md#singleton-state-across-class-saves)
 - **MVC Re-scan**: Re-registers `@RequestMapping` methods when controllers change structurally, including endpoints added after startup on a stock JDK and inside a Tomcat webapp class loader
 - **Cache dependencies**: A reloaded helper invalidates the Spring cache regions computed through it, including outer caches that read cached inner results. Unrelated observed regions stay warm. Cache instances and classloaders remain distinct. Unknown or partial history retains conservative annotation fallback. See [scope and concurrency limits](usage.md#cache-dependencies-after-reload).
 - **Scheduler Reload**: Cancels and re-registers `@Scheduled` tasks, including supported methods added after startup on a stock JDK. See [scope and example](usage.md#scheduled-methods-added-after-startup)
@@ -300,7 +300,7 @@ much is waiting on a restart. `Tools > Why Didn't My Class Reload?` and
 `./gradlew :agent:check` runs the unit suite and a coverage floor with it;
 `:agent:jacocoTestReport` writes the report to
 `agent/build/reports/jacoco/test/html`. The figure counts only what runs in the
-test process. Fourteen of the tests launch a child JVM with the real Java agent
+test process. Some of the tests launch a child JVM with the real Java agent
 attached, which is the only honest way to check startup, behaviour under load,
 or a clean build, and none of that is instrumented.
 
@@ -419,14 +419,16 @@ against the live database. Reclazz does not, and cannot, verify where those
 files came from, any more than the JVM verifies its own classpath. So a watched
 directory should be trusted exactly as much as the server's classpath itself:
 keep it to your own build output on your own machine, which is what local
-development is. The Java agent opens one socket, bound to loopback, that answers two
-read-only status questions and triggers nothing; it makes no outbound network
-connection of any kind. Nothing about your code or your machine leaves the
-machine. What it will say, to anyone who can reach loopback on that host, is
+development is. The Java agent opens one socket, bound to loopback. A client must
+first send the credential the Java agent writes to its private port file; after
+that the socket answers status questions and accepts the commands the IDE and the
+MCP server use, such as `SCAN`, `BUILD`, `RELOAD` pause and resume, and `WEBAPP`
+reload of one storefront ([protocol](protocol.md)). The Java agent makes no outbound
+network connection of any kind. Nothing about your code or your machine leaves the
+machine. What it will say, to anyone who can read that port file, is
 class names, the paths those classes were built to, and the list of things this
-session would need a restart for. On your own machine that is you; on a shared
-development server it is anyone with an account there, so treat it as readable
-by them.
+session would need a restart for. The port file is created readable only by the account that started the
+JVM, so on a shared development server that is the same account, not everyone with a login there.
 
 Running under the Java agent also does not hand the application anything it did not
 have. The engine keeps each watched class's own lookup, which carries private
@@ -454,7 +456,7 @@ and it is appended to the options the platform builds for itself. Do not write
 one, so referring to it from `local.properties` fails the build with
 `Property tomcat.generaloptions was circularly defined`.
 
-Reclazz auto-detects the Hybris home directory from `platform.home`, `HYBRIS_BIN_DIR`, or the classpath. Start the server and run `ant build`. Reclazz hot-swaps the compiled classes automatically.
+Reclazz auto-detects the Hybris home directory from `platform.home`, `HYBRIS_BIN_DIR`, or the classpath. Run `ant server` so the platform regenerates the server configuration with the option, then start the server. After an edit, run `ant build` and Reclazz hot-swaps the compiled classes automatically.
 
 Set it as a property rather than by editing `tomcat/conf/wrapper.conf` directly: `ant server` regenerates that file from the properties, so a line added to it by hand is gone after the next rebuild, with no symptom except that saving a file stops doing anything. The IntelliJ plugin writes the same property for you, into a marked block it manages.
 
@@ -463,8 +465,9 @@ Hybris-specific features:
   runs the platform's own code generation in the background and hot-reloads the
   regenerated model and DTO classes, instead of `ant clean all` and a restart.
   New attributes still need a database column, so Reclazz prints a reminder to
-  run **HAC > Platform > Update Running System**; it will not run DDL against a
-  live database.
+  run **HAC > Platform > Update Running System**. It runs that schema-only update
+  itself (add columns, never drop) only when you opt in with
+  `autoUpdateRunningSystem=true`.
 - **Spring XML reload**: `*-spring.xml` property edits apply in place. Supported
   existing constructor/factory/lifecycle definitions are recreated, with writable
   direct holder references repaired. [Scope](usage.md#xml-singleton-recreation).
@@ -589,9 +592,9 @@ compile with an older `--release` while you develop, or update Reclazz.
 | **BellSoft Liberica** | Yes | Yes (companion-class mode) | Hot-compiled callers only |
 | **GraalVM** | Limited | Limited | Not recommended |
 
-**Enhanced redefinition** (JBR/DCEVM) applies structural changes directly to the original `Class` object, so reflection and reflective caches (like Hybris `ModelService`) see new members immediately.
+**Enhanced redefinition** (JBR/DCEVM) applies structural changes directly to the original `Class` object, so reflection and reflective caches see new members immediately.
 
-**Companion-class mode** (standard JVMs) puts new members on a hidden nestmate and routes calls through them via `invokedynamic` rewriting. Hot-compiled code that calls new members works transparently; reflection on the original class (`Class.getMethod(...)`) and caches built at boot time do not pick up the new members until server restart.
+**Companion-class mode** (standard JVMs) puts new members on a hidden nestmate and routes calls through them via `invokedynamic` rewriting. Hot-compiled code that calls new members works transparently. Supported adapters carry added members to SAP Commerce `ModelService` attribute dispatch, Jackson and Gson fields ([scope](usage.md#companion-class-reflective-visibility-caveat)), and Spring `BeanWrapper`/`BeanUtils`, SpEL, JSP/JSF EL, Velocity, commons-beanutils and SAP Commerce `ConversionHelper`/OCC see added bean properties ([scope](usage.md#companion-class-reflective-visibility-caveat)). Plain reflection on the original class (`Class.getMethod(...)`) and other caches built at boot time do not pick up the new members until server restart.
 
 ## What Can Be Hot-Reloaded?
 
@@ -604,10 +607,10 @@ compile with an older `--release` while you develop, or update Reclazz.
 | Change annotations | **Yes** | None |
 | Spring bean logic | Yes | None |
 | New Spring beans (@Component) | **Yes**, a new class carrying a direct or custom meta-annotated stereotype is registered and wired with the scanner's own bean name, and `*-spring.xml` still works for XML-defined beans | None |
-| Spring XML/YAML changes | XML property edits and [selected singleton recreation](usage.md#xml-singleton-recreation); [loaded Boot properties/YAML](usage.md#yaml-and-removed-configuration-keys) | XML removal, new complex definitions and unsupported dependency graphs require restart |
+| Spring XML/YAML changes | XML property edits and [selected singleton recreation](usage.md#xml-singleton-recreation); [loaded Boot properties/YAML](usage.md#yaml-and-removed-configuration-keys) | Removing an unused, never-created singleton applies on save, as do edits to a warmed singleton FactoryBean's properties or compatible class. Other XML removals, new complex definitions and unsupported dependency graphs require restart |
 | Property changes | Rebound into `@ConfigurationProperties` beans, constructor-bound beans rebuilt, `@Value` fields re-resolved, beans taking changed direct or supported computed `@Value` constructor or native scalar `@Bean` factory arguments rebuilt, including [supported transaction and method-security proxies](usage.md#transaction-proxies-and-property-recreation); supported scalar field SpEL recomputed; [property-value chains are followed for `@Value`](usage.md#indirect-value-dependencies) | Unsupported expressions or creation policies hold the candidate. [Factory arguments](usage.md#value-factory-method-parameters), [fields](usage.md#computed-value-fields) and [constructors](usage.md#computed-value-constructor-parameters) |
 | Log levels and logging config | Yes (`logging.level.*`, `logback.xml`, `log4j2.xml`) | Appenders are rebuilt, so a reconfigure resets the context |
-| Superclass changes | No | None |
+| Superclass changes | No; for a class of an SAP Commerce storefront web extension, [reload only that storefront](sap-commerce.md#reload-one-storefront-instead-of-the-server) | None |
 
 ## Architecture
 
@@ -814,7 +817,7 @@ Your JVM doesn't support class redefinition. This shouldn't happen with modern J
 Structural reload works on supported JDK 17+ paths for classes the Java agent transformed at load time. If the message says the class "was loaded before Reclazz attached", start the server with `-javaagent` (the IntelliJ plugin's Install action sets this up) instead of attaching later. Attach mode cannot retrofit the reload infrastructure into already-loaded classes on standard JVMs.
 
 ### Spring bean not refreshed
-Reclazz destroys and recreates the singleton, cascades the refresh to dependent beans, and re-points fields that still hold the old instance to the new one (stale-reference healing). If a component still sees stale behavior, check the Reclazz tool window for a reload error on that class.
+Reclazz keeps an eligible singleton when the save changes only method bodies or adds supported members, and the reload line says `bean <name> kept, state preserved`. For other changes it destroys and recreates the singleton, cascades the refresh to dependent beans, and re-points fields that still hold the old instance to the new one (stale-reference healing). If a component still sees stale behavior, check the Reclazz tool window for a reload error on that class.
 
 ### Spring Boot DevTools compatibility
 Reclazz can run alongside DevTools, but it's recommended to disable DevTools when using Reclazz. DevTools performs full context restarts which are slower and lose application state.

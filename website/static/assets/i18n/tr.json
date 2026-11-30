@@ -111,7 +111,7 @@
   "flow.reload": "Reclazz ile",
   "flow.reload.steps": "Build alın. Sayfayı yenileyin. Değişikliğe bakın.",
   "features.title": "Restart'sız neleri değiştirebilirsiniz",
-  "features.intro": "Metot gövdeleri, yeni metotlar, Spring bean'leri, yapılandırma, JSP, ImpEx ve dahası. 1.13 ile yeni: arayüze eklenen metotlar, yeni Spring Data sorguları, SAP Commerce @Value değerleri ve daha fazla Spring XML değişikliği. Bir sınıfın üst sınıfını değiştirmek gibi bazı değişiklikler hâlâ restart ister. Reclazz bunu söyler ve hangi dosyanın sebep olduğunu gösterir.",
+  "features.intro": "Metot gövdeleri, yeni metotlar, Spring bean'leri, yapılandırma, JSP, ImpEx ve dahası. 1.14 ile yeni: SAP Commerce sunucusunun tamamı yerine yalnız storefront'u yaklaşık 2 saniyede yeniden yükleme, restart olmadan Spring XML alias'ı ya da beans.xml DTO property'si kaldırma. Bir sınıfın üst sınıfını değiştirmek gibi bazı değişiklikler hâlâ restart ister. Reclazz bunu söyler ve hangi dosyanın sebep olduğunu gösterir.",
   "features.all": "Tam listeye bakın",
   "how.title": "Nasıl çalışır",
   "how.limits": "Hâlâ restart gerektirenler",

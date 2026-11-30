@@ -1657,12 +1657,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**MVC Re-scan**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-ENDPOINT-GET",
-          "block_sha256": "28dfb5be697f8ed74844fda71ba00498732c56da89f5156a7720b3ea00067a85"
+          "block_sha256": "a6300ddb388a13c99c8c43dfa2cad8002675bb17b78d716d76f48e97e0b40971"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -1707,12 +1707,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**MVC Re-scan**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-ENDPOINT-POST",
-          "block_sha256": "f0b93fe8dd4b5325ae7152f66c130ef6cb87058f8dac778908df750149f8291b"
+          "block_sha256": "79290e65598b5ee6ec2ba5d513e11529a6ee3149c838b4285ff8cd6448854c3a"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -1876,12 +1876,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Entirely new `@ExceptionHandler` method",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-EXCEPTION-MODERN",
-          "block_sha256": "80b56e2e94d66e3c0b0403f46040ecc158a5ded23b1e5ea09ed81f534cd5fc35"
+          "block_sha256": "652eaa6c23ddb5a6c16157d965d10bac0e668c4332c14c285d072bd457aec1bd"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -2770,12 +2770,12 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-INTERCEPTOR-LIMIT",
-          "block_sha256": "d7790bfa48b79d11912912946cd5f3569558f553621bd2f62a73ed8ff413dc81"
+          "block_sha256": "8881853570d11cfe695b6bad5967957d637c89d416e84a399d2b1f9331a63fcf"
         },
         {
           "path": "docs/product-reference.md",
           "quote": "Registered MVC interceptor dependency state",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -4054,12 +4054,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**MVC Re-scan**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-ENDPOINT-PUT",
-          "block_sha256": "2320e59e983e498dabeb08d765259274b4610e735419b1ea555e3ca015f4b826"
+          "block_sha256": "db1f58766edfd6c03b9d9655902b326b0aaac76d26f32615082e0ae56e58da3f"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -4081,12 +4081,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**MVC Re-scan**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-ENDPOINT-PATCH",
-          "block_sha256": "56ac22e15339c1a8a73932d105c9b7152d2e3d9df363ac7d918afa0552459d62"
+          "block_sha256": "a5ac3ff85ebca2c2cdf0beea5c702475723b96f15aa182bcd659953aeea81f9e"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -4108,12 +4108,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**MVC Re-scan**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-ENDPOINT-DELETE",
-          "block_sha256": "f064c622220b124329e8432fc6a8142a349cdbd5477db859ef5fec518e6c7611"
+          "block_sha256": "97d0d5cf30789776e835353dddf948fc721c69d29ec83ac795094d6b5493a91e"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",
@@ -4135,12 +4135,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**MVC Re-scan**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3B-ENDPOINT-REQUEST-MAPPING",
-          "block_sha256": "b8571426b40d0f61fa2160bc4c588865958958476eb2941914f578b2d1fd7ec2"
+          "block_sha256": "5c9f5eeda54c034de9719dcf416586a63afa7e81b5a994328d41987aace3e34a"
         }
       ],
       "opt_in": "Startup -javaagent before the framework loads; publish compiled watched classes.",

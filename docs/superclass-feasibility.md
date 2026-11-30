@@ -165,6 +165,9 @@ not applied and needs a restart. Eligible method-body application is attempted
 separately; a warning emitted before that attempt is not proof that it succeeded.
 Pinned-method warnings name the retained method and reason. Class-level blockers
 refuse the save and leave its method changes unapplied.
+On a SAP Commerce storefront, a superclass change in a web application class can
+be applied by [reloading only that storefront](sap-commerce.md#reload-one-storefront-instead-of-the-server)
+instead of the server.
 
 [SuperclassReportingVerificationTest](../agent/src/test/java/com/onurkat/reclazz/e2e/SuperclassReportingVerificationTest.java)
 starts one real application with the packaged Reclazz Java agent. Across ordinary

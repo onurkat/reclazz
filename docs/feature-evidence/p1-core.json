@@ -1018,12 +1018,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Method body changes | **Yes** | Yes (restart) | Yes |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-BODY-SUPER",
-          "block_sha256": "2e5a46c4b2559493f296ef78a4dcfa5fdbb57eaa4b426ca352cd6f46be53e515"
+          "block_sha256": "7e203aa8a497bcecc407877f25f9c3db57b798fe4c9a83353ef4339336a96311"
         }
       ],
       "observable": "Held Derived answers d1/b1, d2/b1, d2/b2, d3/b2; all printed values have two halves.",
@@ -1056,12 +1056,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Method body changes | **Yes** | Yes (restart) | Yes |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-BODY-VIRTUAL",
-          "block_sha256": "285dfc5e3858006916c251217160bc70066974db8f2a11d1131a753108f1f09e"
+          "block_sha256": "2c9279fa8a4f9260dd4d283971927676cec0b84e327dd8700ead2e85bd3a61cb"
         }
       ],
       "observable": "Held Derived answers b1:dh then b2:dh; startup PID/nonce unchanged and emitted once.",
@@ -1094,7 +1094,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add instance fields |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/usage.md",
@@ -1104,7 +1104,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-FIELD-OLD",
-          "block_sha256": "bcccf003dd7eb3d101914d0a943e0669089bf761ca23bdf089cb661e7ca38856"
+          "block_sha256": "2cba6e79f82efee3431c4c1b56a3729dafb7cb62f42b8841d8d9a503e709a3de"
         }
       ],
       "observable": "New list sizes1 then2, integer retries3 and computed label HOLDER!; first-read explanation and no initializer warning.",
@@ -1137,7 +1137,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add instance fields |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/usage.md",
@@ -1147,7 +1147,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-FIELD-PARAM-REFUSAL",
-          "block_sha256": "b7cc3197dcc94ab5add3cac96b470b018a13a136af77e6c754e4dc16b9dfff04"
+          "block_sha256": "cd118c6067e5159fcfe686ce13c0d13eb17f55c9d6888c3372ba3c11fc3aeba1"
         }
       ],
       "observable": "Held name x survives; added upper stays null and warning names upper/constructor parameter.",
@@ -1180,7 +1180,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add instance fields |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/usage.md",
@@ -1190,7 +1190,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-FIELD-FAILURE",
-          "block_sha256": "db55cc79ec7f4f72bfdee7de2c8561dc5b292157ad9c6f38c9cb57ff150e7788"
+          "block_sha256": "9db65cccb1539e1785bf823236b698135667c1e7e5988cceab41ee19238fe831"
         }
       ],
       "observable": "null:1|healthy:1 becomes recovered:2|healthy:1; successful neighbor is not reinitialized.",
@@ -1223,7 +1223,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add instance fields |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/usage.md",
@@ -1233,7 +1233,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-FIELD-CONDITIONAL",
-          "block_sha256": "b399efd9e70b17b5aa551aeacab075285033079ef6e4ce83700ba4c72bc8d9e6"
+          "block_sha256": "72d7de66d669b27f8971eb4281a5aa51429dc917e636f454069a4a8dbdad2019"
         }
       ],
       "observable": "Four held objects produce on1/true, off1/false and explicit-null outcomes with per-object branch counts.",
@@ -1266,7 +1266,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add instance fields |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/usage.md",
@@ -1276,7 +1276,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-FIELD-NEW-ROUTES",
-          "block_sha256": "d8f7f25d536ed6cf5edd32905702a69cc415bc944846ff1c9a78e29fcfbba61a"
+          "block_sha256": "fb33747d44bf0a1531c55e0b73e5cb1c250d2f46b172daa7b8ae9497ed7077dc"
         }
       ],
       "observable": "Old constructor count4 stays fixed; new three constructor routes give off3/false with total7 constructors/2 delegations and one initializer call each.",
@@ -1309,7 +1309,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add instance fields |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/usage.md",
@@ -1319,7 +1319,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-FIELD-UNREAD-LATER",
-          "block_sha256": "1a90908380a5903ac9483edb619fe6b34753d777ac3512f8994f32cc4960ee3b"
+          "block_sha256": "d94b5f3b7ddb8b3b40a5c709cbcdc80846dee6b46eaf096e10e49e95872ccae9"
         }
       ],
       "observable": "Unread object uses on2/true after the second save, while earlier values remain unchanged.",
@@ -1352,7 +1352,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add instance fields |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/usage.md",
@@ -1362,7 +1362,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-FIELD-NULL-KEEP",
-          "block_sha256": "8453c1e39bfd41a26b2bb88c76f776f3be42baa1cb71f0ee92a26a65a91eb69e"
+          "block_sha256": "5d52fb6ee73a30a6d2ea068bdc38e916c671e0d6c95e7d6a8415dce515fd79ca"
         }
       ],
       "observable": "user/true and explicit null survive repeated saves; existing application field77 remains77.",
@@ -1395,7 +1395,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add instance fields |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/usage.md",
@@ -1405,7 +1405,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-FIELD-SIDE-EFFECT-BOUNDS",
-          "block_sha256": "020fddfbedf42df151d50701f7811fa41542c1a5a760b83e4e80a02c94540321"
+          "block_sha256": "ad12a57865d92f9d7724ab70d3d0042f4814eb9fa207367c133238cc6cffca66"
         }
       ],
       "observable": "Constructor count4 across edits, unrelated block count8 in each of four stages; selected arm counts and new constructor ordering verified.",
@@ -1438,7 +1438,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add static fields |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/usage.md",
@@ -1448,7 +1448,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-STATIC-CONDITIONAL",
-          "block_sha256": "eb6d0e05eb9916f7b8c0b9ae71512bf71f8db72f0ccd186cd05f56cec111776b"
+          "block_sha256": "5e23e092444185428ed8115ff2ea81c7eb07fd60a20665935f6d2fcd309a0ba3"
         }
       ],
       "observable": "Selected condition/left/right counters progress 1:1:0 then2:1:1 across three saves.",
@@ -1481,7 +1481,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add static fields |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/usage.md",
@@ -1491,7 +1491,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-STATIC-NULL-KEEP",
-          "block_sha256": "119b75c1e2918b8a7c042ed729341cc2c63a5183c931f4fd3179a18e03d17a97"
+          "block_sha256": "d8c1a45eb1d24fa977605aca131d3a51319482ef8e243a336b8a99ad29b06597"
         }
       ],
       "observable": "NULLABLE remains null and CHOICE=user survives later saves.",
@@ -1524,7 +1524,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add static fields |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/usage.md",
@@ -1534,7 +1534,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-STATIC-LATER-KEEP",
-          "block_sha256": "c66d801ec899988d94b8398a7ce8662e01297a33c987042a51c06713aebee52b"
+          "block_sha256": "545009f2423450ee99881f95f2ca69ba7ab7463b50d006aa96c331de25104743"
         }
       ],
       "observable": "LATER=right after the flag changes; existing77 remains77 and earlier CHOICE=user.",
@@ -1574,7 +1574,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add static fields |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/usage.md",
@@ -1584,7 +1584,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-STATIC-BLOCK-NO-REPLAY",
-          "block_sha256": "21480a7f9537efa1e06cac66cdbb2838810efd42f11efb8050e301dd12a397b8"
+          "block_sha256": "baf60f42507c9f5b055eb6899e6adfce935e344f812c114f45e8f6fc0b748ef7"
         }
       ],
       "observable": "Original block count1 or2 stays fixed across three edits, including isolated switch and unrelated handler fixture.; Original block count1 or2 stays fixed across three edits, including isolated switch and unrelated handler fixture.",
@@ -1617,7 +1617,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add / remove methods |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "src/main/resources/META-INF/plugin.xml",
@@ -1627,7 +1627,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-METHOD-ADD",
-          "block_sha256": "8387f5f9988f4e0bb9e4316f646f1f75bfe2a74e6153ebaeca67afad2fe4dd67"
+          "block_sha256": "6b7f2a135e3b937c861bdb76f443976bfb94db3498d6c71c4095583a990c502d"
         }
       ],
       "observable": "Held object/Method/Field and pre-existing Legacy caller survive add/remove/restore/repeat; updated external Caller reaches added method/owner accessor; native meta-reflection hides/restores original gone/legacy, the added extra method is visible through meta-reflection and the added field is also visible; same PID/nonce.",
@@ -1660,7 +1660,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add / remove methods |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "src/main/resources/META-INF/plugin.xml",
@@ -1670,7 +1670,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-METHOD-REMOVE-HELD",
-          "block_sha256": "fa7e477c47a32e34d91a3550f65687184d5f2da5767402d0c5c8d84335aa0467"
+          "block_sha256": "c5a16c57d2e75be5c61cd371215f60aac44388752607efc0ff31373a806fed2f"
         }
       ],
       "observable": "Held object/Field survive add/remove/restore/repeat; held Method and pre-existing Legacy caller get NoSuchMethodError while gone is removed and the restored body after restore; updated external Caller reaches added method/owner accessor; native meta-reflection hides/restores original gone/legacy, the added extra method is visible through meta-reflection and the added field is also visible; same PID/nonce.",
@@ -1703,7 +1703,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add / remove methods |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "src/main/resources/META-INF/plugin.xml",
@@ -1713,7 +1713,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-REMOVED-REFLECTION",
-          "block_sha256": "8f1eee1575474c868ada9ba536054c0c513de2e158aae1051e4a14fcc220c8ff"
+          "block_sha256": "feb434fc18165d6fd943d97fab9e9575cce40429122c2b9dfa8b03eb022bafe5"
         }
       ],
       "observable": "Held object/Method/Field and pre-existing Legacy caller survive add/remove/restore/repeat; updated external Caller reaches added method/owner accessor; native meta-reflection hides/restores original gone/legacy, the added extra method is visible through meta-reflection and the added field is also visible; same PID/nonce.",
@@ -1746,7 +1746,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add / remove methods |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "src/main/resources/META-INF/plugin.xml",
@@ -1756,7 +1756,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-MEMBER-RESTORE",
-          "block_sha256": "3e8d7128d36cde707a734c9ecc9cf0c5b716897120a553f5baacb49f6d5b1fd1"
+          "block_sha256": "b65ff3ca8fcd1862ee858693b68d0e74bf531f41715701a13a7c80003f194125"
         }
       ],
       "observable": "Held object/Method/Field and pre-existing Legacy caller survive add/remove/restore/repeat; updated external Caller reaches added method/owner accessor; native meta-reflection hides/restores original gone/legacy, the added extra method is visible through meta-reflection and the added field is also visible; same PID/nonce.",
@@ -1789,7 +1789,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add / remove methods |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "src/main/resources/META-INF/plugin.xml",
@@ -1799,7 +1799,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-FIELD-REMOVE",
-          "block_sha256": "e9db407333cd5f5065b5dbc43560f2bda3f3484c8084df9516b493c0711f87fb"
+          "block_sha256": "bf963ca442ed0eda31e152183d2376e8c1b9f6fa81c1fbd5e6c46bedbb51f917"
         }
       ],
       "observable": "Held object/Method/Field and pre-existing Legacy caller survive add/remove/restore/repeat; updated external Caller reaches added method/owner accessor; native meta-reflection hides/restores original gone/legacy, the added extra method is visible through meta-reflection and the added field is also visible; same PID/nonce.",
@@ -1844,7 +1844,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add new fields |",
-          "block_sha256": "0a9cd466343b0cde219e868e105d79f9deef7db85c4d1d66900a561355fcf6ca"
+          "block_sha256": "23138ff2c387c8557c795835c98cfc897ab79ae7c29197bfe70c4e87c915b175"
         },
         {
           "path": "CHANGELOG.md",
@@ -1854,7 +1854,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-FIELD-CROSS-CLASS",
-          "block_sha256": "a30dccff3f6d1dc7e3b7347c06211bf95f1397c080f1fc840a618a652626e844"
+          "block_sha256": "c6de1c3f52717f679b61678530bbb6bdd98d653bc6f95a46d2c72fd25c1aebd9"
         }
       ],
       "observable": "External direct read sees42; direct write sets91 for both caller and owner; owner initializer edit does not reset91; accessor agrees with same PID/nonce.; Two held objects independently keep int/long/double/String first-read values; direct writes and null survive owner/caller saves; original fields and unwatched Point.x retain values; null receiver reads/writes throw NPE with unchanged PID/nonce.",
@@ -1887,12 +1887,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| A lambda added to an edited method body |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-LAMBDA-RELOAD",
-          "block_sha256": "7e8b56ab15b1c5c45276aa184d4eaba12f688596e7489197d7916770fe23f058"
+          "block_sha256": "bf2e9d8edf96a2099fe40bf461194c09cc98b85643250f1b471e45b20fd2d833"
         }
       ],
       "observable": "Three sequential body edits return current local/this captures, a-b stream value and added private helper; existing state user and PID/nonce retained; ObjectOutputStream fails with NotSerializableException.",
@@ -1925,12 +1925,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| A lambda added to an edited method body |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-LAMBDA-SERIALIZATION-LIMIT",
-          "block_sha256": "8b7dfeaa2f167d0f32f156c42137cb8d86e9b32be062240ef84711335e505366"
+          "block_sha256": "d30ab4c0218c37321ff131616312a0d9798ae32b25891bf7249b93411e7990de"
         }
       ],
       "observable": "Three sequential body edits return current local/this captures, a-b stream value and added private helper; existing state user and PID/nonce retained; ObjectOutputStream fails with NotSerializableException.",
@@ -1963,12 +1963,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add enum values (on the end) |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-ENUM-APPEND-VALUES",
-          "block_sha256": "d4b9ff2b161d06d47403d007d193e879c62fa4e064827097ccee84469622b2c5"
+          "block_sha256": "e71c4493334787efe57962da39799b125cf29b28306bd690e65ca08cb7dbb7d1"
         }
       ],
       "observable": "Original values RED/BLUE become RED/BLUE/GREEN; valueOf ordinal2; pre-existing map/set accept GREEN and preserve BLUE; old switch default other; old array still length2 throws on ordinal2; repeated edit does not duplicate; tail removal hides GREEN; reappend works; reorder preserves original ordinals and reports the accepted source order; same PID/nonce.",
@@ -2001,12 +2001,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add enum values (on the end) |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-ENUM-APPEND-SWITCH",
-          "block_sha256": "01df7f6269fd0e1499e25e5e3acb3fc23a977abce7955e945997d464dc4bfb39"
+          "block_sha256": "77d54640672b2a8971be6c16dd8a246593d3674639656e50b5c30f10d04fd467"
         }
       ],
       "observable": "Original values RED/BLUE become RED/BLUE/GREEN; valueOf ordinal2; pre-existing map/set accept GREEN and preserve BLUE; old switch default other; old array still length2 throws on ordinal2; repeated edit does not duplicate; tail removal hides GREEN; reappend works; reorder preserves original ordinals and reports the accepted source order; same PID/nonce.",
@@ -2039,12 +2039,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add enum values (on the end) |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-ENUM-OLD-COLLECTIONS",
-          "block_sha256": "1bfd7e535761c4ce3514e463c0b25137c8da2956402816a0aeccbb9fb4b7beba"
+          "block_sha256": "8d57f2ed579cc243a5f32428c66c17ece776baed938c8ac85dfb7865a5c28968"
         }
       ],
       "observable": "Original values RED/BLUE become RED/BLUE/GREEN; valueOf ordinal2; pre-existing map/set accept GREEN and preserve BLUE; old switch default other; old array still length2 throws on ordinal2; repeated edit does not duplicate; tail removal hides GREEN; reappend works; reorder preserves original ordinals and reports the accepted source order; same PID/nonce.",
@@ -2077,12 +2077,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Remove the LAST enum value |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-ENUM-TAIL",
-          "block_sha256": "eb1c4f1eea94e1f3aa44913db8035ec3e56d1b22c60c5eb2ef828b764a5cbadd"
+          "block_sha256": "bc19cd3b1d34977f899e75d5e633e07645ff4aaeee1696c4e0c31b6d45a26c20"
         }
       ],
       "observable": "Original values RED/BLUE become RED/BLUE/GREEN; valueOf ordinal2; pre-existing map/set accept GREEN and preserve BLUE; old switch default other; old array still length2 throws on ordinal2; repeated edit does not duplicate; tail removal hides GREEN; reappend works; reorder preserves original ordinals and reports the accepted source order; same PID/nonce.",
@@ -2115,12 +2115,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Insert or reorder enum values |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-ENUM-REORDER-REFUSAL",
-          "block_sha256": "fdbb9e04bd0005ef0e3111124b58a0b6d1499a45a64afc8b7a98c830433827f3"
+          "block_sha256": "32046228d1b50df5a6cd32a6fac3408eb3d6854921ff07b7a49199e36ae302a0"
         }
       ],
       "observable": "Original values RED/BLUE become RED/BLUE/GREEN; valueOf ordinal2; pre-existing map/set accept GREEN and preserve BLUE; old switch default other; old array still length2 throws on ordinal2; repeated edit does not duplicate; tail removal hides GREEN; reappend works; reorder preserves original ordinals and reports the accepted source order; same PID/nonce.",
@@ -2153,12 +2153,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add enum values (on the end) |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-ENUM-OLD-ARRAY-LIMIT",
-          "block_sha256": "695c945094b37254634ea6c683ed02f90d26495630306668ca304e390469c28b"
+          "block_sha256": "70f7fad1078fe7566874824bbc9cd3a54f406f8fe85edbd6ba13c033a984c89e"
         }
       ],
       "observable": "Original values RED/BLUE become RED/BLUE/GREEN; valueOf ordinal2; pre-existing map/set accept GREEN and preserve BLUE; old switch default other; old array still length2 throws on ordinal2; repeated edit does not duplicate; tail removal hides GREEN; reappend works; reorder preserves original ordinals and reports the accepted source order; same PID/nonce.",
@@ -2191,12 +2191,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add / remove an interface |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-INTERFACE-STOCK-REFUSAL",
-          "block_sha256": "801e1cb629dd8354c2d747e88e98caab836e7f7fc76d514f3c626c751d3a3b1d"
+          "block_sha256": "8ad998e5b9ac19dfa228ac3836825b86d5f306ec58b7c40e4602005ca08f71a8"
         }
       ],
       "observable": "Old Holder remains instanceof Tag=false, interfaces=[], same Class/state29; body v1->v2->v3, named interface refusal, unchanged PID/nonce.",
@@ -2221,12 +2221,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add / remove an interface |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-INTERFACE-ENHANCED",
-          "block_sha256": "c1b0b33af7a18794b50f057856131941b4b28c6f89a483c9a73154d47e3c8a97"
+          "block_sha256": "0b32274cc556f897146746a6af83e71f217421460f6676c7efd06c3275998738"
         }
       ],
       "observable": "No observing test executed for this current advertised promise.",
@@ -2259,7 +2259,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Change superclass |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "src/main/resources/META-INF/plugin.xml",
@@ -2269,7 +2269,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-SUPERCLASS-REFUSAL-SALVAGE",
-          "block_sha256": "849317b286149d013f15b8fa30ef26f18555368218e469af8b55a94395cc895d"
+          "block_sha256": "0753d1c40d563aeeecf857e25cfbf6b6d5214b6865e0cf7a7e1e52f07387598e"
         }
       ],
       "observable": "Seven versions: same original Class/loader/self/state19/superclassA; safe body edits apply, dependent c pinned, typed B saves refuse, recovery works with same status-session ID.",
@@ -2339,7 +2339,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add static fields |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/usage.md",
@@ -2349,7 +2349,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-STATIC-CONSTANTS",
-          "block_sha256": "6e338d15c53354a38a7248c405ee87ee71f53acc8845aa5c7b9d4bdd27c56a11"
+          "block_sha256": "c6ecd23909e8b3b435caaea597989f6421cc7b5da0d52573a115b87b538e17aa"
         }
       ],
       "observable": "Constant plan reads MAX50 and NAMEreclazz with no refusal.; Boolean/char/byte/short/int constant values keep native wrapper types.",
@@ -2389,12 +2389,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Added static field whose initialiser is entangled",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-STATIC-ENTANGLED",
-          "block_sha256": "0f1ce6370050f180cb6f1fd145bbcf5c331670c7ea8fd27f886096b9d32a42f4"
+          "block_sha256": "036f6a4bf3fb4db4323d7b4003cf3d486a6c162a5596cae1bd2f605f08ea3c9d"
         }
       ],
       "observable": "No emitted slice; computed-earlier reason recorded.; Eleven named guarded/shared/local/loop/handler/object/array-write shapes emit no partial code and retain refusal keys.",
@@ -2434,7 +2434,7 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add static fields |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/usage.md",
@@ -2444,7 +2444,7 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-STATIC-LOWERINGS",
-          "block_sha256": "4c8d17b316243180d236d2a7addf86336cad5c39a44d4e92f8775a2c845de69c"
+          "block_sha256": "d03a33cc1f9f89a4209f5f485ab0a2f350747f33ac38ffc53567154eb40f46b4"
         }
       ],
       "observable": "Two flag arms verify object identity, nested int, long, double, null, object constructor, short-circuit boolean and source order; existing99 and old blocks unchanged.; Isolated switch plan accepts VALUE:I.",
@@ -2778,12 +2778,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "Reclazz targets JDK 17+ with the standard `java.lang.instrument` API. Structural reload uses the documented companion path on stock JVMs. The vendor list below describes intended compatibility, not acceptance evidence for every listed vendor or version. The difference is reflective visibility, not whether the change takes effect.",
-          "block_sha256": "ffb6c645cde1b70ac3750f9108107e13ad57404a19f25f489b65fe1e153ef042"
+          "block_sha256": "c67fae223b9aa70ab884bc618a9afdef9a50bf9a0fc9c4a8db3eb05b4c02d0f2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-JDK-PROVIDERS",
-          "block_sha256": "82ed546fa1065208207a31f56104ef0fc1247a5b6d50faeb14bf06d25f3a8f5b"
+          "block_sha256": "f9ee63589d756a1933c9afa406673473e1521d99e819b702241e8a08a205e9c4"
         }
       ],
       "observable": "No observing test executed for this current advertised promise.",
@@ -2808,12 +2808,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| Add enum values (on the end) |",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P1-JDK26-ENUM",
-          "block_sha256": "859670cbb09b55693614b7f1e1d159f731f814bbba33b96c7f4ca3c230bf9e67"
+          "block_sha256": "1de0b3f690bd5ffaf6a742ac612e8bd886bdd580babc4abed2658bd285761f7a"
         }
       ],
       "observable": "No observing test executed for this current advertised promise.",

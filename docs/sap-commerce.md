@@ -31,15 +31,17 @@ areas that still need live acceptance.
 ## Reload populator directive XML
 
 An existing exact, eager `ModifyPopulatorList` can replay same-target `add`/`remove`
-edits. Changing its `list` target still needs restart: SAP records no original
+edits. Changing its `list` target still needs restart: SAP Commerce records no original
 removal position, even when its remove-null operation removed a null element.
 The old converter's list cannot be reconstructed exactly from that directive.
 
 An exact, eager `ListMergeDirective` with literal local bean references can change its added bean and its
 `beforeBeanNames`/`afterBeanNames` positions for one fixed `depends-on` target,
 either an already-created List singleton or a converter's `populators` property. The existing addition
-must be uniquely identifiable, and no other list-merge or modify directive may
-target that list. A shared list keeps the restart concern naming the other directive.
+must be uniquely identifiable. On a list that other directives also target, Reclazz
+rebuilds the list in the order the directives applied at startup, when it observed
+all of them in one bean factory through one processor kind; otherwise the save
+keeps the restart concern naming the other directive.
 An already-present candidate or unsupported target
 keeps the restart concern. Subclasses, inherited/lazy directives, FactoryBean list products, target metadata
 changes, field/nested targets and value/class-based positions remain restart-only.
@@ -126,7 +128,7 @@ exactly one running web application, it also says which one, for example:
 Reloading only the web application /yacceleratorstorefront applies it in a few seconds without a restart (its sessions end): reclazz_webapp_reload /yacceleratorstorefront.
 ```
 
-In IntelliJ IDEA, click **Reload only /yacceleratorstorefront now** under that
+In IntelliJ IDEA, click **Reload only /yacceleratorstorefront now (its sessions end)** under that
 line in the Reclazz Reload Log; the result appears on the next line. An AI
 assistant can ask for it with the MCP tool `reclazz_webapp_reload` (`path`
 `/yacceleratorstorefront`) or the `WEBAPP reload` command of the
@@ -192,9 +194,12 @@ change its first native creation policy without creating it during reload. Once
 created, these policy changes require restart and preserve the existing object
 and dependency graph. Primary/candidate/lazy flag edits retain their guards.
 
-Other removals retain their definitions and restart guidance when reference
-ownership is unverified. FactoryBean recipe changes still require restart;
-restoring factory/product identities alone does not undo destruction callbacks.
+Removing an unused, unreferenced singleton that was never created removes its
+definition on save. Other removals retain their definitions and restart guidance,
+for example a created singleton, a prototype, or a bean whose reference ownership
+is unverified. Editing a warmed singleton FactoryBean's XML properties or compatible
+implementation class refreshes its product and supported direct XML consumers;
+other FactoryBean recipe changes still require restart.
 
 The focused prototype and cold-policy SAP Commerce evidence uses Spring 6.2.12
 in the real core context with synthetic precompiled fixtures. Isolated tests also
@@ -221,7 +226,7 @@ is implied by the focused master-context proof.
 
 Changing an existing key in `local.properties` also updates singleton fields and
 public JavaBean setters annotated with `@Value("${key}")` when their factory uses
-the standard SAP placeholder configurer. The factory converts the effective Config
+the standard SAP Commerce placeholder configurer. The factory converts the effective Config
 value to the member’s scalar type. Check the receipt for the bean and member.
 Save again to retry a failed assignment. Removed keys, defaults, nested expressions
 and constructor injection require a restart. See [property reload scope](usage.md#property-changes-keep-the-last-working-values).
@@ -278,9 +283,10 @@ concern, leaving other pending reasons intact.
 ## The human one-click alternative
 
 A developer in IntelliJ does not do any of the above by hand: with the Reclazz
-plugin installed, **Tools > Reclazz** writes exactly these properties into the
-right config layer (its own `99-reclazz.properties` when an optional config
-directory exists), preserves existing values, adds the JDK flag only when the
+plugin installed, **Tools > Set Up Reclazz** (or **Install Java Agent** in
+**Settings > Tools > Reclazz**) writes exactly these properties into the right
+config layer (`95-local.properties` when an optional config directory exists),
+preserves existing values, adds the JDK flag only when the
 server's JDK needs it, and reminds you to run `ant server`. The shell recipe
 above is for an AI assistant or a headless environment.
 
@@ -300,7 +306,9 @@ The loop on Hybris:
 1. Edit a `.java` file in an extension.
 2. `ant build` (or let the IDE compile). The Java agent hot-swaps the changed classes.
 3. Exercise the endpoint or backoffice. Only restart for what `reclazz_pending`
-   reports (a changed superclass or a new extension).
+   reports (a changed superclass or a new extension). When the change belongs to
+   one storefront, `reclazz_webapp_reload` can
+   [reload only that storefront](#reload-one-storefront-instead-of-the-server).
 
 Java sources held by a compilation failure are tried once more after successful
 beans.xml/items.xml codegen admits its generated classes. Saving the Java and XML
@@ -310,7 +318,8 @@ save or successful codegen.
 Hybris-specific saves also reload without a restart: `*-items.xml` and
 `*-beans.xml` regenerate and reload their models and DTOs (`autoCompile=true`),
 changed properties and log levels reach the running server, `.impex` files import
-on save with `autoImpex=true` (a REMOVE header is refused), and interceptor
+on save with `autoImpex=true` (a REMOVE header is refused unless
+`impexAllowRemove=true`), and interceptor
 registrations and backoffice labels are restored. A new items.xml attribute still
 needs its database column: by default Reclazz prints a reminder to run
 **HAC > Update Running System** with a link based on the configured HTTPS port and HAC webroot.
@@ -323,7 +332,7 @@ types" step. A property added to a WsDTO shows in OCC responses after the regen.
 
 A full build that includes `beans.xml` prepares a baseline so subsequent eligible DTO edits compile only the changed DTOs. This includes removing a private generated property with its matching getter and setter, even when another property is added in the same save. A possible caller in ordinary or unchanged generated source sends the edit through the full native build. In the tested SAP Commerce runtime, a warmed Spring-managed Jackson mapper omitted the removed property, and Spring and Apache BeanUtils stopped exposing it. Adding the same property back made it visible again to all three. A precompiled caller of the removed getter received `NoSuchMethodError`. Raw Groovy reflection could still find the old getter until restart. If a whole DTO disappears from native generation, clean the generated sources, modelclasses and models.jar, verify its absence, then restart. An `items.xml`-only save clears the old baseline and prepares its replacement after bytecode admission, alongside the native schema update. An edit during preparation or a failed verification sends the next DTO save through the full build. The receipt reports the class count or explains why the full build ran. Opt-in schema updates report elapsed time and use a worker-owned transaction on HSQLDB. A new SET relation whose generated accessors are unavailable requires a restart.
 
-After a SAP property save, the receipt identifies the keys applied to Config. Per-request Config reads see the new values. An existing consumer that cached a value at startup can keep the old value. Supported XML scalar setters report their own refresh.
+After an SAP Commerce property save, the receipt identifies the keys applied to Config. Per-request Config reads see the new values. An existing consumer that cached a value at startup can keep the old value. Supported XML scalar setters report their own refresh.
 
 Business-process actions (`AbstractProceduralAction`, `AbstractSimpleDecisionAction`)
 are prototype-scoped beans the process engine resolves at each transition, so editing an
@@ -378,7 +387,9 @@ If you must compile with ant instead:
 For *-items.xml / *-beans.xml changes the Java agent regenerates and reloads the
 models; a genuinely new attribute needs HAC > Update Running System for its
 column. Restart only for what reclazz_pending reports (a changed superclass or
-a new extension). If the Java agent is not attached, it was added to
+a new extension). When Reclazz names one storefront web application for the
+change, reclazz_webapp_reload with that path reloads only that storefront
+instead. If the Java agent is not attached, it was added to
 tomcat.javaoptions and needs `ant server` then a server restart to take effect.
 ```
 
@@ -488,7 +499,7 @@ queued files. The default live suite and fixture membership are unchanged.
 
 The focused SAP Commerce proof measured the two edits separately in the same JVM:
 after changing A to B, fresh A/B files yielded counts `[0, 1]`, and the fixed-rate
-edit changed receipt gaps from about 2000 ms to 497–499 ms. The control run without the Java agent
+edit changed receipt gaps from about 2000 ms to 497 to 499 ms. The control run without the Java agent
 kept A and about 2000 ms. The complete stopped twelve-root setup recovered and
 normal master/junit health passed. This proof used the literal A/B patterns;
 inline regex flags are covered by the local real-Spring regression, not a further

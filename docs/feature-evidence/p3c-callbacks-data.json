@@ -3047,12 +3047,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Scheduler Reload**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-SCHEDULED-TIMER",
-          "block_sha256": "59ab486ec6fa999d8f751fac9b658ab1aea3b060510831ca6dc3b9999cefcb63"
+          "block_sha256": "901d2896be2ae6026215b7b5239c2270a86748c688395b1a3dbbfec2e37ed278"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3097,12 +3097,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Scheduler Reload**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-SCHEDULED-CURRENT",
-          "block_sha256": "060c3a2ae21749a905e1ca3f34666b98e44fa5e6133b2f2e2f8f8db3ce7c28b7"
+          "block_sha256": "654dae561d21aa3e880ac0c8416c32587b58ac958ee7095a84f8b8527150e562"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3147,12 +3147,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Scheduler Reload**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-SCHEDULED-PROXY",
-          "block_sha256": "2d3d35b960925c5f2ba121b23736e2f5fac1a4cd3c6c475a203e0f4999ecdb41"
+          "block_sha256": "3d436f91b58dac0f3f44663bb955fa71963ad8ebc1af4c817a0cde38119529c3"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3185,12 +3185,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Scheduler Reload**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-SCHEDULES-REPEATABLE",
-          "block_sha256": "27c4ef78ed0c0971c79212849c605944e168ac037f78aaf02e982d291aa1d95d"
+          "block_sha256": "5bcf6ea3b10bd1306cf40dd51eecd873eecb822662ffef5328a6f1784f626db3"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3223,12 +3223,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Scheduler Reload**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-SCHEDULED-ROLLBACK-PREPARATION",
-          "block_sha256": "670514c6a002da0915c52453a64e94207b7ee8dc99bccec3f275a887fd808273"
+          "block_sha256": "c39c388d03202ba44045680d47e14103b8712c28a24c773d46de2641d9c58414"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3261,12 +3261,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Scheduler Reload**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-SCHEDULED-REFUSAL",
-          "block_sha256": "bcdf2cde3b4bd9ec167cf717efb55268489e263119f4760f5375b40e6773bd94"
+          "block_sha256": "6674b66ace1e43c5be1624ac582eb9ed382d30c371548acf3cc4972a8f736a48"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3299,12 +3299,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Scheduler Reload**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-SCHEDULED-PROTOTYPE",
-          "block_sha256": "23e91bbc152ea281f1e5c92ab83d76eeb99e9d5494c2f92b6d0670e601038769"
+          "block_sha256": "c926c7224ce9e2a115e0633ac767c19f791fab1d755340f34ed0eee979438ff4"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3349,12 +3349,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-EVENT-DELIVERY",
-          "block_sha256": "3cb91aa37928ae503207b45b6e2dbc3c59844a1269e2b0015f713c680a26d9a5"
+          "block_sha256": "99f67d9144af137a02182dc02b0686216638722fc8e4c208fcbabe1efd62d3b1"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3399,12 +3399,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-EVENT-CURRENT",
-          "block_sha256": "ee272b475acb0c7dba5a21fb05b856db661b1c10855bff612c0915d08ca1286b"
+          "block_sha256": "17d3c98b60bdd77c4febcd6296f7f1d51f799c299d90bf2e92dca2d7219ee2ff"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3449,12 +3449,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-EVENT-PROXY",
-          "block_sha256": "236e113aa66798f62b3eb774c97964b62bfadc0d78d6ac4256bd333899b2a44f"
+          "block_sha256": "6dcd255e6d1b752f8cf252233b63988e64916c0609b57537418969cc5c465910"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3499,12 +3499,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-EVENT-RESULT",
-          "block_sha256": "f15c6cde608cea4d9b4f5a6abbd2eede57bfa06f6bc4154c674e97eb8e7dad36"
+          "block_sha256": "002adf678f1618d9a0cd5056310691bdc971ea0f01f4a9a805313af8106bb3be"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3537,12 +3537,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-EVENT-ORDER-NAMES",
-          "block_sha256": "7b790c97d4cc8fc56ef7a0be4e5986bfe69d550888a5e2168e5084e173710c78"
+          "block_sha256": "8144053c00daf4f13e823215d42fe86817e337958b3f3ce47abbc0f9a0d9e328"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3575,12 +3575,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-EVENT-DEBUG-NAMES",
-          "block_sha256": "7e13d401349374f7953bf416b8e69b5edf9ed04f0fd9779c8aea960162b969d8"
+          "block_sha256": "83a209b86d5f03c18d6e1d62a5b7583bec046ffa17228ca96010df5d6f127b26"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3613,12 +3613,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-EVENT-PROTOTYPE-PROXY-REFUSAL",
-          "block_sha256": "45a333c32a5a31365242ae4ace90b66595526e5291d1acadd8a79dde3a9345ee"
+          "block_sha256": "6c95f39cea8418d685a576d879555f0754b507fb62d25e7dc97e36dcc1d5584e"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3651,12 +3651,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-EVENT-CUSTOM-FACTORY-REFUSAL",
-          "block_sha256": "ddf337f7bfb5112afc942645de2d5f5acd64f3aff2332aea480a8a616dac75e3"
+          "block_sha256": "751218a2ed127f836ab08dee85f57c61ae304e8ee2b89ab89c890a92dff03a84"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3689,12 +3689,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-EVENT-RESULT-REFUSAL",
-          "block_sha256": "9b49f59150f4bdfcb555c7945e982b5664628f9dd0d6522278b4a52baa3e7d1a"
+          "block_sha256": "3d9623b9fc30a703f3dad66ec4f2bf6ce36675fab3c496ea3f77d78eea975817"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3727,12 +3727,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-EVENT-ACTUAL-RESULT-REFUSAL",
-          "block_sha256": "90b8bf7534a988a0a3b6db50d38005fb1271bf537b728e28226d588f570ec979"
+          "block_sha256": "f8d56f634daeb56fad83e462e2d0da1dcb3f2e6a156c5860bfc667da4f036ad3"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3777,12 +3777,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-TXEVENT-BEFORE-COMMIT",
-          "block_sha256": "e73ca143a9131cb97c5bbdaab7d3ba7211e16e8307d5dfb91426c6f80ede7fbd"
+          "block_sha256": "99c1602965ea0a5247dea2505ca723de7f138edeae4e874ae8cf461dae721252"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3827,12 +3827,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-TXEVENT-AFTER-COMMIT",
-          "block_sha256": "d6b736f3214659a12d90eeaf59f9432a5572429c6ef790469e8e5844637e73ae"
+          "block_sha256": "86816ad593fec38041ad0e1552f95ed89e880134a3403ff17c5cb408368592bf"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3877,12 +3877,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-TXEVENT-AFTER-ROLLBACK",
-          "block_sha256": "e05bc26b02303a3ccaf618a36fc3b1fe1a92e7ac1aaf9684a075eb70584807c7"
+          "block_sha256": "0e7e89dc206b9881a2a5e3bfc328a4a8f7c5df1dbf6300df37cf415d65fdd498"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3927,12 +3927,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-TXEVENT-AFTER-COMPLETION",
-          "block_sha256": "e16cd7d4e45acf2361aed67a39fe87ffdd9299ab450727634350f44db8d728fb"
+          "block_sha256": "060ff67fa24e72d914ee7bedbd9b1392d5628437a014cb693d275e37816602ad"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -3977,12 +3977,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-TXEVENT-RETIRE",
-          "block_sha256": "af8e59a365d8ea8d42a9a4bc4d4bece9055ac0110450046fb8b6d7ad00c9e335"
+          "block_sha256": "9c8e20c7123184736a380aeec1b1205d4e38c528051c332c29ccc4d2efeb1450"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4027,12 +4027,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-TXEVENT-FALLBACK",
-          "block_sha256": "bf72821d2dec7d12adc3dcf19d0f01fb0c9caa7746ff41114a4db64d5ed5afa8"
+          "block_sha256": "18b0303d513e45147ee39cbe6074669b0b5b217117abb90bf66a5cd480a03eb5"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4065,12 +4065,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-TXEVENT-BEFORE-FAILURE",
-          "block_sha256": "6187482e6958e764ea8f04d96af9d23640d9b3fc5f4a7bad8d08f01bf81ac609"
+          "block_sha256": "f340de0382fa678c0ab4edb0d968b57ecbbd4b42b31daae35e9ce0118e333996"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4103,12 +4103,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-TXEVENT-AFTER-FAILURE",
-          "block_sha256": "8cdd9823e8ab99419e84b37ebf34bfcce0ef41ddabf6e576b366d4dd8188339f"
+          "block_sha256": "22832baf58eee85bcde0e65d113dadebbb20a10fd8569f10d4f90c72384857b9"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4141,12 +4141,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-TXEVENT-CONTEXT-REFUSAL",
-          "block_sha256": "58a528d280754cdea8e1ea03455c23d69e133d722038c3783e9d9b75a2573a9a"
+          "block_sha256": "ca7d8796ccb9dda6b10b7eb9697cc06e63e3524dbb52ed3ceeafe60e952408f3"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4179,12 +4179,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-TXEVENT-PHASE-EDIT",
-          "block_sha256": "88ff3ab992325acbfdd6b77571acabb8be0643b05e9dfea198221013011d8b8e"
+          "block_sha256": "d36bb4eaf71cefc182e9d238767a83fefbc0cbf8cb01ed0329f56fe1ab8768bb"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4229,12 +4229,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-SERVICE-COMPLETABLE",
-          "block_sha256": "8ee186f8ee13f635e940ced23c68bc0a3bdc3bab5dc37ca8176eefd6808c68ec"
+          "block_sha256": "4c83bb6383781bce95e812106d4a9d1c720fdeb53f975f5b78803b4ad82413e3"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4279,12 +4279,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-SERVICE-CANCEL-ROLLBACK",
-          "block_sha256": "8498fe4a970bcda03cde1ee5be0dab12ffe45ae52240bb329c5d76fa320791c3"
+          "block_sha256": "0ee46006c9d6d276c74f758721ee8c8a963ace17ae8e28bcadcf9224ac4f61fc"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4329,12 +4329,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-SERVICE-REMOVE",
-          "block_sha256": "837069886f61cb21f425dd64821fff2d70ce4cd6eaf7ddebfe31ae84a2175c36"
+          "block_sha256": "d094452f283ae449c1d53ac4c5b4c9bdcd0b9582a827d3812bca4cc781ff68c5"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4367,12 +4367,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-SERVICE-VOID",
-          "block_sha256": "3d13860ee30ae434ae6b04308c6eb07e9c977968c688aba2e86ccbe895adb26d"
+          "block_sha256": "10b184b930a7186e75070fcfaae0fad52d2743fa9d29fea63345ee10b8b8a9c7"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4405,12 +4405,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-SERVICE-FUTURE",
-          "block_sha256": "9d99b35d35e4c047c5d92c0e101feef0eda1ed954e09263da99f59252f2a5191"
+          "block_sha256": "c4f10cc2eae47066fdbf4fc2e153701c4c2ebe2355f5e901e75e937a2b936c7b"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4443,12 +4443,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-SERVICE-GENERICS",
-          "block_sha256": "4cc07ef7f1d9a2f7057cf9d3d2206a11502e354343158888395006ec40e554b6"
+          "block_sha256": "1ecea677f9a332baebafce336f1e0303ad86ee37abad3c87b1e08f8da09ac67c"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4481,12 +4481,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-SERVICE-REFUSAL",
-          "block_sha256": "9b38619e99121275b6a1500b967a596f5285f837b75d8f061acaa5ec6994719f"
+          "block_sha256": "11092a774af490c3b33c5cd94ea871f1ac2c7ebf1848f45dd14b50bac65fff25"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4519,12 +4519,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-SERVICE-EXCEPTIONAL-FUTURE",
-          "block_sha256": "56b6cbba4ecd0ee3453d493bb894ad3dbdb1467748d5753242e7e7c23259d6fc"
+          "block_sha256": "f2917724d894508dcef79669e2e3e297630b93e43de9c4c5878875be72b47ea4"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4557,12 +4557,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-SERVICE-CACHE",
-          "block_sha256": "c6b7b228f2fe35f509950bde42fba2228a8b773d324eb6285215f0fd2a764868"
+          "block_sha256": "aaa887224334e2a908db6fc0c52e771ab87e9da2a0a5cc034520c77d41400c99"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4607,12 +4607,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-EVENT",
-          "block_sha256": "615161cf55ed300175efd51d770f26ce92ff155d919c4ce63a1040cf0eedf94b"
+          "block_sha256": "29dda769a5d6dfb9a3d1b0a0327222b43563fcb679227a2040b57d47432b30a9"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4657,12 +4657,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Scheduler Reload**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-SCHEDULED",
-          "block_sha256": "95175aa7abcc4b01c675b158364e0a29bebbb81e4e203b7714801af38c2d8c06"
+          "block_sha256": "d19e6e7e18088c3d58ec72aad10e6cfb0f03df47b478d124404937e16cc3675e"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4695,12 +4695,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-DEFAULT-EXECUTOR",
-          "block_sha256": "b547737165690b0e0a07fe32b92a19faf6e8326c2ca65b82d7fea6377fa2c70e"
+          "block_sha256": "cd0cb440473a41146250976c1e990ef5eecfd630106681f4fe73077464c12f3e"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4733,12 +4733,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-NAMED-DEFAULT",
-          "block_sha256": "9d08fea63228b9b8e65f7fbb3bad5198a21ee1736f7de5825073c89aae9613f4"
+          "block_sha256": "6eca19e5c895a7c5dde7d84d68f48ba1294a24b67e3543bab329f9c0008238c8"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4771,12 +4771,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-INFRASTRUCTURE-REFUSAL",
-          "block_sha256": "c0d2fdd4c909b8ba06db65ca53c90fab576fede300bb54169197cc65cde2eb44"
+          "block_sha256": "e094325ea819abee4ca5074b4a3716b4c21fd2bdb8dc0668d17aacba6a5b9589"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -4809,12 +4809,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-ADVISOR-REFUSAL",
-          "block_sha256": "60863056adb7de976312055d3d9069e7fc1f0797db69224b62f092dfb05433ff"
+          "block_sha256": "947d5ffd9f7fd7f51a0d0d40819c3fa3609a8793c5bd8d734a080d0f55359fe1"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5013,12 +5013,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-NEW-ENTITY",
-          "block_sha256": "96331f3811a9c51ad520001d8128732d7e4b3b6ed2c65b4177536e41f9a475ea"
+          "block_sha256": "8ca94011ca3214915ee3a655e9239acd139b8b87f7a0acfaa3700111ed95d903"
         }
       ],
       "opt_in": "jpaRefresh=true; sole standard Spring ORM/Hibernate unit with prepared validate schema; autoCompile varied explicitly.",
@@ -5051,12 +5051,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-PENDING-METADATA",
-          "block_sha256": "80179c53d9684aa9b6803e42390a8898cb8257c3fa9269403d470c5fb4c268ec"
+          "block_sha256": "8becba689a1380d9d6e2ef87dae2202c9bd464529f36f7b5cc399bc2db1e11bb"
         }
       ],
       "opt_in": "jpaRefresh=true; supported validate mode and original pending mapping.",
@@ -5089,12 +5089,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-VALIDATION-FAILURE",
-          "block_sha256": "236d683e8447832b46a56fd096a54d2fa7f6339db8893b1ee4b291c7346c5afb"
+          "block_sha256": "6c66b86f7951aa8c9be2b77f2ce2fff3443c328860a9e77df278e065efd6edae"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5127,12 +5127,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-PREPARED-SCHEMA",
-          "block_sha256": "2d9731df0df61353738a2f4a9734f5c093889e2a1b4d3e71da6c7b47fff08251"
+          "block_sha256": "110fac6f12394669273ca21e9015a2ddf18a66c0772577299eaa5d1c99c4905e"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5165,12 +5165,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-SCHEMA-OVERRIDES",
-          "block_sha256": "ac49ff1d1c55c63d8becfe80de7e5b937550927a7c0847789db35cbfa366be5a"
+          "block_sha256": "8d657cf489ab98f7951a58d6c2df7a6c8fbfa8830027a00733d31486f9058a09"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5203,12 +5203,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-OPTIN-AMBIGUITY",
-          "block_sha256": "370eb1afabec32a32a96a67263a2b1937bfffcb008f2207061f4fc211a188553"
+          "block_sha256": "27c36fac7f808df456e392d2147563a17b168b6cc800f6eddbdba256dd646d95"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5241,12 +5241,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-CLOSE-REPORT",
-          "block_sha256": "98dfd225806311a2e50045a12ff384b9cf90743862037a61c428775b1b04177c"
+          "block_sha256": "7e8211dc8e12bccf6144d8e3664f06895e197870dbbd9ce9102efa955fc74dfb"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5438,12 +5438,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-FIELD-DETECTION",
-          "block_sha256": "afee1b2888e7f8c138edef1e0ab690b558059ad7c953a02c0cbff62a54c19e32"
+          "block_sha256": "fbffa81084fed947be3843f56eec9732462e85abce0c4cacf73538c835a34f9e"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5476,12 +5476,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-UPDATE-ADVICE",
-          "block_sha256": "6d2de09b682168d46f136fc19871c25b2762731dcd50b4badab189f46f389727"
+          "block_sha256": "4b2a0780ab9474d30981107b163cd29dc029f18b813d6aedd2322db91a62fb75"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5514,12 +5514,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-VALIDATE-ADVICE",
-          "block_sha256": "9247b5f88e9f16a2298c46505dbcbc291a64967a6c589aea0941a8861da80416"
+          "block_sha256": "ef50d0ab76d811b6c880ed22b9ab940411e41d807d7cf451d0500543feb8232b"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5552,12 +5552,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-FIELD-REFRESH-GATE",
-          "block_sha256": "2e0265ecf4f2c0283ed0727ead810e8e4d923ea7f5a68abc7afbb129ff582d8e"
+          "block_sha256": "2d4c8e21829ae1d273b18f17454eaf2e83a2e80edc82ea07f80058a6bd8b1b03"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5590,12 +5590,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-DDL-GATE",
-          "block_sha256": "472e1d5da03f8ad42cec09cf77939fd094ec443d5d2d1750b3e77668e254daac"
+          "block_sha256": "10826d2b62470831de401aaf62b5734d0763abea8483724520796aba9232c56f"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5620,12 +5620,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-ENHANCED-FIELD",
-          "block_sha256": "57cf7dd4dbfaca87c637df4d1b3d89fc5080684f8030c500a9d9b66673976181"
+          "block_sha256": "fa4eae3579f833df860d347df8eeb9df600168930dea5912dfba2ddbfbca305d"
         }
       ],
       "opt_in": "jpaRefresh=true plus enhanced structural redefinition and supported schema-creating setting.",
@@ -5648,12 +5648,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "| New `@Entity` class picks up a mapping",
-          "block_sha256": "0ba1d230ddf773dd3e1edd8f82a04ca32776f736c75a80ffcfc8bad9d19525b0"
+          "block_sha256": "2c2c25530481c433dc2db14a1f8d7f4d9db13d980f3cab3f306abd0bab870df2"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-JPA-SPRING5",
-          "block_sha256": "d9bfd1a42f71c558e64e550cb089143397f7c120b6d50531a447dff8d8e0aee7"
+          "block_sha256": "d89ee4b983dde3d477719aa08168d59b0721c019a5418f02f39543862dab85b9"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -5881,12 +5881,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-SPRING6-NATIVE-EVENT-FAILURE",
-          "block_sha256": "b080fe8c518716bd47709662973469cc6fcebaf5174b747c8e681b2b8fe0eff5"
+          "block_sha256": "5f1ac1b82c20337b7724e8c13c3fd1b5194522dd40565bb50cf9ffb86e3edcd0"
         }
       ],
       "opt_in": "Native @EnableTransactionManagement, plus EnableAsync or EnableCaching where the observing fixture uses it; startup javaagent and compiled watched saves. No new agent option.",
@@ -5924,12 +5924,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-SPRING6-NATIVE-TXEVENT-FAILURE",
-          "block_sha256": "2b3f93e8de5dcebe0eb995cd93a15bf35549e5b42285c2f1306b804f1047374b"
+          "block_sha256": "11893e32d22c2fe04ebae2dbe96d69348a21f2648814fe229cf934616534b453"
         }
       ],
       "opt_in": "Native @EnableTransactionManagement, plus EnableAsync or EnableCaching where the observing fixture uses it; startup javaagent and compiled watched saves. No new agent option.",
@@ -5974,12 +5974,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Scheduler Reload**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-SCHEDULED-REREGISTER",
-          "block_sha256": "0a44fd3ec42680e7e83d220bcab41520e6602c336fe6f1fab6cfddcbde40809f"
+          "block_sha256": "5f6136ad72c5f7274186d0a67143e5a27c4d82746256279fadf9f2b13776ba2a"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -6012,12 +6012,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Event Listener Refresh**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-EVENT-EXISTING-COMPONENT",
-          "block_sha256": "5689140d18490abc3568051dabfa344c2eafe75c5180ed0a2419bd3d5644ae31"
+          "block_sha256": "f61c4551e20a845b53c3798dd68f1db732bcb1ba04ea05d444502e5f2161c2d1"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",
@@ -6050,12 +6050,12 @@
         {
           "path": "docs/product-reference.md",
           "quote": "**Async Re-processing**",
-          "block_sha256": "cae30a847c7e74f92cacbc8deed02c09590c22450ba9f2ff788d4345968297de"
+          "block_sha256": "30ddec0c17aefb2353079910e2f62487667bd8919d633c44a26795287c6ea3c1"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P3C-ASYNC-EXISTING-COMPONENT",
-          "block_sha256": "d5ca17510996704118b0e3679bad77e28fb6fe9325cae4bf455d0d652bc8a699"
+          "block_sha256": "2fe5bc6a10e73571390d1e0c50a677231d288faa368194dc8fe1b3d950ebe224"
         }
       ],
       "opt_in": "Startup agent; compile watched class files; existing relevant native Spring infrastructure.",

@@ -219,7 +219,8 @@ All owned application processes are stopped. Logs, artifact digests and results
 are retained under `build/maven-consumer/run-*/evidence/`, including failed runs.
 `--unit` checks the acceptance predicates without launching applications.
 
-Normal CI runs Maven module tests plus this consumer on Linux JDK 17. The shared
+The Linux JDK 17 lane of the manually triggered CI run executes Maven module
+tests plus this consumer. The shared
 `scripts/release-checks.sh` also runs it before publication can begin. This is
 wiring, not proof of a completed CI run or remote artifact availability.
 

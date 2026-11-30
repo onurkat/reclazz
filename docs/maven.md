@@ -234,7 +234,7 @@ own. The no-plugin wiring above needs the Java agent artifact but not the Reclaz
 
 ## Opt-in whole-reactor safety
 
-A locally built plugin containing the `safe-build` goal can wrap a **complete
+The `safe-build` goal (published plugin versions since 1.4.0) can wrap a **complete
 child Maven invocation** in an acknowledged named BUILD hold. This is a separate
 entrypoint, not a lifecycle execution and not a change to `prepare-agent` or plain
 `mvn compile`. Configure it on the reactor root (no `<executions>`):
@@ -267,8 +267,8 @@ from a child module, or put `safe-build` in `buildArguments`. These uses are
 rejected; earlier outer phases, if incorrectly combined, may already have run
 before Maven reaches the rejection. The supported invocation above has no outer
 compilation. This goal has no default lifecycle phase and runs as an aggregator.
-A released plugin lacking this goal must first be rebuilt locally; this feature
-has not been published by the acceptance workflow.
+The `mcpJar` is the standalone MCP jar (`reclazz-mcp-<version>.jar`), a
+[GitHub release](https://github.com/onurkat/reclazz/releases) asset.
 
 Configure `mcpJar`, `portFile`, `owner` and a nonempty `buildArguments` list. For a legacy protocol 1 agent you may supply its numeric `port`.
 `reclazz.timeoutMs` defaults to 5000 and limits acknowledgements, not compilation.

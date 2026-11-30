@@ -815,7 +815,7 @@ class Stage3bContractTest(unittest.TestCase):
         from website.content import GUIDE_IDS
         from website.check import guide_records_errors
         lock=json.loads((build.REPO/'website/support-status.lock.json').read_text())
-        self.assertEqual(90, len(lock))
+        self.assertEqual(92, len(lock))
         self.assertEqual(set(lock), {item for keys in GUIDE_IDS.values() for item in keys})
         self.assertIn('constructor-helper',GUIDE_IDS['spring'])
         pages={name:build.guide_rows(keys,self.records,self.renderer) for name,keys in GUIDE_IDS.items()}

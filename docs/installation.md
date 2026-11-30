@@ -42,11 +42,11 @@ Finish with [your first reload](#your-first-reload).
   coverage. This is not a guarantee for every later JDK or framework version.
 - **JDK 25 runtime:** unit, end-to-end and Spring 6 suites passed locally on
   macOS on **2026-11-14**, with Spring 5/6 process fixtures targeting Java 21.
-  Gradle builds on JDK 21 and launches tests on 25. The Ubuntu/JDK25 CI lane is
-  configured; **Linux CI is pending**. Spring 7 was exercised with application
-  classes targeting 25, with two first-`@Bean` cases still in independent audit;
-  this is not a full Spring 7/JDK25 pass. See the [runtime matrix](client-matrix.md#jdk-25-agent-runtime).
-- The IDE plugin declares IntelliJ builds **233 through 263.\*** (2023.3–2026.3).
+  Gradle builds on JDK 21 and launches tests on 25. The hosted Ubuntu/JDK25 CI lane
+  (Java agent unit, end-to-end and Spring 6 suites) passed on **2026-11-20**.
+  Spring 7 fixtures targeting 25 passed locally (`springSevenTest`, including the
+  first-`@Bean` cases); Spring 7 on JDK 25 is not part of hosted CI. See the [runtime matrix](client-matrix.md#jdk-25-agent-runtime).
+- The IDE plugin declares IntelliJ builds **233 through 263.\*** (2023.3 to 2026.3).
   IDE compatibility and application-JVM compatibility are separate.
 - SAP Commerce is needed only for the SAP Commerce route; see its [guide](sap-commerce.md).
 - Stock JDKs support Reclazz's documented structural reload paths; a special JBR
@@ -64,8 +64,8 @@ Finish with [your first reload](#your-first-reload).
 ### Setup wizard
 
 The setup wizard opens automatically on first use after installation. To reopen it, choose
-**Tools → Set Up Reclazz**. The wizard opens as the **Setup** tab of the Reclazz tool
-window. For a SAP Commerce project it has three steps:
+**Tools → Set Up Reclazz**. The wizard opens in its own **Set Up Reclazz** window; the
+**Setup** tab of the Reclazz tool window has a button that reopens it. For a SAP Commerce project it has three steps:
 
 1. **Install Reclazz** adds the Reclazz Java agent to `tomcat.javaoptions` and
    `tomcat.debugjavaoptions` in a marked block of `local.properties`. The exact lines
@@ -144,9 +144,9 @@ repositories { mavenCentral() }
 Start with `./gradlew bootRun` (Windows: `gradlew.bat bootRun`). In another terminal,
 compile edits with `./gradlew classes`. The plugin attaches to `bootRun` and test
 JVMs. Plain `application.run` is opt-in with `reclazz { applyToRun.set(true) }`
-in a plugin build containing the new option; see the
+(plugin 1.4.0 and later); see the
 [application run guide](gradle-plugin.md#plain-java-application-run-opt-in) for its
-availability and scope. Automatic watching includes all main class outputs;
+scope. Automatic watching includes all main class outputs;
 an explicit `watchDirs` list replaces them in the [Gradle options](gradle-plugin.md#options).
 
 If that plugin version is not available in the Plugin Portal, use a released

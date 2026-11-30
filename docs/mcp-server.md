@@ -209,8 +209,8 @@ availability before invoking that route during a no-install check.
 
 ### Check the connection and target
 
-The current server exposes eleven tools, including `reclazz_await_reload` and
-`reclazz_events`. Compare the client's discovered tools with the table below.
+The current server exposes twelve tools, including `reclazz_await_reload`,
+`reclazz_events` and `reclazz_webapp_reload`. Compare the client's discovered tools with the table below.
 Then inspect the actual `reclazz_status` tool result, rather than the model's
 paraphrase. With a running, healthy target expect `attached:true` and health
 data. `attached:false` is an explicit diagnostic result, not a successful
@@ -280,7 +280,7 @@ printf '%s\n' \
 ```
 
 Expect two JSON response lines: initialization reports `reclazz-mcp` and the
-jar's version; the tools list contains the eleven tools below. The notification
+jar's version; the tools list contains the twelve tools below. The notification
 has no response. EOF closes the server. If Java cannot open the jar, check the
 absolute path; if it cannot load its classes, use the packaged jar from
 `build/distributions/mcp`, not the plain development jar. A missing attached
@@ -293,7 +293,7 @@ application is a separate condition: `reclazz_status` reports `attached:false`.
 | `reclazz_doctor` | Read correlated target JVM, session, live watch registration and capability evidence, with next checks |
 | `reclazz_status` | Whether the Java agent is attached and how it is doing (reloads, failures, latency, watched directories), as JSON |
 | `reclazz_build` | Signal `started`, `ok` or `failed`; waits for the Java agent to acknowledge the signal, and returns a tool error if unconfirmed |
-| `reclazz_verify_batch` | Read 1–32 unique class/hash pairs on one connection within a total timeout; cancellable through stdio |
+| `reclazz_verify_batch` | Read 1 to 32 unique class/hash pairs on one connection within a total timeout; cancellable through stdio |
 | `reclazz_verify` | Structured exact-byte reload receipt; requires `className` and lower-case `sha256`; only `status:applied` is success |
 | `reclazz_scan` | Wait for a correlated scan/enqueue receipt from the Java agent; reload completion remains separate |
 | `reclazz_pending` | Restart-required changes plus manual-pause and pending counts |
@@ -311,7 +311,9 @@ locate the Java agent; `reclazz_diagnose` also requires `className`.
 `reclazz_scan`, `reclazz_pending` and `reclazz_diagnose` return `isError:true`
 with a text explanation when the Java agent cannot be reached or its handshake is
 invalid. Before sending a command, the client requires a JSON `CONNECTED` event
-with numeric status-socket `version:1` and a nonblank string `agent` release.
+with a numeric status-socket `version` matching the port file (2 for an
+authenticated port file since 1.12.0, 1 for a legacy one) and a nonblank string
+`agent` release.
 Malformed or unsupported handshakes do not terminate the MCP stdio session.
 
 Pending/diagnose also return a tool error if the connection fails, a diagnostic
@@ -324,9 +326,10 @@ arguments still return a JSON-RPC error rather than a tool execution result.
 successful observation. If the handshake succeeds but health cannot be read,
 it reports `attached:true` with a `reason` describing the missing health data.
 
-SCAN has no acknowledgement in the status-socket protocol. Its `isError:false`
-means the command was written to a validated connection; acceptance and reload
-completion are unconfirmed. Use `reclazz_verify` for exact-byte reload evidence.
+`reclazz_scan` waits for a token/session-matched SCAN_RESULT and returns
+`queued` once the file events reached the Java agent, or `unavailable`
+otherwise (see [Scan completion support](#scan-completion-support)). Reload
+completion is still unconfirmed. Use `reclazz_verify` for exact-byte reload evidence.
 The legacy pending/diagnose `INFO` stream is broadcast and has no request ID or
 end marker. Collected lines are diagnostic observations, not proof that the
 entire response was received or that every line belongs to this request.
@@ -374,14 +377,14 @@ these newer fields.
 | `reclazz_await_reload` | `ready`, `applied`, `compile_error`, `refused`, `restart_required`, `held`, `timeout` or `unavailable`; explicit received-event correlation limits and a byte receipt for `applied` |
 | `reclazz_events` | `observed` with ordered event pages, `nextCursor`, `snapshotHead` and `hasMore`, or `unavailable`; always `reloadConfirmed:false` |
 
-`sent` confirms a socket write, `acknowledged` confirms the BUILD signal, and
+`queued` confirms a scan receipt, `acknowledged` confirms the BUILD signal, and
 `observed` describes collected diagnostic lines. None proves reload completion.
 The diagnostic `complete:false` reflects the lack of a response end marker in
 the broadcast stream. VERIFY preserves its exact-byte checks, and application
 behavior still needs its own test.
 
 Status, doctor, pending, diagnose, verify, verify-batch, await-reload and events advertise `readOnlyHint:true` and
-`openWorldHint:false`. Scan, build and reload-control advertise `readOnlyHint:false`,
+`openWorldHint:false`. Scan, build, reload-control and webapp-reload advertise `readOnlyHint:false`,
 `destructiveHint:true`, `idempotentHint:false` and `openWorldHint:true`: live
 reload can replace behavior and invoke application callbacks with external
 effects. These conservative hints are metadata, not permission or safety proof.
@@ -430,12 +433,12 @@ Decoded `contents[0].text`, showing only the recorded attachment fields:
 ```json
 {
   "attached": true,
-  "agent": "1.14.0",
-  "protocol": 2
+  "agent": "1.5.0",
+  "protocol": 1
 }
 ```
 
-The `protocol` field reports the agent status socket version. Authenticated connections use 2 and legacy connections use 1. The complete result also contains the target port and health observations.
+The `protocol` field reports the agent status socket version. Authenticated connections use 2 and legacy connections use 1; this 1.5.0 recording predates authentication. The complete result also contains the target port and health observations.
 This excerpt is not an application-behavior or reload receipt.
 
 ### Event resource selectors
@@ -528,7 +531,7 @@ Historical verification on **2026-11-10**, with matching locally built Java agen
 |---|---|---|
 | Official TypeScript SDK 1.30.0, packaged real JVM | Two resources, one template, prompt list/get; status, pending, observed and unavailable event reads | Separate consumer acceptance, not an installed AI-client UI result |
 | Claude Code 2.1.321, constrained print run against temporary Spring sample | Actual `resources/list` with both resources and `prompts/list` with the verification prompt | `resources/templates/list`, `resources/read` and `prompts/get` were not requested with built-in tools disabled; no read/UI claim |
-| Independent protocol client against clean SAP Commerce | Two resources, one template, status/pending read, prompt list/get and expected URI errors | Protocol acceptance, not Claude Code or a new SAP operation receipt |
+| Independent protocol client against clean SAP Commerce | Two resources, one template, status/pending read, prompt list/get and expected URI errors | Protocol acceptance, not Claude Code or a new SAP Commerce operation receipt |
 
 The client decides how resources/prompts appear. The earlier Codex/Claude
 eleven-tool acceptance and documented Cursor setup do not establish these new
@@ -558,9 +561,10 @@ line is drained and rejected before the next line is read. Known tool arguments
 must be strings, at most 4,096 Java characters, without control characters.
 `className` for diagnose/verify must be a binary Java name of at most 256
 characters (Unicode identifiers and `$` inner classes are supported).
-`timeoutMs` is an integer string in 1–60,000, with defaults of 5,000 for build,
-verify, doctor, reload_control, verify_batch, await_reload and events, and 2,000 for status, scan,
-pending and diagnose. Paths with spaces are supported.
+`timeoutMs` is an integer string in 1 to 60,000, with defaults of 5,000 for build,
+verify, doctor, reload_control, webapp_reload, verify_batch, await_reload and events, and 2,000 for status, scan,
+pending and diagnose. A `reclazz_webapp_reload` call with `path` waits up to
+130 s for its answer, independent of `timeoutMs`. Paths with spaces are supported.
 Invalid numeric ports produce tool errors for scan/pending/diagnose; status
 reports them as `attached:false`.
 
@@ -592,13 +596,13 @@ java -cp "$MCP_JAR" com.onurkat.reclazz.mcp.BuildMain \
 
 A numeric `--port N` alone selects a legacy protocol 1 agent. An updated agent requires its private `--port-file`. With neither option, the
 usual port files are located in the current directory. `--timeout-ms N` changes
-the receipt timeout (default 5000; range 1–60000). Command arguments after `--`
+the receipt timeout (default 5000; range 1 to 60000). Command arguments after `--`
 are passed directly, without a shell. Quote paths containing spaces. On Windows,
 use your command interpreter explicitly for `.bat`/`.cmd` build launchers.
 
 The wrapper generates a unique owner token and prints it to stderr before
 connecting. Retain that token: `--owner TOKEN` reuses it for recovery after a
-failed or disconnected build. Owner tokens are 1–64 ASCII letters, digits,
+failed or disconnected build. Owner tokens are 1 to 64 ASCII letters, digits,
 underscores or hyphens. A fresh token cannot take another outstanding hold.
 The wrapper waits for an owner-correlated `started` receipt before launching the command.
 It sends `ok` only after exit zero, and `failed` after a nonzero exit, launch
@@ -661,7 +665,7 @@ states have `isError:true`: `running`, `not_observed`, `mismatch`, `failed` or
 completion; do not infer success from an increasing global counter. Connection,
 timeout and malformed-receipt failures return `status:"unavailable"` and
 `isError:true`. Bad input returns JSON-RPC invalid params. Optional string
-`timeoutMs` bounds each socket request (default 5000, range 1–60000).
+`timeoutMs` bounds each socket request (default 5000, range 1 to 60000).
 
 A fresh session ID invalidates assumptions from the earlier app. The receipt is
 bounded, latest-only evidence that the exact captured bytes finished the reload
@@ -698,7 +702,7 @@ owned-build, exact-byte VERIFY and application behavior checks for actual proof.
 
 ## Bounded batch verification and cancellation
 
-`reclazz_verify_batch` takes `items`, an array of 1–32 objects containing only
+`reclazz_verify_batch` takes `items`, an array of 1 to 32 objects containing only
 `className` and lower-case `sha256`. Class names must be unique and follow the
 single-VERIFY rules. The complete array is validated before opening a connection.
 Endpoint arguments remain the same. `timeoutMs` is a string from 1 to 60000,
@@ -735,7 +739,7 @@ For a pending batch, send a notification with the original request ID and no `id
 Cancellation closes the batch socket, including during handshake or reply waits,
 and suppresses its response if cancellation wins the completion race. Numeric and
 string IDs are distinct. Unknown, completed and malformed cancellations are
-ignored. Await-reload uses this same worker and cancellation mechanism;
+ignored. Await-reload, events and webapp-reload use this same worker and cancellation mechanism;
 initialize and other tools are not cancellable. End of stdin also
 cancels the active batch and frees its socket; keep stdin open while awaiting a
 batch result. Cancelling observation does not cancel application reload, undo
@@ -885,7 +889,7 @@ return unavailable. A new connection has a new subscription identity even if
 the application session is unchanged; obtain a new checkpoint instead of
 silently reusing the old cursor.
 
-Await and events use the same bounded worker slot as verify-batch. Ping and tools/list
+Await, events and webapp-reload use the same bounded worker slot as verify-batch. Ping and tools/list
 remain available during a wait. Cancellation closes the observation socket,
 invalidates its cursor and suppresses a late response; it does not undo an
 application reload. A later checkpoint can connect again. EOF closes all MCP

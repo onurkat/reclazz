@@ -15,7 +15,7 @@ project introduction, with links to the site and this source index.
 | Build, coverage and publishing workflow | `scripts/*docs-site.py`, `requirements-docs.txt`, `.github/workflows/docs.yml` |
 
 Every top-level `docs/*.md` file is listed in [the source index](index.md) and
-rendered in the website’s reference library. The 13 task-oriented guides introduce
+rendered in the website’s reference library. The 11 task-oriented site pages introduce
 those references; they are maintained in the same source tree, not in a separate
 website checkout. Java agent options are extracted from `docs/usage.md`, not copied
 into a separately authored JSON table. The interactive matrix and downloadable JSON are derived from `docs/reload-support.md`. Support records must retain their source

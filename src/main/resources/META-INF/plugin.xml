@@ -30,13 +30,15 @@
 
         <h3>SAP Commerce</h3>
         <ul>
-            <li><b>items.xml and beans.xml</b>: regeneration plus reload of the model and DTO classes, without the full rebuild. A new attribute still needs a database column, so Reclazz reminds you to run Update Running System rather than touching your database itself</li>
+            <li><b>items.xml and beans.xml</b>: regeneration plus reload of the model and DTO classes, without the full rebuild. A new attribute also needs its database column: Reclazz reminds you to run Update Running System, or runs the schema-only update itself when you turn on autoUpdateRunningSystem (off by default, for development only)</li>
             <li><b>Properties</b>: saving a property file applies the keys whose value differs to the running server, the same call the HAC console makes, and says which values still need a restart instead of reporting them as done</li>
             <li><b>Log levels</b>: SAP Commerce keeps them in the property files rather than a log4j2.xml, as a name and level pair. Change one and it reaches the running Log4j2 context, so turning a class up to debug costs a save instead of a restart</li>
             <li><b>Type and enum text</b>: editing a locales file re-reads the platform's localization cache, so the new text is served on the next lookup, with no system update and no database write</li>
             <li><b>Backoffice labels</b>: label files reach the cache backoffice actually reads from, every copy of it; reopen the view and the text is there</li>
             <li><b>Interceptor reload</b>: Validate, Prepare, Load, Remove and InitDefaults interceptors re-register. The mapping is captured before Spring refreshes the bean and put back into the platform registry afterwards, verified by a real model save that runs the new rule exactly once; a registration that fails says so instead of claiming success</li>
-            <li><b>Spring XML</b>: a property edit in a *-spring.xml applies to the live bean in place; a changed constructor argument, factory method or init/destroy method recreates the singleton through Spring and repairs the beans still holding the old one</li>
+            <li><b>Spring XML</b>: a property edit in a *-spring.xml applies to the live bean in place; a changed constructor argument, factory method or init/destroy method recreates the singleton through Spring and repairs the beans still holding the old one. You can also change a bean's class=, point an alias at another bean or remove one, edit a FactoryBean, change primary, autowire-candidate or lazy-init, and delete a bean nothing uses</li>
+            <li><b>Storefront-only reload</b>: when a storefront change still needs a restart (its web.xml, web-context Spring XML that cannot be applied live, or a new superclass), reload just that storefront in about 2 s from the Reload Log. HAC and Backoffice keep running; the storefront's sessions end</li>
+            <li><b>@Value properties</b>: change an existing key in local.properties and the @Value fields and setters of running singletons pick up the new value</li>
             <li><b>Backoffice configuration</b>: saving a *-backoffice-config.xml resets cockpit's own configuration caches through its Resettable contract, so the next view open re-reads it (never resetToDefaults, which would erase what users customised in the running backoffice)</li>
             <li><b>ImpEx auto-import</b>: changed .impex files can be imported on save (opt-in), and one carrying a REMOVE header, written out or hidden behind a macro, is refused rather than run against your database</li>
             <li><b>Extension-aware</b>: understands the extension layout, classpath and classloader hierarchy, and covers every live application context rather than only the root one</li>
@@ -44,6 +46,7 @@
 
         <h3>Spring</h3>
         <ul>
+            <li><b>Interfaces and repositories</b>: add a method to a Spring service interface, or a query method to a Spring Data JPA repository, and call it without a restart</li>
             <li><b>Bean refresh</b>: singletons are destroyed and recreated, and references still holding the old instance are re-pointed at the new one</li>
             <li><b>Injection points</b>: an @Autowired you add to a field that was already there actually injects, and @Resource, @PostConstruct and @PreDestroy with it. Spring resolves a bean's injection points once and keeps them, so this used to reload, re-create the bean, and leave the field null</li>
             <li><b>Validation</b>: a constraint you add to a field is enforced on the next request, instead of the request that should now be rejected being quietly accepted</li>
@@ -56,7 +59,7 @@
             <li><b>Scheduler and events</b>: @Scheduled tasks and @EventListener methods are re-registered, ones you add after startup included, and a @TransactionalEventListener you add fires at its transaction phase through Spring's own synchronization</li>
             <li><b>Methods you add</b>: a new @Bean factory registers its product with collections, Optional, providers and @Value arguments resolved by Spring, and honours a direct @Conditional or the Boot @ConditionalOnProperty, @ConditionalOnBean and @ConditionalOnMissingBean; a new @PostConstruct or @PreDestroy runs on the next instance; a new @Transactional, @Cacheable, @Async or @PreAuthorize/@PostAuthorize service method runs through the real interceptors, custom composed forms included; a new @KafkaListener, @JmsListener or @RabbitListener consumes through the application's own container factory after the previous consumer has been stopped, with a #{SpEL} topic, group or queue resolved against the real bean and a @JmsListener @SendTo reply sent by Spring. A shape without an adapter is named as needing a restart</li>
             <li><b>AOP, @Async and Spring Data</b>: proxy caches cleared, beans re-processed, repositories refreshed. An edited @Aspect pointcut updates existing mutable singleton JDK/CGLIB proxy chains in place, including already-injected references, while preserving target state; previously unproxied beans and unsupported proxy shapes are named</li>
-            <li><b>JPA entities</b>: the entity class reloads and the Hibernate second-level cache is evicted. A field you add to an entity is picked up by the mapping when you opt in with <code>jpaRefresh=true</code>, on JetBrains Runtime or DCEVM with <code>ddl-auto</code> at update/create/create-drop, create or create-drop: Reclazz rebuilds the persistence unit, the schema action creates the column, and repositories injected before the rebuild keep working. In every other configuration it names the field, says it is neither saved nor loaded, and reads your <code>ddl-auto</code> to tell you whether a restart is enough or the column has to exist first, instead of leaving you hunting for why the value comes back null. A brand-new @Entity class is different and better: it is entirely real, so with the same opt-in it is added to the persistence unit and mapped on <b>any JDK 17+</b></li>
+            <li><b>JPA entities</b>: the entity class reloads and the Hibernate second-level cache is evicted. A field you add to an entity is picked up by the mapping when you opt in with <code>jpaRefresh=true</code>, on JetBrains Runtime or DCEVM with <code>ddl-auto</code> set to update, create or create-drop: Reclazz rebuilds the persistence unit, the schema action creates the column, and repositories injected before the rebuild keep working. In every other configuration it names the field, says it is neither saved nor loaded, and reads your <code>ddl-auto</code> to tell you whether a restart is enough or the column has to exist first, instead of leaving you hunting for why the value comes back null. A brand-new @Entity class is different and better: it is entirely real, so with the same opt-in it is added to the persistence unit and mapped on <b>any JDK 17+</b></li>
             <li><b>Property and logging changes</b>: a changed key goes into the running Environment and the @ConfigurationProperties beans that read it are rebound, so a timeout or a feature flag applies on the next call. Levels, and a saved logback.xml or log4j2.xml, reach the running logging context. A bean bound through its constructor (a record) is replaced rather than mutated, a @Value field is re-resolved in place, and a bean that takes a changed @Value through its constructor is rebuilt the same way; supported computed @Value expressions are re-evaluated. A .properties or .yml file is reloaded at its own precedence, so a nested YAML value reaches the same binding as at startup and a deleted key falls back to the next source or the default; an invalid value holds the save and says why</li>
             <li><b>Message bundles</b>: a saved messages.properties drops the message source's cache, and the JDK ResourceBundle cache underneath it, so the next lookup reads the file</li>
             <li><b>JSON</b>: Jackson caches a class's serializer, so a property renamed with @JsonProperty and a getter you removed used to reach the response only after a restart. Both are live now, and so is a getter, setter or field you ADD to a running DTO: it is discovered with its saved annotations and read and written on a stock JDK</li>
@@ -91,16 +94,16 @@
 
         <h3>How It Works</h3>
         <ol>
-            <li>Reclazz asks once whether to turn on. It ships switched off, because enabling it puts a Java agent into the JVM that runs your code</li>
+            <li>A setup wizard opens after you install or update Reclazz and turns it on for the project with one click. It ships switched off, because enabling it puts a Java agent into the JVM that runs your code. The wizard can also connect an AI assistant (Claude Code, Cursor, VS Code or Codex) through MCP</li>
             <li>Run your application. The Java agent is injected automatically (SAP Commerce servers start outside the IDE, so Reclazz offers to install it into the platform properties instead)</li>
             <li>Edit code, build your project. Changes are hot-swapped instantly</li>
         </ol>
 
         <h3>Requirements</h3>
         <ul>
-            <li>IntelliJ IDEA 2023.3+</li>
+            <li>IntelliJ IDEA 2023.3 to 2026.3</li>
             <li>JDK 17+</li>
-            <li>SAP Commerce 2211 or later for the Hybris-specific features, including the 2211-jdk21 line (Java 21 and Spring 6.2) that every installation has to be on to keep building after 31 August 2026; that is the line the 23 integration scenarios run against</li>
+            <li>SAP Commerce 2211 or later for the Hybris-specific features, including the 2211-jdk21 line (Java 21 and Spring 6.2), which the 65 live SAP Commerce scenarios run against</li>
         </ul>
 
         <p>
