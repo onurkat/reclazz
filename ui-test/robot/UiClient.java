@@ -197,7 +197,8 @@ public class UiClient {
         act("webappHint");
         String layout = await("webappLink", s -> !s.equals("missing"));
         check(layout.startsWith("fits"), "the link under the suggestion is not fully visible: " + layout);
-        capture("webapp-link");
+        // The setup wizard layout check in capture() does not apply to the Reload Log; "fits" above is the check.
+        screenshot("webapp-link");
         act("webappClick");
         // The fixture is Spring Boot with embedded Tomcat: the real agent has no standalone context to reload.
         String answered = await("log", s -> s.contains("Reload of /examplestorefront refused"));
@@ -270,9 +271,13 @@ public class UiClient {
         if (sap) check(Files.readAllLines(Path.of("/tmp/fixture-ant-launches")).size() == 2, "wrong retry count");
     }
 
-    static void capture(String name) throws Exception {
+    static void screenshot(String name) throws Exception {
         ImageIO.write(new Robot().createScreenCapture(new Rectangle(Toolkit.getDefaultToolkit().getScreenSize())),
                 "png", output.resolve(name + ".png").toFile());
+    }
+
+    static void capture(String name) throws Exception {
+        screenshot(name);
         if (!name.equals("reopened-skipped") && !name.equals("updated-notification")) {
             String geometry = act("wizardLayout");
             System.out.println(name + " " + geometry);

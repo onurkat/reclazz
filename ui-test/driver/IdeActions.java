@@ -225,13 +225,15 @@ public final class IdeActions {
                 var link = com.intellij.execution.impl.EditorHyperlinkSupport.get(ed).getHyperlinkAt(at + 1);
                 if (link == null) return "not a link";
                 if (command.equals("webappClick")) { link.navigate(project); return "clicked"; }
-                // What a developer sees: the whole label inside the visible console width, no horizontal scroll.
+                // What a developer sees: the whole label inside the visible console area, no scrolling either way.
                 var start = ed.offsetToXY(at);
                 var end = ed.offsetToXY(at + label.length());
                 var visible = ed.getScrollingModel().getVisibleArea();
                 boolean sameLine = start.y == end.y;
-                boolean inside = start.x >= visible.x && end.x <= visible.x + visible.width;
-                return (sameLine && inside ? "fits" : "clipped") + " label=" + start.x + ".." + end.x + " visible=" + visible.x + ".." + (visible.x + visible.width);
+                boolean inside = start.x >= visible.x && end.x <= visible.x + visible.width
+                        && start.y >= visible.y && start.y + ed.getLineHeight() <= visible.y + visible.height;
+                return (sameLine && inside ? "fits" : "clipped") + " label=" + start.x + ".." + end.x + "," + start.y + ".." + (start.y + ed.getLineHeight())
+                        + " visible=" + visible.x + ".." + (visible.x + visible.width) + "," + visible.y + ".." + (visible.y + visible.height);
             }
             return "missing";
         }
