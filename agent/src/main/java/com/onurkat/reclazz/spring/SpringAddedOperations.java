@@ -29,6 +29,7 @@ public final class SpringAddedOperations {
                                       List<Object> contexts) throws Exception {
         State state = states.get(owner);
         var plan = AddedOperationMetadata.create(owner, bytes, lookup, state.active);
+        state.advised = plan.entries().stream().anyMatch(AddedOperationMetadata.Entry::advised);
         if (!plan.operations() && !state.active) return Set.of();
         state.active = true;
         state.contexts = contexts.stream().map(WeakReference::new).toList();
@@ -49,6 +50,15 @@ public final class SpringAddedOperations {
         state.keys = Set.copyOf(routes.keySet());
         AddedOperationBridge.publish(owner, routes);
         return Set.copyOf(covered);
+    }
+
+    /**
+     * Whether the last save of {@code owner} added a public method that takes
+     * transaction, cache, security or async advice of its own. A class whose
+     * added methods are all plain has no companion operation metadata to doubt.
+     */
+    public static boolean addedMethodsNeedAdvice(Class<?> owner) {
+        return owner != null && states.get(owner).advised;
     }
 
     /** Check the original managed receiver identities before any of the three saved classes changes. */
@@ -120,6 +130,7 @@ public final class SpringAddedOperations {
         volatile List<WeakReference<Object>> contexts = List.of();
         volatile Set<String> keys = Set.of();
         boolean active;
+        volatile boolean advised;
         List<Method> metadata = List.of();
         State(Class<?> owner) { this.owner = owner; }
 
@@ -201,7 +212,15 @@ public final class SpringAddedOperations {
                 int advisorIndex = 0;
                 boolean proxyStartsWithAsync = false;
                 for (Object advisor : (Object[]) advised.getMethod("getAdvisors").invoke(bean)) {
-                    if (SpringAsyncAdvice.isAdvisor(advisor)) {
+                    if (SpringAsyncAdvice.isAdvisor(advisor) && !entry.async()) {
+                        // A plain added method still takes this advisor's advice when its pointcut
+                        // matches (class-level or meta-annotated @Async, a custom async annotation
+                        // type): never run it synchronously on the caller thread.
+                        if (advisorIndex != 0) throw refused(subject, "async proxy advisor must occur once and first");
+                        if (SpringAsyncAdvice.applies(advisor, owner, entry.method(), loader))
+                            throw refused(subject, "asynchronous advice applies to the added method (class-level or custom async annotation)");
+                        proxyStartsWithAsync = true;
+                    } else if (SpringAsyncAdvice.isAdvisor(advisor)) {
                         if (advisorIndex != 0) throw refused(subject, "async proxy advisor must occur once and first");
                         if (asyncAdvisor == null) asyncAdvisor = SpringAsyncAdvice.advisor(factory, loader);
                         if (advisor != asyncAdvisor) throw refused(subject, "foreign async proxy advisor");
@@ -212,6 +231,9 @@ public final class SpringAddedOperations {
                         if (advisorIndex != (proxyStartsWithAsync ? 1 : 0) || exposedMethod == null)
                             throw advisorRefused(subject, entry.method(), "unresolved native invocation exposure");
                         exposure = Class.forName("org.springframework.aop.Advisor", false, loader).getMethod("getAdvice").invoke(advisor);
+                    } else if (!supported(advisor) && !entry.constrained() && methodValidation(advisor, loader)) {
+                        // Method validation on a @Validated owner: the added method declares
+                        // no constraint, @Valid or @Validated, so validating it is a no-op.
                     } else if (!supported(advisor) && !excludesAddedMethod(advisor, owner, entry.method(), loader)) {
                         throw advisorRefused(subject, entry.method(), "additional proxy advisor " + advisorName(advisor, loader));
                     }
@@ -440,6 +462,19 @@ public final class SpringAddedOperations {
                     staticExecutionPointcut(type.getMethod("getNegatedPointcut").invoke(node));
             default -> false;
         };
+    }
+
+    /** Spring's own method-validation advisor (MethodValidationPostProcessor, Boot's filtered variant included). */
+    private static boolean methodValidation(Object advisor, ClassLoader loader) {
+        try {
+            Class<?> type = Class.forName("org.springframework.aop.Advisor", false, loader);
+            if (!type.isInstance(advisor)) return false;
+            Object advice = type.getMethod("getAdvice").invoke(advisor);
+            return advice != null && advice.getClass().getName()
+                    .equals("org.springframework.validation.beanvalidation.MethodValidationInterceptor");
+        } catch (ReflectiveOperationException | LinkageError unavailable) {
+            return false;
+        }
     }
 
     private static String advisorName(Object advisor, ClassLoader loader) {

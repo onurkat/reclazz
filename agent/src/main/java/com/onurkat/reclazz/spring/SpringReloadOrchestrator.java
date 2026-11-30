@@ -61,6 +61,12 @@ public class SpringReloadOrchestrator {
     // of its reloads, so a removed companion listener or transactional method is
     // still cleaned up. Plain classes that never add a member stay out of this
     // set, so the common body-only save skips both context-sized steps.
+    // Only an added method that takes advice of its own has companion operation
+    // metadata worth a "may still be stale" warning; plain added methods do not.
+    private boolean companionOperations(ReloadSteps.Reloaded r) {
+        return classesWithAddedMembers.contains(r.className())
+                && com.onurkat.reclazz.spring.SpringAddedOperations.addedMethodsNeedAdvice(r.type());
+    }
     private final java.util.Set<String> classesWithAddedMembers =
             java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -183,7 +189,7 @@ public class SpringReloadOrchestrator {
                 new ReloadSteps.Step("Transaction and cache metadata", r -> {
                     if (r.structural() || r.annotationsChanged()
                             || classesWithAddedMembers.contains(r.className())) {
-                        operationSourceReloader.reloadOperationSources(r.type(), r.annotationsChanged(), previousOperationDescriptors, r.bytecode(), classesWithAddedMembers.contains(r.className()));
+                        operationSourceReloader.reloadOperationSources(r.type(), r.annotationsChanged(), previousOperationDescriptors, r.bytecode(), companionOperations(r));
                     }
                 }),
                 new ReloadSteps.Step("Method security metadata", r -> {
@@ -515,7 +521,7 @@ public class SpringReloadOrchestrator {
             // @Transactional/@Cacheable method is invisible to the structural diff.
             new ReloadSteps.Step("Transaction and cache metadata", r -> {
                 if (r.structural() || r.annotationsChanged() || classesWithAddedMembers.contains(r.className()))
-                    operationSourceReloader.reloadOperationSources(r.type(), r.annotationsChanged(), previousOperationDescriptors, r.bytecode(), classesWithAddedMembers.contains(r.className()));
+                    operationSourceReloader.reloadOperationSources(r.type(), r.annotationsChanged(), previousOperationDescriptors, r.bytecode(), companionOperations(r));
             }),
 
             // The same cache, one framework over. Method security resolves

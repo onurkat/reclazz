@@ -30,7 +30,13 @@ final class AddedOperationMetadata {
             "Lorg/springframework/scheduling/annotation/Schedules;",
             "Lorg/springframework/context/event/EventListener;",
             "Lorg/springframework/transaction/event/TransactionalEventListener;");
-    record Entry(Method method, String key, String reason, boolean transaction, boolean cache, boolean async, boolean security) { }
+    // constrained: the method declares Bean Validation metadata (constraints,
+    // @Valid, @Validated), so a method-validation proxy advisor is real advice for it.
+    record Entry(Method method, String key, String reason, boolean transaction, boolean cache, boolean async, boolean security,
+                 boolean constrained) {
+        /** Whether Spring would advise this added method itself, not only its owner. */
+        boolean advised() { return transaction || cache || async || security; }
+    }
     record Plan(List<Entry> entries, boolean operations) { }
 
     static Plan create(Class<?> owner, byte[] bytes, MethodHandles.Lookup lookup, boolean previouslyActive) throws IllegalAccessException {
@@ -44,7 +50,9 @@ final class AddedOperationMetadata {
         boolean composedClassCache = caches.composed(source.visibleAnnotations);
         var securityAnnotations = new ComposedSecurityAnnotations(owner.getClassLoader());
         boolean classSecurity = SpringSecurityAdvice.hasSecurity(source.visibleAnnotations, owner.getClassLoader());
-        boolean operations = classTx || classCache || classSecurity || source.methods.stream().anyMatch(m ->
+        // Class-level @Async (direct or meta-annotated) makes every public method asynchronous.
+        boolean classAsync = asyncAnnotated(source.visibleAnnotations, owner.getClassLoader());
+        boolean operations = classTx || classCache || classSecurity || classAsync || source.methods.stream().anyMatch(m ->
                 transactions.has(m.visibleAnnotations) || SpringSecurityAdvice.hasSecurity(m.visibleAnnotations, owner.getClassLoader()) || has(m.visibleAnnotations, Set.of(ASYNC)) || caches.has(m.visibleAnnotations));
         if (!operations && !previouslyActive) return new Plan(List.of(), false);
         Set<String> reflected = new HashSet<>();
@@ -64,13 +72,23 @@ final class AddedOperationMetadata {
             String reason = null;
             boolean methodTx = transactions.has(method.visibleAnnotations);
             boolean methodCache = caches.has(method.visibleAnnotations);
-            if (source.signature != null || (method.signature != null && !signatureMetadata(method, classTx || methodTx, classCache || methodCache)))
+            // Owner-level advice (another @Transactional method, a class-level
+            // annotation the plan does not know) is no reason to hold a plain
+            // added method: it takes no advice of its own, and the call-time
+            // advisor checks still refuse any proxy or candidate advisor that
+            // could apply to it. Only a method that needs advice is held for
+            // metadata the saved schema cannot carry.
+            boolean advised = classTx || methodTx || classCache || methodCache || classSecurity
+                    || SpringSecurityAdvice.hasSecurity(method.visibleAnnotations, owner.getClassLoader())
+                    || has(method.visibleAnnotations, Set.of(ASYNC)) || classAsync;
+            if (advised && (source.signature != null
+                    || (method.signature != null && !signatureMetadata(method, classTx || methodTx, classCache || methodCache))))
                 reason = "generic operation metadata";
             if ((source.access & Opcodes.ACC_FINAL) != 0 || (method.access & Opcodes.ACC_FINAL) != 0) reason = "final class or method";
-            if (source.visibleAnnotations != null) for (var a : source.visibleAnnotations)
+            if (advised && source.visibleAnnotations != null) for (var a : source.visibleAnnotations)
                 if (!transactions.supported(a.desc) && !caches.supported(a.desc) && !securityAnnotations.supported(a.desc) && !CLASS_METADATA.contains(a.desc))
                     reason = "unsupported class annotation " + a.desc;
-            if (method.visibleAnnotations != null) for (var a : method.visibleAnnotations)
+            if (advised && method.visibleAnnotations != null) for (var a : method.visibleAnnotations)
                 if (!transactions.supported(a.desc) && !a.desc.equals(ASYNC) && !securityAnnotations.supported(a.desc) && !caches.supported(a.desc) && !a.desc.equals("Ljava/lang/Deprecated;")
                         && !OTHER_ADAPTERS.contains(a.desc)
                         && !(a.desc.equals("Lorg/springframework/core/annotation/Order;")
@@ -125,10 +143,58 @@ final class AddedOperationMetadata {
                     || publisher(method.getReturnType()))) reason = "asynchronous operation result";
             entries.add(new Entry(method, InjectedNames.siteKey(method.getName(), InjectedNames.descHash(descriptor)), reason,
                     classTx || transactions.has(node.visibleAnnotations), classCache || caches.has(node.visibleAnnotations), has(node.visibleAnnotations, Set.of(ASYNC)),
-                    security));
+                    security, constrained(node, owner.getClassLoader())));
         }
         return new Plan(entries, operations);
     }
+    private static boolean asyncAnnotated(List<AnnotationNode> annotations, ClassLoader loader) {
+        if (annotations == null) return false;
+        for (var a : annotations) {
+            if (a.desc.equals(ASYNC)) return true;
+            try {
+                if (metaAsync(Class.forName(Type.getType(a.desc).getClassName(), false, loader), new HashSet<>())) return true;
+            } catch (ClassNotFoundException | LinkageError | RuntimeException unknown) {
+                // The JVM drops an annotation whose type it cannot load, so Spring cannot see it either.
+            }
+        }
+        return false;
+    }
+
+    private static boolean metaAsync(Class<?> type, Set<Class<?>> seen) {
+        if (!seen.add(type) || type.getName().startsWith("java.lang.annotation.")) return false;
+        for (var meta : type.getDeclaredAnnotations()) {
+            if (meta.annotationType().getName().equals("org.springframework.scheduling.annotation.Async")) return true;
+            if (metaAsync(meta.annotationType(), seen)) return true;
+        }
+        return false;
+    }
+
+    private static final Set<String> CONSTRAINT_META =Set.of("javax.validation.Constraint", "jakarta.validation.Constraint");
+
+    /** Bean Validation metadata on the method, its parameters, or any type use in its signature. */
+    private static boolean constrained(MethodNode method, ClassLoader loader) {
+        var annotations = new ArrayList<String>();
+        if (method.visibleAnnotations != null) for (var a : method.visibleAnnotations) annotations.add(a.desc);
+        if (method.visibleParameterAnnotations != null) for (var list : method.visibleParameterAnnotations)
+            if (list != null) for (var a : list) annotations.add(a.desc);
+        if (method.visibleTypeAnnotations != null) for (var a : method.visibleTypeAnnotations) annotations.add(a.desc);
+        for (String desc : annotations) if (validation(desc, loader)) return true;
+        return false;
+    }
+
+    private static boolean validation(String desc, ClassLoader loader) {
+        if (desc.startsWith("Ljavax/validation/") || desc.startsWith("Ljakarta/validation/")
+                || desc.equals("Lorg/springframework/validation/annotation/Validated;")) return true;
+        try {
+            Class<?> type = Class.forName(Type.getType(desc).getClassName(), false, loader);
+            for (var meta : type.getDeclaredAnnotations())
+                if (CONSTRAINT_META.contains(meta.annotationType().getName())) return true;
+            return false;
+        } catch (ClassNotFoundException | LinkageError | RuntimeException unknown) {
+            return true; // Unreadable: treat it as a constraint rather than skip validation.
+        }
+    }
+
     static boolean isOperationAnnotation(String descriptor) {
         return TX.equals(descriptor) || CACHE.contains(descriptor);
     }

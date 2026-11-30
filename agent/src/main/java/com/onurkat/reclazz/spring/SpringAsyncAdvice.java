@@ -48,6 +48,23 @@ final class SpringAsyncAdvice {
         }
     }
 
+    /** Whether this async advisor's own pointcut covers the method; unresolvable or runtime matching counts as covered. */
+    static boolean applies(Object advisor, Class<?> owner, Method metadata, ClassLoader loader) {
+        try {
+            Object pointcut = advisor.getClass().getMethod("getPointcut").invoke(advisor);
+            Class<?> pointcutType = Class.forName("org.springframework.aop.Pointcut", false, loader);
+            Object filter = pointcutType.getMethod("getClassFilter").invoke(pointcut);
+            Object matcher = pointcutType.getMethod("getMethodMatcher").invoke(pointcut);
+            Class<?> matcherType = Class.forName("org.springframework.aop.MethodMatcher", false, loader);
+            if (!(boolean) Class.forName("org.springframework.aop.ClassFilter", false, loader).getMethod("matches", Class.class).invoke(filter, owner))
+                return false;
+            return (boolean) matcherType.getMethod("isRuntime").invoke(matcher)
+                    || (boolean) matcherType.getMethod("matches", Method.class, Class.class).invoke(matcher, metadata, owner);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError unresolved) {
+            return true;
+        }
+    }
+
     static Object interceptor(Object advisor, Method metadata, Class<?> owner, ClassLoader loader) throws ReflectiveOperationException {
         Object pointcut = advisor.getClass().getMethod("getPointcut").invoke(advisor);
         Class<?> pointcutType = Class.forName("org.springframework.aop.Pointcut", false, loader);
