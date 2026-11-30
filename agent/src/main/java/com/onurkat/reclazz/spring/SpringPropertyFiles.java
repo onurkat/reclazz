@@ -158,7 +158,8 @@ public final class SpringPropertyFiles {
             PropertyChangeOutcome[] outcome = {PropertyChangeOutcome.held(PropertyChangeOutcome.State.NOT_RUN,
                     List.of("Configuration file boundary did not run"))};
             boundary.accept(() -> {
-                List<String> rebound = new ArrayList<>(), rebuilt = new ArrayList<>(), failures = new ArrayList<>();
+                List<String> rebound = new ArrayList<>(), rebuilt = new ArrayList<>(), failures = new ArrayList<>(),
+                        notices = new ArrayList<>();
                 int fields = 0;
                 try {
                     // Validate every carried selection before any live write.
@@ -197,7 +198,7 @@ public final class SpringPropertyFiles {
                         if (plan.changed().isEmpty()) continue;
                         var result = new SpringPropertyRebinder(List.of(plan.context()))
                                 .applyLive(plan.changed(), resets.get(plan), false, selections.get(plan));
-                        rebound.addAll(result.rebound()); rebuilt.addAll(result.rebuilt());
+                        rebound.addAll(result.rebound()); rebuilt.addAll(result.rebuilt()); notices.addAll(result.notices());
                         fields += result.valueFields(); failures.addAll(result.findings());
                         if (result.findings().isEmpty() && plan.changed().keySet().stream().anyMatch(k -> k.startsWith("spring.jackson."))) {
                             Object factory = SpringBeans.getBeanFactory(plan.context());
@@ -213,7 +214,7 @@ public final class SpringPropertyFiles {
                         }
                 } catch (Throwable failure) { failures.add(Failures.describe(failure)); }
                 outcome[0] = new PropertyChangeOutcome(failures.isEmpty() ? PropertyChangeOutcome.State.APPLIED
-                        : PropertyChangeOutcome.State.PARTIAL, rebound, fields, rebuilt, failures);
+                        : PropertyChangeOutcome.State.PARTIAL, rebound, fields, rebuilt, failures, notices);
             });
             if (outcome[0].state() == PropertyChangeOutcome.State.PARTIAL)
                 StatusReporter.warn("Property change partially applied; file remains pending: " + outcome[0].findings());

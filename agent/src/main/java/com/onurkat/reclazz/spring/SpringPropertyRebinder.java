@@ -142,11 +142,12 @@ public final class SpringPropertyRebinder {
         // Read the live consumers before anything is rebuilt: a listener the
         // rebuild below registers again already reads the new value.
         var listenerNotes = ListenerPlaceholderNotes.find(applicationContexts, changed);
+        Map<String, Consumer> consumedAtCreation = new LinkedHashMap<>();
 
         for (Object context : applicationContexts) {
             try {
                 if (updateSources && !updateEnvironment(context, changed, true)) continue;
-                rebound.addAll(rebind(context, changed, resets, failures));
+                rebound.addAll(rebind(context, changed, resets, failures, consumedAtCreation));
                 valueFields += reinjectValueFields(context, selection.forContext(context, changed), failures);
                 rebuilt.addAll(recreateValueConstructorBeans(context, selection.forContext(context, changed), failures, applicationContexts));
             } catch (Throwable t) {
@@ -178,6 +179,7 @@ public final class SpringPropertyRebinder {
                             " that take a changed @Value at creation: ")
                     + rebuilt);
         }
+        List<String> notices = staleConsumerNotices(consumedAtCreation, rebound, rebuilt);
         if (updateSources && failures.isEmpty() && !changed.isEmpty()) {
             for (Object context : applicationContexts) {
                 try {
@@ -192,7 +194,34 @@ public final class SpringPropertyRebinder {
             }
         }
         return new PropertyChangeOutcome(failures.isEmpty() ? PropertyChangeOutcome.State.APPLIED
-                : PropertyChangeOutcome.State.PARTIAL, rebound, valueFields, rebuilt, failures, listenerKeys);
+                : PropertyChangeOutcome.State.PARTIAL, rebound, valueFields, rebuilt, failures, listenerKeys, notices);
+    }
+
+    /**
+     * Name every bean that was built from a properties bean this save rebound
+     * and is still holding what it read at creation. Nothing rebuilds them: a
+     * client or a pool made from a URL keeps that URL, so the save says so and
+     * the restart ledger keeps it, instead of reporting the change as complete.
+     */
+    private static List<String> staleConsumerNotices(Map<String, Consumer> consumedAtCreation,
+                                                     List<String> rebound, List<String> rebuilt) {
+        List<String> notices = new ArrayList<>();
+        for (Map.Entry<String, Consumer> consumer : consumedAtCreation.entrySet()) {
+            String name = consumer.getKey();
+            // Rebound or rebuilt in this same save: it already has the new values.
+            if (rebound.contains(name) || rebuilt.contains(name)) continue;
+            // Keeps the properties bean itself (rebound in place, or re-pointed
+            // to the replacement): it reads the new values when it next asks.
+            if (holdsProperties(consumer.getValue().context(), name, consumer.getValue().properties())) continue;
+            String prefix = consumer.getValue().prefix();
+            String properties = prefix.isEmpty() ? "the changed properties" : "the \"" + prefix + "\" properties";
+            String notice = name + " was built from " + properties
+                    + " at startup and keeps the old values until a restart";
+            notices.add(notice);
+            RestartLedger.note(name, "built from " + properties + " at startup and keeps the old values");
+            StatusReporter.warn(notice + ".");
+        }
+        return notices;
     }
 
     void validateSelection(Map<String, String> changed, ValueSelection selection) throws Exception {
@@ -610,7 +639,7 @@ public final class SpringPropertyRebinder {
     }
 
     private List<String> rebind(Object context, Map<String, String> changed, Map<String, Object> resets,
-                                List<String> failures) throws Exception {
+                                List<String> failures, Map<String, Consumer> consumedAtCreation) throws Exception {
         List<String> rebound = new ArrayList<>();
 
         ClassLoader loader = context.getClass().getClassLoader();
@@ -647,10 +676,27 @@ public final class SpringPropertyRebinder {
             // re-creating the singleton binds the new values through the same
             // constructor path startup used, and the stale-reference sweep
             // re-points the fields that held the old instance.
-            if (isConstructorBound(bean.getValue())) {
-                if (recreateConstructorBound(context, bean.getKey(), prefix)) {
+            Boolean constructorBound = boundThroughConstructor(context, bean.getKey(), bean.getValue());
+            if (constructorBound == null) {
+                // Neither Boot's own record of the bind method nor the class
+                // shape says how this bean was bound. Rebinding it anyway could
+                // report a value it never took, so it is left to a restart.
+                failures.add(bean.getKey() + ": could not tell how Spring Boot binds this bean; "
+                        + "a restart applies the change");
+                RestartLedger.note(bean.getKey(),
+                        "properties under \"" + prefix + "\" that only a restart can bind");
+                StatusReporter.warn("Could not tell how Spring Boot binds " + bean.getKey()
+                        + ". A restart is what applies the change.");
+                continue;
+            }
+            // Read before the rebind: rebuilding the bean scrubs these edges.
+            List<String> consumers = creationConsumers(context, bean.getKey(), bean.getValue());
+            if (constructorBound) {
+                String problem = recreateConstructorBound(context, bean.getKey(), prefix);
+                if (problem == null) {
                     rebound.add(bean.getKey());
-                } else failures.add(bean.getKey() + ": constructor-bound bean could not be rebuilt");
+                    for (String consumer : consumers) consumedAtCreation.put(consumer, new Consumer(context, bean.getKey(), prefix));
+                } else failures.add(bean.getKey() + (problem.startsWith("is ") ? " " : ": ") + problem);
                 continue;
             }
 
@@ -661,6 +707,7 @@ public final class SpringPropertyRebinder {
                             .invoke(null, resets.get(bean.getKey()), unwrapAopProxy(bean.getValue()));
                 } else rebindMethod.invoke(postProcessor, bean.getValue(), bean.getKey());
                 rebound.add(bean.getKey());
+                for (String consumer : consumers) consumedAtCreation.put(consumer, new Consumer(context, bean.getKey(), prefix));
             } catch (Throwable t) {
                 failures.add(bean.getKey() + ": " + Failures.describe(t));
                 RestartLedger.note(bean.getKey(),
@@ -697,6 +744,345 @@ public final class SpringPropertyRebinder {
         return false;
     }
 
+    /** Where Boot records its bind method on a bean definition: Boot 3 and 4, then Boot 2.6 and 2.7. */
+    private static final List<String> BIND_METHOD_ATTRIBUTES = List.of(
+            "org.springframework.boot.context.properties.bind.BindMethod",
+            "org.springframework.boot.context.properties.ConfigurationPropertiesBean$BindMethod");
+
+    /**
+     * Whether Boot bound this bean through its constructor, which is the same
+     * as asking whether its binding post-processor will skip it.
+     *
+     * <p>Boot decides that once, when it registers the bean, and writes the
+     * answer onto the bean definition (an attribute keyed by its BindMethod
+     * type since 2.6; a dedicated definition class before that). The binding
+     * post-processor reads exactly that and returns without doing anything
+     * for a value object. Reading the same thing here covers every shape Boot
+     * binds through a constructor: a record, an annotated constructor, a
+     * class-level {@code @ConstructorBinding} on Boot 2, and on Boot 3 a class
+     * with a single parameterized constructor and no annotation at all.
+     *
+     * @return true for a value object, false for a bean the post-processor
+     *         rebinds, null when neither Boot nor the class shape says which
+     */
+    static Boolean boundThroughConstructor(Object context, String name, Object bean) {
+        if (isConstructorBound(bean)) return true;
+        ClassLoader loader = context.getClass().getClassLoader();
+        try {
+            Object factory = SpringBeans.getBeanFactory(context);
+            if (factory != null && Boolean.TRUE.equals(PropertyChangeCheck.call(factory, "containsBeanDefinition", name))) {
+                Object definition = PropertyChangeCheck.call(factory, "getBeanDefinition", name);
+                if (definition.getClass().getName().endsWith(".ConfigurationPropertiesValueObjectBeanDefinition"))
+                    return true;
+                for (String key : BIND_METHOD_ATTRIBUTES) {
+                    Object method = PropertyChangeCheck.call(definition, "getAttribute", key);
+                    if (method != null) return "VALUE_OBJECT".equals(method.toString());
+                }
+                // A Boot that records the bind method marks every value object
+                // it registers; no mark means the post-processor binds this one.
+                if (present("org.springframework.boot.context.properties.BindMethodAttribute", loader)
+                        || present("org.springframework.boot.context.properties.ConfigurationPropertiesBean$BindMethod", loader))
+                    return false;
+            }
+        } catch (Throwable unreadable) {
+            // Fall through to the class shape.
+        }
+        // Without Boot's answer, only a class that can be built empty and
+        // filled in afterwards is safe to hand to the post-processor.
+        for (var constructor : userClass(unwrapAopProxy(bean).getClass()).getDeclaredConstructors())
+            if (constructor.getParameterCount() == 0) return false;
+        return null;
+    }
+
+    private static Method required(Class<?> type, String name, Class<?>... args) throws NoSuchMethodException {
+        Method found = Reflect.findMethod(type, name, args);
+        if (found == null) throw new NoSuchMethodException(type.getName() + "." + name);
+        found.setAccessible(true);
+        return found;
+    }
+
+    private static boolean present(String type, ClassLoader loader) {
+        try { Class.forName(type, false, loader); return true; }
+        catch (Throwable absent) { return false; }
+    }
+
+    /** A bean built from a rebound properties bean: which context, which properties bean, which prefix. */
+    record Consumer(Object context, String properties, String prefix) { }
+
+    private static final String CONFIGURATION_CLASS =
+            "org.springframework.context.annotation.ConfigurationClassPostProcessor.configurationClass";
+
+    /**
+     * The beans that may have built something from this properties bean's
+     * values: those that took it as a constructor or factory method argument,
+     * and the products of a configuration class that holds it (its @Bean
+     * methods read it, and what they built is what keeps the values; the class
+     * itself is never named). A bean that only keeps a field and reads it on
+     * each call is not a candidate, and candidates that turn out to keep the
+     * properties bean itself are dropped after the rebind. When how a bean
+     * took it cannot be read, it is a candidate, since saying nothing is the
+     * failure this guards against.
+     */
+    static List<String> creationConsumers(Object context, String name, Object bean) {
+        List<String> consumers = new ArrayList<>();
+        try {
+            Object factory = SpringBeans.getBeanFactory(context);
+            if (factory == null) return consumers;
+            Class<?> type = userClass(unwrapAopProxy(bean).getClass());
+            for (String dependent : (String[]) PropertyChangeCheck.call(factory, "getDependentBeans", name)) {
+                if (frameworkOrRefreshed(factory, dependent)) continue;
+                List<String> products = configurationProducts(factory, dependent);
+                if (products != null) {
+                    for (String product : products)
+                        if (!product.equals(name) && !consumers.contains(product)
+                                && !frameworkOrRefreshed(factory, product)
+                                && factoryMethodReads(factory, product, dependent, type)) consumers.add(product);
+                    continue;
+                }
+                if (takesAtCreation(factory, dependent, type) && !consumers.contains(dependent)) consumers.add(dependent);
+            }
+        } catch (Throwable unreadable) {
+            // No dependency information: nothing to name.
+        }
+        return consumers;
+    }
+
+    /**
+     * Whether the @Bean method that made {@code product} reads the properties
+     * bean: a field of its type, a parameter of its type, or a call on it. A
+     * configuration class can hold the properties and still have @Bean methods
+     * that never touch them; those products took nothing from it. When the
+     * method or its bytecode cannot be found, the answer is yes.
+     */
+    static boolean factoryMethodReads(Object factory, String product, String configuration, Class<?> propertiesType) {
+        try {
+            Object definition = PropertyChangeCheck.call(factory, "getMergedBeanDefinition", product);
+            Object resolved = PropertyChangeCheck.call(definition, "getResolvedFactoryMethod");
+            List<Method> candidates = new ArrayList<>();
+            if (resolved instanceof Method method) candidates.add(method);
+            else {
+                Object methodName = PropertyChangeCheck.call(definition, "getFactoryMethodName");
+                Object owner = PropertyChangeCheck.call(factory, "getType", configuration);
+                if (methodName == null || !(owner instanceof Class<?> ownerType)) return true;
+                for (Method method : userClass(ownerType).getDeclaredMethods())
+                    if (method.getName().equals(methodName)) candidates.add(method);
+            }
+            if (candidates.isEmpty()) return true;
+            java.util.Set<String> names = new java.util.HashSet<>();
+            for (Class<?> c = propertiesType; c != null && c != Object.class; c = c.getSuperclass()) {
+                names.add(org.objectweb.asm.Type.getInternalName(c));
+                for (Class<?> i : c.getInterfaces()) names.add(org.objectweb.asm.Type.getInternalName(i));
+            }
+            for (Method method : candidates) if (methodReads(method, names)) return true;
+            return false;
+        } catch (Throwable unreadable) {
+            return true;
+        }
+    }
+
+    /** How deep calls from a @Bean method into its own class are followed. */
+    private static final int CALL_DEPTH = 3;
+
+    /** One method of the configuration class: whether it reads the properties itself, and what it calls in the class. */
+    private record MethodScan(boolean reads, List<String> calls) { }
+
+    /**
+     * Whether the @Bean method reads the properties, itself or through the
+     * methods of its own class it calls (a private {@code buildClient()}),
+     * followed up to {@link #CALL_DEPTH} calls deep. Another @Bean method is not
+     * followed: what it makes is its own product. A callee that cannot be found
+     * counts as reading.
+     */
+    private static boolean methodReads(Method method, java.util.Set<String> propertiesNames) throws java.io.IOException {
+        Class<?> owner = method.getDeclaringClass();
+        ClassLoader loader = owner.getClassLoader() != null ? owner.getClassLoader() : ClassLoader.getSystemClassLoader();
+        byte[] bytes;
+        try (var in = loader.getResourceAsStream(owner.getName().replace('.', '/') + ".class")) {
+            if (in == null) return true;
+            bytes = in.readAllBytes();
+        }
+        String ownerName = org.objectweb.asm.Type.getInternalName(owner);
+        Map<String, MethodScan> scans = scanMethods(bytes, ownerName, propertiesNames);
+        java.util.Set<String> beanMethods = new java.util.HashSet<>();
+        for (Method declared : owner.getDeclaredMethods())
+            for (var annotation : declared.getAnnotations())
+                if (annotation.annotationType().getName().equals("org.springframework.context.annotation.Bean"))
+                    beanMethods.add(declared.getName() + org.objectweb.asm.Type.getMethodDescriptor(declared));
+
+        String start = method.getName() + org.objectweb.asm.Type.getMethodDescriptor(method);
+        java.util.Set<String> visited = new java.util.HashSet<>(List.of(start));
+        List<String> level = List.of(start);
+        for (int depth = 0; depth <= CALL_DEPTH && !level.isEmpty(); depth++) {
+            List<String> next = new ArrayList<>();
+            for (String key : level) {
+                MethodScan scan = scans.get(key);
+                if (scan == null || scan.reads()) return true;
+                if (depth == CALL_DEPTH) continue;
+                for (String callee : scan.calls())
+                    if (!beanMethods.contains(callee) && visited.add(callee)) next.add(callee);
+            }
+            level = next;
+        }
+        return false;
+    }
+
+    /** Every method of the class, keyed by name and descriptor. */
+    private static Map<String, MethodScan> scanMethods(byte[] bytes, String ownerName, java.util.Set<String> propertiesNames) {
+        Map<String, MethodScan> scans = new java.util.HashMap<>();
+        new org.objectweb.asm.ClassReader(bytes).accept(new org.objectweb.asm.ClassVisitor(org.objectweb.asm.Opcodes.ASM9) {
+            @Override
+            public org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String desc, String signature,
+                                                               String[] exceptions) {
+                // The local slots that hold parameters of the properties type.
+                java.util.Set<Integer> slots = new java.util.HashSet<>();
+                int slot = (access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0 ? 0 : 1;
+                for (var parameter : org.objectweb.asm.Type.getArgumentTypes(desc)) {
+                    if (parameter.getSort() == org.objectweb.asm.Type.OBJECT
+                            && propertiesNames.contains(parameter.getInternalName())) slots.add(slot);
+                    slot += parameter.getSize();
+                }
+                boolean[] reads = {false};
+                List<String> calls = new ArrayList<>();
+                String key = name + desc;
+                return new org.objectweb.asm.MethodVisitor(org.objectweb.asm.Opcodes.ASM9) {
+                    @Override public void visitFieldInsn(int opcode, String fieldOwner, String fieldName, String fieldDesc) {
+                        var type = org.objectweb.asm.Type.getType(fieldDesc);
+                        if (type.getSort() == org.objectweb.asm.Type.OBJECT && propertiesNames.contains(type.getInternalName()))
+                            reads[0] = true;
+                    }
+                    @Override public void visitVarInsn(int opcode, int var) {
+                        if (opcode == org.objectweb.asm.Opcodes.ALOAD && slots.contains(var)) reads[0] = true;
+                    }
+                    @Override public void visitMethodInsn(int opcode, String callOwner, String callName, String callDesc,
+                                                          boolean isInterface) {
+                        if (propertiesNames.contains(callOwner)) reads[0] = true;
+                        else if (callOwner.equals(ownerName) && !callName.equals("<init>")) calls.add(callName + callDesc);
+                    }
+                    @Override public void visitEnd() {
+                        scans.put(key, new MethodScan(reads[0], List.copyOf(calls)));
+                    }
+                };
+            }
+        }, org.objectweb.asm.ClassReader.SKIP_DEBUG | org.objectweb.asm.ClassReader.SKIP_FRAMES);
+        return scans;
+    }
+
+    /** The beans a configuration class's @Bean methods made, or null when the bean is not one. */
+    private static List<String> configurationProducts(Object factory, String candidate) throws Exception {
+        List<String> products = new ArrayList<>();
+        for (String other : (String[]) PropertyChangeCheck.call(factory, "getBeanDefinitionNames")) {
+            Object definition = PropertyChangeCheck.call(factory, "getBeanDefinition", other);
+            if (candidate.equals(PropertyChangeCheck.call(definition, "getFactoryBeanName"))) products.add(other);
+        }
+        if (!products.isEmpty()) return products;
+        if (!Boolean.TRUE.equals(PropertyChangeCheck.call(factory, "containsBeanDefinition", candidate))) return null;
+        Object own = PropertyChangeCheck.call(factory, "getBeanDefinition", candidate);
+        return PropertyChangeCheck.call(own, "getAttribute", CONFIGURATION_CLASS) != null ? products : null;
+    }
+
+    /**
+     * Whether the bean keeps the properties bean in one of its fields. Such a
+     * bean was rebound in place along with it, or re-pointed to its
+     * replacement, so it reads the new values when it next asks.
+     */
+    static boolean holdsProperties(Object context, String name, String propertiesName) {
+        try {
+            Object factory = SpringBeans.getBeanFactory(context);
+            Object properties = PropertyChangeCheck.call(factory, "getSingleton", propertiesName);
+            Object singleton = PropertyChangeCheck.call(factory, "getSingleton", name);
+            if (properties == null || singleton == null) return false;
+            Object target = unwrapAopProxy(properties);
+            Object holder = unwrapAopProxy(singleton);
+            for (Class<?> c = holder.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                for (java.lang.reflect.Field field : c.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+                    if (!field.getType().isAssignableFrom(target.getClass())
+                            && !field.getType().isAssignableFrom(properties.getClass())) continue;
+                    try { field.setAccessible(true); }
+                    catch (RuntimeException closed) { continue; }
+                    Object value = field.get(holder);
+                    if (value == properties || value == target) return true;
+                }
+            }
+        } catch (Throwable unreadable) {
+            // Cannot tell: keep the notice.
+        }
+        return false;
+    }
+
+    /**
+     * Beans that are not the application's to act on: what Spring defined or an
+     * {@code @AutoConfiguration} class made (Boot's Jackson mapper and its
+     * customizer, which the Jackson refresh already rebuilds, a task executor
+     * builder, a Boot-defined pool), and a HikariCP pool from anywhere, which
+     * the pool check already matches against the changed keys and switches.
+     * Naming them would bury the application beans a developer can act on.
+     */
+    static boolean frameworkOrRefreshed(Object factory, String dependent) {
+        try {
+            Object singleton = PropertyChangeCheck.call(factory, "getSingleton", dependent);
+            // A HikariCP pool is switched or reported by the pool check; any other data source keeps its URL.
+            if (singleton != null && HikariPoolSwap.unwrap(singleton) != null) return true;
+            if (!Boolean.TRUE.equals(PropertyChangeCheck.call(factory, "containsBeanDefinition", dependent)))
+                return singleton != null && framework(userClass(unwrapAopProxy(singleton).getClass()));
+            Object definition = PropertyChangeCheck.call(factory, "getMergedBeanDefinition", dependent);
+            Object resource = PropertyChangeCheck.call(definition, "getResourceDescription");
+            if (resource != null) {
+                String described = String.valueOf(resource).replace('/', '.');
+                if (described.contains("org.springframework.")) return true;
+            }
+            Object factoryBean = PropertyChangeCheck.call(definition, "getFactoryBeanName");
+            if (factoryBean != null) {
+                Object owner = PropertyChangeCheck.call(factory, "getType", String.valueOf(factoryBean));
+                if (owner instanceof Class<?> ownerType && framework(userClass(ownerType))) return true;
+            }
+            Object method = PropertyChangeCheck.call(definition, "getResolvedFactoryMethod");
+            if (method instanceof Method factoryMethod && framework(factoryMethod.getDeclaringClass())) return true;
+            Object className = PropertyChangeCheck.call(definition, "getBeanClassName");
+            if (className != null && frameworkName(String.valueOf(className))) return true;
+            return singleton != null && framework(userClass(unwrapAopProxy(singleton).getClass()))
+                    && factoryBean == null && method == null;
+        } catch (Throwable unreadable) {
+            return false;
+        }
+    }
+
+    private static boolean framework(Class<?> type) {
+        if (type == null) return false;
+        if (frameworkName(type.getName())) return true;
+        for (var annotation : type.getAnnotations())
+            if (annotation.annotationType().getName().equals("org.springframework.boot.autoconfigure.AutoConfiguration"))
+                return true;
+        return false;
+    }
+
+    private static boolean frameworkName(String name) {
+        return name.startsWith("org.springframework.");
+    }
+
+    private static boolean takesAtCreation(Object factory, String dependent, Class<?> type) {
+        try {
+            if (!Boolean.TRUE.equals(PropertyChangeCheck.call(factory, "containsBeanDefinition", dependent))) return true;
+            Object definition = PropertyChangeCheck.call(factory, "getMergedBeanDefinition", dependent);
+            if (PropertyChangeCheck.call(definition, "getFactoryMethodName") != null) {
+                Object method = PropertyChangeCheck.call(definition, "getResolvedFactoryMethod");
+                if (!(method instanceof Method factoryMethod)) return true;
+                for (Class<?> parameter : factoryMethod.getParameterTypes())
+                    if (parameter.isAssignableFrom(type)) return true;
+                return false;
+            }
+            Object singleton = PropertyChangeCheck.call(factory, "getSingleton", dependent);
+            Class<?> owner = singleton != null ? userClass(unwrapAopProxy(singleton).getClass())
+                    : (Class<?>) PropertyChangeCheck.call(definition, "getBeanClass");
+            for (var constructor : owner.getDeclaredConstructors())
+                for (Class<?> parameter : constructor.getParameterTypes())
+                    if (parameter.isAssignableFrom(type)) return true;
+            return false;
+        } catch (Throwable unreadable) {
+            return true;
+        }
+    }
+
     /**
      * Replace a constructor-bound properties bean with one built from the
      * updated Environment, and re-point every field that held the old one.
@@ -708,36 +1094,118 @@ public final class SpringPropertyRebinder {
      * that heals class-reload refreshes runs here too, and holders it cannot
      * reach (a value copied out of the bean into a local or a derived field)
      * were never reachable by any rebind either.
+     *
+     * <p>Only the properties bean itself is replaced. Destroying it through the
+     * bean factory would destroy every bean built from it as well (a pool, an
+     * HTTP client) while other beans still hold those, turning a stale value
+     * into a closed resource. So the new instance is bound detached, through
+     * Boot's own binder (the same bind the check already validated),
+     * initialized, and swapped into the singleton registry in place; the
+     * dependency graph is untouched, and only the old properties bean's own
+     * destroy callback, if it has one, runs. Beans built from it keep the old
+     * values and are named for a restart by the caller.
      */
-    private static boolean recreateConstructorBound(Object context, String beanName, String prefix) {
+    private static String recreateConstructorBound(Object context, String beanName, String prefix) {
         try {
-            Object[] pair = SpringBeanReloader.destroyAndRefreshBean(context, beanName);
-            if (pair == null || pair[1] == null) {
-                // Not a singleton, or the factory would not rebuild it.
+            Object factory = SpringBeans.getBeanFactory(context);
+            Object previous = PropertyChangeCheck.call(factory, "getSingleton", beanName);
+            if (previous == null) {
+                // Not a singleton: nothing is held, and the next lookup binds afresh.
                 RestartLedger.note(beanName,
                         "properties under \"" + prefix + "\" that only a constructor can take");
                 StatusReporter.warn(beanName + " takes its properties through its constructor "
                         + "and could not be rebuilt in place. A restart is what applies them.");
-                return false;
+                return "it takes its properties through its constructor and could not be rebuilt in place; "
+                        + "restart to apply";
             }
-            if (pair[0] != null && pair[0] != pair[1]) {
-                java.util.IdentityHashMap<Object, Object> replaced = new java.util.IdentityHashMap<>();
-                replaced.put(pair[0], pair[1]);
-                int healed = SpringBeanReloader.healStaleReferences(
-                        java.util.List.of(context), replaced);
-                StatusReporter.success(beanName + " rebuilt through its constructor with the "
-                        + "new values" + (healed > 0
-                        ? "; re-pointed " + Plural.of(healed, "reference") + " to it" : ""));
+            String method = factoryMethodOf(factory, beanName);
+            if (method != null) {
+                // Its own @Bean method built it, so Boot's binder cannot build a
+                // replacement, and calling the method again is not this save's to do.
+                String reason = "is created by an @Bean method (" + method + "); Reclazz cannot rebind it "
+                        + "in place, restart to apply";
+                RestartLedger.note(beanName, "properties under \"" + prefix + "\" on a bean an @Bean method creates");
+                StatusReporter.warn(beanName + " " + reason + ".");
+                return reason;
             }
-            return true;
+            Class<?> type = userClass(unwrapAopProxy(previous).getClass());
+            Object bound = PropertyChangeCheck.bindRecordCandidate(context, beanName, previous);
+            if (bound == null || bound == previous || !type.isInstance(bound))
+                throw new IllegalStateException("the binder did not produce a new " + type.getSimpleName());
+
+            ClassLoader loader = context.getClass().getClassLoader();
+            Class<?> rootDefinition = Class.forName("org.springframework.beans.factory.support.RootBeanDefinition", false, loader);
+            Method initialize = required(factory.getClass(), "initializeBean", Object.class, String.class);
+            Method merged = required(factory.getClass(), "getMergedBeanDefinition", String.class);
+            Method registerDisposable = required(factory.getClass(), "registerDisposableBeanIfNecessary",
+                    String.class, Object.class, rootDefinition);
+            java.lang.reflect.Field singletonsField = Reflect.findField(factory.getClass(), "singletonObjects");
+            java.lang.reflect.Field disposablesField = Reflect.findField(factory.getClass(), "disposableBeans");
+            if (singletonsField == null || disposablesField == null)
+                throw new NoSuchFieldException("singleton registry internals");
+            singletonsField.setAccessible(true);
+            disposablesField.setAccessible(true);
+            if (!(singletonsField.get(factory) instanceof java.util.concurrent.ConcurrentMap<?, ?> rawSingletons))
+                throw new IllegalStateException("singleton registry is not a concurrent map");
+            if (!(disposablesField.get(factory) instanceof Map<?, ?> rawDisposables))
+                throw new IllegalStateException("disposable bean registry is not a map");
+            @SuppressWarnings("unchecked")
+            var singletons = (java.util.concurrent.ConcurrentMap<String, Object>) rawSingletons;
+            @SuppressWarnings("unchecked")
+            var disposables = (Map<String, Object>) rawDisposables;
+
+            Object next = initialize.invoke(factory, bound, beanName);
+            if (next == null || !type.isInstance(unwrapAopProxy(next)))
+                throw new IllegalStateException("initialization changed the type of " + beanName);
+            Object definition = merged.invoke(factory, beanName);
+            Object oldDisposable;
+            synchronized (disposables) { oldDisposable = disposables.remove(beanName); }
+            try {
+                singletons.compute(beanName, (name, current) -> {
+                    if (current != previous) throw new IllegalStateException(beanName + " changed during the bind");
+                    return next;
+                });
+            } catch (RuntimeException changed) {
+                if (oldDisposable != null) synchronized (disposables) { disposables.putIfAbsent(beanName, oldDisposable); }
+                throw changed;
+            }
+            registerDisposable.invoke(factory, beanName, next, definition);
+            if (oldDisposable != null) {
+                // The old properties bean's own callback only, never a dependent's.
+                try { PropertyChangeCheck.call(oldDisposable, "destroy"); }
+                catch (Throwable failure) {
+                    StatusReporter.warn("The replaced " + beanName + " did not close cleanly: " + Failures.describe(failure));
+                }
+            }
+
+            java.util.IdentityHashMap<Object, Object> replaced = new java.util.IdentityHashMap<>();
+            replaced.put(previous, next);
+            int healed = SpringBeanReloader.healStaleReferences(java.util.List.of(context), replaced);
+            StatusReporter.success(beanName + " rebuilt through its constructor with the "
+                    + "new values" + (healed > 0
+                    ? "; re-pointed " + Plural.of(healed, "reference") + " to it" : ""));
+            return null;
         } catch (Throwable t) {
+            if (t instanceof java.lang.reflect.InvocationTargetException wrapped && wrapped.getCause() != null)
+                t = wrapped.getCause();
             RestartLedger.note(beanName,
                     "properties under \"" + prefix + "\" that only a constructor can take");
-            StatusReporter.warn("Rebuilding " + beanName + " failed ("
-                    + (Failures.describe(t) == null ? t.getClass().getSimpleName() : Failures.describe(t))
+            String reason = Failures.describe(t) == null ? t.getClass().getSimpleName() : Failures.describe(t);
+            StatusReporter.warn("Rebuilding " + beanName + " failed (" + reason
                     + "); the values it already holds cannot be replaced. "
                     + "A restart is what applies them.");
-            return false;
+            return "rebuilding it failed (" + reason + "); restart to apply";
+        }
+    }
+
+    /** The @Bean method a bean comes from, or null when Spring creates it from its class. */
+    private static String factoryMethodOf(Object factory, String beanName) {
+        try {
+            Object definition = PropertyChangeCheck.call(factory, "getMergedBeanDefinition", beanName);
+            Object method = PropertyChangeCheck.call(definition, "getFactoryMethodName");
+            return method == null ? null : String.valueOf(method);
+        } catch (Throwable unreadable) {
+            return null;
         }
     }
 

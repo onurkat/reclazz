@@ -112,6 +112,15 @@ tasks.withType<JavaCompile>().configureEach {
     options.release.set(17)
 }
 
+// A Boot application is compiled with -parameters (Boot's own build plugins set
+// it), and Boot 3+ binds a single-constructor @ConfigurationProperties class only
+// when it can read the parameter names. The isolated Boot 3/4 graphs use it too.
+tasks.withType<JavaCompile>().matching {
+    it.name == "compileSpringSixTestJava" || it.name == "compileSpringSevenTestJava"
+}.configureEach {
+    options.compilerArgs.add("-parameters")
+}
+
 // The javadoc jar exists to satisfy the Central Portal, not to be exhaustive,
 // so missing tags on internal classes must not fail the release build. Javadoc
 // reads the sources with its own encoding, so it needs UTF-8 too or a Windows
