@@ -53,7 +53,7 @@ public final class SapValueRebinder {
                     }
                 }
             } catch (Exception | LinkageError failure) {
-                hold("SAP @Value", "could not inspect the owning Spring factory");
+                hold("SAP Commerce @Value", "could not inspect the owning Spring factory");
             }
             pending.removeIf(entry -> entry.file().equals(file) && removed.contains(entry.key()));
             if (pending.isEmpty()) retries.remove(factory);
@@ -124,7 +124,11 @@ public final class SapValueRebinder {
                 var retry=new Retry(file,subject,key);
                 if (!removed.contains(key) && !changed.contains(key) && !pending.contains(retry)) continue;
                 if (removed.contains(key)) { hold(subject,"removed key; lower configuration layers are unknown"); return; }
-                if (!exact.equals(text)) { hold(subject,"expression requires startup placeholder or SpEL resolution"); return; }
+                // Spring splits a placeholder at its first ':', so it never reads a key containing one.
+                if (key.indexOf(':')>=0) { hold(subject,"key contains the ':' placeholder separator"); return; }
+                if (!exact.equals(text) && !literalDefault(text,key)) {
+                    hold(subject,"expression requires startup placeholder or SpEL resolution"); return;
+                }
                 if (unsupported!=null) { hold(subject,unsupported+" requires startup injection"); return; }
                 if (!standard) { hold(subject,"custom or unknown placeholder resolver"); return; }
                 String nativeValue = effective.get(key);
@@ -142,7 +146,7 @@ public final class SapValueRebinder {
                     if (reason!=null) {hold(subject,reason); return;}
                     pending.remove(retry);
                     RestartLedger.resolve(subject,RETRY);
-                    StatusReporter.success("SAP @Value updated: "+subject+" (key "+key+")");
+                    StatusReporter.success("SAP Commerce @Value updated: "+subject+" (key "+key+")");
                 } catch (Exception failure) {
                     pending.add(retry);
                     RestartLedger.note(subject,RETRY);
@@ -180,6 +184,19 @@ public final class SapValueRebinder {
             }
             return null;
         }
+    }
+
+    /**
+     * True for exactly one placeholder "${key:default}" whose default is plain text. A present key never
+     * reads its default, so the rebound value equals the restarted one; the native-value check below still
+     * requires the key to exist. Nested placeholders, SpEL, braces and escapes in the default keep the restart.
+     */
+    static boolean literalDefault(String text, String key) {
+        String prefix="${"+key+":";
+        if (!text.startsWith(prefix) || !text.endsWith("}")) return false;
+        String fallback=text.substring(prefix.length(),text.length()-1);
+        return !fallback.contains("${") && !fallback.contains("#{") && fallback.indexOf('{')<0
+                && fallback.indexOf('}')<0 && fallback.indexOf('\\')<0;
     }
 
     private static boolean scalar(Class<?> type) {return type.isPrimitive() || SCALARS.contains(type);}

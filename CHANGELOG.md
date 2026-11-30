@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Now applies without a restart
+
+- **SAP Commerce `@Value` properties with a default.** Change a key in a properties file and a `@Value("${key:fallback}")` field or setter with a plain text default gets the new value, the same one a restart would give. Removing the key, or a default that holds another placeholder or an expression, still asks for a restart.
+
 ## [1.14.0] - 2026-11-30
 
 ### Now applies without a restart

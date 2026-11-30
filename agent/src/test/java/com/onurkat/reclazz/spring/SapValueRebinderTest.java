@@ -37,6 +37,15 @@ class SapValueRebinderTest {
     }
 
     private AnnotationConfigApplicationContext context(String configurerName, boolean expressions) {
+        return context(configurerName, expressions, false);
+    }
+
+    private AnnotationConfigApplicationContext context(String configurerName, boolean expressions, boolean defaults) {
+        return context(configurerName, expressions, defaults, false);
+    }
+
+    private AnnotationConfigApplicationContext context(String configurerName, boolean expressions, boolean defaults,
+                                                       boolean colons) {
         var owner=new AnnotationConfigApplicationContext();
         var properties=new Properties();
         properties.setProperty("sample","1");
@@ -47,6 +56,8 @@ class SapValueRebinderTest {
         owner.registerBeanDefinition(configurerName,configurer);
         owner.registerBean("sampleBean",Sample.class);
         if (expressions) owner.registerBean("expressionBean", Expressions.class);
+        if (defaults) owner.registerBean("defaultsBean", Defaults.class);
+        if (colons) owner.registerBean("colonBean", Colons.class);
         owner.refresh();
         return owner;
     }
@@ -82,7 +93,6 @@ class SapValueRebinderTest {
     }
 
     public static class Expressions {
-        @Value("${sample:default}") String defaulted;
         @Value("prefix-${sample}") String prefixed;
         @Value("${sample}${other}") String combined;
         @Value("#{'sample'.toUpperCase()}") String literalKey;
@@ -99,12 +109,11 @@ class SapValueRebinderTest {
     @Test void compoundAnnotationsHoldTheirStartupValuesAndIdentifyEveryAffectedMember() {
         try (var owner = context("corePropertyPlaceholderConfigurer", true)) {
             var bean = owner.getBean(Expressions.class);
-            var subjects = List.of("defaulted", "prefixed", "combined", "literalKey", "setTrimmed");
+            var subjects = List.of("prefixed", "combined", "literalKey", "setTrimmed");
             String reason = "@Value requires restart: expression requires startup placeholder or SpEL resolution";
             for (String member : subjects) RestartLedger.resolve("expressionBean." + member, reason);
             try {
                 rebinder.apply(file, List.of(owner), Map.of("sample", "23"), Set.of("sample"), Set.of());
-                assertEquals("1", bean.defaulted);
                 assertEquals("prefix-1", bean.prefixed);
                 assertEquals("17", bean.combined);
                 assertEquals("SAMPLE", bean.literalKey);
@@ -136,6 +145,111 @@ class SapValueRebinderTest {
             assertEquals(1,bean.number);
             assertEquals(1,bean.assigned);
             assertEquals(1,bean.calls);
+        }
+    }
+
+    public static class Defaults {
+        @Value("${sample:fallback}") String defaulted;
+        @Value("${sample:${other}}") String nested;
+        @Value("${sample:#{'x'.trim()}}") String computed;
+        @Value("${sample:a}b}") String trailing;
+        String assigned;
+        int calls;
+
+        @Value("${sample:fallback}")
+        public void setFromConfig(String value) {
+            assigned = value;
+            calls++;
+        }
+    }
+
+    private static final String DEFAULTED = "defaultsBean.defaulted";
+    private static final String SETTER = "defaultsBean.setFromConfig";
+    private static final List<String> DEFAULT_SUBJECTS = List.of(DEFAULTED, SETTER,
+            "defaultsBean.nested", "defaultsBean.computed", "defaultsBean.trailing");
+    private static final String EXPRESSION = "@Value requires restart: expression requires startup placeholder or SpEL resolution";
+    private static final String REMOVED = "@Value requires restart: removed key; lower configuration layers are unknown";
+    private static final String MISSING = "@Value requires restart: native Config value missing or requires expression evaluation";
+
+    private static void forgetDefaults() {
+        for (String subject : DEFAULT_SUBJECTS) {
+            for (String reason : List.of(EXPRESSION, REMOVED, MISSING)) RestartLedger.resolve(subject, reason);
+        }
+    }
+
+    @Test void literalDefaultOnAChangedKeyTakesTheNewNativeValueOnFieldAndSetter() {
+        forgetDefaults();
+        try (var owner = context("corePropertyPlaceholderConfigurer", false, true)) {
+            var bean = owner.getBean(Defaults.class);
+            assertEquals("1", bean.defaulted);
+            assertEquals(1, bean.calls);
+            rebinder.apply(file, List.of(owner), Map.of("sample", "23"), Set.of("sample"), Set.of());
+            assertEquals("23", bean.defaulted);
+            assertEquals("23", bean.assigned);
+            assertEquals(2, bean.calls);
+            assertTrue(RestartLedger.reasonsFor(DEFAULTED).isEmpty(), DEFAULTED);
+            assertTrue(RestartLedger.reasonsFor(SETTER).isEmpty(), SETTER);
+            // A default holding another placeholder, SpEL or a closing brace keeps its startup value.
+            assertEquals("1", bean.nested);
+            assertEquals("1", bean.computed);
+            assertEquals("1b}", bean.trailing);
+            for (String member : List.of("nested", "computed", "trailing")) {
+                assertTrue(RestartLedger.reasonsFor("defaultsBean." + member).contains(EXPRESSION), member);
+            }
+        } finally {
+            forgetDefaults();
+        }
+    }
+
+    @Test void removedKeyWithALiteralDefaultStillNamesTheRestart() {
+        forgetDefaults();
+        try (var owner = context("corePropertyPlaceholderConfigurer", false, true)) {
+            var bean = owner.getBean(Defaults.class);
+            rebinder.apply(file, List.of(owner), Map.of(), Set.of(), Set.of("sample"));
+            assertEquals("1", bean.defaulted);
+            assertEquals("1", bean.assigned);
+            assertEquals(1, bean.calls);
+            assertTrue(RestartLedger.reasonsFor(DEFAULTED).contains(REMOVED), DEFAULTED);
+            assertTrue(RestartLedger.reasonsFor(SETTER).contains(REMOVED), SETTER);
+        } finally {
+            forgetDefaults();
+        }
+    }
+
+    @Test void changedKeyWithoutANativeValueKeepsTheDefaultedStartupValue() {
+        forgetDefaults();
+        try (var owner = context("corePropertyPlaceholderConfigurer", false, true)) {
+            var bean = owner.getBean(Defaults.class);
+            rebinder.apply(file, List.of(owner), Map.of(), Set.of("sample"), Set.of());
+            assertEquals("1", bean.defaulted);
+            assertEquals(1, bean.calls);
+            assertTrue(RestartLedger.reasonsFor(DEFAULTED).contains(MISSING), DEFAULTED);
+            assertTrue(RestartLedger.reasonsFor(SETTER).contains(MISSING), SETTER);
+        } finally {
+            forgetDefaults();
+        }
+    }
+
+    public static class Colons {
+        // Spring splits at the first ':', so both read key "a" with defaults "b:def" and "b".
+        @Value("${a:b:def}") String defaulted;
+        @Value("${a:b}") String exact;
+    }
+
+    @Test void changedKeyContainingTheSeparatorIsHeldBecauseSpringReadsAnotherKey() {
+        String reason = "@Value requires restart: key contains the ':' placeholder separator";
+        var subjects = List.of("colonBean.defaulted", "colonBean.exact");
+        for (String subject : subjects) RestartLedger.resolve(subject, reason);
+        try (var owner = context("corePropertyPlaceholderConfigurer", false, false, true)) {
+            var bean = owner.getBean(Colons.class);
+            assertEquals("b:def", bean.defaulted);
+            assertEquals("b", bean.exact);
+            rebinder.apply(file, List.of(owner), Map.of("a:b", "new"), Set.of("a:b"), Set.of());
+            assertEquals("b:def", bean.defaulted);
+            assertEquals("b", bean.exact);
+            for (String subject : subjects) assertTrue(RestartLedger.reasonsFor(subject).contains(reason), subject);
+        } finally {
+            for (String subject : subjects) RestartLedger.resolve(subject, reason);
         }
     }
 }

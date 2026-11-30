@@ -2957,12 +2957,16 @@ integration and a JDK 17 runtime have not been verified for this extension.
 
 On SAP Commerce, changing the value of an existing key in
 `local.properties` updates existing singleton fields and public JavaBean
-setters annotated with `@Value("${key}")` when the owning factory uses the
-standard platform placeholder configurer. The factory converts the effective
-Config value to the scalar target type. The receipt names the affected bean
-and member. A failed assignment can be retried by saving the file again.
+setters annotated with `@Value("${key}")` or `@Value("${key:default}")` with a
+plain text default when the owning factory uses the standard platform
+placeholder configurer. The default is not used while the key is present, so
+the new value is the one a restart would inject. The factory converts the
+effective Config value to the scalar target type. The receipt names the
+affected bean and member. A failed assignment can be retried by saving the
+file again.
 
-Restart for removed keys, defaults, nested or computed expressions, custom
+Restart for removed keys, defaults containing a placeholder or an expression,
+nested or computed expressions, custom
 resolvers, injection through constructors or factory parameters, and setters
 with an unsupported signature. These consumers keep their startup values.
 
@@ -3654,7 +3658,7 @@ not the already redefined controller class or bean state. Missing reflection hoo
 or the registry lock cause refusal before registrations change.
 
 Synthetic endpoints added through companion methods are outside this support. Such
-an attempt leaves the registry unchanged, reports `SAP OCC mappings need a restart`,
+an attempt leaves the registry unchanged, reports `SAP Commerce OCC mappings need a restart`,
 and prevents further rebuilds of that registry until its context is replaced or the
 application restarts. Existing instance registrations, including generated endpoint
 adapters, also cause refusal. Acceptance covers SDK bean discovery; custom handler

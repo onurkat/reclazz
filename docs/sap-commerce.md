@@ -225,11 +225,13 @@ undone and setters should tolerate another invocation. No default-suite expansio
 is implied by the focused master-context proof.
 
 Changing an existing key in `local.properties` also updates singleton fields and
-public JavaBean setters annotated with `@Value("${key}")` when their factory uses
+public JavaBean setters annotated with `@Value("${key}")`, or with
+`@Value("${key:default}")` and a plain text default, when their factory uses
 the standard SAP Commerce placeholder configurer. The factory converts the effective Config
 value to the member’s scalar type. Check the receipt for the bean and member.
-Save again to retry a failed assignment. Removed keys, defaults, nested expressions
-and constructor injection require a restart. See [property reload scope](usage.md#property-changes-keep-the-last-working-values).
+Save again to retry a failed assignment. Removed keys, defaults containing a
+placeholder or an expression, nested expressions and constructor injection
+require a restart. See [property reload scope](usage.md#property-changes-keep-the-last-working-values).
 
 ## Adding a plain XML event listener while running
 

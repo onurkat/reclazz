@@ -5562,7 +5562,7 @@ Property recreation retains unauthenticated/unauthorized refusal and authorized 
 
 Invalid Boot2 configuration-properties conversion holds Environment, bound properties and direct fields together.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `7236e73cd81ce4859970c2e89ba13db02bf04a7b64bfb50f1bc70f26821f6cc5`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -5586,7 +5586,7 @@ Invalid Boot2 configuration-properties conversion holds Environment, bound prope
 
 Fixing a rejected Boot2 properties save applies both pending keys to existing consumers.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `7236e73cd81ce4859970c2e89ba13db02bf04a7b64bfb50f1bc70f26821f6cc5`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -5970,7 +5970,7 @@ A source containing mixed resource origins cannot own a reloaded file.
 
 Boot validation fallback rejects constraint violations without a validator bean.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `7236e73cd81ce4859970c2e89ba13db02bf04a7b64bfb50f1bc70f26821f6cc5`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -5994,7 +5994,7 @@ Boot validation fallback rejects constraint violations without a validator bean.
 
 A self-validating constructor-bound Boot2 record rejects invalid candidates and binds a valid replacement.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `7236e73cd81ce4859970c2e89ba13db02bf04a7b64bfb50f1bc70f26821f6cc5`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6018,7 +6018,7 @@ A self-validating constructor-bound Boot2 record rejects invalid candidates and 
 
 Rejected precheck does not write Boot bound-property tracking or live values.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `7236e73cd81ce4859970c2e89ba13db02bf04a7b64bfb50f1bc70f26821f6cc5`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6042,7 +6042,7 @@ Rejected precheck does not write Boot bound-property tracking or live values.
 
 Named configuration validator and bind-handler advisor participate in candidate validation.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `7236e73cd81ce4859970c2e89ba13db02bf04a7b64bfb50f1bc70f26821f6cc5`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6066,7 +6066,7 @@ Named configuration validator and bind-handler advisor participate in candidate 
 
 Candidate placeholder keys are resolved against the candidate even with a live placeholder configurer.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `7236e73cd81ce4859970c2e89ba13db02bf04a7b64bfb50f1bc70f26821f6cc5`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6090,7 +6090,7 @@ Candidate placeholder keys are resolved against the candidate even with a live p
 
 Boot strict/lenient binding ignore flags retain native semantics.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `7236e73cd81ce4859970c2e89ba13db02bf04a7b64bfb50f1bc70f26821f6cc5`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6114,7 +6114,7 @@ Boot strict/lenient binding ignore flags retain native semantics.
 
 Unsupported scratch constructor or inaccessible native binder prevents candidate application.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `7236e73cd81ce4859970c2e89ba13db02bf04a7b64bfb50f1bc70f26821f6cc5`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6138,7 +6138,7 @@ Unsupported scratch constructor or inaccessible native binder prevents candidate
 
 Missing internal Boot binder holds the candidate rather than guessing its behavior.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `7236e73cd81ce4859970c2e89ba13db02bf04a7b64bfb50f1bc70f26821f6cc5`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6162,7 +6162,7 @@ Missing internal Boot binder holds the candidate rather than guessing its behavi
 
 Failure only on live application is PARTIAL and is not accepted as an applied candidate.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `7236e73cd81ce4859970c2e89ba13db02bf04a7b64bfb50f1bc70f26821f6cc5`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7842,7 +7842,7 @@ An unrecognized registered object is not mistaken for a native template engine.
 
 The complete properties/YAML/binding package works on native Boot3.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `7236e73cd81ce4859970c2e89ba13db02bf04a7b64bfb50f1bc70f26821f6cc5`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7962,7 +7962,7 @@ Native Spring MVC/servlet template view resolvers and every HTML dialect render 
 
 Editing source resources automatically copies every resource to the runtime location.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `7236e73cd81ce4859970c2e89ba13db02bf04a7b64bfb50f1bc70f26821f6cc5`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7986,7 +7986,7 @@ Editing source resources automatically copies every resource to the runtime loca
 
 P5 native Spring resource proofs certify SAP tenant behavior.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `413f8f4b41553eeb82cc89ba8a602ada1e448609505c295fec1f8ffd6deb24f8`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `7236e73cd81ce4859970c2e89ba13db02bf04a7b64bfb50f1bc70f26821f6cc5`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -10187,7 +10187,7 @@ Claude audit gate.
 
 ### SPRING-DATA-ADDED-QUERY
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `ce21a427120973dbc0eec94255549f1a586402313ce39115cac46718ebeca842`); `docs/reload-support.md` (block SHA-256 `99a9f22a42bd07058511bfaf9267d65135661f59bb2c545808c369698f01c965`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `ce21a427120973dbc0eec94255549f1a586402313ce39115cac46718ebeca842`); `docs/reload-support.md` (block SHA-256 `0e4b29a63d1a7cb842d8131ea074fd8993a94efea7db849c2023ff0e5c04499b`); this block (digest in JSON).
 
 `SpringDataDerivedCallerReloadTest` saves a repository and its watched caller
 together. The new JPQL query counts two of three rows. Editing only its predicate

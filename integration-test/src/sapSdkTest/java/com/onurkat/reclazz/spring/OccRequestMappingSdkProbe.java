@@ -144,7 +144,7 @@ public class OccRequestMappingSdkProbe {
                 unchanged(before, mapping);
                 require(priorities.equals(mapping.getOverriddenRequestMapping()), "priority rollback failed");
                 winner(mapping, "/item", "High"); winner(mapping, "/other", "Other");
-                require(RestartLedger.digest().stream().anyMatch(s -> s.contains("SAP OCC mappings need a restart")), "missing failure diagnostic");
+                require(RestartLedger.digest().stream().anyMatch(s -> s.contains("SAP Commerce OCC mappings need a restart")), "missing failure diagnostic");
                 redefine(high, "initial");
                 require(new SpringMvcReloader(null).rescan(mapping, "high", high), "recovery failed");
                 require(RestartLedger.size() == 0, "recovered registry concern not cleared");
@@ -202,7 +202,7 @@ public class OccRequestMappingSdkProbe {
             unchanged(before, mapping);
             winner(mapping, "/item", "High"); winner(mapping, "/moved", "none");
             winner(mapping, "/added", "none");
-            require(RestartLedger.digest().stream().anyMatch(s -> s.contains("SAP OCC mappings need a restart")),
+            require(RestartLedger.digest().stream().anyMatch(s -> s.contains("SAP Commerce OCC mappings need a restart")),
                     "coordinator did not report the added-endpoint boundary");
         }
         redefine(high, "initial");

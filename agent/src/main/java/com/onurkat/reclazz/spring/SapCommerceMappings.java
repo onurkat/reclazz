@@ -34,7 +34,7 @@ public final class SapCommerceMappings {
     // attempt, not just registered adapters, until this context is replaced/restarted.
     private static final Set<Object> ADDED_HANDLERS =
             Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
-    private static final String RESTART = "SAP OCC mappings need a restart";
+    private static final String RESTART = "SAP Commerce OCC mappings need a restart";
 
     private SapCommerceMappings() { }
 
