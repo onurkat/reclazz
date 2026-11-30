@@ -140,8 +140,9 @@ final class XmlSafetyClassifier {
                     .getMethod("getAliases", String.class).invoke(parsedFactory, name)));
             if (!liveAliases.equals(parsedAliases)) return false;
             XmlRawValueComparator comparator = new XmlRawValueComparator(candidate.getClass().getClassLoader());
-            return comparator.verifiedStandardDefinition(previous).equals(comparator.verifiedStandardDefinition(candidate));
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
+            Object live = XmlScannedInfrastructure.withoutRuntimeLiteMark(previous, candidate);
+            return comparator.verifiedStandardDefinition(live).equals(comparator.verifiedStandardDefinition(candidate));
+        } catch (Exception | LinkageError unavailable) {
             // Keep the prior diagnostic/recreation path when equality cannot be verified.
             return false;
         }

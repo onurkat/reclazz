@@ -10,6 +10,7 @@ import static com.onurkat.reclazz.spring.xml.SapPopulatorDirectives.call;
 final class XmlScannedInfrastructure {
     private static final String SCANNED = "org.springframework.context.annotation.ScannedGenericBeanDefinition";
     private static final String CONFIGURATION = "org.springframework.context.annotation.ConfigurationClassPostProcessor.configurationClass";
+    private static final String ORDER = "org.springframework.context.annotation.ConfigurationClassPostProcessor.order";
     private static final String PROCESSOR = "org.springframework.context.annotation.internalCommonAnnotationProcessor";
 
     private XmlScannedInfrastructure() { }
@@ -73,9 +74,22 @@ final class XmlScannedInfrastructure {
         Class<?> bd = Class.forName("org.springframework.beans.factory.config.BeanDefinition", false, loader);
         var copy = Class.forName("org.springframework.beans.factory.support.GenericBeanDefinition", false, loader).getConstructor(bd);
         Object live = copy.newInstance(previous), parsed = copy.newInstance(candidate);
-        if ("lite".equals(call(live, "getAttribute", CONFIGURATION)) && call(parsed, "getAttribute", CONFIGURATION) == null)
-            call(live, "removeAttribute", CONFIGURATION);
         var comparator = new XmlRawValueComparator(loader);
-        return comparator.verifiedStandardDefinition(live).equals(comparator.verifiedStandardDefinition(parsed));
+        return comparator.verifiedStandardDefinition(withoutRuntimeLiteMark(live, parsed)).equals(comparator.verifiedStandardDefinition(parsed));
+    }
+
+    /**
+     * ConfigurationClassPostProcessor marks an annotated class ({@code @Component}, {@code @Service}, {@code @Bean}
+     * methods) as a "lite" configuration on the live definition at startup, with its {@code @Order} or {@code Ordered}
+     * value; a freshly parsed definition never has them, and a restart marks the same class again. Returns a clone
+     * without those marks, or {@code live} itself.
+     */
+    static Object withoutRuntimeLiteMark(Object live, Object parsed) throws Exception {
+        if (!"lite".equals(call(live, "getAttribute", CONFIGURATION)) || call(parsed, "getAttribute", CONFIGURATION) != null)
+            return live;
+        Object clone = call(live, "cloneBeanDefinition");
+        call(clone, "removeAttribute", CONFIGURATION);
+        if (call(parsed, "getAttribute", ORDER) == null) call(clone, "removeAttribute", ORDER);
+        return clone;
     }
 }

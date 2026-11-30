@@ -45,6 +45,9 @@ class XmlUnsupportedDefinitionNoOpTest {
     public static class OrderedLifecycle extends Lifecycle {
         public void setValue(Object value) { super.setValue(value); label += ":marker"; }
     }
+    /** Like a SAP Commerce {@code @Service} class that an extension also declares in its Spring XML. */
+    @org.springframework.stereotype.Service @org.springframework.core.annotation.Order(5)
+    public static class AnnotatedLifecycle extends Lifecycle { }
     public static class UnknownDefinition extends GenericBeanDefinition { }
     @BeforeEach void reset() { ApplicationContextHolder.clear(); RestartLedger.clear(); Settings.created = Lifecycle.initialized = Lifecycle.destroyed = 0; }
     @AfterEach void clear() { ApplicationContextHolder.clear(); RestartLedger.clear(); }
@@ -97,6 +100,19 @@ class XmlUnsupportedDefinitionNoOpTest {
             Object raw = s.raw(); int created = Settings.created;
             s.reload("", "after"); s.warning("special"); assertSame(raw, s.raw());
             assertEquals(created, Settings.created); assertEquals(0, Lifecycle.destroyed);
+        }
+    }
+    @Test void annotatedClassDeclaredInXmlIsQuietWhenUnchangedButAnEditStillWarns() throws Exception {
+        try (var s = new Scope("annotated")) {
+            Object raw = s.raw(); Object held = s.context.getBean("special"); int initialized = Lifecycle.initialized;
+            // Startup configuration-class processing marks the live definition; a freshly parsed one is never marked.
+            assertEquals("lite", s.raw().getAttribute("org.springframework.context.annotation.ConfigurationClassPostProcessor.configurationClass"));
+            assertEquals(5, s.raw().getAttribute("org.springframework.context.annotation.ConfigurationClassPostProcessor.order"));
+            s.reload(s.special("before"), "after");
+            s.noWarning(); assertSame(raw, s.raw()); assertSame(held, s.context.getBean("special")); assertEquals(initialized, Lifecycle.initialized);
+            assertEquals("lite", s.raw().getAttribute("org.springframework.context.annotation.ConfigurationClassPostProcessor.configurationClass"));
+            s.reload(s.special("edited"), "after");
+            s.warning("special"); assertSame(raw, s.raw()); assertEquals("before", ((Settings) s.context.getBean("special")).label);
         }
     }
     @Test void sourceClassResolutionAndExplicitSingletonNormalizationDoNotWarn() throws Exception {
@@ -204,13 +220,15 @@ class XmlUnsupportedDefinitionNoOpTest {
             this.kind = kind; xml = Files.createTempFile(tmp, "unsupported-", ".xml");
             Files.writeString(xml, document(special("before"), "before"));
             var reader = new XmlBeanDefinitionReader(context); reader.setValidating(false);
-            reader.loadBeanDefinitions(new FileSystemResource(xml.toFile())); context.refresh(); other = context.getBean("other", Settings.class);
+            reader.loadBeanDefinitions(new FileSystemResource(xml.toFile()));
+            if (kind.equals("annotated")) org.springframework.context.annotation.AnnotationConfigUtils.registerAnnotationConfigProcessors(context);
+            context.refresh(); other = context.getBean("other", Settings.class);
             PlatformContext platform = (PlatformContext) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[]{PlatformContext.class},
                     (proxy, method, args) -> switch (method.getName()) { case "getApplicationContext" -> context; default -> throw new UnsupportedOperationException(method.getName()); });
             reloader = new SpringXmlReloader(platform);
         }
         String special(String label) {
-            Class<?> type = kind.equals("lifecycle") ? Lifecycle.class : Settings.class;
+            Class<?> type = kind.equals("lifecycle") ? Lifecycle.class : kind.equals("annotated") ? AnnotatedLifecycle.class : Settings.class;
             String attributes = kind.equals("abstract") ? "abstract='true'" : kind.equals("prototype") ? "scope='prototype'" : "";
             return "<bean id='special' class='" + type.getName() + "' " + attributes + "><property name='label' value='" + label + "'/></bean>";
         }
