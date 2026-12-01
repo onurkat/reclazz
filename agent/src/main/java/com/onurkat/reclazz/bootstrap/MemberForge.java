@@ -431,6 +431,29 @@ public final class MemberForge {
         return constructor.isVarArgs()?result.asVarargsCollector(constructor.getParameterTypes()[constructor.getParameterCount()-1]):result;
     }
 
+    /**
+     * The lookup of the class a rewritten {@code new} was written in. On JDK 17 a
+     * {@code MethodHandles.lookup()} reached through a method handle, as in a body
+     * moved to a companion, belongs to a hidden {@code <caller>$$InjectedInvoker}
+     * that is outside the caller's nest, so a builder that calls its outer class's
+     * private constructor failed with IllegalAccessError after a reload. JDK 21
+     * binds such calls differently. The injected invoker stands for that caller,
+     * so resolve against the caller's own lookup. Only for the agent's rewritten
+     * {@code new}: a lookup an application passes to findConstructor keeps the
+     * JDK's answer.
+     */
+    static MethodHandles.Lookup callerLookup(MethodHandles.Lookup lookup) {
+        Class<?> invoker=lookup.lookupClass();
+        if(!invoker.isHidden())return lookup;
+        String name=invoker.getName();int marker=name.indexOf("$$InjectedInvoker");
+        if(marker<=0)return lookup;
+        try{
+            Class<?> caller=Class.forName(name.substring(0,marker),false,invoker.getClassLoader());
+            // The invoker's own lookup keeps the caller's module access; nothing beyond the caller's own.
+            return MethodHandles.privateLookupIn(caller,lookup);
+        }catch(ReflectiveOperationException|RuntimeException unavailable){return lookup;}
+    }
+
     public static MethodHandle findConstructor(MethodHandles.Lookup lookup,Class<?> owner,MethodType type) throws ReflectiveOperationException {
         if(type.returnType()!=void.class)throw new NoSuchMethodException("Constructor type must return void");
         if(nativeRecordConstructor.get()||referenceNativeOwner.get()==owner)return null;
@@ -505,6 +528,7 @@ public final class MemberForge {
         Class.forName(owner.getName(),true,owner.getClassLoader());
     }
     public static Object invokeConstructor(MethodHandles.Lookup lookup,Class<?> owner,String descriptor,Object[] values) throws Throwable {
+        lookup=callerLookup(lookup);
         MethodType type=MethodType.fromMethodDescriptorString(descriptor,owner.getClassLoader());
         MethodHandle target;
         try{target=findConstructor(lookup,owner,type);}catch(NoSuchMethodException absent){

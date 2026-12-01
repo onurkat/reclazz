@@ -4080,14 +4080,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-FIRST-ADD",
-          "block_sha256": "979219bf33e9abbc99d013813d782e09562561b6409d0aa79bf55c46b3cc4fa2"
+          "block_sha256": "2f41573a604125792099bd8710681cee6ab9e2b0fde38c05ee9a82d26fe9c9af"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -4148,14 +4148,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-EXISTING-PRESERVED",
-          "block_sha256": "2d2f8cc3c5dc554df6b6c9bd6037431232d8433484eb27ab3903826d6061e6da"
+          "block_sha256": "eaa0a940d2a2c2f98f39e532e03268ec1dce4983a0d82c5ddb8fac41b96e857c"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -4223,14 +4223,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-BODY-EDIT",
-          "block_sha256": "3243983d34888c30b5feb461ba82cf27d8ce300f3f53bc830154c094edc6fca8"
+          "block_sha256": "ce895aa2c1e166f1f3bd8e3ad84d0d9e81d360733071affd31bf6051c38d3875"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -4298,14 +4298,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-ROUTE-EDIT",
-          "block_sha256": "310fd16aa7858b962c59cacd00075ce48e64f637f69c8a22786acf141832db85"
+          "block_sha256": "7310e4f9a13dc725843a6dfd8850990beda54dddfc8bf21ef0f4562ee73cfe6f"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -4373,14 +4373,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-METHOD-REMOVE",
-          "block_sha256": "4cbd5d5536d167e71732f352e320de152c94cef537a6f98f06d994ea8fbef7b9"
+          "block_sha256": "b6f7de56154e5d87a1530323e3218cbc98fe3335c1ffc401a2b996faf440644a"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -4448,14 +4448,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-PRIVATE-RESTORE",
-          "block_sha256": "76dd48bccb95c2e63ab544f76cb84825d0913b3c17650aebc6e3250583795877"
+          "block_sha256": "e5ce1dc279921e5403796711b302e9488f58736ae4924bb783cfedfd6ccb2aaf"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -4523,14 +4523,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-ANNOTATION-REMOVE",
-          "block_sha256": "dfeebc84b308b346049c979f50a225d5a2648abe0f3b0443a08004971918794a"
+          "block_sha256": "92585216083a1e0a1bba6ce14a949e82ac5260cb6fecec0667f1d59feafccf90"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -4598,14 +4598,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-BOUNDED-DUPLICATES",
-          "block_sha256": "c669f7a44f23e1bad4cc7be79794772e31ab4261e886b361f405db117d711df1"
+          "block_sha256": "e27eadfb089ae316e12f1674bc8da45632a1e2cf1944571cfc7d87bfe5817619"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -4673,14 +4673,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-RETIRED-CONSUMERS",
-          "block_sha256": "60c9b8d7ff372d1bf0fca5e75829851a21fc7cf6ade22dd61ed6f7da6a45d907"
+          "block_sha256": "3fa4bc4a5f8df61d8495b47a1cceb058c393ddf62b85e2550491517355e9490c"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -4748,14 +4748,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-UNRELATED-IDENTITY",
-          "block_sha256": "961aa28e8dd3138d6f452e4ce518e7f4841836042a46a5ba5ae0d4113d8e0592"
+          "block_sha256": "55e0e46b57c7e4efcfa344387a3c552a986bba31e5be4457e8d942c168d5e4e7"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -4823,14 +4823,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-CONTEXT-CLOSE",
-          "block_sha256": "1f50b432ef35c2ba3fef5e5f1c919d2a8a0622188deb69bea045a88edc086f77"
+          "block_sha256": "cea325497601cedfc1b00c8e4cc3d856eaeae78da9b9a308e23f32cd46c4a791"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -4898,14 +4898,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-PAYLOAD-HEADER",
-          "block_sha256": "daf0bbbdba6ce1ee7751001676a5bf55919d9df244513cadce5f0c21f89189fc"
+          "block_sha256": "bd713cc4f4dae3217e6ac0adfc096e3bea278eb6abdcb2fba4f17a1493ced15e"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -4966,14 +4966,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-FIRST-ADD",
-          "block_sha256": "6bfc2b51bb3d8ea47584f36aa2cce863c37c12d77480597502493a3b7dc5e96f"
+          "block_sha256": "e928f8206dfa2707e250d450772bb60d4e5d483ebe16a8ce8dc870a8a9f2c381"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -5034,14 +5034,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-EXISTING-PRESERVED",
-          "block_sha256": "fbbbdc9f0d95d39cd712b7dd6bd24bd47bbe8d218e06eab901de17dd65e3a464"
+          "block_sha256": "5b14ddaa43064fe64ce0c50602ba956164b0e1ff2ceae57fce1c76dc3f2f9301"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -5109,14 +5109,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-BODY-EDIT",
-          "block_sha256": "3b1a00437c56f455402b014312c377c7c0b4fff073b8f3e366ac8da32e4ddf05"
+          "block_sha256": "7e1ee72ea2b3d437d5d58a83677c33609ea6030333375e33759448b16b914635"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -5184,14 +5184,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-ROUTE-EDIT",
-          "block_sha256": "c3db4d182d6bec7dc7c458120397fe10730db22eeb0cccc169faed7c2f4a1d40"
+          "block_sha256": "40d4684866bbe85f302f1c319de21cd16711374b8a803c201f5ff58ace746882"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -5259,14 +5259,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-METHOD-REMOVE",
-          "block_sha256": "a16bef4a1530a250cdfefbc308f62bd6e0af12d0ae3ac4fdc0a1133fa4b4f82c"
+          "block_sha256": "25358845eba8f220d4e756d1d4624d96ac1685e2a46d3b4ab78017ee84583f35"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -5334,14 +5334,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-PRIVATE-RESTORE",
-          "block_sha256": "b92a0678539532b4cdc8691afc17f2e2e12273b4b9d3d674e428d6d0ee3604d6"
+          "block_sha256": "ac2a46ced11908dab2b7a2f51ce3842211086d54eb1890c07c1d0c72dbaed5e5"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -5409,14 +5409,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-ANNOTATION-REMOVE",
-          "block_sha256": "d5d320d3b204b1427c7390f870c71488b5c885653740c98d688e59ef04f13547"
+          "block_sha256": "a800664ff562a08622f22448482b07a7b8eafadc99026db11dc40a9461f54a0e"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -5484,14 +5484,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-BOUNDED-DUPLICATES",
-          "block_sha256": "97ca65fefb0a11e37a7da39f42db5bed6ec9243f991868184ac90e9ea23aa4c3"
+          "block_sha256": "9c8231962286853c3fa0fdce7067734c8ff6a86676983f5b785de0b0a3989f03"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -5559,14 +5559,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-RETIRED-CONSUMERS",
-          "block_sha256": "76bed08cff0ab5c008e2e8ff8d5eca9caed694eb64f20e2b8be4687ba72d3c58"
+          "block_sha256": "de031d436cc2b96b6e28a4436b9549f968015f7678bd6488499927da2f1c4a31"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -5634,14 +5634,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-UNRELATED-IDENTITY",
-          "block_sha256": "421c68028bd32e2b77a47cb14f57821b8b5a7f4d242a27d4c05103c68c361185"
+          "block_sha256": "ca6762b9c6dfba5af831c86ca6dd7aea9c0c0405ce9a492acbf8316bcdf5880f"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -5709,14 +5709,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-CONTEXT-CLOSE",
-          "block_sha256": "c2c7b574b60786048af2e082b95d50e7a009eaecb335b5477f982762db174b78"
+          "block_sha256": "8e1e7d7e6d54aa19ff2026c32f20472cb64cecfa5ec3c5fa32b8ba1d3c3c2fee"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -5784,14 +5784,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-PAYLOAD-HEADER",
-          "block_sha256": "0a55660023652b67779ad9d6bda6ef675b63c6bba723e23bbefc3b3ebf60d9b4"
+          "block_sha256": "746d801c69184a26d2c68c2fbd9be89d87569794187aae7403e4270237e482f5"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -5859,14 +5859,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-LOCAL-ROLLBACK",
-          "block_sha256": "b8f10122149dfefac27f1b2edcb61843c7bc86a3231dba700efe1245de7ff4b4"
+          "block_sha256": "6bcc56046715c0b61a33cc30e0cda2b3359709e03d550be93bc8fa4539023eb7"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -5927,14 +5927,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-FIRST-ADD",
-          "block_sha256": "2bb3b1ffd055b437d2819f60e3afaa63208eac6619c01362162ee0ecd5d3ae89"
+          "block_sha256": "f05f10efbef6b8ae6490aa529b73f8c647e7f4c9d5f9f5be88175f7d099a9b66"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -5995,14 +5995,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-EXISTING-PRESERVED",
-          "block_sha256": "e9b0ad2190fde4e828fa052d0ed4868dc830f78584afcc235d2d85dfc87b8815"
+          "block_sha256": "0f6b75a7a378f428dfd9df95ac2065ece23552467eca3540b39ffcc4da11fb16"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -6070,14 +6070,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-BODY-EDIT",
-          "block_sha256": "d14729249cc8e60adbf6872c7e93497baca389713b5d95630547535b16600b80"
+          "block_sha256": "5bf049e20e8e9f80e99d5c07f1bbe5d0b14eb6da7f9e4f73f3a2823d03bc6474"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -6145,14 +6145,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-ROUTE-EDIT",
-          "block_sha256": "8d09a7a07b2616e87e38632cb9506de49e9d0904a10a2180400d5988b1bab12a"
+          "block_sha256": "0d77f516e99dbaff0b1b17a7c98dff0a7666e135ae158b67936155a6a5eabe00"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -6220,14 +6220,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-METHOD-REMOVE",
-          "block_sha256": "d6edae22515b45e0a8d15934cd640b337afaa939decf73fd7cc9451e69b3910b"
+          "block_sha256": "765ae31b46ff8f17bc4c55e9a237a0914488b3e9d612125abf130d3ce1b599c9"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -6295,14 +6295,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-PRIVATE-RESTORE",
-          "block_sha256": "aff92d67f94c156ef65a50c0ae8e8234b25c85a99fa313f2af2667fb8b4dc6e9"
+          "block_sha256": "9a34fe62675b9c9b0d2f2b7be3a9f21c00cc441def84d9dead8966f021ff779f"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -6370,14 +6370,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-ANNOTATION-REMOVE",
-          "block_sha256": "6b5980d408904394ac3cfdff0b3780c740616dfa242ebafd20ba87669538e76a"
+          "block_sha256": "be8288adc918d6068cef9dbbe3609a7bd3a4ed52f1960167aa64908fa22a00b3"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -6445,14 +6445,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-BOUNDED-DUPLICATES",
-          "block_sha256": "eccd83eaa6dc9ecbad871a13ecde90e6af421df6d305d0fdbf2ec95ab48af545"
+          "block_sha256": "7dde8f10954bd076d1ffe765c8261b2056cff3890fb932a109e94dec58732957"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -6520,14 +6520,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-RETIRED-CONSUMERS",
-          "block_sha256": "f4cc0b1d93174cc57cdb5e9a624fc49787ff11e33b7a3c0d2de0aad84ad6bb64"
+          "block_sha256": "705427568175479ef348ea5b97abd1961fa6b3d37974be816329714639a0eee6"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -6595,14 +6595,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-UNRELATED-IDENTITY",
-          "block_sha256": "b65c6f3b54190d0485362675a09f5a1126169d35dca2dbfa5d5eeccc6bff37ea"
+          "block_sha256": "657f03b67079638f662a06f1d93246f09713267df0a7bf46d9b414b9f2e7a960"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -6670,14 +6670,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-CONTEXT-CLOSE",
-          "block_sha256": "cfca6e71ac12757f44a5256781074db18f51636344e07e51bf269b0da11f6fbc"
+          "block_sha256": "969cdf52f1bf045e65582b9698121c96442e396394a9eaf1ed95bc17e1d9a978"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -6745,14 +6745,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-PAYLOAD-HEADER",
-          "block_sha256": "291504cf892c5269f00169aaa581dd3e03a727315dae7e8f99d42111e29b49ac"
+          "block_sha256": "d314de1ce5f18baa91d5cc3a202b01fa690cd3a0deec3e4b05828ad55b9f4b7f"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -6820,14 +6820,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-LOCAL-ROLLBACK",
-          "block_sha256": "71772e60586924202c8e658ac075500ee804a1972ad071f1e8036f4a0a5b7fde"
+          "block_sha256": "0b0afbd7736b20741e2637fab6e16a88166517b5267cca920ba8cd92cae8bfd0"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -6888,14 +6888,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-IDLESS-ORIGINAL",
-          "block_sha256": "91f125a72db5fd50569cf378ccf622bcdc27615a1485b2184b505ee58ca23478"
+          "block_sha256": "0a8e221da29a10c379ee8254d3459efe4d80b4a87e8b92df57a080b4183296ba"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -6956,14 +6956,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-PLACEHOLDER",
-          "block_sha256": "2223056cb6e1ca892b718c09934fe21dd3b1b035ef04d8564f823d0752e4e5af"
+          "block_sha256": "88103a68c43d10b948e3fdc0cb0fdc0c6150ba11d5be506f01711693b1c87ff7"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7024,14 +7024,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-PLACEHOLDER",
-          "block_sha256": "b34a998994ff3377baaee75896045e8ec16ce4846ac012cf8dd68ba24efda03c"
+          "block_sha256": "60f6161900ec8ac9a107ac47e0d33cf30daa51ce064d832250a0865e8de31380"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7092,14 +7092,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-WATCHED-SELECTOR",
-          "block_sha256": "9ff6fa48dc9b9e1aef7633e7f887729167d64e201a90507be0ff108298aededf"
+          "block_sha256": "4bacb192d0e848b5d436901bb766c2bf48471d8ea7863ed7ae046ed17dcb94ba"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7160,14 +7160,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-PLACEHOLDER",
-          "block_sha256": "cfe6b4bbafb5a2808ed9153950973e7e7a6aab038347ff02ae22c7dcbf02a2b7"
+          "block_sha256": "1854359e884dd0fec10a6965e7f29977c8b6215612bd15f6590b5d5976887527"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7228,14 +7228,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-SELF-EXPRESSIONS",
-          "block_sha256": "206d178b17db300269c9ea9bae057533eec103449940144205a1af073f38409b"
+          "block_sha256": "41946bcbe4fb14235d7903c37741a2127bf339f06b3b4a2868b48c5032e993ae"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7296,14 +7296,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-PROPERTY-ONLY-LIMIT",
-          "block_sha256": "028216c4952c0516bee13f5d994afd815c35122bbd1f8a0a2bbd46eb4786143b"
+          "block_sha256": "ee6b43a0bbf54e23977cc499159609d61c7039c1e868725636b95f5aef16a6dc"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7364,14 +7364,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-EXPRESSION-FAILURE",
-          "block_sha256": "74a937a24364f80d5f3bd6eb73240dc81fe195891bc480caef070c1dc8d279b8"
+          "block_sha256": "e708cdebee7818cfe0a07ede56ace22e62c1c0a3d95fc9fa07acb654d6e142cc"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7432,14 +7432,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-MULTITOPIC-RECOVERY",
-          "block_sha256": "45acee1773cf628a18bea7c0a5bdace7ac9602105aeabed73f866f95aef5aa91"
+          "block_sha256": "5406a9d65dab0a49548bd05e8dc68400c04fe6a6c27c0f722d8717e2b1838873"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7500,14 +7500,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-GROUP-REPLAY",
-          "block_sha256": "0fd0e45d4026cb0bfd6bf68110e7066a79a9b7a1af2289d9d44d2e453ed11ecc"
+          "block_sha256": "822554ea21ba823ebb9e0d946e7951196c6d874db8319065d4063d2eab0e88fd"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7568,14 +7568,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-EXPRESSION-REMOVE",
-          "block_sha256": "1dc20e952b719e413699774b7c54b2a1de7ad4eecd51ee6a082863d8aed7d24d"
+          "block_sha256": "25e71c2e2fc1e9bd33f357fc775d783480a952447f11da2a629a4c30c4bee1a8"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7636,14 +7636,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-HIDDEN-DELEGATE",
-          "block_sha256": "290889e0a17cb118b1f1e582908378d720effee60524cf85c6c65004dfa9ea81"
+          "block_sha256": "3533bd5f716b535aba4cda6e32db5591d08142d9d3bf97a319d09fbb8129ba3b"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7704,14 +7704,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-BEAN-EXPRESSIONS",
-          "block_sha256": "3b1065111bd1dcc08989a2ea53312af363bf2458cc4365c20d268d53974b7227"
+          "block_sha256": "0a2f4ae3a2d9b0adfd7812d51e83ea9329071904db3fe35e087b4375fa2e9c26"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7772,14 +7772,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-PROPERTY-ONLY-LIMIT",
-          "block_sha256": "147434711171c27462512b4f569255b813a28a0e9b3c42e2d17f0c6223f8b556"
+          "block_sha256": "04bac142e6a6aa9750e8eb4b83ae59f45f83d71be0ac52d3f1a2f73cd28c7031"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7840,14 +7840,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-EXPRESSION-FAILURE",
-          "block_sha256": "9de15cf52091f17acd266479a96c78f87f36a537c065cc01fdadf57068c3c08f"
+          "block_sha256": "387e83b7d414c79cbab9e7d95dd2bb857952704ea7fe90ed08e4bc1750b2e2d3"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7908,14 +7908,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-MULTIQUEUE-RECOVERY",
-          "block_sha256": "5b967a764ea721a7158a2310077418ef9b152a013c68a3679c80f98e61c3c696"
+          "block_sha256": "0e12c194ebf64357d350d3db1bae44a6599514eeffb66ab2704e376004321c5b"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -7976,14 +7976,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-EXPRESSION-REMOVE",
-          "block_sha256": "0c003410ddabd51749b25a87032ab1bb6574b8e3b4d2c40cb36cfa413b4f8896"
+          "block_sha256": "a6773396834f98ea462e1aec3caf20e787ecac19acc3547b6efe79e6b6e15a90"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8044,14 +8044,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-HIDDEN-DELEGATE",
-          "block_sha256": "842bb2b56dae4282bf1591fbe9c7a100d85221f536a4bc59c565aa1a155a95ca"
+          "block_sha256": "007fa945bcf6cc6dad3b3d022a79f2400f404939cf293bce450b0a49aa3abb4b"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8112,14 +8112,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-WATCHED-REPLY",
-          "block_sha256": "acc5ba10490b0f3c464deb690b5cb968d2fa10c3653e2b2277a02aeb8774e0d1"
+          "block_sha256": "48c89f1da72c922dfe65417f6bfe8a4f5a01756c08794c637fa0169739db21e4"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8180,14 +8180,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-WATCHED-CORRELATION",
-          "block_sha256": "99e926730095d846d3774e5e623342cc208bb11b838a19b55702fe63d18034d0"
+          "block_sha256": "48d0b24c96a7819edf0a737bbd75a130ded7445cbbf4971870108060ccf3e289"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8248,14 +8248,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-WATCHED-REPLYTO",
-          "block_sha256": "aee697d9353e6e3f9f659fce8f2b8d85b6beb4b12a45785fb9d79b3e48296834"
+          "block_sha256": "be1b31cfc5028baa664f60891a54472ace8d940ac4da66d2abf83f906adfba18"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8316,14 +8316,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-WATCHED-REPLY-ROUTE",
-          "block_sha256": "511973bab8a6ccff1c0a2973a10df7c8d036e1d6088f2391629d9fd3e51a61c4"
+          "block_sha256": "653a89b89134da728a9fcb034c2590d7e9eab55f464f29b75d9ea2856a6ed28d"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8384,14 +8384,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-WATCHED-REPLY-RESTORE",
-          "block_sha256": "f228e1f504c93e65bf918235175f53763193af68540a1d3960e18058709e0537"
+          "block_sha256": "7f967934e75f01c0b1e4ac788122eba5b3b99c65f553935683b68a46e9bde440"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8452,14 +8452,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-WATCHED-REPLY-ROLLBACK",
-          "block_sha256": "72bdd03929530cc455401f64bbcbdcb839bddf5ef11f469bb0ac138c2c9b2f45"
+          "block_sha256": "5efbdbd1b3f39cb87b79baaca83a5d2d5dc0ca2ea1b95893353d65be0d4164b7"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8520,14 +8520,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-WATCHED-REPLY-REFLECTION",
-          "block_sha256": "6dc039e724eedef145801dca0ff2acf013910bb44a9938dc81dc8eec8c2418d0"
+          "block_sha256": "5ab6453b391dfc7e884c98cb8acdc1cde669c06d5a7a95236a0035045c9b53b0"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8588,14 +8588,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-STANDARD-PROCESSOR-CONVERTS-MESSAGES-AND-PRIVATE-DELEGATE-USES-CURRENT-SINGLETON",
-          "block_sha256": "1d8c8f53b2283793c139539595e2e564a3bebb2de185fdc118a5a015f2c78d7b"
+          "block_sha256": "34df81d1c8e5eca1f91f587a2f5f2428da16c017c2f135ae8701957d09ca53db"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8656,14 +8656,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-ORIGINAL-AND-ADDED-CONTAINERS-ARE-REMOVED-BEFORE-RECREATION-AND-UNRELATED-ONE-SURVIVES",
-          "block_sha256": "077ae9055e513484d32400abafe9eab9d12387af302b81cf13984cb02261bedc"
+          "block_sha256": "3bc8bca5d364a022ce91b8a8a6367ef2de56ba318401f359af93eb1c339b32e8"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8724,14 +8724,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-DUPLICATE-ID-CANNOT-STEAL-ANOTHER-BEANS-CONTAINER",
-          "block_sha256": "3a7e8c0c5ad1748e4476956f7382b65e42b94037db5f09ed5eccd1288bfe1eb9"
+          "block_sha256": "8b1deb1355814fa8d9bc884da7ddf7d5b32abf1a6d24aec35a9b753d86722145"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8792,14 +8792,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-INVALID-DECLARATIONS-DO-NOT-START-APARTIAL-REGISTRATION",
-          "block_sha256": "4c375612703aaa53090b2643bbb281c406dd82f919751e1e0774a0fe86d0be96"
+          "block_sha256": "9b09f45a38e7300ffa1b8b6abf2e0b8de5d486b334f82b77b98b63e906e5409f"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8860,14 +8860,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-ACTUAL-SECOND-REGISTRATION-FAILURE-REMOVES-THE-FIRST-AND-KEEPS-UNRELATED-CONTAINER",
-          "block_sha256": "94cffcbbdd06c8aec65455725bdcdcaee630d308aa5dde60127d585460e5b038"
+          "block_sha256": "33f66747f0027c5acd65d49d2438b4c2ff017fec7592f6a4eb9a6a377d8d5e94"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8928,14 +8928,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-PROXY-IS-REFUSED-AND-NO-ADVICE-IS-BYPASSED",
-          "block_sha256": "5a2294acccea56416b69a0d46ae975de87e1af59d21c9845e5984b37e287c7a2"
+          "block_sha256": "46172338dab1d365c4112c77e3f1160ab64768a05e01cb86ed8b0fe0fb560f69"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -8996,14 +8996,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-FILTERED-FACTORIES-ARE-REFUSED-BEFORE-CREATING-ANY-CONTAINER",
-          "block_sha256": "fc63d23ba9de0bc1633ade226618228f1fca695f21bc20bb1b481238c253f37a"
+          "block_sha256": "8823c79a516dcd432fbda197ce015737daf0301f6e2bfa9158d73c89729855fa"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -9064,14 +9064,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-A-WRAPPED-EXISTING-LISTENER-IS-REFUSED-BEFORE-UNREGISTERING-IT",
-          "block_sha256": "0b3e4b9b8c4873b623b6c17fba970d4bbbf52e611913b98684a11666ee7ef5fe"
+          "block_sha256": "1ec5c7b0878e31a53d316e6b550b4b4b026e6dacfc7d9877a66a59cb4b0facf1"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -9132,14 +9132,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-CONCRETE-CONSUMER-RECORD-GENERIC-METADATA-REACHES-THE-REAL-KAFKA-ADAPTER",
-          "block_sha256": "05f9ceaaa2dc6d7be6d18ac2b899cc64ae36cc1d657ccd57a7a77dff4da95e2f"
+          "block_sha256": "259c8f09228734ff90f155a174f51800999692a330ac5feaefbb3fd5f5f6fc0d"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -9200,14 +9200,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-UNSUPPORTED-KAFKA-INFRASTRUCTURE-DOES-NOT-BLOCK-AN-UNRELATED-BEAN-RELOAD",
-          "block_sha256": "1cc1625bdc7488f8763c6ff22595f4b2282a00b8f3e9993173beec1a512114f1"
+          "block_sha256": "4111ebc7fce7263e56a0a80204a2f2337a87d9299ed78dbc138be51a5ea4cf5c"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -9268,14 +9268,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-INTERRUPTED-STOP-RETAINS-REGISTRY-OWNERSHIP-AND-CAN-BE-RETRIED",
-          "block_sha256": "960e80460f403b2b652404cec38db8f239cb2f61c82e516a79e394f88dc2f6d6"
+          "block_sha256": "9ffa29c53f6f9ac4a0f3082d32942fad12bd15e290f2707b38f1ec1f8911be2b"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -9336,14 +9336,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-TOPIC-AND-GROUP-EXPRESSIONS-MATCH-NATIVE-STARTUP",
-          "block_sha256": "3ea74858064ead34e5bc92bbd6b2e27ee94917f62509b851cc0c6fda96ddadd2"
+          "block_sha256": "e31b371e20df8223e04f19c41be6ec24ac08110d45c8e3a9a29e501b2730f8b1"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -9404,14 +9404,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-EXPRESSION-SCOPE-RESTORES-ITS-PREVIOUS-BINDING-AFTER-SUCCESS-AND-FAILURE",
-          "block_sha256": "93ba8c0e82b863d8c726633566ed07d669876f6f64c6e8a2065b511cd936babf"
+          "block_sha256": "7e3d4312d77de5bd8330fc707cba8aba77fee15b096ec3b7fad273c940478b7e"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -9472,14 +9472,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-EXPRESSION-ROUTING-BELONGS-TO-EACH-CONTEXT-AND-REEVALUATES-ON-SAVE",
-          "block_sha256": "7478b409c76801fe7e8c075bbb52ad2c441e31f41149e55b6575022c0b1121db"
+          "block_sha256": "94065ed5c5dc54f8b66038fbf163be86ab6d1158bf3fde11b605387161f13699"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -9540,14 +9540,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-EXPRESSION-FAILURES-CLEAN-PARTIAL-REGISTRATIONS-AND-SCOPE",
-          "block_sha256": "502eceeab420778eaaba52b07e0ca38e6c410ec21f73fba0889e436a52018b9b"
+          "block_sha256": "a592eb6c8c28fcef4f8f7f1831d58b4320dda2842f85092d3c470e6106d7e969"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -9608,14 +9608,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-COMPONENT-UNSUPPORTED-OPTIONS-SHAPES-AND-EXTRA-ADVICE-ARE-EXPLICITLY-REJECTED",
-          "block_sha256": "9c934e32982a5c63fd8919843e046a0cafcb7a1beea044c37a79f13986e1a91c"
+          "block_sha256": "e2f9579d99cf9120e0a04106bd3739450b4cebd8338d813ab150636cf4b16e2d"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -9676,14 +9676,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-COMPONENT-ACTUAL-SPRING-ADAPTER-USES-PRIVATE-METHOD-AND-CURRENT-SINGLETON",
-          "block_sha256": "c952d16a9ba5cd5433ed84d03ae65f2fdb5946e78055a3a02f1a53cb3c9a7e31"
+          "block_sha256": "cb641f3517a8b6cd8eccecc8f60713189c4b459fa974781e76e863bb9f5d528b"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -9744,14 +9744,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-COMPONENT-OWNED-CONTAINERS-ARE-DESTROYED-AND-UNRELATED-IDENTITY-SURVIVES",
-          "block_sha256": "ed424850bdf39f09346970160f60b7afd6e2b90ac2053dfa2ff15e29e6781056"
+          "block_sha256": "a51b2a2ad400af240e24adcb70dfe7b269eb7993b2447fb03a471d9f45df494f"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -9812,14 +9812,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-COMPONENT-DUPLICATE-ID-CANNOT-STEAL-ANOTHER-BEANS-CONTAINER",
-          "block_sha256": "df74fb35aaa588f11b16eaa8fe8414bd0ee52defc2e3080842f5e1e0bfc64f48"
+          "block_sha256": "d19f025c4941aacfdf367b42665e23c7658457291a9d69b9d1a93abf6bbfcd3f"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -9880,14 +9880,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-COMPONENT-SECOND-REAL-REGISTRATION-FAILURE-CLEANS-ONLY-THIS-ATTEMPT",
-          "block_sha256": "9c033593a50a461c7751f71e388a1be03f4c86e11560a18a3e0d6a6a601ab900"
+          "block_sha256": "6170b47be0eb0374490e849335f2ce6007a9f619747ba710a706257bc65e3f3b"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -9948,14 +9948,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-COMPONENT-PROXY-RECEIVER-IS-REFUSED-WITHOUT-BYPASSING-ADVICE",
-          "block_sha256": "89fd86d3ebc88d7eb3fb34b467b9930f07a2bc1454113f68adcbd6dfca556584"
+          "block_sha256": "58e3210f5da8fb4bc67ef84959fa0394a4bb36f59fb2d05e14ca05e35f686f64"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10016,14 +10016,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-COMPONENT-UNSUPPORTED-INFRASTRUCTURE-DOES-NOT-BLOCK-AN-UNRELATED-BEAN",
-          "block_sha256": "dbf386a8090bafb48af2061eb3a837a34c32ed8a7a09295c6d6337318b67d4e1"
+          "block_sha256": "6bf001880df4b77f3d99449570144f08c38777788ae20aaf82875b04a7ea5a85"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10084,14 +10084,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-COMPONENT-MIXED-JMS-KAFKA-OWNER-RETIRES-NOTHING-UNTIL-BOTH-VALIDATED-THEN-BOTH",
-          "block_sha256": "20155fecf7ed3c10f177253172b370bd53ebcb4a8885210af7720ed3fe98624c"
+          "block_sha256": "373f752577654b24e8e4f5cdb1f6a1bf7f43cdbc1f4a93d32823b8c3f353dfe7"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10152,14 +10152,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-COMPONENT-MIXED-RABBIT-JMS-OWNER-WITH-REMOVED-ANNOTATIONS-RETIRES-BOTH-ONLY-ON-COMMIT",
-          "block_sha256": "89e67f905cd30034f74430dd13f4fa6248d277af327a242459bd71e77be07f95"
+          "block_sha256": "b0f4ccf28c5aa29b63e300ffa353182e6def6212e96b2fc998d8fcd2b63c0e49"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10220,14 +10220,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-COMPONENT-UNFINISHED-SHUTDOWN-AND-REPEATED-WAIT-KEEP-REGISTRY-OWNERSHIP",
-          "block_sha256": "1ffb56680fd594ee925c2c2b54cac08d948733ba2b6230d5f2141f1eeab92385"
+          "block_sha256": "97993f7d35106a58f6f930195a9cdd0a2b88611726c97a15a83998e05570d595"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10288,14 +10288,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-COMPONENT-UNSUPPORTED-FACTORIES-ARE-REFUSED-BEFORE-REGISTRATION",
-          "block_sha256": "9fb7e38a7c4622c8e3cede9e2d1eb24b7e4c5d55d87c96da752b9452a04867d4"
+          "block_sha256": "2f7fd51a9478cb6fb44b0037c226989534b3060494fc1c9ae138f2b3d32adc4b"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10356,14 +10356,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-COMPONENT-SELECTOR-AND-CONCURRENCY-USE-THE-ACTUAL-FACTORY-AND-BROKER",
-          "block_sha256": "da06e4d285aed204a3c693203d8beabca3f638641dcf7b955534d75f6fde2c15"
+          "block_sha256": "4ebce7f1d62e2ff2a624926b79b6fa97be1daf39bcfd11b4fe78f3d63d4c61fc"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10424,14 +10424,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-COMPONENT-CUSTOM-EXISTING-ADAPTER-IS-REFUSED-BEFORE-CONTAINER-SHUTDOWN",
-          "block_sha256": "9ff101e32ffb4d42a294776fe748ba07a313c6521b064cf12bcc94bd7d6a44e5"
+          "block_sha256": "07c6a368ffccff769c35cd4898c0aa809b2ed92f99178a19e865b2077d0239b4"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10492,14 +10492,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-COMPONENT-INVALID-METADATA-CANNOT-CREATE-PARTIAL-REGISTRATION",
-          "block_sha256": "0e534b278044cba8defda0692ce00487d4057b69cbdd52de2a4d73e9b8a2a632"
+          "block_sha256": "f63d4d6d22f950bf1257aeefcbbcf210b219e3d0063a9a43b046ce1ffe435a9e"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10560,14 +10560,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-COMPONENT-UNSUPPORTED-SHAPES-AND-METHOD-ADVICE-ARE-EXPLICITLY-REFUSED",
-          "block_sha256": "0ae632d64a20a477964c7e090a2510a91698a60408135e7da38332c79b467b1d"
+          "block_sha256": "54922428ca1db6f58183906c089b7c02347d476c7e5db95abdad11fb9f559395"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10628,14 +10628,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-REPLY-COMPONENT-DEFAULT-DESTINATION-REPLY-TO-AND-CORRELATION-MATCH-NATIVE-SPRING",
-          "block_sha256": "c02bd1dcb5bfdd471ff3a538949b1838a12853e890b614b0c1667a1d287b98db"
+          "block_sha256": "637f4c346e90e0a78516b6ed75a8a497292daa17e3f51feff4f37eacab576873"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10696,14 +10696,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-REPLY-COMPONENT-REPLY-TO-NEEDS-NO-SEND-TO-ANNOTATION",
-          "block_sha256": "db84770632a8c6cebe3d2b811d5cbd47f7a0763f184634cfacdfa16367e48bc7"
+          "block_sha256": "6efa5d62ce8689465d7c7632bee4aedb3d3b56bcd74d3afe066ec23fd559ea57"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10764,14 +10764,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-REPLY-COMPONENT-CONVERTER-PRESERVES-BYTES-MAP-AND-NATIVE-AND-SPRING-MESSAGES",
-          "block_sha256": "bae93d721831b07c32760a3106841e1fba7d606084892daa4dbad2feac8a27a6"
+          "block_sha256": "6a339f3fb6af0d292481f1e4037087f28ffb2281a206df0ba3ce1afbb8360db6"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10832,14 +10832,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-REPLY-COMPONENT-NULL-RESULT-SENDS-NOTHING-AFTER-THE-BODY-RUNS",
-          "block_sha256": "f2237c05b8722ff108ed599a4ecaab7d8f6367c5339861eb4d1fd7e5e37e8fb3"
+          "block_sha256": "e71bc650601ef06dce99d1ffc865199bc7d2f66c89912457a2960619fbe4602b"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10900,14 +10900,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-REPLY-COMPONENT-FAILED-TRANSACTED-ATTEMPT-PRODUCES-ONE-REPLY-ONLY-AFTER-REDELIVERY",
-          "block_sha256": "23e2e1292c6e458c2d3a5b11a96d1c7f8e2285b95e034aecb491b22381596717"
+          "block_sha256": "f5e2b88a10cee42eda3728f98402c2b7bef3916ea2eaeb7738d6307455a2cc52"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -10968,14 +10968,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-REPLY-COMPONENT-INVALID-SEND-TO-LEAVES-NO-CONTAINER-AND-NEXT-CORRECTED-SAVE-RECOVERS",
-          "block_sha256": "b6f30500199a7866847473c19bae94edf728ff1692469332c24073bf08b487e5"
+          "block_sha256": "67fa36461cbfce1f0039e0437c592eff6a5464a0be640186415aafa07cab6ddf"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11036,14 +11036,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-REPLY-COMPONENT-UNSUPPORTED-RESULTS-AND-ADVICE-STAY-REFUSED",
-          "block_sha256": "cf97094a16562977cd73cf83afe26905147dbd25b48a5622364679f7f8317d90"
+          "block_sha256": "ddf5e7a08e766ffb769118cde343f2f8673171fcc13c702e05fe8d065bb920ea"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11104,14 +11104,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-EXISTING-LISTENER-METADATA-DOES-NOT-BLOCK-ORDINARY-RECREATION",
-          "block_sha256": "0700c99789b362134236fd7cd8fc994d39cf5a96b655692428736dc2f6da8870"
+          "block_sha256": "1a07135cc0a06f17d26faf74a7dfc387ebfabc83af26953e9196f99ce444b807"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11172,14 +11172,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-ACTUAL-SPRING-ADAPTER-USES-PRIVATE-METHOD-AND-CURRENT-SINGLETON",
-          "block_sha256": "a917dd8db2bfbeab0a93de4f713d4fa2c0b3f7261ab39d25ca4a9aa0d2146bab"
+          "block_sha256": "2300a4caa4ebf69ed4d54c7a8a8fbe3273489f0962e0437c5417962e5323ae1e"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11240,14 +11240,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-OWNED-CONTAINERS-ARE-DESTROYED-AND-UNRELATED-IDENTITY-SURVIVES",
-          "block_sha256": "9fcd426c4445a7a188e07c879f57e82570815382458d3f3ef2e95f2f7a100fd4"
+          "block_sha256": "85edf79c39116aba7655141775704f31eb34873afffcfa8eddd3bebc9127a9ae"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11308,14 +11308,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-DUPLICATE-ID-CANNOT-STEAL-ANOTHER-BEANS-CONTAINER",
-          "block_sha256": "037c53efab4fbe30dfe1b1dd7f426a6cb838f84464fd02cbd20ed92791337268"
+          "block_sha256": "a582c953a48ccf5cd4a5ea45f7dd15182724b2bd9c7dd36577abc7133ebc46ad"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11376,14 +11376,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-SECOND-REAL-REGISTRATION-FAILURE-CLEANS-ONLY-THIS-ATTEMPT",
-          "block_sha256": "ad89d994a5abc8c8a309e5e37405039372657860a32d58feac9a8ee12e445770"
+          "block_sha256": "4e27861aa49dc5e318c99ebdd4a456eac67ba2cc409c48dd3fd7044fae9ed2c6"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11444,14 +11444,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-PROXY-RECEIVER-IS-REFUSED-WITHOUT-BYPASSING-ADVICE",
-          "block_sha256": "66201087df67233f3e7aa28c69ab7e1373f9fb51a2b69aa736312e03c11e2372"
+          "block_sha256": "d137947043659435fa5cb20ae76adc6f8ded69aa484cfe998e136a538e318679"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11512,14 +11512,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-UNSUPPORTED-INFRASTRUCTURE-DOES-NOT-BLOCK-AN-UNRELATED-BEAN",
-          "block_sha256": "01b0ed2c87c8364411cd05897d6b55b3359af5afdac80146ebd4535d2953d8ff"
+          "block_sha256": "7de27b8210194e774722fd6e61007d67571836e04549f33629f00ccb45a68a2f"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11580,14 +11580,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-MIXED-OWNER-RETIRES-NOTHING-UNTIL-EVERY-BROKER-VALIDATED-THEN-BOTH",
-          "block_sha256": "5a0f758a1e157de106ebbdd80d4f3559897152af430866a11ee08843e07ae328"
+          "block_sha256": "3c5d5b167822e86e3f138dc272b693f7c100bf09d4bc637b31a90397e998c237"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11648,14 +11648,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-UNSUPPORTED-FACTORIES-ARE-REFUSED-BEFORE-REGISTRATION",
-          "block_sha256": "1e08d3cd5cdcd462a1a939de96fa7911001cae0b391b331a2f3c6ca7aa6da9af"
+          "block_sha256": "67da15a4561f8a9857b7a2efd6d46384d3866153f64e1b25f7e839e4d199999b"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11716,14 +11716,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-QUEUE-EXPRESSIONS-MATCH-NATIVE-ANNOTATION-PROCESSING",
-          "block_sha256": "ba94163b81b9ca1425983bb7395812cb4fb6c90f7232687256e1067511c0c692"
+          "block_sha256": "a29e5d9a16d550e29168741960188303ffb5e45288a7ef73434c3969cc3fea2f"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11784,14 +11784,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-QUEUE-EXPRESSIONS-REEVALUATE-ON-SAVE-AND-RECOVER-AFTER-RESOLUTION-FAILURE",
-          "block_sha256": "ddf749e0b1e1ccb1d6a5948d0288ad194228c4d694be4996a106a5e47241e616"
+          "block_sha256": "499b1dafb1463d1e5e8aa26f72e17ce64d8da252c376ad50dde2f874d0f099dc"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11852,14 +11852,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-QUEUE-EXPRESSION-FAILURES-REMOVE-PARTIAL-REGISTRATIONS",
-          "block_sha256": "65e825ec8b0cf67e5950758a2177125cc9ddc2fb49aa85905cf5bab6d0007bd1"
+          "block_sha256": "af548e7cec1d42b79f0c642eeb5ee7cb20825aeab7e0e810604ea1024a1f3ed3"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11920,14 +11920,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-INVALID-METADATA-CANNOT-CREATE-PARTIAL-REGISTRATION",
-          "block_sha256": "d397b0868290cb3e8cef41ed7fbb74565fd9eb700f1e426397165efdd51520a0"
+          "block_sha256": "35d568e8012603fc0f1a974b6bce8971084edc6c9968435b3b55e3fad0327142"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -11988,14 +11988,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-UNSUPPORTED-SHAPES-AND-METHOD-ADVICE-ARE-EXPLICITLY-REFUSED",
-          "block_sha256": "4b4c7e6fb681a058e8026a4cf661a515113d87123121ddb646edebe4a9348849"
+          "block_sha256": "186c872e3ecc3ee6b3632dd670b8d91bece08c90cac73af0371935be5ed0ca6d"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12056,14 +12056,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-REFUSED-SAVE-DOES-NOT-RETIRE-EXISTING-CONSUMERS",
-          "block_sha256": "553cadb7af28c36329c2b4912f89357449f8162de33690b27111a81b5a5d4c85"
+          "block_sha256": "b281e9b6276229cc534fcafb8c89c681c316909103262eddd02bff90b7046fc1"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12124,14 +12124,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-CUSTOM-EXISTING-ADAPTER-IS-REFUSED-BEFORE-RETIREMENT",
-          "block_sha256": "da1856633f52b6dd62659c2e4769e6cddf3aa84b6590d08329d77203526514f4"
+          "block_sha256": "b7181ba03012b7e82f391bde3bc228a06ce3f23d7171871168f8d3188e907618"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12192,14 +12192,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-EXISTING-CONTAINER-ADVICE-IS-REFUSED-BEFORE-RETIREMENT",
-          "block_sha256": "24e5608a1ebc147324cc765d44480d66b954d32e81cd2872332f610c6841d6a2"
+          "block_sha256": "3250162cc3f3463f3d55f0d87897ee1bf836a0cb1005a9c4857580227044b8d7"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12260,14 +12260,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-EXPLICIT-FACTORY-AND-CONCURRENCY-USE-SPRING-SETTINGS",
-          "block_sha256": "8efdfb996297d6b9b9147674fd76ded1d8faea5f60903a088e636ac0e0fc1abd"
+          "block_sha256": "e59f587a69e450e94fa8a0d98ead3ff336e548811557e5cfdd52603ea528b475"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12328,14 +12328,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-COMPONENT-SHUTDOWN-DOES-NOT-MEAN-BLOCKED-ORIGINAL-CALLBACK-HAS-FINISHED",
-          "block_sha256": "140e89ac6352e1e6f7b810531d1f4ca34a37fe17b6b12f9a72274f524d66f76b"
+          "block_sha256": "6e4e1acf2f966cd1d084bf0ba6aad06126f7bacfc0c839802e568f4591606ef8"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12396,14 +12396,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-WORKER-COMPONENT-QUEUED-WORKER-AND-NORMAL-OR-EXCEPTIONAL-EXIT-STAY-TRACKED",
-          "block_sha256": "650ce86debc6154999b0eaae503da5cef9e07cb260cfb1210fc292d9758dbf91"
+          "block_sha256": "dc7779049e5c1782f1ea20b6f82a095393677cf46108ad97472b5895259a24e9"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12464,14 +12464,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-WORKER-COMPONENT-EXACT-SPRING-BYTES-VERIFY-AND-UNKNOWN-SHAPES-OR-LATE-ATTACH-ARE-REFUSED",
-          "block_sha256": "de1e9ba1987983925be5c4f66100c3cd110aec8acac48c11db106f9586a4e163"
+          "block_sha256": "a9bd6f5cc8ef6f3358da11ac24de1090e26074112a3b418e247d7908632e3ac6"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12539,14 +12539,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-MODERN",
-          "block_sha256": "acdfcd13dcf726342f0097af9323b1841497ce3918ac8b2b830eb0e152d3e297"
+          "block_sha256": "943ba53b62deb7a1659fb82e7bf09b78646adef4c42c0c70a6688fadfed5d001"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12596,14 +12596,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-OTHER-ENVIRONMENTS",
-          "block_sha256": "27553a11f48d22268606779f9f3e41f6b952b21dbb81e0b2048934d6ef80fd7d"
+          "block_sha256": "2dac638390b9141650864c5ac96065c768ab8ab06061ceca99d09e63ec5448e4"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12653,14 +12653,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-HOSTED",
-          "block_sha256": "48a5fe1ca64b3a498080fe141a6db646f498143dad03cf6d7ac4719733254baa"
+          "block_sha256": "a6fa168b782e949eaa81926a158136d03891f0f58a7556df24083029b3f00416"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12710,14 +12710,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-LATE-ATTACH",
-          "block_sha256": "61b3099d6066ef58c385ded6eef7d4cc46d40b0782bad42df3958251e8e585d0"
+          "block_sha256": "2686d76ee183b0d8ed52d4266365661d5128740abdabfa1bbccfe349208554cc"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12795,14 +12795,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-CASCADE",
-          "block_sha256": "08bb65444e9b548cf17825e3a9daead59ac19b912979815a413f6603420d5a77"
+          "block_sha256": "c63df9c67aab9dcc0ec6adb21703bde73aa91a4248bca9a839cf106d8e2fa4b3"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12884,14 +12884,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-MODERN",
-          "block_sha256": "8a322eb178f8b24ffb1780964bce7433fda5bfc2952627b9bea485a1e7a67384"
+          "block_sha256": "e6ecb46aee49170ffba1d0e7e505408d08c5936553a5ae324c7b8f56e9b60059"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12941,14 +12941,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-OTHER-ENVIRONMENTS",
-          "block_sha256": "a312eeed5a9fbc34997d1ff04ab0c8955f147840360d2e6afc5d563813e15f00"
+          "block_sha256": "f27d93492f05b2917c501b64103949867b1455381948d7b45b64dcdb84507e51"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -12998,14 +12998,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-HOSTED",
-          "block_sha256": "4f8a55d12dbe383fc0e6638d864a871265f654e8a71211607a9925b7c376975c"
+          "block_sha256": "66da2d5c47fa2d1cdf03bd7bce20c27ce2a490825bb5b4434b4314655a8ed647"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13055,14 +13055,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-LATE-ATTACH",
-          "block_sha256": "45f3cb057959c1720c01573631ebebcc3012ef933f94bdf9085b947b5941b189"
+          "block_sha256": "0ee9c5ceaa3d0293e5abf637d1f527c042006fceb75bda542007d03f45609eac"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13140,14 +13140,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-CASCADE",
-          "block_sha256": "6f91c9007110eab6f9dcd0da2f60c06204d6cb2eb3004bd09869fcdf8eeb8d82"
+          "block_sha256": "2d5c9c9f0f3de52b83c1ee3ffbae3d61a4b32e9e23903b0779727cb7b5732a5d"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13222,14 +13222,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-MODERN",
-          "block_sha256": "4dde87a6f95c189ac20c086b2e74c0105513718201d43bc109ee698ab4567df4"
+          "block_sha256": "b50262aac10eefd79b9cd6387e4792959094fc99a04021389044252d69712572"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13279,14 +13279,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-OTHER-ENVIRONMENTS",
-          "block_sha256": "a7cfe1fdbb857ab60908b55ddb792038f614e0ad8265e68d413f2f40b783082e"
+          "block_sha256": "dbadcf7ec9a7ee7ea99f853d51afb520448a82092ce8a9c20792777607aa83d9"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13336,14 +13336,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-HOSTED",
-          "block_sha256": "3ca09ef6d6d2c6dcbf962a2c692a1def7310666787d7fcfc9ed5f001e6aa0c94"
+          "block_sha256": "e82628420a98f21bf6a12c6d2838fb6497db7ee00a2afb5586606a08020b06d4"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13393,14 +13393,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-LATE-ATTACH",
-          "block_sha256": "3c1c1e786e5bc4d97b825149982b19ca020adc9a91ac43ca0ea11b75fd21151d"
+          "block_sha256": "411b5dc199d5a3e7f683331226212987a5d67522978ad8c02ba32735c68fa868"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13478,14 +13478,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-CASCADE",
-          "block_sha256": "9f5064a880c83752728d39f8a7e0c7f445283828c2c4fdd87219d51f29163ac2"
+          "block_sha256": "a45cd5a76752c8339c14a6ab8de5398578aebd5981a5c7d318b42e5522f6e202"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13535,14 +13535,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-TRANSACTION-REBALANCE",
-          "block_sha256": "052dcf9bfe7e8513259526ebb255f944639e7f4d11896e3caf440eb98541d9d9"
+          "block_sha256": "b376e5f8ce480807c70ff47877c5a838a18036e6bd0d08a0b4b500200a69c124"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13592,14 +13592,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-XA-JAKARTA-DURABLE",
-          "block_sha256": "87f708f9a41adc6c10621b0725e64aeef623d87bcead6b2fd66dd630b2360f89"
+          "block_sha256": "10f609f445fcf27064dc0ce56d57006d49dbda0b3f2cf8403e9578324b40605c"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13649,14 +13649,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-REPLY-ASYNC",
-          "block_sha256": "bdfbc7170362cf815f8bd91b54137270443a16a7b4fa3255773ca8d78bc23f4c"
+          "block_sha256": "b3458427ad5e08ff9a00a2f41220ca3d30fc3ccd015432ee75c65914998594d8"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13724,14 +13724,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-STEREOTYPES",
-          "block_sha256": "f60b70cd6d437025ad60cc5f7c7e5c7abdcf76e976d23185b3ab373b479a4e16"
+          "block_sha256": "c9a5b474b435022caaaa16bfb5879b30700667abfe65f0799e7c0f3e4c811dfd"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13781,14 +13781,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-HEADERS-MAP",
-          "block_sha256": "d5b717bffe46dac849169e9dbd4ee13ffa27fe4176f69264b51cf50a375544d0"
+          "block_sha256": "ca40ff8e5262051d577e4c7d2d5654fb53bcc948042eef3caa08cb45bf6ef81a"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13838,14 +13838,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-PRODUCTION-TIMEOUT",
-          "block_sha256": "f7a9c26afb7046f616920222193a4cb12befb2a50ed8e67dc84f7816192b4c5d"
+          "block_sha256": "b30a5ae064dc9dff4f20b3762ab6638181ed8efe8b72c31fa5186a7b1aa07852"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13913,14 +13913,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-STEREOTYPES",
-          "block_sha256": "475906aa5e5d8cb1d02ae907532a9aeba0c5aceed3c4ad1358118a306e9dfa34"
+          "block_sha256": "0884a794d5312dc1abf7cf4ba8d9dbad8c066ab72bc804abaf6b28e15e45f817"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -13970,14 +13970,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-HEADERS-MAP",
-          "block_sha256": "2c5dc8b98dc3981c01750c530d7304277a5ec9199f039fa33ae3eb90e24d5025"
+          "block_sha256": "49293e226be2a18106402c5e2a6564ff48e5fad5e92478a596aacc97922f4828"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -14027,14 +14027,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-JMS-PRODUCTION-TIMEOUT",
-          "block_sha256": "ca92d9644f4b369077e901f8bf7f3e54163ccf7991c855ac4727cf1967346545"
+          "block_sha256": "48cd303467382c13972cb475c6fc648bc837db60e3519efb15994d11160f7204"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -14102,14 +14102,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-STEREOTYPES",
-          "block_sha256": "d21d6211a23202a721b7e46740c4f08382a33347e226bdd97f68215afae79c8f"
+          "block_sha256": "c6d95ed0feea2c184dc5acc3ff1794f178ee4e6a0ea016231bf7631a0e3bee08"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -14159,14 +14159,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-HEADERS-MAP",
-          "block_sha256": "6b185ff79e5b6e545f06aa2075b026a55b1573ed6a59aa58bb5b80936a420b19"
+          "block_sha256": "2f10c11ee8397c96868f86f443d622be513a6a58946aaca81de17ef87bee6db4"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -14216,14 +14216,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-RABBIT-PRODUCTION-TIMEOUT",
-          "block_sha256": "f4ec39885e5d6578a5e8e81346f4b167b903c71759f2c1cf591704c067f38e35"
+          "block_sha256": "f1b48db910b823c96e54f9c43e8744b32e6ec922a24f730b35aae255cbbe09ee"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -14284,14 +14284,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-FACTORY-OPTION",
-          "block_sha256": "f874ef49f7779315082d0f869053d26bc3b8419ae245f34082d6dde1b65ff83f"
+          "block_sha256": "65da2e10cb7b3ceff907653bc45d37ee9df6ba775f51f68c00fa674d99e9498b"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -14352,14 +14352,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-CONCURRENCY-OPTION",
-          "block_sha256": "da825c8e89820c5e1ff8d5da42850f7733246a53dda145c514c9ee0e36d67041"
+          "block_sha256": "e7838ee781ffc2849abeece0b8d08d3f28a0caf227cad435172aa9041d192653"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -14420,14 +14420,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-AUTOSTART-IDGROUP",
-          "block_sha256": "41552506e15effa845decb1909412313af5f7076a404a60978a883240ee7fd6f"
+          "block_sha256": "817bb4558150f487457a97637489fb6f3106e3373f4c614540a8b262040eb876"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -14502,14 +14502,14 @@
           "block_sha256": "b998f5db0f2bb462134a321d971c1a1e2092a7faa63c695d147e17fbe9639c71"
         },
         {
-          "path": "src/main/resources/META-INF/plugin.xml",
-          "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
-          "block_sha256": "3bc48fec1ea5d5ce97ba5a844b726aee66868eff64d747d2e6384f0c215e4af5"
+          "path": "CHANGELOG.md",
+          "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
+          "block_sha256": "673777c4ed5e5ae3fc2912b162b26e700caf394389dbc762e6df6de19f33476e"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P4-KAFKA-NULL-GROUP",
-          "block_sha256": "cfc45e767ecebb062ff607373ae8194b837b9cb39452d39171b3210cf4d83fe5"
+          "block_sha256": "0715bd7ae71f93b2950c3566336b4f048b5eb2636c09fe9ee438b1870ef09a59"
         }
       ],
       "opt_in": "Startup -javaagent for watcher records; configured native listener processor/factory and documented plain singleton subset.",
@@ -17473,8 +17473,8 @@
             "sha256": "7df19b1305d19d1b8584f55a7e32a3b1a71faa8691b7f329922e38ad872d883d"
           },
           {
-            "path": "src/main/resources/META-INF/plugin.xml",
-            "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
+            "path": "CHANGELOG.md",
+            "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
             "line": 200,
             "sha256": "7df19b1305d19d1b8584f55a7e32a3b1a71faa8691b7f329922e38ad872d883d"
           },
@@ -17549,8 +17549,8 @@
             "sha256": "7df19b1305d19d1b8584f55a7e32a3b1a71faa8691b7f329922e38ad872d883d"
           },
           {
-            "path": "src/main/resources/META-INF/plugin.xml",
-            "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
+            "path": "CHANGELOG.md",
+            "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
             "line": 200,
             "sha256": "7df19b1305d19d1b8584f55a7e32a3b1a71faa8691b7f329922e38ad872d883d"
           },
@@ -17625,8 +17625,8 @@
             "sha256": "7df19b1305d19d1b8584f55a7e32a3b1a71faa8691b7f329922e38ad872d883d"
           },
           {
-            "path": "src/main/resources/META-INF/plugin.xml",
-            "quote": "<li><b>Message listeners you add can route by expression and reply.</b>",
+            "path": "CHANGELOG.md",
+            "quote": "- Added `@KafkaListener` methods resolve topic and group expressions through the",
             "line": 200,
             "sha256": "7df19b1305d19d1b8584f55a7e32a3b1a71faa8691b7f329922e38ad872d883d"
           },

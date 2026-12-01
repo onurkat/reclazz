@@ -134,6 +134,7 @@
         <p><b>Fixed</b></p>
         <ul>
             <li>If a JVM stopped while writing its status port file, the next start recovers it. Before, every later start ran without a status server, so IntelliJ IDEA and AI assistants could not connect.</li>
+            <li>On JDK 17, a hand-written builder that calls its class's private constructor keeps building after a field is added to both. Before, every <code>build()</code> failed with an IllegalAccessException until a restart; it showed on every Windows run and only now and then elsewhere.</li>
         </ul>
         <h3>1.14.0</h3>
         <p><b>Now applies without a restart</b></p>

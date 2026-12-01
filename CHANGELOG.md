@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 ### Fixed
 
 - If a JVM stopped while writing its status port file, the next start recovers it. Before, every later start ran without a status server, so IntelliJ IDEA and AI assistants could not connect.
+- On JDK 17, a hand-written builder that calls its class's private constructor keeps building after a field is added to both. Before, every `build()` failed with an IllegalAccessException until a restart; it showed on every Windows run and only now and then elsewhere.
 
 ## [1.14.0] - 2026-11-30
 
