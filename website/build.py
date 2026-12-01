@@ -367,12 +367,12 @@ def generate(revision='main'):
         schema = {'@context': 'https://schema.org', '@type': 'TechArticle', 'headline': page['title'], 'description': page['description'], 'url': 'https://reclazz.com' + url(slug), 'dateModified': manifest['reviewed'], 'version': manifest['source_version']}
         heading = '' if not slug else '<h1' + (' id="' + page['heading_id'] + '"' if page.get('heading_id') else '') + '>' + escape(page['title']) + '</h1>' + ('' if page.get('markdown') else '<p class="lead">' + escape(page['description']) + '</p>')
         document = '''<!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>''' + escape(title) + '''</title>
 <meta name="description" content="''' + escape(page['description'], quote=True) + '''">
-<meta name="theme-color" content="#0b0d12"><meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://reclazz.com''' + url(slug) + '''">
 <meta property="og:type" content="article"><meta property="og:title" content="''' + escape(page['title'], quote=True) + ''' | Reclazz docs">
 <meta property="og:description" content="''' + escape(page['description'], quote=True) + '''"><meta property="og:url" content="https://reclazz.com''' + url(slug) + '''">

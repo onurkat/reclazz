@@ -127,7 +127,8 @@ def translated_page(text, catalog, en, tr):
 
 
 def turkish_video_assets(text):
-    for asset in ('live-reload.webm', 'live-reload-poster.webp', 'live-reload-phone.webp'):
+    for asset in ('live-reload.webm', 'live-reload-poster.webp', 'live-reload-phone.webp',
+                  'backoffice-config.webm', 'backoffice-config-poster.webp', 'storefront-reload.webm', 'storefront-reload-poster.webp'):
         name, extension = asset.rsplit('.', 1)
         text = text.replace('/assets/setup/'+asset, '/assets/setup/'+name+'-tr.'+extension)
     return text

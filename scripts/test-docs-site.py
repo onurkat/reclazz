@@ -58,7 +58,7 @@ class DocumentationBuildTest(unittest.TestCase):
         removed = re.sub(r'<script type="application/ld\+json">(.*?)</script>',
                          lambda m: '' if json.loads(m.group(1)).get('@type') == 'WebSite' else m.group(), home, flags=re.S)
         self.assertIn('Missing homepage WebSite named Reclazz', homepage_schema_errors(removed))
-        self.assertRegex(home, r'class="sa-primary" href="https://plugins.jetbrains.com/')
+        self.assertRegex(home, r'class="hv-btn" href="https://plugins.jetbrains.com/')
         self.assertRegex(home, r'class="header-install" href="/get-started/"')
         product = home.split('<nav aria-label="Product links">')[1].split('</nav>')[0]
         self.assertEqual(['/get-started/', '/docs/', '/docs/sap-commerce/', '/compare/'],
@@ -1000,7 +1000,7 @@ class MarketingContractTest(unittest.TestCase):
         self.assertIn('English/Turkish key mismatch',marketing_render_errors(self.repo,self.home,self.compare,tr))
     def test_T19_visible_FAQ_matches_structured_data(self):
         from website.check import marketing_render_errors
-        changed=self.home.replace('Which changes can I reload?</summary>','Changed question?</summary>')
+        changed=self.home.replace('What does it change in my project?</summary>','Changed question?</summary>')
         self.assertNotEqual(changed,self.home)
         self.assertIn('Visible FAQ differs from JSON-LD',marketing_render_errors(self.repo,changed,self.compare,self.tr))
         no_schema=re.sub(r'<script type="application/ld\+json">[^<]*FAQPage.*?</script>','',self.home,flags=re.S)

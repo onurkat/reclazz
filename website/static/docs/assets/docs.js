@@ -119,7 +119,7 @@
   }
   const revealDisclosureHash=()=>{let target;try{target=document.getElementById(decodeURIComponent(location.hash.slice(1)));}catch(_){}if(!target)return;let parent=target.parentElement;while(parent){if(parent.tagName==='DETAILS')parent.open=true;parent=parent.parentElement;}};
   revealDisclosureHash();addEventListener('hashchange',revealDisclosureHash);
-  document.querySelectorAll('[role=tablist]').forEach(list=>{
+  document.querySelectorAll('[role=tablist]:not([data-own-tabs])').forEach(list=>{
     const tabs=[...list.querySelectorAll('[role=tab]')];if(!tabs.length)return;
     const activate=(tab,focus=false)=>{
       tabs.forEach(item=>{const on=item===tab;item.setAttribute('aria-selected',String(on));item.tabIndex=on?0:-1;const panel=document.getElementById(item.getAttribute('aria-controls'));if(panel)panel.hidden=!on;});

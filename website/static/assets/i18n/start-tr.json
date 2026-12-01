@@ -17,5 +17,6 @@
   "start.step.ant": "ant server çalıştırın",
   "start.step.ant.body": "<b>Run ant server</b> seçeneğini seçin. İşlem bitince Java ajanını yüklemek için sunucunuzu bir kez yeniden başlatın.",
   "start.step.assistant": "Bir yapay zekâ asistanı bağlayın (isteğe bağlı)",
-  "start.step.assistant.body": "Yükleme sonuçlarını görmek için Claude Code, Cursor, VS Code veya Codex’i bağlayabilirsiniz. İsterseniz kurulumu tamamlayıp IDE’de devam edebilirsiniz."
+  "start.step.assistant.body": "Yükleme sonuçlarını görmek için Claude Code, Cursor, VS Code veya Codex’i bağlayabilirsiniz. İsterseniz kurulumu tamamlayıp IDE’de devam edebilirsiniz.",
+  "setup.fullsize": "Ekran görüntüsünü tam boyutta aç"
 }

@@ -711,11 +711,15 @@ def comparison_model_errors(repo, model=None):
 
 
 def marketing_render_errors(repo,home,compare,tr):
-    from website.content import marketing_claims, expand_claims, HOME_FAQ, LABELS, OVERVIEW_IDS, support_records
+    from website.content import marketing_claims, expand_claims, HOME_FAQ, TABLE_LABELS, HOME_IDS, HOME_COMPARE_SKIP, HOME_STATUS_TR, home_turkish_rows, support_records
     from html import unescape
     errors=[];values=marketing_claims(repo)
     keys=set(re.findall(r'data-i18n="([^"]+)"',home))
     if keys!=set(tr) or any(not v for v in tr.values()):errors.append('English/Turkish key mismatch')
+    # The Turkish table, outcome labels and FAQ have one source in content.py; the catalog must not drift from it.
+    expected_tr=dict(home_turkish_rows(),**{'status.'+k:v for k,v in HOME_STATUS_TR.items() if 'status.'+k in tr})
+    for i,(_,_,q,a) in enumerate(HOME_FAQ): expected_tr['faq.q'+str(i)]=q;expected_tr['faq.a'+str(i)]=a
+    if any(tr.get(k)!=v for k,v in expected_tr.items()):errors.append('Turkish catalog differs from content.py')
     for text in (home,compare,json.dumps(tr,ensure_ascii=False)):
         if '{{' in text:errors.append('Unexpanded marketing token')
         if '\u2014' in text:errors.append('Em dash in marketing copy')
@@ -746,8 +750,9 @@ def marketing_render_errors(repo,home,compare,tr):
                 if isinstance(td,dict) and td['tag']=='td':result[(row['attrs']['data-compare-row'],td['attrs'].get('data-product'))]=(td['attrs'].get('data-verdict'),node_text(td))
         return result
     summary=cells(home);full=cells(compare)
-    if len(summary)!=20 or any(full.get(k)!=v for k,v in summary.items()):errors.append('Home/full comparison mismatch')
     model=json.loads((Path(repo)/'website/compare.json').read_text())
+    expected_cells=len(model['home'])*len([p for p in model['products'] if p not in HOME_COMPARE_SKIP])
+    if len(summary)!=expected_cells or any(p in HOME_COMPARE_SKIP for _,p in summary) or any(full.get(k)!=v for k,v in summary.items()):errors.append('Home/full comparison mismatch')
     for row in model['rows']:
         for product,c in row['cells'].items():
             rendered=full.get((row['id'],product))
@@ -757,8 +762,8 @@ def marketing_render_errors(repo,home,compare,tr):
     for n in descendants(ContentTree(home).root):
         if 'data-support-id' not in n['attrs']:continue
         key=n['attrs']['data-support-id'];cards.append(key)
-        if key not in records or n['attrs'].get('data-support-status')!=records[key]['status'] or LABELS[records[key]['status']] not in node_text(n):errors.append('Home card status mismatch')
-    if cards!=OVERVIEW_IDS:errors.append('Home card inventory')
+        if key not in records or n['attrs'].get('data-support-status')!=records[key]['status'] or TABLE_LABELS[records[key]['status']] not in node_text(n):errors.append('Home card status mismatch')
+    if cards!=HOME_IDS:errors.append('Home card inventory')
     return errors
 
 

@@ -33,3 +33,8 @@
 @media print { .site-header,.site-footer { display:none; } }
 
 .footer-version{grid-column:1/-1;font-size:.875rem;color:var(--muted)}
+
+/* Redesign shell: logo, quiet links and one dark pill for the main action, in both themes. */
+.site-header .header-install { background: var(--ink-fill); color: var(--on-ink); border-color: var(--ink-fill); border-radius: 999px; padding-inline: 18px; }
+.site-header .header-install:hover { color: var(--on-ink); opacity: .88; }
+.site-header .brand span { font-weight: 800; letter-spacing: -0.02em; }

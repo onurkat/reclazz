@@ -1,33 +1,11 @@
 .stage-a {
-  --bg: #101113;
-  --surface: #17181b;
-  --surface-alt: #202125;
-  --border: #35363c;
-  --text: #f4f4f6;
-  --muted: #b9bac3;
-  --dim: #a0a1ac;
-  --accent: #bba3ff;
-  --accent-fill: #6740bf;
-  --sheet: #191a1e;
-  --measure: 1248px;
+  /* Colours and fonts come from tokens.css; only layout values live here. */
+  --sheet: var(--surface-alt);
+  --measure: 1200px;
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  --font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --mono: ui-monospace, Menlo, Consolas, monospace;
   font-family: var(--font);
-}
-[data-theme=light] .stage-a {
-  --bg: #fdfdfd;
-  --surface: #fff;
-  --surface-alt: #f1f2f4;
-  --border: #d8d9df;
-  --text: #18191d;
-  --muted: #4e5059;
-  --dim: #5b5e68;
-  --accent: #5630aa;
-  --accent-fill: #5930ac;
-  --sheet: #f5f5f7;
 }
 .stage-a *, .stage-a *::before, .stage-a *::after { box-sizing: border-box; }
 .stage-a main { max-width: none; margin: 0; padding: 0; }
@@ -35,7 +13,7 @@
 .stage-a p { line-height: 1.62; color: var(--muted); }
 .stage-a :is(h1,h2,h3) {
   color: var(--text); font-family: inherit; text-wrap: balance; line-height: 1.11;
-  font-weight: 620; letter-spacing: -.04em;
+  font-weight: 800; letter-spacing: -.04em;
 }
 .stage-a h1 { font-size: clamp(2.65rem,4.65vw,4.75rem); margin: 0; max-width: 18ch; }
 .stage-a h2 { font-size: clamp(1.85rem,2.65vw,2.75rem); margin: 0 0 16px; }
@@ -55,7 +33,7 @@
   min-height: 44px; display: inline-flex; align-items: center; padding: 9px 16px;
   text-decoration: none; font-weight: 600; font-size: .92rem; border-radius: 5px;
 }
-.stage-a .sa-primary { background: var(--accent-fill); color: #fff; }
+.stage-a .sa-primary { background: var(--ink-fill); color: var(--on-ink); border-radius: 999px; }
 .stage-a .sa-secondary { color: var(--text); border: 1px solid var(--border); }
 .stage-a .sa-primary:hover, .stage-a .sa-secondary:hover { text-decoration: underline; }
 .stage-a .requirements { font-size: .8125rem; color: var(--dim); margin: 12px 0 0; }

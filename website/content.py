@@ -240,26 +240,26 @@ def expand_claims(text, values, locale="en"):
 
 
 HOME_FAQ = [
-    ('Which changes can I reload?',
-     'Try changing the text returned by a method. For a new endpoint, Spring configuration or a generated SAP Commerce type, check the conditions in its guide.',
-     'Hangi değişiklikleri yenileyebilirim?',
-     'Bir metodun döndürdüğü metni değiştirmeyi deneyin. Yeni bir endpoint, Spring yapılandırması veya üretilen bir SAP Commerce tipi için ilgili rehberdeki koşullara bakın.'),
+    ('What does it change in my project?',
+     'Two lines in local.properties: the Java agent is appended to tomcat.javaoptions and tomcat.debugjavaoptions. Your existing options stay, so hybrisserver.sh debug keeps working. The jar path is specific to your machine, so keep the change out of version control.',
+     'Projemde ne değişiyor?',
+     'local.properties içinde iki satır: Java agent, tomcat.javaoptions ve tomcat.debugjavaoptions değerlerinin sonuna eklenir. Mevcut seçenekleriniz kalır, hybrisserver.sh debug çalışmaya devam eder. Jar yolu makinenize özeldir; bu değişikliği sürüm kontrolüne eklemeyin.'),
+    ('Which SAP Commerce version is it tested on?',
+     'The live test suite runs against a clean SAP Commerce 2211 installation.',
+     'Hangi SAP Commerce sürümünde test ediliyor?',
+     'Canlı test paketi temiz bir SAP Commerce 2211 kurulumunda çalışır.'),
+    ('What happens when a change needs a restart?',
+     'The Reload Log in IntelliJ says so. When the change belongs to one storefront, it offers to reload only that storefront instead of the whole server.',
+     'Bir değişiklik yeniden başlatma gerektirirse ne olur?',
+     'IntelliJ’deki Reload Log bunu söyler. Değişiklik tek bir storefront’a aitse, tüm sunucu yerine yalnızca o storefront’u yeniden yüklemeyi önerir.'),
+    ('What if my build fails halfway?',
+     'When you build in IntelliJ IDEA, class files from a failed or unfinished build are held. They apply together with the next successful build.',
+     'Derleme yarıda kalırsa ne olur?',
+     'IntelliJ IDEA’da derlediğinizde, başarısız ya da yarım kalan bir derlemenin sınıf dosyaları bekletilir. Bir sonraki başarılı derlemeyle birlikte uygulanır.'),
     ('Will I keep my application state?',
      'Changing a method body alone keeps existing object fields. If Spring recreates a bean as part of the edit, that bean starts with fresh state.',
      'Uygulamamın durumu korunur mu?',
      'Yalnızca bir metot gövdesini değiştirdiğinizde nesnelerin mevcut alanları korunur. Spring değişiklik sırasında bir bean’i yeniden oluşturursa o bean başlangıç durumuna döner.'),
-    ('Is everything free?',
-     'Yes. The agent, the IntelliJ plugin and all reload features are free and open source under Apache 2.0.',
-     'Tüm özellikler ücretsiz mi?',
-     'Evet. Agent, IntelliJ eklentisi ve tüm yenileme özellikleri Apache 2.0 lisansıyla ücretsiz ve açık kaynaklıdır.'),
-    ('What happens when I save items.xml?',
-     'Reclazz runs SAP Commerce code generation and reloads supported generated classes. If you add a database column, you still need to update the schema, or turn on autoUpdateRunningSystem and Reclazz runs that update for you.',
-     'items.xml dosyasını kaydedince ne olur?',
-     'Reclazz, SAP Commerce kod üretimini çalıştırıp desteklenen sınıfları yeniler. Veritabanına sütun eklediyseniz şemayı da güncellemeniz gerekir; autoUpdateRunningSystem açıksa Reclazz bunu sizin için yapar.'),
-    ('Can I use Gradle or Maven?',
-     'Yes. Choose one way to attach the agent to each JVM. The quickstart covers IntelliJ, Gradle, Maven and the standalone agent.',
-     'Gradle veya Maven kullanabilir miyim?',
-     'Evet. Her JVM için agent’ı bağlamanın tek bir yolunu seçin. Hızlı başlangıç rehberinde IntelliJ, Gradle, Maven ve bağımsız agent seçenekleri var.'),
 ]
 
 
@@ -273,39 +273,88 @@ def marketing_faq(values):
     return ''.join(visible), '<script type="application/ld+json">'+json.dumps({'@context':'https://schema.org','@type':'FAQPage','mainEntity':schema},ensure_ascii=False).replace('<','\\u003c')+'</script>'
 
 
-HOME_CARD_COPY = {
-    'method-body': ('Change a method',
-        'Build the edited class and call the method again to see the new result.'),
-    'added-method': ('Add a method',
-        'Use your new method from a caller compiled with the change.'),
-    'repository': ('Add a Spring Data query',
-        'Add a query to a JPA repository. Compile the interface and its watched caller together the first time.'),
-    'bean': ('Refresh a Spring bean',
-        'Try a supported bean change in the running Spring application.'),
-    'mvc': ('Update a web route',
-        'Try the changed Spring MVC mapping with a new request.'),
-    'boot-properties': ('Change a Boot setting',
-        'Edit a supported property and check how your app responds.'),
-    'items': ('Edit a Commerce type',
-        'Save items.xml to regenerate and reload supported SAP Commerce classes.'),
+# The home page table of SAP Commerce changes. Outcome labels come from docs/reload-support.md, never from this copy.
+HOME_GROUPS = [
+    ('java', 'Java code', 'Java kodu', '', '', ['method-body', 'added-method', 'sap-value-rebind']),
+    ('types', 'Type system', 'Tip sistemi', '', '', ['items', 'sap-schema']),
+    ('spring', 'Spring XML', 'Spring XML', '', '', ['xml-property', 'interceptor', 'sap-process']),
+    ('web', 'Storefront and OCC', 'Storefront ve OCC', '', '', ['sap-webroot', 'occ', 'webapp-reload']),
+    ('backoffice', 'Backoffice', 'Backoffice', '', '', ['backoffice-config', 'sap-localization', 'backoffice-module']),
+    ('data', 'Data', 'Veri', 'Off by default, for development systems', 'Varsayılan olarak kapalı, geliştirme sistemleri için', ['impex', 'sap-solr-reindex']),
+    ('restart', 'Still a restart', 'Hâlâ yeniden başlatma gerektirenler', '', '', ['superclass', 'extension']),
+]
+HOME_IDS = [key for group in HOME_GROUPS for key in group[5]]
+HOME_ROWS = {
+    'method-body': ('Method bodies', 'Build the edited class; the next call runs the new code.',
+                    'Metot gövdeleri', 'Düzenlenen sınıfı derleyin; bir sonraki çağrı yeni kodu çalıştırır.'),
+    'added-method': ('New methods', 'On a stock JDK 17+. Build the class and the callers that use them together. Reflection on the original class lists a new method only after a restart, unless a supported framework adapter covers that use.',
+                     'Yeni metotlar', 'Standart JDK 17+ üzerinde. Sınıfı ve onu kullanan çağıranları birlikte derleyin. Orijinal sınıf üzerinden reflection, desteklenen bir framework adaptörü kapsamıyorsa yeni metodu ancak yeniden başlatmadan sonra listeler.'),
+    'sap-value-rebind': ('local.properties edits', 'Changed keys reach the platform Config, and @Value fields on existing singletons get the new value. Code that reads a key only at startup still needs a restart.',
+                         'local.properties değişiklikleri', 'Değişen anahtarlar platformun Config’ine ulaşır, mevcut singleton’lardaki @Value alanları yeni değeri alır. Bir anahtarı yalnızca açılışta okuyan kod için yine yeniden başlatma gerekir.'),
+    'items': ('Save *-items.xml or *-beans.xml', 'Models and DTOs are regenerated and reloaded.',
+              '*-items.xml veya *-beans.xml kaydetme', 'Model ve DTO sınıfları yeniden üretilip yüklenir.'),
+    'sap-schema': ('New database columns', 'Runs the schema-only Update Running System; adds columns, never drops them.',
+                   'Yeni veritabanı sütunları', 'Yalnızca şema için Update Running System çalıştırır; sütun ekler, asla silmez.'),
+    'xml-property': ('Bean property edits', 'Including services whose only start-up step is the one inherited from AbstractService. Unsupported values are reported as a restart.',
+                     'Bean property değişiklikleri', 'Tek başlangıç adımı AbstractService’ten miras alınan servisler dahil. Desteklenmeyen değerler yeniden başlatma olarak bildirilir.'),
+    'interceptor': ('Interceptor mappings', 'The interceptor registries of each owner are updated.',
+                    'Interceptor eşlemeleri', 'Her sahibin interceptor kayıtları güncellenir.'),
+    'sap-process': ('Business process XML', 'Newly started processes use the edited definition; running ones keep theirs.',
+                    'Business process XML', 'Yeni başlayan süreçler düzenlenen tanımı kullanır; çalışanlar kendi tanımında kalır.'),
+    'sap-webroot': ('JSP, tags, includes and static files', 'The next request uses the saved file.',
+                    'JSP, tag, include ve statik dosyalar', 'Bir sonraki istek kaydedilen dosyayı kullanır.'),
+    'occ': ('OCC field sets, mappings and populators', 'Each through its own path; check the actual OCC response.',
+            'OCC field set, eşleme ve populator’lar', 'Her biri kendi yoluyla yenilenir; gerçek OCC yanıtını kontrol edin.'),
+    'webapp-reload': ('web.xml and other storefront start-up changes', 'Reloads only that storefront when you ask, in a few seconds. Its sessions end.',
+                      'web.xml ve storefront açılışında okunan diğer değişiklikler', 'İstediğinizde yalnızca o storefront’u birkaç saniyede yeniden yükler. Oturumları kapanır.'),
+    'backoffice-config': ('*-backoffice-config.xml', 'Runs the same reset as pressing F4; configuration changed in the UI is reset too.',
+                          '*-backoffice-config.xml', 'F4’e basmakla aynı sıfırlamayı çalıştırır; arayüzde yapılan yapılandırma değişiklikleri de sıfırlanır.'),
+    'sap-localization': ('Labels and type localization', 'The caches that serve them are refreshed.',
+                         'Etiketler ve tip yerelleştirmesi', 'Bunları sunan önbellekler yenilenir.'),
+    'backoffice-module': ('Java Backoffice modules', 'New views pick up the change; views already open keep theirs.',
+                          'Java Backoffice modülleri', 'Yeni açılan görünümler değişikliği alır; açık olanlar eskisiyle kalır.'),
+    'impex': ('Import ImpEx on save', 'Writes to live development data. REMOVE lines need a second switch.',
+              'Kaydedince ImpEx içe aktarma', 'Canlı geliştirme verisine yazar. REMOVE satırları için ikinci bir ayar gerekir.'),
+    'sap-solr-reindex': ('Update Solr documents after a provider reloads', 'Local standalone Solr, up to 10,000 documents.',
+                         'Provider yenilenince Solr belgelerini güncelleme', 'Yerel, bağımsız Solr; en fazla 10.000 belge.'),
+    'superclass': ('Changed superclass', 'Reclazz names the file. For a class of one storefront, reloading only that storefront can replace the server restart.',
+                   'Değişen üst sınıf', 'Reclazz dosyayı söyler. Tek bir storefront’a ait bir sınıf için yalnızca o storefront’u yeniden yüklemek sunucu yeniden başlatmasının yerini tutabilir.'),
+    'extension': ('New extension', 'The extension list is fixed at startup.',
+                  'Yeni extension', 'Extension listesi açılışta sabitlenir.'),
 }
+HOME_STATUS_TR = {'works': 'Yenilenir', 'opt-in': 'Ayar gerekir', 'conditional': 'Koşullu', 'restart': 'Yeniden başlatma gerekir',
+                  'unverified': 'Doğrulanmadı', 'note': 'Not', 'not-reloaded': 'Uygulanmaz'}
+# Spring Boot DevTools is not used with SAP Commerce, so the home summary leaves it out; /compare/ keeps it.
+HOME_COMPARE_SKIP = ('devtools',)
+
+
+def home_turkish_rows():
+    """Turkish strings for the generated home table, keyed like its data-i18n attributes."""
+    result = {}
+    for gid, _, tr, _, note_tr, _ in HOME_GROUPS:
+        result['matrix.' + gid] = tr
+        if note_tr: result['matrix.' + gid + '.note'] = note_tr
+    for key, (_, _, title, body) in HOME_ROWS.items():
+        result['row.' + key + '.title'] = title
+        result['row.' + key + '.body'] = body
+    return result
 
 
 def marketing_cards(records, renderer):
     by_id = {row['id']: row for row in records}
-    cards = []
-    for key in OVERVIEW_IDS:
-        row = by_id[key]
-        status = row['status']
-        href = escape(renderer.resolve_link('README.md', row['source']), quote=True)
-        title, body = HOME_CARD_COPY[key]
-        cards.append(
-            f'<article class="change-row" data-support-id="{key}" data-support-status="{status}">'
-            f'<h3 data-i18n="card.{key}.title">{escape(title)}</h3>'
-            f'<p data-i18n="card.{key}.body">{escape(body)}</p>'
-            f'<span class="status status-{status}" data-i18n="card.{key}.status">{LABELS[status]}</span> '
-            f'<a href="{href}" data-i18n="card.{key}.link">Details</a></article>')
-    return ''.join(cards)
+    out = []
+    for gid, title, _, note, _, keys in HOME_GROUPS:
+        small = f'<small data-i18n="matrix.{gid}.note">{escape(note)}</small>' if note else ''
+        out.append(f'<div class="group"><h3><span data-i18n="matrix.{gid}">{escape(title)}</span>{small}</h3><ul class="rows">')
+        for key in keys:
+            status = by_id[key]['status']
+            row_title, body, _, _ = HOME_ROWS[key]
+            out.append(f'<li class="row" data-support-id="{key}" data-support-status="{status}"><div>'
+                       f'<b data-i18n="row.{key}.title">{escape(row_title)}</b>'
+                       f'<span data-i18n="row.{key}.body">{escape(body)}</span></div>'
+                       f'<a class="tag tag-{status}" href="/docs/support-matrix/#{key}" data-i18n="status.{status}">{TABLE_LABELS[status]}</a></li>')
+        out.append('</ul></div>')
+    return ''.join(out)
 
 
 def compare_source_key(source):
@@ -318,6 +367,7 @@ def compare_source_key(source):
 def comparison_table(repo, renderer, values, summary=False):
     model=json.loads((Path(repo)/'website/compare.json').read_text()); products=model['products']
     rows=[x for x in model['rows'] if not summary or x['id'] in model['home']]
+    if summary: products={k:v for k,v in products.items() if k not in HOME_COMPARE_SKIP}
     def translated(key,text):
         return (' data-i18n="'+key+'"' if summary else '')+'>'+escape(text)
     out='<div class="cmp-wrap" tabindex="0" role="region" aria-label="Hot reload comparison"><table class="cmp"><caption'+translated('cmp.caption','Compare the development workflow')+'</caption><thead><tr><th scope="col"'+translated('cmp.capability','Capability')+'</th>'
@@ -325,6 +375,7 @@ def comparison_table(repo, renderer, values, summary=False):
     for row in rows:
         out+='<tr data-compare-row="'+row['id']+'"><th scope="row"'+translated('cmp.'+row['id']+'.label',row['label'])+'</th>'
         for product,c in row['cells'].items():
+            if product not in products: continue
             source=c['source'];href=''
             if 'key' in source: href=next(s['url'] for s in model['sources'].values() if s['key']==source['key'])
             elif 'record' in source: href='/docs/support-matrix/#'+source['record']
