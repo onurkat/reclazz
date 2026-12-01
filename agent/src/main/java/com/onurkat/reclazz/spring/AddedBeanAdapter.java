@@ -24,6 +24,7 @@ public final class AddedBeanAdapter {
     static final String BEAN = "Lorg/springframework/context/annotation/Bean;";
     static final String CONFIGURATION = "Lorg/springframework/context/annotation/Configuration;";
     private static final String DEPRECATED = "Ljava/lang/Deprecated;";
+    static final String KOTLIN_METADATA = "Lkotlin/Metadata;";
     private static final String QUALIFIER = "Lorg/springframework/beans/factory/annotation/Qualifier;";
     private static final String PRIMARY = "Lorg/springframework/context/annotation/Primary;";
     private static final String VALUE = "Lorg/springframework/beans/factory/annotation/Value;";
@@ -75,11 +76,40 @@ public final class AddedBeanAdapter {
         return factories;
     }
 
+    /** Whether this save adds a {@code @Bean} method, whatever its fate. */
+    static boolean declaresAddedFactory(byte[] bytes, Set<String> added) {
+        if (bytes == null || added == null || added.isEmpty()) return false;
+        ClassNode source = new ClassNode();
+        new ClassReader(bytes).accept(source, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        for (MethodNode method : source.methods)
+            if (added.contains(method.name + ":" + method.desc) && annotation(method.visibleAnnotations, BEAN) != null) return true;
+        return false;
+    }
+
     static Plan inspect(byte[] bytes, Set<String> added) {
         return inspect(bytes, added, false);
     }
 
     static Plan inspect(byte[] bytes, Set<String> added, boolean inheritedLite) {
+        return inspect(bytes, added, inheritedLite, null);
+    }
+
+    /**
+     * {@code live} is the loaded class the bytes were saved for. Without it only the plain shape (a direct
+     * {@code @Configuration} with no supertypes and no other class annotation) is accepted; with it, any shape whose
+     * class annotations and supertypes are those Spring parsed at startup.
+     */
+    static Plan inspect(byte[] bytes, Set<String> added, boolean inheritedLite, Class<?> live) {
+        return inspect(bytes, added, inheritedLite, live, live, bytes);
+    }
+
+    /**
+     * {@code owner} is the concrete configuration whose singleton the factory runs on, with its saved bytes (null when
+     * none are available). For an inherited factory it differs from the declaring {@code live} type: Spring applies the
+     * owner's class-level annotations (a class-level {@code @Lazy}) to every factory it registers, inherited or not.
+     */
+    static Plan inspect(byte[] bytes, Set<String> added, boolean inheritedLite, Class<?> live,
+                        Class<?> owner, byte[] ownerBytes) {
         List<Factory> factories = new ArrayList<>();
         List<String> refused = new ArrayList<>();
         if (bytes == null) return new Plan(factories, refused, false);
@@ -88,17 +118,38 @@ public final class AddedBeanAdapter {
         new ClassReader(bytes).accept(source, ClassReader.SKIP_FRAMES);
         AnnotationNode config = annotation(source.visibleAnnotations, CONFIGURATION);
         boolean full = config != null && !Boolean.FALSE.equals(value(config, "proxyBeanMethods", true));
-        boolean supportedClass = inheritedLite
-                ? !full && !extraAnnotations(source.visibleAnnotations, CONFIGURATION)
-                : config != null && "java/lang/Object".equals(source.superName) && source.interfaces.isEmpty()
-                        && !extraAnnotations(source.visibleAnnotations, CONFIGURATION);
+        boolean plainAnnotations = !extraAnnotations(source.visibleAnnotations, CONFIGURATION);
+        boolean plain = "java/lang/Object".equals(source.superName) && source.interfaces.isEmpty() && plainAnnotations;
+        String classProblem = null;
+        if (inheritedLite) {
+            if (full) classProblem = "requires direct @Configuration, without inheritance or additional class annotations";
+            // Supertypes are compared with the live hierarchy by the inherited selection itself.
+            else if (!plainAnnotations) classProblem = AddedBeanClassShape.changed(live, bytes, true);
+        } else if (config == null) {
+            classProblem = "requires direct @Configuration, without inheritance or additional class annotations";
+        } else if (!plain) classProblem = AddedBeanClassShape.changed(live, bytes, false);
+        // Spring makes every @Bean of a class-level @Lazy configuration lazy unless the method says otherwise.
+        // The configuration is the concrete owner, never the ancestor that declares the method.
+        boolean classLazy;
+        if (owner == live || owner == null) classLazy = lazyFlag(annotation(source.visibleAnnotations, LAZY));
+        else if (ownerBytes != null) {
+            ClassNode ownerNode = new ClassNode();
+            new ClassReader(ownerBytes).accept(ownerNode, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            if (classProblem == null && extraAnnotations(ownerNode.visibleAnnotations, CONFIGURATION))
+                classProblem = AddedBeanClassShape.changed(owner, ownerBytes, true);
+            classLazy = lazyFlag(annotation(ownerNode.visibleAnnotations, LAZY));
+        } else classLazy = loadedLazy(owner);
+        boolean inherits = !inheritedLite && live != null && !plain;
         for (MethodNode method : source.methods) {
             if (!added.contains(method.name + ":" + method.desc)) continue;
             AnnotationNode bean = annotation(method.visibleAnnotations, BEAN);
             if (bean == null) continue;
             try {
-                if (!supportedClass) throw new IllegalArgumentException(
-                        "requires direct @Configuration, without inheritance or additional class annotations");
+                if (classProblem != null) throw new IllegalArgumentException(classProblem);
+                if (inherits) {
+                    String hidden = AddedBeanClassShape.overrides(live, method);
+                    if (hidden != null) throw new IllegalArgumentException(hidden);
+                }
                 Type signature = Type.getMethodType(method.desc);
                 if (signature.getReturnType().getSort() != Type.OBJECT
                         || (method.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE | Opcodes.ACC_SYNTHETIC)) != 0)
@@ -147,7 +198,8 @@ public final class AddedBeanAdapter {
                         (String) value(bean, "destroyMethod", "(inferred)"),
                         annotation(method.visibleAnnotations, PRIMARY) != null,
                         qualifier == null ? null : (String) value(qualifier, "value", ""),
-                        lazyFlag(annotation(method.visibleAnnotations, LAZY)),
+                        annotation(method.visibleAnnotations, LAZY) != null
+                                ? lazyFlag(annotation(method.visibleAnnotations, LAZY)) : classLazy,
                         scopeName(annotation(method.visibleAnnotations, SCOPE)),
                         proxyMode(annotation(method.visibleAnnotations, SCOPE)),
                         profileList(annotation(method.visibleAnnotations, PROFILE))));
@@ -181,8 +233,10 @@ public final class AddedBeanAdapter {
                 return new org.objectweb.asm.signature.SignatureVisitor(Opcodes.ASM9) {
                     @Override public void visitTypeVariable(String name) { throw new IllegalArgumentException("unresolved factory type variable: " + name); }
                     @Override public void visitTypeArgument() { throw new IllegalArgumentException("wildcard factory types are unsupported"); }
+                    // A concrete parameterized return (KafkaTemplate<String, Order>) is registered with
+                    // its full generic target type; wildcards and type variables have no single meaning.
                     @Override public org.objectweb.asm.signature.SignatureVisitor visitTypeArgument(char wildcard) {
-                        if (result || wildcard != '=') throw new IllegalArgumentException("generic returns and wildcard factory types are unsupported");
+                        if (wildcard != '=') throw new IllegalArgumentException("wildcard factory types are unsupported");
                         return this;
                     }
                     @Override public org.objectweb.asm.signature.SignatureVisitor visitArrayType() { return this; }
@@ -193,7 +247,18 @@ public final class AddedBeanAdapter {
 
     private static boolean extraAnnotations(List<AnnotationNode> annotations, String... allowed) {
         Set<String> supported = Set.of(allowed);
-        return annotations != null && annotations.stream().anyMatch(a -> !supported.contains(a.desc) && !a.desc.equals(DEPRECATED));
+        // Kotlin's compiler metadata describes the members, not the bean, and changes with every added method.
+        return annotations != null && annotations.stream().anyMatch(a -> !supported.contains(a.desc)
+                && !a.desc.equals(DEPRECATED) && !a.desc.equals(KOTLIN_METADATA));
+    }
+
+    private static boolean loadedLazy(Class<?> owner) {
+        for (var annotation : owner.getDeclaredAnnotations()) {
+            if (!annotation.annotationType().getName().equals("org.springframework.context.annotation.Lazy")) continue;
+            try { return !Boolean.FALSE.equals(annotation.annotationType().getMethod("value").invoke(annotation)); }
+            catch (ReflectiveOperationException unreadable) { throw new IllegalArgumentException("unreadable class-level @Lazy"); }
+        }
+        return false;
     }
 
     private static Object value(AnnotationNode annotation, String key, Object fallback) {

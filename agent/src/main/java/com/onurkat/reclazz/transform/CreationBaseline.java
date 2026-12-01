@@ -42,10 +42,29 @@ public final class CreationBaseline {
     }
     private static final ReferenceQueue<ClassLoader> COLLECTED = new ReferenceQueue<>();
     private static final Map<LoaderKey, Map<String, String>> DIGESTS = new HashMap<>();
+    private static final Map<LoaderKey, Map<String, Shape>> SHAPES = new HashMap<>();
+    // Kotlin's compiler metadata describes the class members and changes with every added method.
+    private static final String KOTLIN_METADATA = "Lkotlin/Metadata;";
+
+    /**
+     * The declaration Spring parsed a configuration from: its supertypes and its class-level annotations. Spring
+     * evaluates both once, while parsing, so a later save that keeps them asks nothing new of the parser.
+     */
+    public record Shape(String hierarchy, String annotations) { }
 
     /** At first definition only. A cheap constant-pool scan decides whether the class is a configuration at all. */
     public static void defined(ClassLoader loader, String internalName, byte[] raw) {
-        if (loader == null || !contains(raw, CONFIGURATION)) return;
+        if (loader == null) return;
+        if (contains(raw, CONFIGURATION)) {
+            try {
+                Shape shape = shape(raw);
+                synchronized (DIGESTS) {
+                    purge();
+                    SHAPES.computeIfAbsent(new LoaderKey(loader, COLLECTED), ignored -> new HashMap<>()).putIfAbsent(internalName, shape);
+                }
+            } catch (RuntimeException unreadable) { /* no record: callers fail closed */ }
+        }
+        if (!contains(raw, CONFIGURATION)) return;
         String digest;
         try { digest = digest(raw); } catch (RuntimeException unreadable) { return; }
         synchronized (DIGESTS) {
@@ -63,6 +82,34 @@ public final class CreationBaseline {
             Map<String, String> owners = DIGESTS.get(new LoaderKey(loader, null));
             return owners == null ? null : owners.get(type.getName().replace('.', '/'));
         }
+    }
+
+    /** The class shape at first definition, or null when none was recorded. */
+    public static Shape startupShape(Class<?> type) {
+        ClassLoader loader = type.getClassLoader();
+        if (loader == null) return null;
+        synchronized (DIGESTS) {
+            purge();
+            Map<String, Shape> owners = SHAPES.get(new LoaderKey(loader, null));
+            return owners == null ? null : owners.get(type.getName().replace('.', '/'));
+        }
+    }
+
+    /** Supertypes (with the generic class signature) and class-level annotations with their values, order-insensitive. */
+    public static Shape shape(byte[] raw) {
+        ClassNode cls = new ClassNode();
+        new ClassReader(raw).accept(cls, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        List<String> interfaces = new ArrayList<>(cls.interfaces);
+        Collections.sort(interfaces);
+        StringBuilder hierarchy = new StringBuilder(token(String.valueOf(cls.superName)));
+        for (String iface : interfaces) hierarchy.append(token(iface));
+        hierarchy.append(token(String.valueOf(cls.signature)));
+        List<String> annotations = new ArrayList<>();
+        if (cls.visibleAnnotations != null)
+            for (AnnotationNode a : cls.visibleAnnotations)
+                if (!a.desc.equals(KOTLIN_METADATA)) annotations.add(token(a.desc + value(a.values)));
+        Collections.sort(annotations);
+        return new Shape(hierarchy.toString(), String.join("", annotations));
     }
 
     /** Digest of the creation-relevant parts of a class file. */
@@ -166,6 +213,6 @@ public final class CreationBaseline {
     }
     private static void purge() {
         Reference<? extends ClassLoader> dead;
-        while ((dead = COLLECTED.poll()) != null) DIGESTS.remove(dead);
+        while ((dead = COLLECTED.poll()) != null) { DIGESTS.remove(dead); SHAPES.remove(dead); }
     }
 }

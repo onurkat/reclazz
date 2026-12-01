@@ -111,4 +111,34 @@ class SpringInjectionMetadataReloaderTest {
     void anUnknownShapeIsNotAFailure() {
         assertEquals(0, SpringInjectionMetadataReloader.clearCaches(new Object()));
     }
+
+    public static class Dependency { }
+    public static class SetterOwner {
+        java.util.List<Dependency> received;
+        @org.springframework.beans.factory.annotation.Autowired(required = false)
+        public void setDependencies(java.util.List<Dependency> dependencies) { received = dependencies; }
+    }
+
+    /**
+     * The setter marks its property processed on the merged definition. A bean re-created after the cache is
+     * emptied must still be injected: measured, DelegatingWebMvcConfiguration.setConfigurers was skipped and the
+     * configurers' interceptors left the MVC chain.
+     */
+    @Test
+    void aBeanRecreatedAfterTheCacheIsEmptiedStillHasItsSetterInjected() {
+        try (var context = new org.springframework.context.annotation.AnnotationConfigApplicationContext()) {
+            context.registerBean("dependency", Dependency.class);
+            context.registerBean("owner", SetterOwner.class);
+            context.refresh();
+            assertEquals(1, context.getBean(SetterOwner.class).received.size());
+            var factory = context.getDefaultListableBeanFactory();
+            for (var processor : factory.getBeanPostProcessors())
+                if (processor instanceof org.springframework.beans.factory.annotation.AutowiredAnnotationBeanPostProcessor)
+                    assertTrue(SpringInjectionMetadataReloader.clearCaches(processor) > 0);
+            factory.destroySingleton("owner");
+            SetterOwner recreated = context.getBean(SetterOwner.class);
+            assertNotNull(recreated.received, "the re-created bean's @Autowired setter was skipped");
+            assertEquals(1, recreated.received.size());
+        }
+    }
 }

@@ -68,7 +68,7 @@ public final class SpringAddedBeanReloader {
 
     private boolean reloadFactories(Class<?> type, Set<String> added, byte[] bytes) {
         if (bytes == null) return !hierarchyEdits.containsKey(type) || batchDepth > 0 || finishHierarchy();
-        var plan = AddedBeanAdapter.inspect(bytes, added);
+        var plan = AddedBeanAdapter.inspect(bytes, added, false, type);
         try {
             PreparedRawConfigs raw = prepareRaw(type, added, bytes);
             if (hierarchyEdits.containsKey(type)) return batchDepth > 0 || finishHierarchy();
@@ -191,7 +191,7 @@ public final class SpringAddedBeanReloader {
             byte[] inherited = hierarchyEdits.get(type);
             return inherited == null ? new PreparedRawConfigs(List.of()) : captureHierarchy(type, inherited);
         }
-        var plan = AddedBeanAdapter.inspect(bytes, added);
+        var plan = AddedBeanAdapter.inspect(bytes, added, false, type);
         if (!plan.full()) return captureHierarchy(type, bytes);
         List<RawScope> scopes = new ArrayList<>();
         Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -692,6 +692,7 @@ public final class SpringAddedBeanReloader {
         Class<?> definitionType = Class.forName("org.springframework.beans.factory.support.RootBeanDefinition", true, spring);
         Object definition = definitionType.getConstructor(Class.class).newInstance(resultType);
         definitionType.getMethod("setInstanceSupplier", Supplier.class).invoke(definition, checked);
+        genericTarget(definition, savedParameters.get(), spring);
         SpringAddedFactoryValues.attach(factory, definition, type, configName, method.method().name,
                 full, savedParameters.get(), checked);
         publishDefinition(type, factory, definition, method, registrations, resultType);
@@ -705,11 +706,24 @@ public final class SpringAddedBeanReloader {
         var root = Class.forName("org.springframework.beans.factory.support.RootBeanDefinition", false, loader);
         Object definition = root.getConstructor().newInstance();
         root.getMethod("setTargetType", Class.class).invoke(definition, resolved.getReturnType());
+        genericTarget(definition, resolved, loader);
         call(definition, "setFactoryBeanName", scope.name());
         call(definition, "setUniqueFactoryMethodName", resolved.getName());
         root.getMethod("setResolvedFactoryMethod", java.lang.reflect.Method.class).invoke(definition, resolved);
         root.getMethod("setAutowireMode", int.class).invoke(definition, 3);
         publishDefinition(selected.declaring(), scope.factory(), definition, method, registry.definitions, resolved.getReturnType());
+    }
+
+    /**
+     * A parameterized factory result ({@code KafkaTemplate<String, Order>}) keeps its type arguments on the
+     * definition, as Spring's own factory-method return type does, so an injection point declared with the full
+     * generic type selects it, and a same-raw-type sibling with other arguments does not match.
+     */
+    private static void genericTarget(Object definition, java.lang.reflect.Method factory, ClassLoader spring) throws Exception {
+        if (factory == null || factory.getGenericReturnType() instanceof Class<?>) return;
+        Class<?> resolvable = Class.forName("org.springframework.core.ResolvableType", false, spring);
+        Object type = resolvable.getMethod("forMethodReturnType", java.lang.reflect.Method.class).invoke(null, factory);
+        definition.getClass().getMethod("setTargetType", resolvable).invoke(definition, type);
     }
 
     private void publishDefinition(Class<?> type, Object factory, Object definition,

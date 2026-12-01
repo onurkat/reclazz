@@ -472,7 +472,12 @@ public class SpringReloadOrchestrator {
             }
         }
 
-        if (SpringMvcInterceptors.isConfigurer(reloadedClass)) {
+        // A configurer that adds a @Bean and registers it in the same save (addInterceptors calling the new
+        // factory) must replay after the factory is registered and routed: before that, the call reaches the
+        // plain method body and the chain would hold an unmanaged object beside a different singleton.
+        boolean configurer = SpringMvcInterceptors.isConfigurer(reloadedClass);
+        boolean afterAddedFactories = configurer && AddedBeanAdapter.declaresAddedFactory(newBytecode, addedMethodSigs);
+        if (configurer && !afterAddedFactories) {
             SpringMvcInterceptors.refresh(reloadedClass, platformContext.getAllApplicationContexts(), addedMethodSigs);
         }
         securityReloader.publish(reloadedClass, security);
@@ -486,6 +491,8 @@ public class SpringReloadOrchestrator {
         ReloadSteps.runAll(afterTheBeanIsBack,
                 new ReloadSteps.Reloaded(className, reloadedClass, isStructural, annotationsChanged,
                         addedMethodSigs, newBytecode, repositoryOperationsInstalled));
+        if (afterAddedFactories)
+            SpringMvcInterceptors.refresh(reloadedClass, platformContext.getAllApplicationContexts(), addedMethodSigs);
     }
 
     /**

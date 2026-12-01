@@ -366,7 +366,7 @@ class SpringAddedBeanTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"bad", "primitive", "argument", "nativeFactory", "generic"})
+    @ValueSource(strings = {"bad", "primitive", "argument", "nativeFactory"})
     void unsupportedSignaturesAreNamed(String name) throws Exception {
         var plan = inspect(annotated(name));
         assertTrue(plan.factories().isEmpty());

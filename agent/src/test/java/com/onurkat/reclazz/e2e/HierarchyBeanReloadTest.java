@@ -405,8 +405,24 @@ class HierarchyBeanReloadTest {
         }
     }
 
-    @Test void libraryAncestorRequiresRestart() throws Exception {
+    // A packaged library ancestor is never saved: without factories of its own it still declares what Spring parsed
+    // (the lite `implements WebMvcConfigurer` shape), so it no longer blocks an added local factory.
+    @Test void libraryAncestorWithoutFactoriesAcceptsALocalFactory() throws Exception {
         String libraryBase = base("").replace("class Base {","class Base extends org.springframework.core.AttributeAccessorSupport {");
+        try (var live=app("live",false,libraryBase,config("")).start()) {
+            live.awaitOrFail("STATE - - held=true","missing baseline");
+            live.awaitWatcherReady();
+            live.rewrite("First",config(LOCAL));
+            if (refusedOnSpringSeven(live, false)) return;
+            assertTrue(live.awaits("STATE - first/First/true/true held=true",20),live::tail);
+            assertFalse(live.output().stream().anyMatch(s -> s.contains("library or unavailable configuration ancestor")), live::tail);
+        }
+    }
+
+    // A library ancestor that declares factories of its own keeps the named restart.
+    @Test void libraryAncestorWithFactoriesRequiresRestart() throws Exception {
+        String libraryBase = base("").replace("class Base {",
+                "class Base extends org.springframework.scheduling.annotation.SchedulingConfiguration {");
         try (var live=app("live",false,libraryBase,config("")).start()) {
             live.awaitOrFail("STATE - - held=true","missing baseline");
             live.awaitWatcherReady();

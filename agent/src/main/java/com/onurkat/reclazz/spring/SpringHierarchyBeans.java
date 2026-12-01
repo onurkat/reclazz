@@ -107,6 +107,10 @@ final class SpringHierarchyBeans {
                 // The next compiler output may already be on disk. An unedited, witnessed startup
                 // class contributes no new factories until its own reload has been processed.
                 if (scope.inventory().baseline.containsKey(type.getName())) continue;
+                // A packaged library type (WebMvcConfigurer) is never saved, so it still declares what Spring
+                // parsed at startup; without factories of its own it contributes nothing to select.
+                if (packagedLibrary(type) && Arrays.stream(type.getDeclaredMethods()).noneMatch(SpringHierarchyBeans::annotatedBean))
+                    continue;
                 throw refusal("library or unavailable configuration ancestor", type);
             }
             var node = read(saved);
@@ -143,7 +147,7 @@ final class SpringHierarchyBeans {
                     throw refusal("native configuration owner is not a live raw singleton", type);
                 if (scope.receiver() != singleton) continue;
             }
-            var plan = AddedBeanAdapter.inspect(saved, signatures, true);
+            var plan = AddedBeanAdapter.inspect(saved, signatures, true, type, owner, bytes(scope, owner, edits));
             if (!plan.refused().isEmpty()) throw new IllegalStateException(String.join("; ", plan.refused()));
             for (var factory : plan.factories()) {
                 var m = factory.method();
@@ -163,6 +167,11 @@ final class SpringHierarchyBeans {
             }
         }
         return List.copyOf(selected.values());
+    }
+
+    private static boolean packagedLibrary(Class<?> type) {
+        var resource = type.getResource("/" + type.getName().replace('.', '/') + ".class");
+        return resource != null && Set.of("jar", "jrt").contains(resource.getProtocol());
     }
 
     private static boolean annotatedBean(Method m) {

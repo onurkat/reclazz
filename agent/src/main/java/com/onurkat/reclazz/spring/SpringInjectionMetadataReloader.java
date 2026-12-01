@@ -87,6 +87,34 @@ public class SpringInjectionMetadataReloader {
         return cleared;
     }
 
+    /**
+     * An injected setter marks its property as processed on the bean's merged definition, and a new injection
+     * element for the same setter reads that mark as "set explicitly" and skips the injection. Spring removes the
+     * mark itself when it replaces stale metadata ({@code InjectionMetadata.clear}); dropping the whole cache
+     * bypasses that, so do it here. Without it a bean re-created after the cache is emptied keeps its
+     * {@code @Autowired} setter uncalled: measured, {@code DelegatingWebMvcConfiguration.setConfigurers} was
+     * skipped and every {@code WebMvcConfigurer} interceptor left the chain silently.
+     */
+    private static void releaseProcessedProperties(Object processor, Map<?, ?> cache) {
+        Object factory = com.onurkat.reclazz.util.Reflect.readField(processor, "beanFactory");
+        if (factory == null) return;
+        for (var entry : cache.entrySet()) {
+            if (!(entry.getKey() instanceof String name) || entry.getValue() == null) continue;
+            try {
+                if (!Boolean.TRUE.equals(factory.getClass().getMethod("containsBeanDefinition", String.class).invoke(factory, name)))
+                    continue;
+                Object merged = factory.getClass().getMethod("getMergedBeanDefinition", String.class).invoke(factory, name);
+                Object values = merged.getClass().getMethod("getPropertyValues").invoke(merged);
+                ClassLoader spring = processor.getClass().getClassLoader();
+                Class<?> type = Class.forName("org.springframework.beans.PropertyValues", false, spring);
+                Class<?> metadata = Class.forName("org.springframework.beans.factory.annotation.InjectionMetadata", false, spring);
+                if (metadata.isInstance(entry.getValue())) metadata.getMethod("clear", type).invoke(entry.getValue(), values);
+            } catch (Throwable oneBean) {
+                // That bean keeps its marks; the others are still released.
+            }
+        }
+    }
+
     /** Every named map this object has, up its hierarchy, emptied. */
     static int clearCaches(Object processor) {
         int cleared = 0;
@@ -105,6 +133,7 @@ public class SpringInjectionMetadataReloader {
                     field.setAccessible(true);
                     Map<?, ?> cache = (Map<?, ?>) field.get(processor);
                     if (cache == null || cache.isEmpty()) continue;
+                    if (name.equals("injectionMetadataCache")) releaseProcessedProperties(processor, cache);
                     cache.clear();
                     cleared++;
                 } catch (Throwable oneCache) {
