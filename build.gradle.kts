@@ -265,6 +265,14 @@ val checkReleaseNotes = tasks.register("checkReleaseNotes") {
                     "This is the text the IDE shows when it offers the update."
         }
 
+        // The Marketplace and the Plugin Verifier reject change-notes longer than 65,535 characters
+        // (1.15.0 reached 68,169 with every release kept). Keep recent versions and link the changelog.
+        val cdata = Regex("""<!\[CDATA\[(.*?)]]>""", RegexOption.DOT_MATCHES_ALL).find(block)?.groupValues?.get(1) ?: block
+        if (cdata.length > 60_000) {
+            missing += "plugin.xml <change-notes> is ${cdata.length} characters; the Marketplace limit is 65,535. " +
+                    "Drop the oldest <h3> sections; the full history stays in CHANGELOG.md."
+        }
+
         if (!changelog.asFile.readText().contains("## [$v]")) {
             missing += "CHANGELOG.md has no '## [$v]' section."
         }
