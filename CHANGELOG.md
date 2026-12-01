@@ -6,10 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-01
+
 ### Now applies without a restart
 
-- **Adding a constructor dependency in the middle, removing one, and services with initialized final fields (Spring).** A service using constructor injection, such as Lombok's `@RequiredArgsConstructor`, now picks up a new `private final` dependency wherever you declare it, drops a dependency you removed, and keeps working when it has fields like `private final Map<String, X> cache = new ConcurrentHashMap<>();`, which start fresh as after a restart. Parameters are matched by name, and when several beans fit, Spring makes the same choice it makes at startup. A constructor with real logic (a condition, a loop, a call) still asks for a restart and says why.
+- **Spring XML property edits on SAP Commerce services.** Change a property of a service that extends `AbstractService`, including children of `abstractBusinessService`, in a `*-spring.xml` and the running service gets the new value. Beans with their own `afterPropertiesSet` still ask for a restart.
 - **SAP Commerce `@Value` properties with a default.** Change a key in a properties file and a `@Value("${key:fallback}")` field or setter with a plain text default gets the new value, the same one a restart would give. Removing the key, or a default that holds another placeholder or an expression, still asks for a restart.
+- **Adding a constructor dependency in the middle, removing one, and services with initialized final fields (Spring).** A service using constructor injection, such as Lombok's `@RequiredArgsConstructor`, now picks up a new `private final` dependency wherever you declare it, drops a dependency you removed, and keeps working when it has fields like `private final Map<String, X> cache = new ConcurrentHashMap<>();`, which start fresh as after a restart. Parameters are matched by name, and when several beans fit, Spring makes the same choice it makes at startup. A constructor with real logic (a condition, a loop, a call) still asks for a restart and says why.
+- **New methods on proxied Spring beans.** A plain method added to a bean proxied for transactions, caching or validation runs at once, and a new endpoint on a proxied controller answers. On an `@Async` class, or when a custom aspect matches the new method, Reclazz still names the method and asks for a restart.
+- **New `@Bean` methods in more configuration classes.** Configuration classes that carry other annotations, implement interfaces or return generic types now register a new `@Bean`. Beans created again after such a save keep their `@Autowired` setters.
+- **Immutable `@ConfigurationProperties` classes and records (Spring Boot).** Save a property and the bean is bound again after its binding, conversion and validation are checked. Objects your code built from the old values at startup keep them until a restart, and Reclazz names each of them.
+- **A constructor parameter added to a `@JsonCreator` DTO.** The endpoint keeps accepting requests, and the replaced constructor no longer shows up through reflection.
+- **Kafka, JMS and Rabbit listeners with transactions.** Changing only a method body of a transaction-proxied listener keeps the listener and its consumers running.
+
+### Clearer messages
+
+- When a listener's topic or queue property changes, Reclazz names the Kafka, JMS or Rabbit listener that still consumes the old one and says it needs a restart.
+- The support matrix now shows which edits simply reload, which need a setting (named with its default), and which are scope notes.
+- The `reclazz_webapp_reload` MCP tool states the 5000 ms timeout it uses.
+
+### Fixed
+
+- If a JVM stopped while writing its status port file, the next start recovers it. Before, every later start ran without a status server, so IntelliJ IDEA and AI assistants could not connect.
 
 ## [1.14.0] - 2026-11-30
 

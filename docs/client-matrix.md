@@ -20,7 +20,7 @@ It covers:
 - MCP startup from an unrelated client directory with explicit project and relative
   port-file defaults; all tools check same-connection target-directory evidence.
 
-- All twelve tools, including `reclazz_webapp_reload` (since 1.14.0), and their advertised output schemas, including error results;
+- All twelve tools, including `reclazz_webapp_reload` (since 1.15.0), and their advertised output schemas, including error results;
   JSON text must match structured output. Missing required result fields are
   rejected by the SDK's own schema validator.
 - DOCTOR target PID, working directory, session and capabilities. Observation
@@ -88,7 +88,7 @@ python3 scripts/test-build-plugin-safety.py \
   --gradle /absolute/path/to/gradle-8.10.2/bin/gradle
 ```
 
-Use a fresh work directory every time. The default artifacts are for 1.14.0;
+Use a fresh work directory every time. The default artifacts are for 1.15.0;
 for another version pass `--version` and the matching artifact paths shown by
 `--help`. Maven 3.9.x and its fixture compiler plugin must be cached for this
 offline harness. The cache-overlay script uses symlinks; Windows execution of
