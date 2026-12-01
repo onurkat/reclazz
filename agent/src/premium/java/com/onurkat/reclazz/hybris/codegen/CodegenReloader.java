@@ -422,7 +422,9 @@ public class CodegenReloader {
                 if (updater.updateSchema()) {
                     StatusReporter.success("items.xml changed, ran Update Running System (schema only); "
                             + "the new attributes and enum values are live. No restart, no HAC click. Elapsed "
-                            + java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start) + " ms.");
+                            + java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start) + " ms."
+                            // An open Backoffice session keeps its editors; a new session shows the new attributes.
+                            + " Backoffice shows new attributes after you sign in again.");
                     return SchemaOutcome.APPLIED;
                 }
             } catch (RunningSystemUpdater.RestartRequired applied) {

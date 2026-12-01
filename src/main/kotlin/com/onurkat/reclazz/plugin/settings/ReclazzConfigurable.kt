@@ -125,12 +125,7 @@ class ReclazzConfigurable internal constructor(
 
         injectIntoTestsCheckbox = settings.injectIntoTests
         enabledCheckbox = settings.enabled
-        autoCompileCheckbox = settings.autoCompile
-        autoImpexCheckbox = settings.autoImpex
-        autoSolrReindexCheckbox = settings.autoSolrReindex
-        backofficeConfigResetCheckbox = settings.backofficeConfigReset
-        autoUpdateRunningSystemCheckbox = settings.autoUpdateRunningSystem
-        impexAllowRemoveCheckbox = settings.impexAllowRemove
+        showLiveOptions(settings)
         reloadBoundaryField = settings.reloadBoundary
         structuralReloadCheckbox = settings.structuralReload
         resetStaticsCheckbox = ReclazzSettings.effectiveResetStatics(settings, sapCommerceProject())
@@ -417,16 +412,29 @@ class ReclazzConfigurable internal constructor(
         }
     }
 
+    /** The live options as Settings shows them; see [ReclazzSettings.shownLiveValues]. */
+    private var liveShown: Map<String, Boolean> = emptyMap()
+
+    private fun showLiveOptions(settings: ReclazzSettings.State) {
+        liveShown = ReclazzSettings.shownLiveValues(settings, ReloadManager.getInstance(project).liveEffectiveOptions())
+        autoCompileCheckbox = liveShown.getValue("autoCompile")
+        autoImpexCheckbox = liveShown.getValue("autoImpex")
+        autoSolrReindexCheckbox = liveShown.getValue("autoSolrReindex")
+        backofficeConfigResetCheckbox = liveShown.getValue("backofficeConfigReset")
+        autoUpdateRunningSystemCheckbox = liveShown.getValue("autoUpdateRunningSystem")
+        impexAllowRemoveCheckbox = liveShown.getValue("impexAllowRemove")
+    }
+
     override fun isModified(): Boolean {
         val settings = ReclazzSettings.getInstance(project).state
         return dialogPanel?.isModified() == true || enabledCheckbox != settings.enabled ||
                 injectIntoTestsCheckbox != settings.injectIntoTests ||
-                autoCompileCheckbox != settings.autoCompile ||
-                autoImpexCheckbox != settings.autoImpex ||
-                autoSolrReindexCheckbox != settings.autoSolrReindex ||
-                backofficeConfigResetCheckbox != settings.backofficeConfigReset ||
-                autoUpdateRunningSystemCheckbox != settings.autoUpdateRunningSystem ||
-                impexAllowRemoveCheckbox != settings.impexAllowRemove ||
+                autoCompileCheckbox != liveShown["autoCompile"] ||
+                autoImpexCheckbox != liveShown["autoImpex"] ||
+                autoSolrReindexCheckbox != liveShown["autoSolrReindex"] ||
+                backofficeConfigResetCheckbox != liveShown["backofficeConfigReset"] ||
+                autoUpdateRunningSystemCheckbox != liveShown["autoUpdateRunningSystem"] ||
+                impexAllowRemoveCheckbox != liveShown["impexAllowRemove"] ||
                 reloadBoundaryField != settings.reloadBoundary ||
                 structuralReloadCheckbox != settings.structuralReload ||
                 resetStaticsCheckbox != ReclazzSettings.effectiveResetStatics(settings, sapCommerceProject()) ||
@@ -457,7 +465,7 @@ class ReclazzConfigurable internal constructor(
     override fun apply() {
         readForm()
         val settings = ReclazzSettings.getInstance(project)
-        settings.loadState(
+        settings.loadState(ReclazzSettings.withLiveChoices(settings.state,
             settings.state.copy(
                 enabled = enabledCheckbox,
                 injectIntoTests = injectIntoTestsCheckbox,
@@ -481,8 +489,9 @@ class ReclazzConfigurable internal constructor(
                 portFilePath = portFilePathField,
                 agentDir = agentDirField,
                 agentPort = agentPortField
-            )
-        )
+            ), liveShown
+        ))
+        showLiveOptions(settings.state)
         // The tool window and the status bar item both exist only where
         // Reclazz is on, and the platform re-reads that only when asked.
         ReclazzSurfaces.refresh(project)
@@ -494,12 +503,7 @@ class ReclazzConfigurable internal constructor(
         val settings = ReclazzSettings.getInstance(project).state
         injectIntoTestsCheckbox = settings.injectIntoTests
         enabledCheckbox = settings.enabled
-        autoCompileCheckbox = settings.autoCompile
-        autoImpexCheckbox = settings.autoImpex
-        autoSolrReindexCheckbox = settings.autoSolrReindex
-        backofficeConfigResetCheckbox = settings.backofficeConfigReset
-        autoUpdateRunningSystemCheckbox = settings.autoUpdateRunningSystem
-        impexAllowRemoveCheckbox = settings.impexAllowRemove
+        showLiveOptions(settings)
         reloadBoundaryField = settings.reloadBoundary
         structuralReloadCheckbox = settings.structuralReload
         resetStaticsCheckbox = ReclazzSettings.effectiveResetStatics(settings, sapCommerceProject())

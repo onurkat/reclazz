@@ -513,9 +513,12 @@ alone cannot attribute a revision advanced by an earlier queued request to this
 transaction. The plugin retains pending correlation alongside its GET requests,
 drops replies from old connection generations, refetches once on a conflict and
 never echoes a successful acknowledgement as another SET. The latest Apply owns
-the status line. On reconnect it GETs effective values and SETs only supported
-differences from persisted project settings. A watch-filter mismatch is shown as
-restart-required without sending that setting.
+the status line. On reconnect it GETs effective values and SETs only the options
+the user chose in Settings, plus values an earlier plugin version saved away from
+their default, where they differ. An option the user never touched keeps the value
+the agent was started with, such as `autoUpdateRunningSystem=true` in
+`local.properties`. A watch-filter mismatch is shown as restart-required without
+sending that setting.
 
 The startup argument line is unchanged. With no IDE connection after a restart,
-its original options apply; the plugin resends saved differences on reconnect.
+its original options apply; the plugin resends the user's choices on reconnect.

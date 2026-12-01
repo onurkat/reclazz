@@ -69,15 +69,14 @@ class ReloadManager(private val project: Project) : Disposable {
     private val liveSettingsSync = LiveSettingsSync(
         desired = {
             val state = ReclazzSettings.getInstance(project).state.copy()
-            LiveSettingsSync.Desired(mapOf("autoCompile" to state.autoCompile, "autoImpex" to state.autoImpex,
-                "impexAllowRemove" to state.impexAllowRemove, "autoUpdateRunningSystem" to state.autoUpdateRunningSystem,
-                "autoSolrReindex" to state.autoSolrReindex, "backofficeConfigReset" to state.backofficeConfigReset), state.watchExtensions)
+            LiveSettingsSync.Desired(ReclazzSettings.liveOptionsToSend(state), state.watchExtensions)
         },
         send = { generation, command -> generation == connectionGeneration.get() && (statusClient?.send(command) ?: false) },
         report = { message -> if (message != liveSettingsStatus) { liveSettingsStatus = message; notifyListeners(AgentEvent("LIVE_SETTINGS", message, "")) } },
         defer = { delay, action -> if (!liveSettingsTimer.isShutdown) liveSettingsTimer.schedule({ action() }, delay, TimeUnit.MILLISECONDS) }
     )
     fun applyLiveSettings() { liveSettingsSync.apply() }
+    fun liveEffectiveOptions(): Map<String, Boolean> = liveSettingsSync.effectiveOptions()
 
     private val reloadRequests = AtomicInteger(0)
     @Volatile

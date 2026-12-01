@@ -27,6 +27,8 @@ class SettingsContractTest {
         "backofficeConfigReset" to true,
         "autoUpdateRunningSystem" to false,
         "impexAllowRemove" to false,
+        // Which of the live options above the user chose; untouched ones keep the running agent's start-up values.
+        "explicitLiveOptions" to "",
         "reloadBoundary" to "immediate",
         "structuralReload" to true,
         "resetStatics" to null,

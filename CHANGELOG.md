@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-## [1.15.0] - 2026-12-01
+## [1.15.0] - 2026-12-02
 
 ### Now applies without a restart
 
@@ -24,9 +24,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - When a listener's topic or queue property changes, Reclazz names the Kafka, JMS or Rabbit listener that still consumes the old one and says it needs a restart.
 - The support matrix now shows which edits simply reload, which need a setting (named with its default), and which are scope notes.
 - The `reclazz_webapp_reload` MCP tool states the 5000 ms timeout it uses.
+- After Reclazz updates the schema for an `items.xml` change, the message says that Backoffice shows the new attributes after you sign in again; an open session keeps its old editors.
 
 ### Fixed
 
+- **Options you start the Java agent with stay on when IntelliJ IDEA connects.** A SAP Commerce server started with, say, `autoUpdateRunningSystem=true` or `autoImpex=true` in `local.properties` lost them as soon as the IDE connected: every option you had not chosen in Settings was switched back to its default, without a message. Now a running agent only receives options you change in Settings (and values an earlier version saved away from their default), and Settings shows the value the agent runs with for the others.
 - If a JVM stopped while writing its status port file, the next start recovers it. Before, every later start ran without a status server, so IntelliJ IDEA and AI assistants could not connect.
 - On JDK 17, a hand-written builder that calls its class's private constructor keeps building after a field is added to both. Before, every `build()` failed with an IllegalAccessException until a restart; it showed on every Windows run and only now and then elsewhere.
 

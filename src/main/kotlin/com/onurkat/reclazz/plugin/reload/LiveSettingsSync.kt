@@ -29,6 +29,9 @@ internal class LiveSettingsSync(
     private var pendingEpoch = -1L
     private var pendingRequest: Request? = null
 
+    /** The running agent's values for the options it lets the IDE change; empty while none is connected. */
+    @Synchronized fun effectiveOptions(): Map<String, Boolean> = effective.filterKeys { it in supported }
+
     @Synchronized fun connected(connection: Long) {
         generation = connection; epoch++; awaited = null; revision = null
         watchSupported=false; watchHash=""; loadedUninstrumented=0; unwatchable=0
