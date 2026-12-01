@@ -1007,7 +1007,10 @@ class MarketingContractTest(unittest.TestCase):
         self.assertIn('Missing or duplicate FAQ schema',marketing_render_errors(self.repo,no_schema,self.compare,self.tr))
     def test_T20_home_badges_follow_the_six_source_records(self):
         from website.check import marketing_render_errors
-        changed=self.home.replace('data-support-status="conditional"','data-support-status="works"',1)
+        statuses=re.findall(r'data-support-status="([a-z-]+)"',self.home)
+        self.assertTrue(statuses)
+        flipped='conditional' if statuses[0]!='conditional' else 'works'
+        changed=self.home.replace('data-support-status="'+statuses[0]+'"','data-support-status="'+flipped+'"',1)
         self.assertIn('Home card status mismatch',marketing_render_errors(self.repo,changed,self.compare,self.tr))
     def test_T21_home_and_compare_frozen_fragments_resolve(self):
         from website.check import Document,frozen_fragment_errors
