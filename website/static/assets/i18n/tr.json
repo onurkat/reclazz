@@ -147,5 +147,9 @@
   "status.works": "Yenilenir",
   "status.restart": "Yeniden başlatma gerekir",
   "status.conditional": "Koşullu",
-  "status.opt-in": "Ayar gerekir"
+  "status.opt-in": "Ayar gerekir",
+  "clip.items.title": "Yeniden başlatmadan items.xml",
+  "clip.items.body": "items.xml’de Product tipine bir attribute ekleniyor. Reclazz model sınıflarını yeniden üretip çalışan sunucuya yüklüyor, ardından Reclazz ayarlarında autoUpdateRunningSystem açık olduğu için yalnızca şema için Update Running System’i çalıştırıyor. Backoffice’e yeniden giriş yapınca ürün editöründe yeni attribute görünüyor.",
+  "clip.items.src": "SAP Commerce 2211 üzerinde gerçek hızda kaydedildi; iki bekleme kesildi, kartlar bu beklemelerin ne kadar sürdüğünü gösteriyor. Burada model üretimi 20 s, şema güncellemesi 30 s sürdü.",
+  "clip.items.desc": "Backoffice’te bir ürünün Administration sekmesi Comments alanını gösteriyor. IntelliJ IDEA’da shopbackoffice-items.xml içinde Product tipine careInstructions adlı bir attribute eklenip kaydediliyor. Reclazz Reload Log, model sınıflarının 20 saniyede yeniden üretildiğini, ardından yalnızca şema için Update Running System’in yeniden başlatma olmadan 30 saniyede çalıştığını bildiriyor. Backoffice’e yeniden giriş yapılıp ürün açılınca Administration sekmesinde Product.careInstructions alanı görünüyor."
 }

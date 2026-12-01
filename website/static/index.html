@@ -78,6 +78,13 @@
 <span class="clip-src" data-i18n="clip.sf.src">Recorded on SAP Commerce 2211 with the Electronics sample storefront, in real time.</span>
 <span id="clip-sf-desc" class="sr-only" data-i18n="clip.sf.desc">The storefront shows a green notice reading Click and collect in every store. In IntelliJ IDEA, the shop.storeNotice context parameter in web.xml is changed to Same-day delivery in Berlin and saved. The Reload Log says web.xml is read when the web application starts and offers a link to reload only /yacceleratorstorefront. After the link is clicked, the log reports the storefront reloaded in 4.1 seconds. After a refresh, the notice reads Same-day delivery in Berlin.</span></figcaption>
 </figure>
+<figure class="clip">
+<div class="film-frame"><video id="clip-items" src="/assets/setup/items-xml.webm" poster="/assets/setup/items-xml-poster.webp" muted loop playsinline preload="none" width="1920" height="1080" aria-describedby="clip-items-desc"></video><button class="film-toggle" type="button" data-for="clip-items" aria-label="Play video"></button></div>
+<figcaption><b data-i18n="clip.items.title">items.xml, without a restart</b>
+<span data-i18n="clip.items.body">An attribute is added to Product in items.xml. Reclazz regenerates the model classes and loads them into the running server, then, because its autoUpdateRunningSystem setting is turned on, runs the schema-only Update Running System. After signing in to Backoffice again, the product editor shows the new attribute.</span>
+<span class="clip-src" data-i18n="clip.items.src">Recorded on SAP Commerce 2211 in real time; the two waits are cut and the cards show how long they took. Model generation took 20 s and the schema update 30 s here.</span>
+<span id="clip-items-desc" class="sr-only" data-i18n="clip.items.desc">In Backoffice, the Administration tab of a product shows the Comments field. In IntelliJ IDEA, an attribute named careInstructions is added to the Product type in shopbackoffice-items.xml and saved. The Reclazz Reload Log reports that model classes were regenerated in 20 seconds, then that the schema-only Update Running System ran in 30 seconds with no restart. After signing in to Backoffice again and opening the product, the Administration tab shows a Product.careInstructions field.</span></figcaption>
+</figure>
 <div class="matrix" id="limitations">{{HOME_CARDS}}</div>
 <div class="matrix-foot"><p><span data-i18n="sap.coverage">The default live suite defines {{CLAIM:sap_scenarios}} required scenarios.</span></p><a class="hv-textlink" href="/docs/support-matrix/"><span data-i18n="features.all">See every condition</span></a></div>
 </div>
