@@ -36,7 +36,7 @@ final class PrivatePortFile {
         boolean posix = Files.getFileStore(directory).supportsFileAttributeView("posix");
         UserPrincipal owner = directory.getFileSystem().getUserPrincipalLookupService()
                 .lookupPrincipalByName(System.getProperty("user.name"));
-        Files.createDirectory(publication.guard);
+        claim(publication.guard);
         try {
             if (Files.isSymbolicLink(target)) throw new IOException("Refusing a symbolic status port file");
             Path temporary = directory.resolve(".reclazz-status-" + java.util.UUID.randomUUID() + ".tmp");
@@ -61,9 +61,51 @@ final class PrivatePortFile {
                 Files.deleteIfExists(temporary);
             }
         } finally {
-            Files.delete(publication.guard);
+            Files.deleteIfExists(publication.guard);
         }
         return publication;
+    }
+
+    /** A guard older than this was left by a JVM that stopped while publishing; a publication takes milliseconds. */
+    static final long STALE_GUARD_MILLIS = 30_000;
+
+    /**
+     * Takes the publication guard. A guard directory is only held for the few
+     * milliseconds of one publication, so one that is older than
+     * {@link #STALE_GUARD_MILLIS} belongs to a JVM that was killed mid-publication
+     * and would otherwise keep every later start from publishing its port. The
+     * takeover is an atomic rename, so of two starts that both find the stale
+     * guard only one wins it.
+     */
+    static void claim(Path guard) throws IOException {
+        try {
+            Files.createDirectory(guard);
+            return;
+        } catch (FileAlreadyExistsException held) {
+            if (!stale(guard)) throw held;
+            Path moved = guard.resolveSibling(guard.getFileName() + "." + java.util.UUID.randomUUID() + ".stale");
+            try {
+                Files.move(guard, moved, StandardCopyOption.ATOMIC_MOVE);
+            } catch (NoSuchFileException released) {
+                // Another start took the stale guard over first; compete for a fresh one below.
+            }
+            if (Files.exists(moved, NOFOLLOW_LINKS) && !stale(moved)) {
+                // Raced with a live publication's fresh guard: give it back untouched.
+                try { Files.move(moved, guard, StandardCopyOption.ATOMIC_MOVE); } catch (IOException ignored) { }
+                throw held;
+            }
+            Files.deleteIfExists(moved);
+            Files.createDirectory(guard);
+        }
+    }
+
+    private static boolean stale(Path guard) {
+        try {
+            if (!Files.isDirectory(guard, NOFOLLOW_LINKS)) return false;
+            return System.currentTimeMillis() - Files.getLastModifiedTime(guard, NOFOLLOW_LINKS).toMillis() >= STALE_GUARD_MILLIS;
+        } catch (IOException unreadable) {
+            return false;
+        }
     }
 
     private static SeekableByteChannel createPrivate(Path path, UserPrincipal user, boolean posix) throws IOException {
@@ -110,11 +152,11 @@ final class PrivatePortFile {
     }
 
     void removeIfCurrent() throws IOException {
-        Files.createDirectory(guard);
+        claim(guard);
         try {
             removeMatchingContents();
         } finally {
-            Files.delete(guard);
+            Files.deleteIfExists(guard);
         }
     }
 
