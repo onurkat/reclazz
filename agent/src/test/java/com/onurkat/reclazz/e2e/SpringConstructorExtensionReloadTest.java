@@ -49,7 +49,7 @@ class SpringConstructorExtensionReloadTest {
             }
             """;
 
-    @ParameterizedTest @ValueSource(strings={"unique","qualifier","ambiguous","logic","creation","ownerFailure"})
+    @ParameterizedTest @ValueSource(strings={"unique","qualifier","primary","ambiguous","logic","creation","ownerFailure"})
     void savePublishesCompleteDependenciesOrPreservesOriginalCaller(String scenario) throws Exception {
         Path probe = tmp.resolve("check");
         try (var app = WatchedApp.in(tmp).classpath(WatchedApp.springClasspath()).jvmArgs("-Dprobe="+probe)
@@ -57,7 +57,8 @@ class SpringConstructorExtensionReloadTest {
                         +"java.nio.file.Path.of(System.getProperty(\"probe\")+\".fail\")))throw new IllegalStateException(\"owner creation failed\");}}")
                 .with("App",APP).with("Owner",OWNER.replace("class Owner {","class Owner extends Parent {")).with("Caller",CALLER)
                 .with("Choice","package app; public interface Choice { String read(); }")
-                .with("First","package app; @org.springframework.stereotype.Service @org.springframework.context.annotation.Primary "
+                .with("First","package app; @org.springframework.stereotype.Service "
+                        +(scenario.equals("ambiguous") ? "" : "@org.springframework.context.annotation.Primary ")
                         +"public class First implements Choice { public String read(){return \"first\";} }").start()) {
             app.awaitOrFail("ORIGINAL=old:old","baseline injection missing");
             app.awaitWatcherReady();
@@ -80,11 +81,14 @@ class SpringConstructorExtensionReloadTest {
             }
             if (scenario.equals("ownerFailure")) Files.createFile(Path.of(probe+".fail"));
             app.rewriteAll(changed);
-            boolean positive = qualified || unique;
+            // With one primary candidate and no candidate named like the parameter, every measured Spring picks the primary.
+            boolean primary = scenario.equals("primary");
+            boolean positive = qualified || unique || primary;
             if (!positive) app.awaitOrFail("constructor dependency change on app.Owner requires restart", "missing named refusal");
             else app.awaitOrFail("Structural reload: app.Owner", "owner class was not reloaded");
             Files.createFile(probe);
-            app.awaitOrFail(positive ? "RESULT=new:second:false:true:false" : "RESULT=old:old:true:false:false",
+            app.awaitOrFail(primary ? "RESULT=new:first:false:true:false"
+                            : positive ? "RESULT=new:second:false:true:false" : "RESULT=old:old:true:false:false",
                     "consumer body, owner identity or bean registry diverged");
         }
     }

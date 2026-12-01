@@ -75,6 +75,9 @@ public final class WatchedApp implements AutoCloseable {
 
     private final List<Long> outputTimes = new java.util.concurrent.CopyOnWriteArrayList<>();
 
+    /** Extra javac options for every compile of this application, e.g. {@code -parameters}. */
+    private List<String> javacOptions = List.of();
+
     private WatchedApp(Path sourceDir, Path classesDir, String classpath, Process process, Path childTemp) {
         this.childTemp = childTemp;
         this.sourceDir = sourceDir;
@@ -147,6 +150,13 @@ public final class WatchedApp implements AutoCloseable {
         private boolean mavenLayout;
         private boolean childClassLoader;
         private boolean agentless;
+        private final List<String> javacOptions = new ArrayList<>();
+
+        /** Extra javac options for the first build and every later rewrite, e.g. {@code -parameters}. */
+        public Builder javacOptions(String... options) {
+            javacOptions.addAll(List.of(options));
+            return this;
+        }
         private Path childJava;
 
         /** A selected native-capability witness may use an explicitly configured child JVM. */
@@ -214,7 +224,7 @@ public final class WatchedApp implements AutoCloseable {
             String classpath = extraClasspath.isEmpty()
                     ? classesDir.toString()
                     : extraClasspath + File.pathSeparator + classesDir;
-            compile(files, classesDir, extraClasspath);
+            compile(files, classesDir, extraClasspath, javacOptions);
 
             String mainClass = "app.App";
             if (childClassLoader) {
@@ -266,6 +276,7 @@ public final class WatchedApp implements AutoCloseable {
             }
 
             WatchedApp app = new WatchedApp(sourceDir, classesDir, extraClasspath, process, childTemp);
+            app.javacOptions = List.copyOf(javacOptions);
             app.readOutputInBackground();
             return app;
         }
@@ -278,7 +289,7 @@ public final class WatchedApp implements AutoCloseable {
     public void rewrite(String simpleName, String source) throws IOException {
         Path file = sourceDir.resolve(simpleName + ".java");
         Files.writeString(file, source);
-        compile(List.of(file), classesDir, classpath);
+        compile(List.of(file), classesDir, classpath, javacOptions);
     }
 
     /**
@@ -293,12 +304,12 @@ public final class WatchedApp implements AutoCloseable {
             Files.writeString(file, entry.getValue());
             files.add(file);
         }
-        compile(files, classesDir, classpath);
+        compile(files, classesDir, classpath, javacOptions);
     }
 
     /** Compile a source that is already on disk, unchanged. */
     public void recompile(String simpleName) throws IOException {
-        compile(List.of(sourceDir.resolve(simpleName + ".java")), classesDir, classpath);
+        compile(List.of(sourceDir.resolve(simpleName + ".java")), classesDir, classpath, javacOptions);
     }
 
     public Path classesDir() {
@@ -505,9 +516,14 @@ public final class WatchedApp implements AutoCloseable {
     }
 
     private static void compile(List<Path> sources, Path outputDir, String classpath) {
+        compile(sources, outputDir, classpath, List.of());
+    }
+
+    private static void compile(List<Path> sources, Path outputDir, String classpath, List<String> options) {
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         assertNotNull(compiler, "a JDK is required to run this test");
         List<String> args = new ArrayList<>(List.of("-d", outputDir.toString(), "-nowarn"));
+        args.addAll(options);
         // Older Spring scanners cannot read newer class formats even when the
         // application runs on that JDK. Keep its fixture target explicit;
         // Spring-free/newer-framework runs can opt into the worker's format.

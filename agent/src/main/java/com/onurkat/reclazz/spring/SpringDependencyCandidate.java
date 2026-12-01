@@ -12,10 +12,16 @@ final class SpringDependencyCandidate extends ClassLoader {
     private SpringDependencyCandidate(ClassLoader parent) { super(parent); }
 
     static Object descriptor(Class<?> owner, Class<?> dependency, String qualifier, ClassLoader spring) throws Exception {
+        return descriptor(owner, dependency, qualifier, spring, null);
+    }
+
+    /** With a parameter name, Spring's name-based tie-break sees the saved parameter's name, as at startup. */
+    static Object descriptor(Class<?> owner, Class<?> dependency, String qualifier, ClassLoader spring, String parameterName) throws Exception {
         ClassWriter w = new ClassWriter(0);
         String name = "com.onurkat.reclazz.metadata.ConstructorArgument";
         w.visit(V17, ACC_PUBLIC | ACC_SYNTHETIC, name.replace('.', '/'), null, "java/lang/Object", null);
         MethodVisitor m = w.visitMethod(ACC_PUBLIC | ACC_STATIC, "argument", "(" + Type.getDescriptor(dependency) + ")V", null, null);
+        if (parameterName != null) m.visitParameter(parameterName, 0);
         if (qualifier != null) {
             var annotation = m.visitParameterAnnotation(0, "Lorg/springframework/beans/factory/annotation/Qualifier;", true);
             annotation.visit("value", qualifier);

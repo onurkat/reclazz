@@ -37,9 +37,11 @@ public final class SpringConstructorSave {
     public static void endSave() { prepared.remove(); }
 
     private record Candidate(Object factory, String name, Object incoming, Class<?> type) { }
-    private record Binding(SpringConstructorExtension.Slot slot, Class<?> dependency, Candidate candidate) { }
+    /** A null candidate is a tie among {@code ties}; Spring breaks it once the incoming definitions are registered. */
+    private record Binding(SpringConstructorExtension.Slot slot, Class<?> dependency, Candidate candidate, List<Candidate> ties) { }
     private record Owner(Object factory, String name, Class<?> type, Object old, Object raw, Object merged,
-                         ConcurrentMap<String,Object> singletons, Constructor<?> ctor, List<Binding> bindings) { }
+                         ConcurrentMap<String,Object> singletons, Constructor<?> ctor, List<Binding> bindings, Set<Integer> removed,
+                         Map<String,Object> removedBeans) { }
 
     public static Map<String,String> apply(Map<String,byte[]> bytes, ClassLookup.LoadedClasses loaded, Supplier<List<Object>> contextSource) {
         List<Object> contexts = null;
@@ -94,6 +96,10 @@ public final class SpringConstructorSave {
             for (var candidate : registered) bean(candidate.factory, candidate.name);
             for (Owner owner : owners) {
                 subject = owner.type.getName();
+                resolveTies(owner);
+            }
+            for (Owner owner : owners) {
+                subject = owner.type.getName();
                 var replacement = new Replacement(owner);
                 replacement.stage();
                 staged.add(replacement);
@@ -102,6 +108,7 @@ public final class SpringConstructorSave {
             var replacements = new IdentityHashMap<Object,Object>();
             for (Replacement r : staged) replacements.put(r.owner.old, r.next);
             SpringBeanReloader.healStaleReferences(contexts, replacements);
+            for (Replacement r : staged) r.forgetRemovedDependencies();
             prepared.set(Collections.newSetFromMap(new IdentityHashMap<>()));
             for (Replacement r : staged) {
                 prepared.get().add(r.next);
@@ -176,9 +183,8 @@ public final class SpringConstructorSave {
         ctor.setAccessible(true);
         var source = new org.objectweb.asm.tree.ClassNode();
         new ClassReader(rawBytes).accept(source, ClassReader.SKIP_FRAMES);
-        var slots = SpringConstructorExtension.assignments(source, ctor, baseline);
-        if (supplier instanceof Creation last) require(slots.containsAll(last.bindings.stream().map(Binding::slot).toList()),
-                "removing or changing a previously admitted dependency");
+        var plan = SpringConstructorExtension.assignments(source, ctor, baseline);
+        var slots = plan.added();
         List<Binding> bindings = new ArrayList<>();
         for (var slot : slots) {
             Class<?> dep = Class.forName(Type.getType(slot.descriptor()).getClassName(), false, type.getClassLoader());
@@ -217,18 +223,88 @@ public final class SpringConstructorSave {
                 if (SpringDependencyCandidate.matches(candidate.factory, candidate.name, candidate.incoming, descriptor))
                     matched.add(candidate);
             }
-            require(matched.size() == 1, "dependency " + dep.getName() + " candidates " + labels(candidates));
-            Candidate chosen = matched.get(0);
-            if (chosen.incoming != null) {
-                Candidate previous = incoming.stream().filter(c -> c.factory == factory && c.name.equals(chosen.name)).findFirst().orElse(null);
-                require(previous == null || previous.type == chosen.type, "competing incoming definitions: " + chosen.name);
-                if (previous == null) incoming.add(chosen);
+            require(!matched.isEmpty() && (matched.size() == 1 || !plan.debugNamesOnly()), "dependency " + dep.getName() + " candidates " + labels(candidates));
+            Candidate chosen = matched.size() == 1 ? matched.get(0) : null;
+            // Every component the save brings is a bean after a restart, chosen or not. Probing loaded its class,
+            // so the ordinary new-class registration would no longer see it as new: register it here.
+            for (Candidate proposed : candidates) {
+                if (proposed.incoming == null) continue;
+                Candidate previous = incoming.stream().filter(c -> c.factory == factory && c.name.equals(proposed.name)).findFirst().orElse(null);
+                require(previous == null || previous.type == proposed.type, "competing incoming definitions: " + proposed.name);
+                if (previous == null) incoming.add(proposed);
             }
-            bindings.add(new Binding(slot, dep, chosen));
+            bindings.add(new Binding(slot, dep, chosen, chosen == null ? List.copyOf(matched) : List.of()));
         }
         Object map = Reflect.readField(factory, "singletonObjects");
         require(map instanceof ConcurrentMap<?,?>, "singleton registry unavailable");
-        return new Owner(factory, name, type, old, raw, merged, (ConcurrentMap<String,Object>)map, ctor, bindings);
+        return new Owner(factory, name, type, old, raw, merged, (ConcurrentMap<String,Object>)map, ctor, bindings,
+                plan.removed().keySet(), removedBeans(factory, name, type, old, plan, supplier));
+    }
+
+    /**
+     * The exact singletons the owner stops receiving through its constructor, by bean name: the value a removed
+     * parameter left in its physical field, and the dependencies an earlier save added. Matched by identity against
+     * the owner's registered dependencies, never by type, so an edge another injection point needs is not touched.
+     */
+    private static Map<String,Object> removedBeans(Object factory, String name, Class<?> type, Object old,
+                                                   SpringConstructorExtension.Plan plan, Object supplier) throws Exception {
+        List<Object> values = new ArrayList<>();
+        for (String fieldName : plan.removed().values()) {
+            java.lang.reflect.Field field = null;
+            for (var candidate : ReflectionBridge.physicalDeclaredFields(type)) if (candidate.getName().equals(fieldName)) field = candidate;
+            require(field != null, "removed dependency field unavailable: " + fieldName);
+            field.setAccessible(true);
+            Object value = field.get(old);
+            if (value != null) values.add(value);
+        }
+        Map<String,Object> result = new LinkedHashMap<>();
+        if (supplier instanceof Creation last) for (Binding binding : last.bindings) {
+            Object value = singleton(binding.candidate.factory, binding.candidate.name);
+            if (value != null) result.put(binding.candidate.name, value);
+        }
+        for (String dependency : (String[]) named(factory, "getDependenciesForBean", name)) {
+            Object value = singleton(factory, dependency);
+            for (Object removed : values) if (value == removed) result.put(dependency, value);
+        }
+        return result;
+    }
+
+    private static Object singleton(Object factory, String name) throws Exception {
+        for (Object level = factory; level != null; level = level.getClass().getMethod("getParentBeanFactory").invoke(level)) {
+            Object value = named(level, "getSingleton", name);
+            if (value != null) return value;
+        }
+        return null;
+    }
+
+    /**
+     * Several candidates (primary, priority, fallback, parameter name): ask the application's own factory, with the
+     * saved parameter's type, qualifier and name, so the choice is the one its Spring version makes at startup.
+     */
+    private static void resolveTies(Owner owner) throws Exception {
+        for (int k = 0; k < owner.bindings.size(); k++) {
+            Binding binding = owner.bindings.get(k);
+            if (binding.candidate != null) continue;
+            var slot = binding.slot;
+            Object descriptor = SpringDependencyCandidate.descriptor(owner.type, binding.dependency, slot.qualifier(),
+                    owner.factory.getClass().getClassLoader(), slot.parameter());
+            Set<String> chosen = new LinkedHashSet<>();
+            Object value;
+            try {
+                value = owner.factory.getClass().getMethod("resolveDependency", spring(owner.factory, "beans.factory.config.DependencyDescriptor"),
+                        String.class, Set.class, spring(owner.factory, "beans.TypeConverter"))
+                        .invoke(owner.factory, descriptor, owner.name, chosen, null);
+            } catch (java.lang.reflect.InvocationTargetException ambiguous) {
+                throw new IllegalArgumentException("dependency " + binding.dependency.getName() + " candidates "
+                        + labels(binding.ties) + " have no unique choice", ambiguous.getCause());
+            }
+            require(value != null && chosen.size() == 1, "dependency " + binding.dependency.getName() + " candidates " + labels(binding.ties));
+            String name = chosen.iterator().next();
+            Candidate candidate = binding.ties.stream().filter(c -> c.name.equals(name)).findFirst().orElse(null);
+            require(candidate != null && binding.dependency.isInstance(value), "dependency " + binding.dependency.getName()
+                    + " resolved outside its checked candidates: " + name);
+            owner.bindings.set(k, new Binding(slot, binding.dependency, candidate, List.of()));
+        }
     }
 
     private static Class<?> existingType(Object factory, String name) {
@@ -258,13 +334,15 @@ public final class SpringConstructorSave {
     }
 
     private record Creation(Object factory, String name, Class<?> type, Constructor<?> ctor,
-                            List<Binding> bindings) implements Supplier<Object> {
+                            List<Binding> bindings, Set<Integer> removed) implements Supplier<Object> {
         Object construct(Set<String> dependencies) throws Exception {
             Object[] args = new Object[ctor.getParameterCount()];
             Class<?> parameter = spring(factory,"core.MethodParameter");
             Class<?> descriptor = spring(factory,"beans.factory.config.DependencyDescriptor");
             var resolve = factory.getClass().getMethod("resolveDependency",descriptor,String.class,Set.class,spring(factory,"beans.TypeConverter"));
             for (int i = 0; i < args.length; i++) {
+                // The physical body only stores a removed dependency (proven by digest); null is what a restart leaves there.
+                if (removed.contains(i)) continue;
                 Object p = parameter.getConstructor(Constructor.class,int.class).newInstance(ctor,i);
                 Object d = descriptor.getConstructor(parameter,boolean.class).newInstance(p,true);
                 args[i] = resolve.invoke(factory,d,name,dependencies,null);
@@ -309,7 +387,7 @@ public final class SpringConstructorSave {
 
         Replacement(Owner owner) {
             this.owner = owner;
-            creation = new Creation(owner.factory, owner.name, owner.type, owner.ctor, List.copyOf(owner.bindings));
+            creation = new Creation(owner.factory, owner.name, owner.type, owner.ctor, List.copyOf(owner.bindings), Set.copyOf(owner.removed));
         }
         void stage() throws Exception {
             Object instance = creation.construct(edges);
@@ -329,6 +407,47 @@ public final class SpringConstructorSave {
             swapped = owner.singletons.replace(owner.name,owner.old,next);
             require(swapped, "owner changed during publication");
             creation.register(edges);
+        }
+        /** A restart registers only the dependencies the new constructor takes; drop the edges of removed ones. */
+        @SuppressWarnings("unchecked")
+        void forgetRemovedDependencies() {
+            try {
+                Object dependents = Reflect.readField(owner.factory, "dependentBeanMap");
+                Object dependencies = Reflect.readField(owner.factory, "dependenciesForBeanMap");
+                if (!(dependents instanceof Map<?,?> byDependency) || !(dependencies instanceof Map<?,?> byOwner)) return;
+                synchronized (byDependency) {
+                    Set<String> current = (Set<String>) ((Map<String,Set<String>>) byOwner).get(owner.name);
+                    if (current == null) return;
+                    synchronized (byOwner) {
+                        for (var removed : owner.removedBeans.entrySet()) {
+                            String stale = removed.getKey();
+                            if (edges.contains(stale) || stillNeeded(stale, removed.getValue())) continue;
+                            current.remove(stale);
+                            Set<String> owners = ((Map<String,Set<String>>) byDependency).get(stale);
+                            if (owners != null) owners.remove(owner.name);
+                        }
+                    }
+                }
+            } catch (RuntimeException unavailable) {
+                // An unknown registry layout keeps the extra edge: one avoidable re-creation, never a wrong instance.
+            }
+        }
+        /** The replacement still holds the bean in a field (field or setter injection), or depends-on names it. */
+        private boolean stillNeeded(String bean, Object value) {
+            try {
+                String[] dependsOn = (String[]) owner.merged.getClass().getMethod("getDependsOn").invoke(owner.merged);
+                if (dependsOn != null && Arrays.asList(dependsOn).contains(bean)) return true;
+                for (Class<?> level = next.getClass(); level != null && level != Object.class; level = level.getSuperclass()) {
+                    for (var field : ReflectionBridge.physicalDeclaredFields(level)) {
+                        if (Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+                        field.setAccessible(true);
+                        if (field.get(next) == value) return true;
+                    }
+                }
+                return false;
+            } catch (Exception | LinkageError unreadable) {
+                return true; // Unknown: keep the edge, which costs at most one extra re-creation.
+            }
         }
         void restore() throws Exception {
             if (swapped) owner.singletons.replace(owner.name,next,owner.old);

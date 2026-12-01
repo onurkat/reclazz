@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Now applies without a restart
 
+- **Adding a constructor dependency in the middle, removing one, and services with initialized final fields (Spring).** A service using constructor injection, such as Lombok's `@RequiredArgsConstructor`, now picks up a new `private final` dependency wherever you declare it, drops a dependency you removed, and keeps working when it has fields like `private final Map<String, X> cache = new ConcurrentHashMap<>();`, which start fresh as after a restart. Parameters are matched by name, and when several beans fit, Spring makes the same choice it makes at startup. A constructor with real logic (a condition, a loop, a call) still asks for a restart and says why.
 - **SAP Commerce `@Value` properties with a default.** Change a key in a properties file and a `@Value("${key:fallback}")` field or setter with a plain text default gets the new value, the same one a restart would give. Removing the key, or a default that holds another placeholder or an expression, still asks for a restart.
 
 ## [1.14.0] - 2026-11-30
