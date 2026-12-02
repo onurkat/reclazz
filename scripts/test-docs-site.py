@@ -577,22 +577,19 @@ class LocalizedLandingTest(unittest.TestCase):
             page=self.page(route)
             self.assertIn('https://manuals.jrebel.com/jrebel/misc/integrations.html',Document(page).links)
             self.assertIn('https://www.jrebel.com/products/jrebel/chat-pricing-request',Document(page).links)
-    def test_demo_captions_use_the_localized_film_without_duplicate_native_subtitles(self):
+    def test_demo_films_carry_no_caption_tracks(self):
+        # The films have their step text burned in and no sound. A caption track only repeats it, and a phone set to
+        # another language picked that language's track over the page's (Turkish captions on the English home page).
         from website.check import ContentTree
         for name, content in self.output.items():
-            if not name.endswith('.html'):
-                continue
-            text = DocumentationBuildTest.markup(content)
-            if '<track' in text:
-                tracks = [n['attrs'] for n in ContentTree(text).nodes if n['tag']=='track']
-                self.assertFalse(any(t.get('kind')=='captions' and 'default' in t for t in tracks), name)
+            if name.endswith('.html'):
+                self.assertNotIn('<track', DocumentationBuildTest.markup(content), name)
         for en,tr in (self.pairs[0], self.pairs[3]):
-            for route,lang,suffix in ((en,'en',''),(tr,'tr','-tr')):
+            for route,suffix in ((en,''),(tr,'-tr')):
                 nodes = ContentTree(self.page(route)).nodes
                 video = next(n['attrs'] for n in nodes if n['tag']=='video')
                 self.assertEqual('/assets/setup/live-reload'+suffix+'.webm', video['data-src'])
-                self.assertIn('/assets/setup/price-reload.'+lang+'.vtt',
-                              [n['attrs']['src'] for n in nodes if n['tag']=='track' and n['attrs'].get('srclang')==lang])
+                self.assertIn('aria-describedby', video, route)
     def test_missing_translation_rejected(self):
         from website import localized
         with self.assertRaisesRegex(ValueError,'missing.key'):
