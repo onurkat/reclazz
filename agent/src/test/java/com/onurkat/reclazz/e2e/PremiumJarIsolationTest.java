@@ -33,7 +33,10 @@ class PremiumJarIsolationTest extends TransformTestBase {
         Files.writeString(tmp.resolve("config/local.properties"), "example=before\n");
         for (String name : List.of("core", "web")) {
             Path ext = Files.createDirectories(tmp.resolve("bin/custom/" + name));
-            Files.createDirectories(ext.resolve("classes"));
+            // Core's package directory exists before the agent starts: a package directory created by the probe's
+            // compile can race the edit after it on Windows (about 1 in 65 under load). That watcher race is tracked
+            // in .collab/BACKLOG.md and is not this test's subject.
+            Files.createDirectories(ext.resolve(name.equals("core") ? "classes/com/example" : "classes"));
             Files.writeString(ext.resolve("extensioninfo.xml"), "<extensioninfo><extension name='" + name + "'>"
                     + (name.equals("web") ? "<requires-extension name='core'/>" : "") + "</extension></extensioninfo>");
         }
