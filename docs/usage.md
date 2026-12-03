@@ -228,17 +228,22 @@ Use this option when you run the SAP Commerce server **outside of IntelliJ** (e.
 
 ### How It Works
 
-You add the `-javaagent` flag to your Hybris Tomcat configuration. The Java agent loads inside the SAP Commerce JVM, watches for compiled `.class` files, and hot-swaps them when you run `ant build`.
+You add the `-javaagent` flag to your Hybris Tomcat configuration. The Java agent loads inside the SAP Commerce JVM. With `autoCompile=true` it watches your extensions' sources and compiles each saved `.java` file itself; without that option it watches the `.class` files `ant build` writes and hot-swaps them.
 
 ### Setup
 
-Edit `hybris/config/local.properties` and add the Java agent to `tomcat.javaoptions`, preserving any existing options in that value:
+Follow the numbered [manual setup](sap-commerce.md#enable-it-from-the-shell) in the SAP Commerce guide. In short:
 
-**Any JDK 17+ (works for structural reloads too):**
+1. Keep the Java agent jar at a fixed path, `~/.reclazz/agent/reclazz-agent.jar`, not inside the versioned IntelliJ plugin directory.
+2. Edit the properties file the server reads last: `hybris/config/local.properties`, or `95-local.properties` in the directory named by `hybris.optional.config.dir` (or `HYBRIS_OPT_CONFIG_DIR`) when that is set.
+3. Append the Java agent to **both** `tomcat.javaoptions` and `tomcat.debugjavaoptions`, keeping their current values (the debug value carries the JDWP flags):
 
-```properties
-tomcat.javaoptions=-javaagent:/path/to/reclazz-agent.jar
-```
+   ```properties
+   tomcat.javaoptions=<current value> -javaagent:/absolute/path/reclazz-agent.jar=autoCompile=true
+   tomcat.debugjavaoptions=<current value> -javaagent:/absolute/path/reclazz-agent.jar=autoCompile=true
+   ```
+
+4. Run `ant server`, then start the server and wait for `Reclazz is active. Watching for changes...`.
 
 `hybrisHome=` is optional under `hybrisserver.sh`: the Java agent reads SAP Commerce's
 own `HYBRIS_BIN_DIR` startup property. Use the explicit override when starting the
@@ -256,27 +261,15 @@ limited to members that existed at boot time. See
 [Companion-class caveat](#companion-class-reflective-visibility-caveat)
 below for details.
 
-**JetBrains Runtime / DCEVM (full reflective visibility):**
-
-```properties
-tomcat.javaoptions=-javaagent:/path/to/reclazz-agent.jar -XX:+AllowEnhancedClassRedefinition
-```
-
+**JetBrains Runtime / DCEVM (full reflective visibility):** add
+`-XX:+AllowEnhancedClassRedefinition` after the Java agent in both properties.
 Enhanced redefinition applies structural changes to the original
 `Class` object itself, so reflection and reflective caches see new
 members without restart.
 
-> **Tip:** If you already have debug options configured, you can append the Java agent to `tomcat.debugjavaoptions` instead. This property is applied when you start the server in debug mode:
->
-> ```properties
-> tomcat.debugjavaoptions=-javaagent:/path/to/reclazz-agent.jar -Xdebug -Xnoagent -Xrunjdwp:transport=dt_socket,server=y,address=8000,suspend=n
-> ```
-
 ### Finding the Agent JAR Path
 
-The location of `reclazz-agent.jar` depends on how you installed Reclazz:
-
-- **Installed via IntelliJ plugin:** The Java agent JAR is bundled inside the plugin directory. You can find it at:
+- **Installed via IntelliJ plugin:** copy the bundled jar to `~/.reclazz/agent/reclazz-agent.jar`; the plugin keeps that copy up to date. The bundled jar is at:
 
   ```
   # macOS
@@ -289,9 +282,9 @@ The location of `reclazz-agent.jar` depends on how you installed Reclazz:
   %APPDATA%\JetBrains\IntelliJIdea<version>\plugins\reclazz\agent\reclazz-agent.jar
   ```
 
-- **Downloaded from GitHub:** Use the absolute path wherever you saved the JAR.
+- **Downloaded from GitHub:** `reclazz-agent-X.Y.Z.jar` from the release assets, saved at a fixed absolute path.
 
-- **Built from source:** Use the absolute path to `agent/build/libs/reclazz-agent.jar`.
+- **Built from source:** `agent/build/libs/agent-X.Y.Z.jar` (not the `-thin` or `-core` jar).
 
 ### Agent Arguments
 

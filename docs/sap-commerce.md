@@ -5,12 +5,165 @@
 1. In IntelliJ IDEA, open **Settings → Plugins → Marketplace**, search **Reclazz** and choose **Install**. Restart IntelliJ if prompted.
 2. Open your SAP Commerce project. The setup wizard opens on first use. Choose **Tools → Set Up Reclazz** to reopen it.
 3. In the wizard, choose **Install Reclazz** to add the bundled Java agent. You can also enable the project and choose **Install Java Agent** under **Settings → Tools → Reclazz**.
-4. Follow the setup check: if it reports different wrapper options, regenerate them with `ant server`, then restart the development server. See the [command-line steps](#enable-it-from-the-shell) if you need help with those commands.
+4. Follow the setup check: if it reports different wrapper options, regenerate them with `ant server`, then restart the development server. To set it up without the wizard, follow the [manual setup](#enable-it-from-the-shell).
 5. Choose **Check setup**. Once the Java agent connects, change an existing method, compile with your usual build, and repeat the same application action.
 
 It worked when the running server returns your changed result without another restart. The check reports suggested fixes; it does not silently repair them.
 
 [Install from Marketplace](https://plugins.jetbrains.com/plugin/33498-reclazz) · [Türkçe kurulum rehberi](https://reclazz.com/tr/sap-commerce-kurulum/)
+
+## Manual setup without the wizard<a id="enable-it-from-the-shell"></a>
+
+Use these steps when you prefer to edit the server's startup properties yourself,
+or when the server is set up without IntelliJ IDEA (a terminal, a headless
+machine, an AI assistant). They do by hand what **Install Java Agent** does.
+`HYBRIS_HOME` below is the full path of your installation's `hybris` directory.
+Reclazz is for development servers only; these lines stay on your machine.
+
+**Why the properties, not wrapper.conf.** A SAP Commerce server starts through the
+Tanuki wrapper, and `tomcat/conf/wrapper.conf` is generated: a `-javaagent` line
+added there by hand disappears, with no error, the next time `ant` regenerates
+it. The platform's own `tomcat.javaoptions` (normal start) and
+`tomcat.debugjavaoptions` (debug start) are copied into the generated
+configuration, so a Java agent written there survives every regeneration.
+
+### 1. Put the Java agent jar at a fixed path
+
+The server reads the jar at every start, and a missing jar stops the JVM from
+starting at all. Do not point the server at the IntelliJ plugin directory: its
+name changes with every IntelliJ version. Use `~/.reclazz/agent/reclazz-agent.jar`
+(Windows: `%USERPROFILE%\.reclazz\agent\reclazz-agent.jar`).
+
+- **With the IntelliJ plugin installed**, copy its bundled jar there. The plugin
+  keeps this copy up to date when the plugin is updated. The bundled jar is at
+  `reclazz/agent/reclazz-agent.jar` inside the IDE's plugins directory:
+
+  ```
+  macOS    ~/Library/Application Support/JetBrains/IntelliJIdea<version>/plugins/reclazz/agent/reclazz-agent.jar
+  Linux    ~/.local/share/JetBrains/IntelliJIdea<version>/plugins/reclazz/agent/reclazz-agent.jar
+  Windows  %APPDATA%\JetBrains\IntelliJIdea<version>\plugins\reclazz\agent\reclazz-agent.jar
+  ```
+
+- **Without IntelliJ**, download the release jar to the same path:
+
+  ```bash
+  mkdir -p ~/.reclazz/agent
+  curl -fL -o ~/.reclazz/agent/reclazz-agent.jar \
+    https://github.com/onurkat/reclazz/releases/download/v1.15.0/reclazz-agent-1.15.0.jar
+  ```
+
+  The same jar is on Maven Central as `com.onurkat.reclazz:reclazz-agent:1.15.0`,
+  and each GitHub release has a `.sha256` file to check it against. If you
+  install the IntelliJ plugin later, it replaces this copy with its own matching version.
+
+### 2. Find the properties file the server reads last
+
+Open `HYBRIS_HOME/config/local.properties` and look for `hybris.optional.config.dir`
+(the environment variable `HYBRIS_OPT_CONFIG_DIR` sets the same directory and takes precedence).
+
+- **Not set:** edit `local.properties`.
+- **Set:** files named with a two-digit number, such as `10-local.properties`, in that directory are read after
+  `local.properties`, in name order, and a later file overrides an earlier one.
+  Create `95-local.properties` there (the file the plugin uses) and edit that.
+  Files with other names, such as `reclazz.properties`, are ignored.
+
+Before editing, note the current values of `tomcat.javaoptions` and
+`tomcat.debugjavaoptions`. The last file that sets a property decides its value;
+when no file in `config` sets one, the platform default in
+`HYBRIS_HOME/bin/platform/project.properties` applies.
+
+### 3. Append the Java agent to both properties
+
+Write both properties with their current value followed by the Java agent.
+Append, do not replace: `tomcat.debugjavaoptions` carries the JDWP flags
+(`-Xdebug`, `-Xrunjdwp:...`), and dropping them breaks debugging. Each line
+gets exactly one `-javaagent:...reclazz-agent.jar`.
+
+With the SAP Commerce 2211 defaults, `tomcat.javaoptions` is empty and the
+result looks like this (use your own absolute path; `~` is not expanded here):
+
+```properties
+tomcat.javaoptions=-javaagent:/Users/you/.reclazz/agent/reclazz-agent.jar=autoCompile=true
+tomcat.debugjavaoptions=-Djava.locale.providers=COMPAT,CLDR -Xdebug -Xnoagent -Xrunjdwp:transport=dt_socket,server=y,address=8000,suspend=n -javaagent:/Users/you/.reclazz/agent/reclazz-agent.jar=autoCompile=true
+```
+
+On Windows write the path with forward slashes, for example
+`-javaagent:C:/Users/you/.reclazz/agent/reclazz-agent.jar=autoCompile=true`:
+a backslash is an escape character in a properties file.
+
+`autoCompile=true` makes the Java agent compile each Java file you save, so a Java
+edit needs no `ant build`. Leave it out to keep compiling with `ant build`. Other
+options are listed in [Java agent arguments](usage.md#agent-arguments).
+
+`platform=hybris` and `hybrisHome=` are optional under `hybrisserver.sh`: the
+Java agent detects SAP Commerce from its own `HYBRIS_BIN_DIR` startup property.
+Set `hybrisHome=` for a JVM started another way or an intentional override;
+a conflict warns but preserves that override. Reinstall omits it only from
+the managed Tanuki line; direct IDE launch and attach keep it. Other options
+remain startup defaults before an IDE connects and while it is absent.
+On JetBrains Runtime or DCEVM add
+`-XX:+AllowEnhancedClassRedefinition` after the flag for full structural
+reloads; on JDK 24 and newer add `--sun-misc-unsafe-memory-access=allow` so
+appending an enum constant keeps working (do not add it on a JDK older than
+23: the launcher refuses to start).
+
+The path in these lines is specific to your machine, so keep the change out of
+version control (a per-developer config layer or an untracked `local.properties`).
+
+### 4. Regenerate the wrapper configuration
+
+A restart alone does not read the new properties; `ant server` copies them into
+the wrapper configuration first:
+
+```bash
+cd ${HYBRIS_HOME}/bin/platform
+. ./setantenv.sh
+ant server
+grep -c reclazz-agent tomcat/conf/wrapper.conf tomcat/conf/wrapper-debug.conf
+```
+
+Each file should report `1`. A `0` means the properties were written to a file the
+server does not read (step 2). On Windows run `setantenv.bat` and `ant server` in
+the same directory, and check the two files with `findstr reclazz-agent`.
+
+### 5. Start the server and confirm the Java agent loaded
+
+```bash
+./hybrisserver.sh          # or ./hybrisserver.sh debug for tomcat.debugjavaoptions
+```
+
+On Windows use `hybrisserver.bat`. The console shows, with your own times:
+
+```
+[Reclazz] [10:42:01] [INFO] Agent loaded via -javaagent (premain)
+[Reclazz] [10:42:09] [ OK ] Reclazz is active. Watching for changes...
+```
+
+Without the first line the Java agent was not loaded: repeat step 4. The second
+line appears when file watching begins, usually within about 30 seconds of the
+first by default. Edit only after it appears. The Java agent also writes its status port
+to `HYBRIS_HOME/.reclazz/agent.port`; IntelliJ IDEA and the MCP server connect
+through that file.
+
+### 6. Make your first reload
+
+1. Call an endpoint of a custom extension, an OCC controller for example, and
+   note its response.
+2. Change the text an existing method of that controller or its service returns.
+3. With `autoCompile=true`, save the file and wait for `Compiled ...` and then
+   `Reloaded ...` in the console. Without it, run `ant build` in
+   `HYBRIS_HOME/bin/platform` and wait for `Reloaded ...`.
+4. Call the endpoint again. It returns the new text and the server did not restart.
+
+**IntelliJ IDEA with a manual setup.** Tick **Enable Reclazz in this project** in
+**Settings → Tools → Reclazz**, but do not choose **Install Java Agent**: it would
+refuse while your hand-written line is present. That page then reports "Java agent missing from
+server startup properties", because it recognizes only the block the plugin
+writes itself; this is expected. Once the server runs, IntelliJ IDEA connects
+through `agent.port`, and **Test connection** confirms it.
+
+**To remove it,** delete only the `-javaagent:...reclazz-agent.jar...` part from
+both properties, leaving the other values, then run `ant server` and restart.
 
 ## Command-line setup for AI assistants
 
@@ -19,10 +172,9 @@ It worked when the running server returns your changed result without another re
 This is the SAP Commerce (Hybris) counterpart of
 [for-ai-agents.md](for-ai-agents.md): how an AI assistant working on a Hybris
 project enables Reclazz from the shell, verifies it, and keeps its edit-run loop
-hot instead of restarting a server that takes minutes to come up. For the full
-human setup and every Java agent argument, see the manual setup in
-[usage.md](usage.md#option-1-manual-setup); this page is the AI assistant
-recipe on top of it.
+hot instead of restarting a server that takes minutes to come up. The setup itself
+is the [manual setup](#enable-it-from-the-shell) above; every Java agent argument
+is in [usage.md](usage.md#agent-arguments).
 
 For application-level proof, see [what we test live on SAP Commerce](sap-commerce-live-tests.md):
 the default suite, separate opt-in profiles, their repeatability and the
@@ -62,58 +214,6 @@ and the same setup check runs automatically. A follow-up notification reports
 its summary. A wrapper mismatch suggests `ant server`;
 an unrelated properties-file edit alone does not require rebuilding. Apply the
 suggested fixes and check again. The check does not install or repair anything.
-
-## Why Hybris is different from Spring Boot
-
-A Spring Boot app is one JVM you start yourself, so a build plugin or a plain
-flag attaches the Java agent. A SAP Commerce server starts outside the IDE, through
-the Tanuki wrapper, and its `tomcat/conf/wrapper.conf` is generated: any
-`-javaagent` line added there by hand is wiped the next time `ant` regenerates
-the config, with no error. The supported seam is the platform's own append
-properties, `tomcat.javaoptions` and `tomcat.debugjavaoptions`, which are folded
-into the generated wrapper config. Write there and the Java agent is put back by the
-very regeneration that used to remove it.
-
-## Enable it from the shell
-
-1. Get the Java agent jar. It is on Maven Central as
-   `com.onurkat.reclazz:reclazz-agent`; resolve or download
-   `reclazz-agent-1.15.0.jar` and note its absolute path.
-
-2. Append the Java agent to the last properties layer your project reads, commonly
-   `${HYBRIS_HOME}/config/local.properties`. Append, do not replace:
-   `tomcat.debugjavaoptions` normally carries the JDWP flags, and dropping those
-   breaks debugging.
-
-   ```properties
-   tomcat.javaoptions=<your existing options> -javaagent:/abs/path/reclazz-agent.jar=platform=hybris,autoCompile=true
-   tomcat.debugjavaoptions=<your existing debug options> -javaagent:/abs/path/reclazz-agent.jar=platform=hybris,autoCompile=true
-   ```
-
-   `platform=hybris` and `hybrisHome=` are optional under `hybrisserver.sh`: the
-   Java agent detects SAP Commerce from its own `HYBRIS_BIN_DIR` startup property.
-   Set `hybrisHome=` for a JVM started another way or an intentional override;
-   a conflict warns but preserves that override. Reinstall omits it only from
-   the managed Tanuki line; direct IDE launch and attach keep it. Other options
-   remain startup defaults before an IDE connects and while it is absent.
-   On JetBrains Runtime or DCEVM add
-   `-XX:+AllowEnhancedClassRedefinition` after the flag for full structural
-   reloads; on JDK 24 and newer add `--sun-misc-unsafe-memory-access=allow` so
-   appending an enum constant keeps working (do not add it on a JDK older than
-   23: the launcher refuses to start).
-
-3. Regenerate the wrapper config and restart. This is not just a restart, the
-   config has to be rebuilt from the properties first:
-
-   ```bash
-   cd ${HYBRIS_HOME}/bin/platform
-   . ./setantenv.sh
-   ant server
-   ./hybrisserver.sh    # or hybrisserver.sh debug for tomcat.debugjavaoptions
-   ```
-
-The path in these lines is specific to this machine, so keep the change out of
-version control (a per-developer config layer or an untracked `local.properties`).
 
 ## Reload one storefront instead of the server
 
@@ -289,8 +389,8 @@ plugin installed, **Tools > Set Up Reclazz** (or **Install Java Agent** in
 **Settings > Tools > Reclazz**) writes exactly these properties into the right
 config layer (`95-local.properties` when an optional config directory exists),
 preserves existing values, adds the JDK flag only when the
-server's JDK needs it, and reminds you to run `ant server`. The shell recipe
-above is for an AI assistant or a headless environment.
+server's JDK needs it, and reminds you to run `ant server`. The [manual setup](#enable-it-from-the-shell)
+is for anyone who prefers to edit the properties, an AI assistant or a headless environment.
 
 ## Verify it attached, and the edit-run loop
 
@@ -306,7 +406,8 @@ server is up. Check it machine-readably with the
 The loop on Hybris:
 
 1. Edit a `.java` file in an extension.
-2. `ant build` (or let the IDE compile). The Java agent hot-swaps the changed classes.
+2. With `autoCompile=true`, save the file: the Java agent compiles and reloads it.
+   Without it, run `ant build` (or let the IDE compile) and the Java agent hot-swaps the changed classes.
 3. Exercise the endpoint or backoffice. Only restart for what `reclazz_pending`
    reports (a changed superclass or a new extension). When the change belongs to
    one storefront, `reclazz_webapp_reload` can

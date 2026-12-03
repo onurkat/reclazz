@@ -37,7 +37,7 @@
       "level": 3,
       "title": "How It Works",
       "id": "how-it-works",
-      "body_sha256": "b1108cf7100c6cab2df080407a4fa7b8985b1153098655f49ae4947df854df3e",
+      "body_sha256": "64abb589e8cfb89d7477931c02d5a492ac55c96490a5356d27706bf2bc9f7cf7",
       "heading": "### How It Works\n"
     },
     {
@@ -50,7 +50,7 @@
       "level": 3,
       "title": "Setup",
       "id": "setup",
-      "body_sha256": "2806a55723a8da2cd58425b8fcd4da87f63c04695986c2b5245aaf74e2087639",
+      "body_sha256": "22f1a4527b2913dd35fd2988cac22d12b6e70efc532a2487e9595f76e3369ac8",
       "heading": "### Setup\n"
     },
     {
@@ -63,7 +63,7 @@
       "level": 3,
       "title": "Finding the Agent JAR Path",
       "id": "finding-the-agent-jar-path",
-      "body_sha256": "748e9f5904b246b0073a6e285e243d4adad62696132bc6d31720e8f6fde97143",
+      "body_sha256": "ce06143376f92bf8dc0b26df2743030b121337874d6e50dd0054ad3e88e5376a",
       "heading": "### Finding the Agent JAR Path\n"
     },
     {

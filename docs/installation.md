@@ -219,11 +219,18 @@ Java agent arguments and framework-specific limits: [usage](usage.md).
 
 ## SAP Commerce
 
-Follow [SAP Commerce setup](sap-commerce.md) for the correct Hybris home, launcher
-properties and compile command, or [manual setup](usage.md#option-1-manual-setup).
+The IntelliJ setup wizard does these steps for you; see [SAP Commerce setup](sap-commerce.md#install-from-marketplace).
+To do them by hand, follow the numbered [manual setup](sap-commerce.md#enable-it-from-the-shell). In short:
+
+1. Keep the Java agent jar at a fixed path, such as `~/.reclazz/agent/reclazz-agent.jar`,
+   outside versioned IDE installation folders.
+2. Append `-javaagent:<that path>=autoCompile=true` to both `tomcat.javaoptions` and
+   `tomcat.debugjavaoptions` in the properties file the server reads last, keeping their current values.
+3. Run `ant server`, start the server, and wait for `Reclazz is active. Watching for changes...`
+   in its console.
+
 Enabling the IDE plugin does not modify an already-running external server JVM;
-start it once with the configured Java agent before attempting reloads. Keep the
-server-facing Java agent jar at a stable path, outside versioned IDE installation folders.
+start it once with the configured Java agent before attempting reloads.
 
 ## Optional MCP server
 

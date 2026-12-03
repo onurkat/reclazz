@@ -105,16 +105,22 @@
 <pre><code>mkdir -p ~/.reclazz/agent
 cp ~/Library/Application\ Support/JetBrains/IntelliJIdea&lt;sürüm&gt;/plugins/reclazz/agent/reclazz-agent.jar ~/.reclazz/agent/</code></pre>
         <p>Bu konumdaki kopyayı eklenti her IDE açılışında güncel tutar; eklentiyi güncellediğinizde sunucunun Java ajanı da güncellenir.</p>
+        <p>IntelliJ kullanmıyorsanız aynı dosyayı GitHub sürümünden indirin. Sonradan eklentiyi kurarsanız eklenti bu kopyayı kendi sürümüyle değiştirir.</p>
+<pre><code>mkdir -p ~/.reclazz/agent
+curl -fL -o ~/.reclazz/agent/reclazz-agent.jar \
+  https://github.com/onurkat/reclazz/releases/download/v1.15.0/reclazz-agent-1.15.0.jar</code></pre>
 
-        <h3 id="manuel-2">Manuel 2. local.properties dosyasını elle düzenleyin</h3>
+        <h3 id="manuel-2">Manuel 2. Sunucunun başlangıç ayarlarını elle düzenleyin</h3>
         <p>SAP Commerce sunucusu Tanuki wrapper ile başlar. <code>tomcat/conf/wrapper.conf</code> her <code>ant</code> çalıştığında yeniden üretilir; oraya yazılan satır kaybolur. Doğru yer platformun kendi ayarlarıdır: <code>tomcat.javaoptions</code> (normal başlatma) ve <code>tomcat.debugjavaoptions</code> (debug başlatma).</p>
         <ol>
-            <li><code>HYBRIS_HOME/config/local.properties</code> dosyasını açın.</li>
+            <li><code>HYBRIS_HOME/config/local.properties</code> dosyasını açın ve <code>hybris.optional.config.dir</code> ayarına bakın (<code>HYBRIS_OPT_CONFIG_DIR</code> ortam değişkeni de aynı klasörü belirler ve önceliklidir). Ayar yoksa bu dosyayı düzenleyin. Ayar varsa o klasördeki iki haneli sayıyla başlayan dosyalar, örneğin <code>10-local.properties</code>, <code>local.properties</code>'ten sonra, ad sırasıyla okunur ve sonraki dosya öncekini ezer. Bu durumda o klasörde <code>95-local.properties</code> dosyasını oluşturup onu düzenleyin (eklentinin kullandığı ad). Başka adlı dosyalar, örneğin <code>reclazz.properties</code>, hiç okunmaz.</li>
+            <li>İki ayarın şu anki değerini bulun: bu ayarı en son yazan dosya geçerlidir. <code>config</code> içinde hiçbir dosya yazmıyorsa <code>HYBRIS_HOME/bin/platform/project.properties</code> içindeki platform varsayılanı geçerlidir.</li>
             <li>Bu iki ayar zaten varsa değerlerini silmeyin; Java ajanı mevcut değerin sonuna ekleyin. Özellikle <code>tomcat.debugjavaoptions</code> genelde <code>-Xdebug</code> ve <code>-Xrunjdwp:...</code> gibi debug bayraklarını taşır, silerseniz debug çalışmaz.</li>
             <li>Her iki satırda da yalnızca bir tane <code>-javaagent:...reclazz-agent.jar</code> olsun.</li>
         </ol>
 <pre><code>tomcat.javaoptions=&lt;mevcut değerler&gt; -javaagent:/Users/ad/.reclazz/agent/reclazz-agent.jar=autoCompile=true
 tomcat.debugjavaoptions=&lt;mevcut debug bayrakları&gt; -javaagent:/Users/ad/.reclazz/agent/reclazz-agent.jar=autoCompile=true</code></pre>
+        <p>Yol tam yol olmalı; <code>~</code> burada açılmaz. Windows'ta yolu ileri eğik çizgiyle yazın (<code>C:/Users/ad/.reclazz/agent/reclazz-agent.jar</code>): properties dosyasında ters eğik çizgi kaçış karakteridir.</p>
         <p><code>hybrisHome=</code>, <code>hybrisserver.sh</code> ile başlatmada isteğe bağlıdır: Java ajanı kurulumu SAP Commerce'in kendi <code>HYBRIS_BIN_DIR</code> bilgisinden bulur. JVM'i başka yolla başlatıyorsanız veya bilinçli bir override istiyorsanız kullanın. Açık değer çakışırsa uyarı verilir ve açık değer korunur. Managed Reinstall bu gereksiz argümanı çıkarır; doğrudan IDE başlatma ve attach açık yolu korur.</p>
         <p><code>autoCompile=true</code> kaydettiğiniz Java dosyasını <code>ant build</code> beklemeden Java ajana derletir. Elle eklenen satır başlangıç varsayımıdır; IDE Java ajana bağlandığında yukarıdaki altı canlı seçenek Settings'teki kayıtlı değerlerle eşitlenir. IDE bağlantısı yoksa başlangıç satırı geçerlidir. Canlı değişiklik satırı yeniden yazmaz. Satırlar makineye özel yol içerir; <code>local.properties</code> git'te tutuluyorsa commit etmeyin.</p>
 
@@ -137,12 +143,14 @@ tomcat.debugjavaoptions=&lt;mevcut debug bayrakları&gt; -javaagent:/Users/ad/.r
 <pre><code>cd $HYBRIS_HOME/bin/platform
 . ./setantenv.sh
 ant server
+grep -c reclazz-agent tomcat/conf/wrapper.conf tomcat/conf/wrapper-debug.conf
 ./hybrisserver.sh          # debug için: ./hybrisserver.sh debug</code></pre>
-        <p>Windows'ta aynı klasörde <code>setantenv.bat</code>, <code>ant server</code> ve <code>hybrisserver.bat</code> kullanın.</p>
+        <p><code>grep</code> her iki dosya için <code>1</code> yazmalı. <code>0</code> görürseniz satırları sunucunun okumadığı bir dosyaya yazmışsınızdır (Manuel 2'nin ilk maddesi). Windows'ta aynı klasörde <code>setantenv.bat</code>, <code>ant server</code> ve <code>hybrisserver.bat</code> kullanın, kontrol için <code>findstr reclazz-agent</code> yazın.</p>
         <p>Sunucu açılırken konsolda Reclazz satırlarını görmelisiniz:</p>
-<pre><code>[Reclazz] [INFO] Agent loaded via -javaagent (premain)
-[Reclazz] [ OK ] Reclazz is active. Watching for changes...
-[Reclazz] [INFO] Watching ... directories</code></pre>
+<pre><code>[Reclazz] [10:42:01] [INFO] Agent loaded via -javaagent (premain)
+[Reclazz] [10:42:09] [INFO] Watching ... directories
+[Reclazz] [10:42:09] [ OK ] Reclazz is active. Watching for changes...</code></pre>
+        <p>Saatler sizde farklı olur. İzleme varsayılan olarak genelde ilk satırdan sonraki 30 saniye içinde başlar; ilk değişikliği son satırı gördükten sonra yapın.</p>
         <p>Bu satırlar yoksa Java ajanı yüklenmemiştir; önce Sorun giderme bölümüne bakın. IntelliJ'in alt durum çubuğundaki gösterge de "Reclazz: Connected" yazar; "Reclazz: Not connected" kalıyorsa Java ajanı sunucuya bağlanmamıştır.</p>
 
         <h2 id="ilk-deneme">4. İlk deneme</h2>
