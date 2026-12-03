@@ -55,4 +55,30 @@ class JsonPsiMcpEditor(private val project: Project) : JsonMcpEditor {
         require((verified.findProperty(serversKey)?.value as? JsonObject)?.findProperty("reclazz")?.value?.text==entry.json()) { "MCP entry validation failed" }
         return after
     }
+    override fun remove(text: String, serversKey: String): String {
+        if(text.isBlank())return text
+        val root=parse(text)
+        val servers=root.findProperty(serversKey)?.value as? JsonObject ?: return text
+        val old=servers.findProperty("reclazz") ?: return text
+        // The entry and one comma go; a comment between them stays where it is.
+        val entry=old.textRange.startOffset to old.textRange.endOffset
+        val next=PsiTreeUtil.skipWhitespacesAndCommentsForward(old)?.takeIf { it.node.elementType==JsonElementTypes.COMMA }
+        val previous=if(next==null) PsiTreeUtil.skipWhitespacesAndCommentsBackward(old)?.takeIf { it.node.elementType==JsonElementTypes.COMMA } else null
+        val comma=(next ?: previous)?.let { it.textRange.startOffset to it.textRange.endOffset }
+        val ranges=when {
+            comma==null -> listOf(entry)
+            next!=null && text.substring(entry.second,comma.first).isBlank() -> listOf(entry.first to comma.second)
+            previous!=null && text.substring(comma.second,entry.first).isBlank() -> listOf(comma.first to entry.second)
+            else -> listOf(entry,comma).sortedBy { it.first }
+        }.map { (from,to) ->
+            // A range on lines of its own goes with those lines, so no blank line is left behind.
+            val lineStart=text.lastIndexOf('\n',from-1)+1
+            val lineEnd=text.indexOf('\n',to).let { if(it<0)text.length else it+1 }
+            if(text.substring(lineStart,from).isBlank() && text.substring(to,lineEnd).isBlank()) lineStart to lineEnd else from to to
+        }
+        var after=text
+        for((from,to) in ranges.asReversed()) after=after.removeRange(from,to)
+        require((parse(after).findProperty(serversKey)?.value as? JsonObject)?.findProperty("reclazz")==null) { "MCP entry removal failed" }
+        return after
+    }
 }

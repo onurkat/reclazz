@@ -19,7 +19,7 @@ import java.nio.file.Path
  * Everything here is a pure function of [SetupFacts], so every branch is unit-tested without an IDE. The wizard does not
  * judge the user's own configuration; a step is Done when its own result is in place.
  */
-internal data class AssistantFact(val client: McpClient, val detected: Boolean, val connected: Boolean)
+internal data class AssistantFact(val client: McpClient, val detected: Boolean, val connected: Boolean, val inProject: Boolean = connected)
 
 internal data class SetupFacts(
     val enabled: Boolean,
@@ -49,6 +49,7 @@ internal sealed class SetupAction(val label: String) {
     object RunAntServer : SetupAction("Run ant server")
     object CancelAntServer : SetupAction("Stop ant server")
     class ConnectAssistant(val client: McpClient) : SetupAction("Connect ${client.display.substringBefore(" (")}")
+    class DisconnectAssistant(val client: McpClient) : SetupAction("Disconnect ${client.display.substringBefore(" (")}")
     object SkipAssistant : SetupAction("Skip")
     object CheckAgain : SetupAction("Check again")
 }
@@ -118,7 +119,8 @@ internal object SetupFlow {
             val choices = f.assistants.filterNot { it.connected }.sortedByDescending { it.detected }
                 .map { SetupAction.ConnectAssistant(it.client) }
             when {
-                connected.isNotEmpty() -> StepStatus.Done("Connected: ${connected.joinToString { it.client.display.substringBefore(" (") }}.", choices)
+                connected.isNotEmpty() -> StepStatus.Done("Connected: ${connected.joinToString { it.client.display.substringBefore(" (") }}.",
+                    choices + connected.filter { it.inProject }.map { SetupAction.DisconnectAssistant(it.client) })
                 f.assistantSkipped -> StepStatus.Skipped("Skipped earlier", choices)
                 else -> StepStatus.NeedsAction("Pick the assistant you use.",
                     choices + SetupAction.SkipAssistant)

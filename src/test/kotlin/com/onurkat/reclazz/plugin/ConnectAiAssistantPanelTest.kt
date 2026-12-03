@@ -35,6 +35,24 @@ class ConnectAiAssistantPanelTest : BasePlatformTestCase() {
         McpPanelTestUi.act(panel) { panel.previewButton.doClick() };McpPanelTestUi.act(panel) { panel.connectButton.doClick() }
         Files.list(dir).use { files -> yes(files.anyMatch { it.fileName.toString().startsWith(".mcp.json.reclazz-backup-") && Files.readString(it)==old }) }
     }
+    fun testDisconnectPreviewsThenRemovesOnlyTheReclazzEntry()=fixture { panel,dir,_ ->
+        val config=dir.resolve(".mcp.json")
+        McpPanelTestUi.act(panel) { panel.disconnectButton.doClick() };no(Files.exists(config))
+        yes(panel.status.text.contains("no Reclazz entry"),panel.status.text);eq("Disconnect",panel.disconnectButton.text)
+        Files.writeString(config,"{\"mcpServers\":{\"other\":{\"command\":\"x\"}}}")
+        McpPanelTestUi.act(panel) { panel.previewButton.doClick() };McpPanelTestUi.act(panel) { panel.connectButton.doClick() }
+        val connected=Files.readString(config);yes(connected.contains("\"reclazz\""))
+        McpPanelTestUi.act(panel) { panel.disconnectButton.doClick() }
+        eq("Remove entry",panel.disconnectButton.text);eq(connected,Files.readString(config),"Preview must not write")
+        McpPanelTestUi.act(panel) { panel.disconnectButton.doClick() }
+        eq("Disconnect",panel.disconnectButton.text);yes(panel.status.text.contains("Removed Reclazz"),panel.status.text)
+        eq("{\"mcpServers\":{\"other\":{\"command\":\"x\"}\n}}",Files.readString(config))
+        Files.list(dir).use { files -> yes(files.anyMatch { it.fileName.toString().startsWith(".mcp.json.reclazz-backup-") && Files.readString(it)==connected }) }
+        McpPanelTestUi.act(panel) { panel.previewButton.doClick() };McpPanelTestUi.act(panel) { panel.connectButton.doClick() }
+        McpPanelTestUi.act(panel) { panel.disconnectButton.doClick() };eq("Remove entry",panel.disconnectButton.text);Files.writeString(config,"{}")
+        McpPanelTestUi.act(panel) { panel.disconnectButton.doClick() }
+        yes(panel.status.text.contains("changed since preview"),panel.status.text);eq("{}",Files.readString(config))
+    }
     fun testLongPreviewDoesNotExpandDialogWidth()=fixture { panel,_,_ ->
         val width=panel.preferredSize.width
         repeat(2) { McpPanelTestUi.act(panel) { panel.previewButton.doClick() };McpPanelTestUi.act(panel) { panel.connectButton.doClick() } }

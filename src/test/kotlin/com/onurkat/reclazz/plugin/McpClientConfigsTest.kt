@@ -101,6 +101,44 @@ class McpClientConfigsTest : BasePlatformTestCase() {
         eq(Path.of("/project/.codex/config.toml"),McpClient.CODEX.path(Path.of("/project"),Path.of("/home"),false))
         eq(Path.of("/home/.codex/config.toml"),McpClient.CODEX.path(Path.of("/project"),Path.of("/home"),true))
     }
+    fun testJsonRemoveDeletesOnlyTheReclazzEntry() {
+        for(client in listOf(McpClient.CLAUDE,McpClient.CURSOR,McpClient.VSCODE)) {
+            val key=client.serversKey!!
+            val first="{\n  \"$key\": {\n    \"reclazz\": {\"command\":\"old\"},\n    // keep\n    \"other\": {\"command\":\"x\"}\n  },\n  \"tail\": 1\n}"
+            eq("{\n  \"$key\": {\n    // keep\n    \"other\": {\"command\":\"x\"}\n  },\n  \"tail\": 1\n}",JsonPsiMcpEditor(project).remove(first,key))
+            val last="{\n  \"$key\": {\n    \"other\": {},\n    \"reclazz\": {\"command\":\"old\"}\n  }\n}"
+            eq("{\n  \"$key\": {\n    \"other\": {}\n  }\n}",JsonPsiMcpEditor(project).remove(last,key))
+            eq("{\"$key\":{\"other\":1}}",JsonPsiMcpEditor(project).remove("{\"$key\":{\"reclazz\":{},\"other\":1}}",key))
+            eq("{\"$key\":{\"other\":1}}",JsonPsiMcpEditor(project).remove("{\"$key\":{\"other\":1,\"reclazz\":{}}}",key))
+            eq("{\"$key\":{}}",JsonPsiMcpEditor(project).remove("{\"$key\":{\"reclazz\":{}}}",key))
+            for(original in listOf("{\"$key\":{\"other\":{}}}","{\n  \"$key\": {\n    \"other\": {}\n  }\n}")) {
+                eq(original,JsonPsiMcpEditor(project).remove(original,key))
+                // Connect adds its own line breaks, so a round trip keeps the content, not every blank.
+                eq(original.filterNot { it.isWhitespace() },JsonPsiMcpEditor(project).remove(json(original,key),key).filterNot { it.isWhitespace() })
+            }
+            // A comment between the entry and its comma stays.
+            eq("{\"$key\": {\n    \"other\": {\"command\": \"x\"} // keep me\n}}",
+                JsonPsiMcpEditor(project).remove("{\"$key\": {\n    \"other\": {\"command\": \"x\"}, // keep me\n    \"reclazz\": {\"command\": \"y\"}\n}}",key))
+            eq("{\"$key\":{\"other\":{} /* keep */ }}",JsonPsiMcpEditor(project).remove("{\"$key\":{\"other\":{}, /* keep */ \"reclazz\":{}}}",key))
+            eq("{\"$key\":{ /* c */ \"b\":1}}",JsonPsiMcpEditor(project).remove("{\"$key\":{\"reclazz\":{} /* c */, \"b\":1}}",key))
+            eq("",JsonPsiMcpEditor(project).remove("",key))
+            eq("{\"unrelated\":{\"reclazz\":1}}",JsonPsiMcpEditor(project).remove("{\"unrelated\":{\"reclazz\":1}}",key))
+            assertFailsWith<IllegalArgumentException> { JsonPsiMcpEditor(project).remove("{\"$key\":{\"reclazz\":{}",key) }
+        }
+    }
+    fun testTomlRemoveDeletesOnlyTheReclazzTables() {
+        val prefix="# before\n[other]\nvalue = [1, 2] # keep\n\n"
+        val suffix="\n# other comment\n[mcp_servers.other]\ncommand   = 'unchanged'\n"
+        val before=prefix+"[mcp_servers.reclazz]\ncommand = 'old'\n\n[mcp_servers.reclazz.env]\nRECLAZZ_JAVA = '/java'\n"+suffix
+        val out=TomlPsiMcpEditor(project).remove(before)
+        yes(out.startsWith(prefix),out);yes(out.endsWith(suffix),out);yes(!out.contains("reclazz"),out)
+        for(original in listOf("","[other]\nx = 1\n","# only a comment","[other]\r\nx = 1\r\n")) {
+            eq(original,TomlPsiMcpEditor(project).remove(original))
+            eq(original.trimEnd(),TomlPsiMcpEditor(project).remove(toml(original)).trimEnd())
+        }
+        assertFailsWith<IllegalArgumentException> { TomlPsiMcpEditor(project).remove("[mcp_servers.\"reclazz\"]\ncommand='old'\n") }
+        assertFailsWith<IllegalArgumentException> { TomlPsiMcpEditor(project).remove("[broken\n") }
+    }
     fun testOptionalServicesAreRegistered() {
         yes(project.getService(JsonMcpEditor::class.java)!=null)
         yes(project.getService(TomlMcpEditor::class.java)!=null)

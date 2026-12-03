@@ -75,4 +75,23 @@ class TomlPsiMcpEditor(private val project: Project) : TomlMcpEditor {
         require(actual==expected) { "MCP TOML subtree validation failed" }
         return after
     }
+    override fun remove(text: String): String {
+        val ranges=ranges(parse(text))
+        if(ranges.isEmpty())return text
+        var out=text
+        for((first,last) in ranges.asReversed()) {
+            // Whole lines go when nothing else shares them; a trailing comment keeps its line.
+            val lineStart=out.lastIndexOf('\n',first-1)+1
+            val start=if(out.substring(lineStart,first).isBlank())lineStart else first
+            val newline=out.indexOf('\n',last)
+            val end=when {
+                newline>=0 && out.substring(last,newline).isBlank() -> newline+1
+                newline<0 && out.substring(last).isBlank() -> out.length
+                else -> last
+            }
+            out=out.removeRange(start,end)
+        }
+        require(ranges(parse(out)).isEmpty()) { "MCP TOML removal failed" }
+        return out
+    }
 }

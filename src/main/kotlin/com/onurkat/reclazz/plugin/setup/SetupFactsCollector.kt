@@ -32,7 +32,7 @@ internal object SetupFactsCollector {
         val settings = ReclazzSettings.getInstance(project).state.copy()
         val home = HybrisProjectDetector.findHybrisHomeNow(project)
         val version = pluginVersion()
-        val assistants = McpClient.entries.map { AssistantFact(it, connector.detected(it), connector.connected(it)) }
+        val assistants = McpClient.entries.map { AssistantFact(it, connector.detected(it), connector.connected(it), connector.connectedInProject(it)) }
         var facts = SetupFacts(
             enabled = settings.enabled,
             pluginVersion = version,

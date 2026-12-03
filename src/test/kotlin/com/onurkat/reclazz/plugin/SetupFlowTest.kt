@@ -112,10 +112,16 @@ class SetupFlowTest {
     }
 
     @Test fun aConnectedOrSkippedAssistantCompletesSetup() {
-        val connected = none.map { if (it.client == McpClient.CLAUDE) it.copy(connected = true) else it }
+        val connected = none.map { if (it.client == McpClient.CLAUDE) it.copy(connected = true, inProject = true) else it }
         val steps = SetupFlow.evaluate(sap(line, jar, antOk, assistants = connected))
         assertTrue(SetupFlow.complete(steps))
         assertEquals("Connected: Claude Code.", (steps.last().status as StepStatus.Done).summary)
+        assertEquals(listOf(McpClient.CLAUDE), (steps.last().status as StepStatus.Done).actions
+            .filterIsInstance<SetupAction.DisconnectAssistant>().map { it.client })
+        // A global entry may belong to another project: the wizard does not offer to remove it.
+        val global = none.map { if (it.client == McpClient.CURSOR) it.copy(connected = true, inProject = false) else it }
+        assertTrue((SetupFlow.evaluate(sap(line, jar, antOk, assistants = global)).last().status as StepStatus.Done).actions
+            .none { it is SetupAction.DisconnectAssistant })
         val reopened = SetupFlow.evaluate(sap(line, jar, antOk, skipped = true))
         assertTrue(SetupFlow.complete(reopened))
         val choices = (reopened.last().status as StepStatus.Skipped).actions.filterIsInstance<SetupAction.ConnectAssistant>()

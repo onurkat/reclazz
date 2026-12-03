@@ -50,6 +50,17 @@ known client references and copied setups are kept. Copied setups stay protected
 before paste. Cleanup cannot discover manually created, unregistered client configs;
 check those before confirming deletion.
 
+### Disconnect an assistant
+
+In the same dialog, select the assistant and scope, then choose **Disconnect**. The first
+click previews the config without the `reclazz` entry; **Remove entry** saves it with a
+backup next to the original. Only the Reclazz entry is removed: other servers and comments
+stay. The setup wizard offers **Disconnect** when this project's own config has the entry and
+removes it from that file only; a global Cursor or Codex entry may belong to another
+project, so remove it here, after its preview. Restart or reconnect the assistant
+afterwards. Claude Code's `claude mcp remove reclazz` also works; `codex mcp remove reclazz`
+edits only the global Codex config. Uninstalling the plugin does not edit assistant configs.
+
 Windows automatic setup refuses paths containing `&`, `%`, `^`, `!`, quotes or line
 separators because batch invocations reparse arguments. Copy also refuses dollar signs
 and backticks, whose meaning differs between PowerShell and cmd. Use a safe project

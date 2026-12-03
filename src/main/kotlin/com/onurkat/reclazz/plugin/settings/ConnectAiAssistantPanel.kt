@@ -41,6 +41,7 @@ class ConnectAiAssistantPanel internal constructor(
     internal val previewButton=JButton("Preview")
     internal val connectButton=JButton("Connect")
     internal val copyButton=JButton("Copy command / config")
+    internal val disconnectButton=JButton("Disconnect")
     internal val cleanupPreviewButton=JButton("Preview old versions")
     internal val cleanupDeleteButton=JButton("Delete listed versions")
     internal var busy=false; private set
@@ -66,6 +67,7 @@ class ConnectAiAssistantPanel internal constructor(
     private data class Copied(val prepared:AiAssistantConnector.Prepared,val text:String)
     private var preview:Connection?=null
     private var pendingCopy:Copied?=null
+    private var pendingDisconnect:McpClientConfigs.Preview?=null
     init {
         client.renderer=object:DefaultListCellRenderer() {
             override fun getListCellRendererComponent(list:JList<*>?,value:Any?,index:Int,selected:Boolean,focus:Boolean):java.awt.Component {
@@ -86,12 +88,12 @@ class ConnectAiAssistantPanel internal constructor(
         fun box(title:String,area:JTextArea)=JPanel(BorderLayout()).apply { border=BorderFactory.createTitledBorder(title);add(JScrollPane(area)) }
         add(JSplitPane(JSplitPane.HORIZONTAL_SPLIT,box("Existing config — review the current Reclazz target",before),box("Preview — only the Reclazz entry changes",after)).apply { resizeWeight=0.5 },BorderLayout.CENTER)
         add(JPanel(BorderLayout()).apply {
-            add(JPanel().apply { add(previewButton);add(connectButton);add(copyButton);add(cleanupPreviewButton);add(cleanupDeleteButton) },BorderLayout.NORTH)
+            add(JPanel().apply { add(previewButton);add(connectButton);add(copyButton);add(disconnectButton);add(cleanupPreviewButton);add(cleanupDeleteButton) },BorderLayout.NORTH)
             add(status,BorderLayout.SOUTH)
         },BorderLayout.SOUTH)
         preferredSize=Dimension(960,540)
         fun invalidatePreview() {
-            preview=null;pendingCopy=null;cleanupPreview=emptyList();cleanupCurrent=null
+            preview=null;pendingCopy=null;pendingDisconnect=null;cleanupPreview=emptyList();cleanupCurrent=null
             before.text="";after.text="";refreshControls()
         }
         client.addActionListener {
@@ -146,6 +148,22 @@ class ConnectAiAssistantPanel internal constructor(
                 }) { text -> copy(text);status.text="Copied setup; no client config was written. Its launcher version is protected from cleanup, including before you paste it." }
             }
         }
+        disconnectButton.addActionListener {
+            val pending=pendingDisconnect
+            if(pending==null) {
+                val selected=selection();invalidatePreview()
+                work({ connector.previewDisconnect(selected.client,selected.global,selected.directory) }) { result ->
+                    pendingDisconnect=result
+                    before.text=result.before?.toString(Charsets.UTF_8).orEmpty();after.text=result.after
+                    status.text="${if(selected.global) "Global (all projects)" else "Project"}: ${result.path}. Preview only: Remove entry deletes only the Reclazz entry and saves this config with a backup."
+                }
+            } else {
+                pendingDisconnect=null
+                work({ connector.disconnect(pending) }) { backup ->
+                    status.text="Removed Reclazz from ${pending.path}. "+(backup?.let { "Backup: $it. " } ?: "")+"Restart or reconnect the client to unload it."
+                }
+            }
+        }
         cleanupPreviewButton.addActionListener {
             invalidatePreview()
             work({ val current=plan();current to McpLauncherStaging.cleanupCandidates(home,current) }) { (current,candidates) ->
@@ -169,10 +187,11 @@ class ConnectAiAssistantPanel internal constructor(
     private fun refreshControls() {
         client.isEnabled=!busy;directory.isEnabled=!busy
         global.isEnabled=!busy && (client.selectedItem as McpClient).globalFile!=null
-        previewButton.isEnabled=!busy;copyButton.isEnabled=!busy;cleanupPreviewButton.isEnabled=!busy
+        previewButton.isEnabled=!busy;copyButton.isEnabled=!busy;disconnectButton.isEnabled=!busy;cleanupPreviewButton.isEnabled=!busy
         connectButton.isEnabled=!busy && preview!=null
         cleanupDeleteButton.isEnabled=!busy && cleanupPreview.isNotEmpty()
         copyButton.text=if(pendingCopy==null)"Copy command / config" else "Create and copy"
+        disconnectButton.text=if(pendingDisconnect==null)"Disconnect" else "Remove entry"
     }
     private fun <T> work(action:()->T, complete:(T)->Unit) {
         if(busy || closed)return
@@ -189,7 +208,7 @@ class ConnectAiAssistantPanel internal constructor(
                     result.fold({ value ->
                         try { complete(value) } catch(e:Exception) { status.text=e.message }
                     },{ failure ->
-                        preview=null;pendingCopy=null;cleanupPreview=emptyList()
+                        preview=null;pendingCopy=null;pendingDisconnect=null;cleanupPreview=emptyList()
                         status.text=failure.message ?: "Assistant setup could not be completed."
                     })
                     refreshControls()

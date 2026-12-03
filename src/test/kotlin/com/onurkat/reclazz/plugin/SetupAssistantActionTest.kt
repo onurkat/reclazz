@@ -37,6 +37,13 @@ class SetupAssistantActionTest : BasePlatformTestCase() {
                 assertEquals(true, runner.run(SetupAction.ConnectAssistant(McpClient.CLAUDE))?.second)
                 assertTrue(connector.connected(McpClient.CLAUDE))
                 assertEquals("other", state.setupSkips)
+                Files.writeString(configFile, Files.readString(configFile).replace("\"reclazz\"", "\"other\":{},\"reclazz\""))
+                val removed = runner.run(SetupAction.DisconnectAssistant(McpClient.CLAUDE))
+                assertEquals(true, removed?.second)
+                assertTrue(removed!!.first, removed.first.contains("backup"))
+                assertFalse(connector.connected(McpClient.CLAUDE))
+                assertTrue(Files.readString(configFile).contains("\"other\":{}"))
+                assertTrue(runCatching { runner.run(SetupAction.DisconnectAssistant(McpClient.CLAUDE)) }.isFailure)
             } finally {
                 state.setupSkips = prior
             }

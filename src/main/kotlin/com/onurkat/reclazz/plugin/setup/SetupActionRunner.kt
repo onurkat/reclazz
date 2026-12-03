@@ -20,9 +20,11 @@ internal class SetupActionRunner(private val project: Project, private val conne
 
     /** True for the actions handled here; ant server and Check again are run by the panel. */
     fun handles(action: SetupAction) = action is SetupAction.TurnOn || action is SetupAction.Install ||
-        action is SetupAction.Update || action is SetupAction.SkipAssistant || action is SetupAction.ConnectAssistant
+        action is SetupAction.Update || action is SetupAction.SkipAssistant || action is SetupAction.ConnectAssistant ||
+        action is SetupAction.DisconnectAssistant
 
-    fun writesFiles(action: SetupAction) = action is SetupAction.Install || action is SetupAction.Update || action is SetupAction.ConnectAssistant
+    fun writesFiles(action: SetupAction) = action is SetupAction.Install || action is SetupAction.Update ||
+        action is SetupAction.ConnectAssistant || action is SetupAction.DisconnectAssistant
 
     fun run(action: SetupAction): Pair<String, Boolean>? = when (action) {
         SetupAction.TurnOn -> { turnOn(); null }
@@ -40,6 +42,11 @@ internal class SetupActionRunner(private val project: Project, private val conne
             state.setupSkips = state.setupSkips.split(';').filter { it.isNotBlank() && it != "assistant" }.joinToString(";")
             val name = action.client.display.substringBefore(" (")
             "Saved ${config.path}" + (backup?.let { " (backup: ${it.fileName})" } ?: "") + ". Restart $name to load Reclazz." to true
+        }
+        is SetupAction.DisconnectAssistant -> {
+            val (path, backup) = connector.disconnectProject(action.client)
+            val name = action.client.display.substringBefore(" (")
+            "Removed Reclazz from $path" + (backup?.let { " (backup: ${it.fileName})" } ?: "") + ". Restart $name to unload it." to true
         }
         else -> null
     }

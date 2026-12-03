@@ -17,8 +17,16 @@ import java.time.format.DateTimeFormatter
 import com.onurkat.reclazz.plugin.agent.McpLauncherStaging
 
 /** Only these interfaces are referenced by the always-loaded Settings code. */
-interface JsonMcpEditor { fun merge(text: String, serversKey: String, entry: McpEntry): String }
-interface TomlMcpEditor { fun merge(text: String, entry: McpEntry): String }
+interface JsonMcpEditor {
+    fun merge(text: String, serversKey: String, entry: McpEntry): String
+    /** The text without the reclazz server; unchanged when there is none. Other servers and comments are kept. */
+    fun remove(text: String, serversKey: String): String
+}
+interface TomlMcpEditor {
+    fun merge(text: String, entry: McpEntry): String
+    /** The text without the reclazz server tables; unchanged when there are none. */
+    fun remove(text: String): String
+}
 
 data class McpEntry(val command: String, val args: List<String>, val env: Map<String,String> = emptyMap()) {
     init {

@@ -352,6 +352,11 @@ internal class SetupPanel(private val project: Project, private val wizard: Bool
                 grid.add(AssistantTile(a, fact.detected))
             }
             body.add(grid)
+            val disconnects = list.filterIsInstance<SetupAction.DisconnectAssistant>()
+            if (disconnects.isNotEmpty()) body.add(JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(14), 0)).apply {
+                isOpaque = false
+                disconnects.forEach { a -> add(ActionLink(a.label) { perform(a) }.apply { isEnabled = busy == null }) }
+            })
             if (!wizard && step.status is StepStatus.NeedsAction)
                 body.add(ActionLink("Skip this step") { perform(SetupAction.SkipAssistant) })
         }
@@ -449,6 +454,7 @@ internal class SetupPanel(private val project: Project, private val wizard: Bool
             else -> if (runner.handles(action)) {
                 if (runner.writesFiles(action)) background(when (action) {
                     is SetupAction.ConnectAssistant -> "Connecting ${action.client.display.substringBefore(" (")}..."
+                    is SetupAction.DisconnectAssistant -> "Disconnecting ${action.client.display.substringBefore(" (")}..."
                     else -> "Installing..."
                 }) { runner.run(action) ?: ("Done." to true) }
                 else runner.run(action)?.let { message = it }
