@@ -80,9 +80,14 @@ def create(root, version, commit, profile):
         ('agent', f'build/libs/agent-{version}.jar', f'reclazz-agent-{version}.jar'),
         ('mcp-server', f'build/distributions/mcp/reclazz-mcp-{version}.jar', f'reclazz-mcp-{version}.jar'),
     ):
-        shutil.copyfile(root / module / original, assets / renamed)
-        digest = hashlib.sha256((assets / renamed).read_bytes()).hexdigest()
-        (assets / (renamed + '.sha256')).write_text(f'{digest}  {renamed}\n')
+        names = [renamed]
+        if module == 'agent':
+            # The unversioned copy makes releases/latest/download/reclazz-agent.jar a stable URL.
+            names.append('reclazz-agent.jar')
+        for name in names:
+            shutil.copyfile(root / module / original, assets / name)
+            digest = hashlib.sha256((assets / name).read_bytes()).hexdigest()
+            (assets / (name + '.sha256')).write_text(f'{digest}  {name}\n')
     paths = [ASSETS.as_posix()]
     if profile != 'ci':
         signed = f'build/distributions/reclazz-{version}-signed.zip'
@@ -153,8 +158,7 @@ def github_check(root, draft_only=False):
     if evidence['profile'] not in ('local', 'distribution') or signed_path not in evidence['artifacts']:
         raise ValueError('signed ZIP was not included in this release gate')
     required = [signed_name]
-    for artifact in ('agent', 'mcp'):
-        name = f'reclazz-{artifact}-{version}.jar'
+    for name in (f'reclazz-agent-{version}.jar', 'reclazz-agent.jar', f'reclazz-mcp-{version}.jar'):
         required += [name, name + '.sha256']
     assets = release.get('assets')
     if not isinstance(assets, list) or any(not isinstance(a, dict) for a in assets):

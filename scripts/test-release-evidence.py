@@ -80,6 +80,10 @@ class GateTest(unittest.TestCase):
         self.assertEqual('1.2.3', recorded['version'])
         signed = self.root / 'build/distributions/reclazz-1.2.3-signed.zip'
         self.assertEqual(signed.read_bytes(), (self.root / evidence.ASSETS / 'reclazz-1.2.3.zip').read_bytes())
+        assets = self.root / evidence.ASSETS
+        self.assertEqual((assets / 'reclazz-agent-1.2.3.jar').read_bytes(), (assets / 'reclazz-agent.jar').read_bytes())
+        digest = (assets / 'reclazz-agent-1.2.3.jar.sha256').read_text().split()[0]
+        self.assertEqual(f'{digest}  reclazz-agent.jar\n', (assets / 'reclazz-agent.jar.sha256').read_text())
 
     def test_changed_source_or_head_is_rejected(self):
         self.capture()
@@ -136,6 +140,7 @@ class GateTest(unittest.TestCase):
     def draft(self):
         self.capture()
         names = ['reclazz-1.2.3.zip', 'reclazz-agent-1.2.3.jar', 'reclazz-agent-1.2.3.jar.sha256',
+                 'reclazz-agent.jar', 'reclazz-agent.jar.sha256',
                  'reclazz-mcp-1.2.3.jar', 'reclazz-mcp-1.2.3.jar.sha256']
         return dict(tagName='v1.2.3', isDraft=True, assets=[
             dict(name=name, state='uploaded', size=(self.root / evidence.ASSETS / name).stat().st_size)

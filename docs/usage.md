@@ -282,7 +282,7 @@ members without restart.
   %APPDATA%\JetBrains\IntelliJIdea<version>\plugins\reclazz\agent\reclazz-agent.jar
   ```
 
-- **Downloaded from GitHub:** `reclazz-agent-X.Y.Z.jar` from the release assets, saved at a fixed absolute path.
+- **Downloaded from GitHub:** `reclazz-agent.jar` from https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar (each release also has it as `reclazz-agent-X.Y.Z.jar`), saved at a fixed absolute path.
 
 - **Built from source:** `agent/build/libs/agent-X.Y.Z.jar` (not the `-thin` or `-core` jar).
 

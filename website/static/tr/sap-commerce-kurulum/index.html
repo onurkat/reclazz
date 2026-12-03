@@ -61,7 +61,7 @@
                     <tr><td>Java</td><td>JDK 17 veya üstü (SAP Commerce tarafında SapMachine 17 ve 21 test ediliyor)</td></tr>
                     <tr><td>SAP Commerce</td><td>Yerel geliştirme kurulumu; test edilen sürüm 2211</td></tr>
                     <tr><td>Reclazz Java ajanı</td><td>Eklentinin içinde gelir</td></tr>
-                    <tr><td>IntelliJ IDEA</td><td>2023.3-2026.3 arası bir sürüm, Reclazz eklentisi 1.15.0</td></tr>
+                    <tr><td>IntelliJ IDEA</td><td>2023.3-2026.3 arası bir sürüm, Reclazz eklentisi 1.15.1</td></tr>
                 </tbody>
             </table>
         </div>
@@ -105,10 +105,13 @@
 <pre><code>mkdir -p ~/.reclazz/agent
 cp ~/Library/Application\ Support/JetBrains/IntelliJIdea&lt;sürüm&gt;/plugins/reclazz/agent/reclazz-agent.jar ~/.reclazz/agent/</code></pre>
         <p>Bu konumdaki kopyayı eklenti her IDE açılışında güncel tutar; eklentiyi güncellediğinizde sunucunun Java ajanı da güncellenir.</p>
-        <p>IntelliJ kullanmıyorsanız aynı dosyayı GitHub sürümünden indirin. Sonradan eklentiyi kurarsanız eklenti bu kopyayı kendi sürümüyle değiştirir.</p>
+        <p>IntelliJ kullanmıyorsanız aynı dosyayı GitHub'dan indirin. Bu bağlantı her zaman son sürümü, sunucunun beklediği <code>reclazz-agent.jar</code> adıyla verir; güncellemek için <code>curl</code> satırını yeniden çalıştırmanız yeterli. Sonradan eklentiyi kurarsanız eklenti bu kopyayı kendi sürümüyle değiştirir.</p>
 <pre><code>mkdir -p ~/.reclazz/agent
 curl -fL -o ~/.reclazz/agent/reclazz-agent.jar \
-  https://github.com/onurkat/reclazz/releases/download/v1.15.0/reclazz-agent-1.15.0.jar</code></pre>
+  https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar</code></pre>
+        <p>Windows'ta (Komut İstemi):</p>
+<pre><code>mkdir "%USERPROFILE%\.reclazz\agent"
+curl -fL -o "%USERPROFILE%\.reclazz\agent\reclazz-agent.jar" https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar</code></pre>
 
         <h3 id="manuel-2">Manuel 2. Sunucunun başlangıç ayarlarını elle düzenleyin</h3>
         <p>SAP Commerce sunucusu Tanuki wrapper ile başlar. <code>tomcat/conf/wrapper.conf</code> her <code>ant</code> çalıştığında yeniden üretilir; oraya yazılan satır kaybolur. Doğru yer platformun kendi ayarlarıdır: <code>tomcat.javaoptions</code> (normal başlatma) ve <code>tomcat.debugjavaoptions</code> (debug başlatma).</p>

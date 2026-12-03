@@ -95,13 +95,14 @@ run `python3 scripts/release-evidence.py verify` before uploading those files.
 After the gate, the script uploads Marketplace, stages Maven, uploads Portal,
 and tags the exact checked commit. It pushes only that commit and tag, then
 immediately creates a **draft** GitHub release itself, with notes from that
-version's `CHANGELOG.md` section and all five checked assets from
+version's `CHANGELOG.md` section and all seven checked assets from
 `build/release-gate/assets/`. It checks completeness before publishing the draft.
 No CI workflow runs on the tag: the commit has already passed the gate, and the
 old tag workflow that ran the gate again kept 1.8.0 off GitHub for two hours
 after it reached the Marketplace.
-The five required assets are the agent JAR, MCP JAR, their two `.sha256` sidecars,
-and signed IDE ZIP, all named for this version. Each must appear exactly once
+The seven required assets are the agent JAR, the same agent JAR as
+`reclazz-agent.jar` (the one name without a version), the MCP JAR, a `.sha256`
+sidecar for each of the three, and the signed IDE ZIP. Each must appear exactly once
 with `state: uploaded` and a positive size; the ZIP size must match the locally
 checked ZIP. Missing, empty, pending or duplicate assets stop publication.
 
@@ -179,8 +180,10 @@ channel credentials fail before preparation and do not silently skip a channel.
 `scripts/release.sh` creates it right after pushing the tag, from the checked
 receipt: notes from that version's section of `CHANGELOG.md`
 (`scripts/changelog-section.sh`, which the script requires before it starts), the
-signed IDE ZIP, and both jars with a `.sha256` beside each:
-`reclazz-agent-X.Y.Z.jar` and `reclazz-mcp-X.Y.Z.jar`.
+signed IDE ZIP, and the jars with a `.sha256` beside each:
+`reclazz-agent-X.Y.Z.jar`, the same agent as `reclazz-agent.jar` (so
+`releases/latest/download/reclazz-agent.jar` is a stable link to the latest
+agent), and `reclazz-mcp-X.Y.Z.jar`.
 
 Before releasing, `./gradlew :mcp-server:test :mcp-server:mcpRelease` locally stages
 `mcp-server/build/distributions/mcp/reclazz-mcp-X.Y.Z.jar` and its checksum.
@@ -192,7 +195,7 @@ older releases are not retroactively changed. See [MCP installation](mcp-server.
 Signing stays on your machine: the private key and its passphrase are
 deliberately not repository secrets, which is one more reason the release is
 made locally rather than by a tag workflow. The draft is published only after
-all five assets are checked, so a failure leaves a draft instead of a publicly
+all seven assets are checked, so a failure leaves a draft instead of a publicly
 incomplete release.
 
 The agent jar is the other reason for it. Somebody using Reclazz without

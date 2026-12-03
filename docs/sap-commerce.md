@@ -44,15 +44,26 @@ name changes with every IntelliJ version. Use `~/.reclazz/agent/reclazz-agent.ja
   Windows  %APPDATA%\JetBrains\IntelliJIdea<version>\plugins\reclazz\agent\reclazz-agent.jar
   ```
 
-- **Without IntelliJ**, download the release jar to the same path:
+- **Without IntelliJ**, download the latest release jar to the same path. Each
+  GitHub release carries the agent as `reclazz-agent.jar` too, so this link
+  always gives the latest version under the name the server expects:
 
   ```bash
   mkdir -p ~/.reclazz/agent
   curl -fL -o ~/.reclazz/agent/reclazz-agent.jar \
-    https://github.com/onurkat/reclazz/releases/download/v1.15.0/reclazz-agent-1.15.0.jar
+    https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar
   ```
 
-  The same jar is on Maven Central as `com.onurkat.reclazz:reclazz-agent:1.15.0`,
+  On Windows (Command Prompt):
+
+  ```bat
+  mkdir "%USERPROFILE%\.reclazz\agent"
+  curl -fL -o "%USERPROFILE%\.reclazz\agent\reclazz-agent.jar" https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar
+  ```
+
+  To update later, run the `curl` line again.
+
+  The same jar is on Maven Central as `com.onurkat.reclazz:reclazz-agent:1.15.1`,
   and each GitHub release has a `.sha256` file to check it against. If you
   install the IntelliJ plugin later, it replaces this copy with its own matching version.
 

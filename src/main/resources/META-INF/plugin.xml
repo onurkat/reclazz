@@ -113,6 +113,16 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>1.15.1</h3>
+        <p><b>New</b></p>
+        <ul>
+            <li><b>Disconnect an AI assistant.</b> The Connect AI assistant dialog (<b>Settings → Tools → Reclazz</b>) now has a <b>Disconnect</b> button for an assistant connected to the Reclazz MCP server. The first click shows the file as it will be, <b>Remove entry</b> then deletes only the Reclazz entry after a backup, and other MCP servers and comments stay as they were. The setup wizard removes an entry it finds in the project's own file; a global entry is removed from Settings, since other projects may use it.</li>
+        </ul>
+        <p><b>SAP Commerce setup without the wizard</b></p>
+        <ul>
+            <li><b>One numbered manual setup.</b> The guide now walks through every step the <b>Install Java Agent</b> button does: a fixed jar path, the properties file the server reads last (including the optional config directory, where a line in the wrong file was silently ignored), appending the agent to both start options, <code>ant server</code> with a check of <code>wrapper.conf</code>, the console lines to expect, and the first reload.</li>
+            <li><b>A stable download link for the Java agent.</b> Each GitHub release now also carries the agent as <code>reclazz-agent.jar</code>, so <a href="https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar">https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar</a> always downloads the latest agent under the name the server's properties expect. No renaming, and the same command updates it.</li>
+        </ul>
         <h3>1.15.0</h3>
         <p><b>Now applies without a restart</b></p>
         <ul>

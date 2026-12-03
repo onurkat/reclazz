@@ -196,6 +196,9 @@ else
         echo
         echo "\`reclazz-agent-$version.jar\` is the agent on its own, for use without the"
         echo "IntelliJ plugin: add it to a JVM with \`-javaagent:reclazz-agent-$version.jar=...\`."
+        echo "\`reclazz-agent.jar\` is the same file under a fixed name, so"
+        echo "https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar always"
+        echo "downloads the latest agent."
         echo "\`reclazz-$version.zip\` is the signed IntelliJ plugin."
         echo
         echo "\`reclazz-mcp-$version.jar\` is the standalone stdio MCP server (Java 17+)."
@@ -207,6 +210,7 @@ fi
 assets=build/release-gate/assets
 publish gh release create "$tag" "$assets/reclazz-$version.zip" \
     "$assets/reclazz-agent-$version.jar" "$assets/reclazz-agent-$version.jar.sha256" \
+    "$assets/reclazz-agent.jar" "$assets/reclazz-agent.jar.sha256" \
     "$assets/reclazz-mcp-$version.jar" "$assets/reclazz-mcp-$version.jar.sha256" \
     --title "Reclazz $version" --draft --verify-tag --notes-file "$notes"
 run python3 scripts/release-evidence.py github-check
