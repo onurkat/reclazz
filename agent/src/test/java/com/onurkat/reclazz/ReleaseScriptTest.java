@@ -96,6 +96,7 @@ class ReleaseScriptTest {
                 "would run: python3 scripts/release-evidence.py verify",
                 "would run: gh release create v1.2.3 build/release-gate/assets/reclazz-1.2.3.zip"
                         + " build/release-gate/assets/reclazz-agent-1.2.3.jar build/release-gate/assets/reclazz-agent-1.2.3.jar.sha256"
+                        + " build/release-gate/assets/reclazz-agent.jar build/release-gate/assets/reclazz-agent.jar.sha256"
                         + " build/release-gate/assets/reclazz-mcp-1.2.3.jar build/release-gate/assets/reclazz-mcp-1.2.3.jar.sha256"
                         + " --title Reclazz 1.2.3 --draft --verify-tag --notes-file build/release-notes/notes-1.2.3.md",
                 "would run: python3 scripts/release-evidence.py github-check",
