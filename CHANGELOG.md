@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - **Install Java Agent on Windows writes the Java agent path with forward slashes.** It wrote backslashes, and in a properties file a backslash starts an escape: `\reclazz-agent.jar` read as a carriage return followed by `eclazz-agent.jar`, so the server could not find the jar.
 - **One numbered manual setup.** The guide now walks through every step the Install Java Agent button does: a fixed jar path, the properties file the server reads last (including the optional config directory, where a line in the wrong file was silently ignored), appending the agent to both start options, `ant server` with a check of `wrapper.conf`, the console lines to expect, and the first reload.
 - **A stable download link for the Java agent.** Each GitHub release now also carries the agent as `reclazz-agent.jar`, so https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar always downloads the latest agent under the name the server's properties expect. No renaming, and the same command updates it.
+- **The Gradle plugin is on Maven Central too.** It was published to the Gradle Plugin Portal only, so Maven Central and the sites that index it, such as mvnrepository, kept showing an older version. Each release now puts the same plugin on both, with its name and description.
 
 ## [1.15.0] - 2026-12-02
 

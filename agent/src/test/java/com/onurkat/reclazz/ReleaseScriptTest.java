@@ -78,7 +78,7 @@ class ReleaseScriptTest {
         assertEquals(List.of(
                 "would run: bash scripts/release-checks.sh",
                 "would run: ./gradlew signPlugin verifyPluginSignature --no-daemon",
-                "would run: ./gradlew :agent:centralBundle :spring-boot-starter:centralBundle --no-daemon",
+                "would run: ./gradlew :agent:centralBundle :spring-boot-starter:centralBundle :gradle-plugin:centralBundle --no-daemon",
                 "would run: mvn -q -f maven-plugin/pom.xml -Prelease clean deploy -DskipPublishing=true",
                 "would run: ./gradlew :gradle-plugin:publishPlugins --validate-only --no-daemon",
                 "would run: python3 scripts/release-evidence.py create 1.2.3 " + commit + " distribution",
@@ -260,7 +260,7 @@ class ReleaseScriptTest {
     void receiptAndHttpBoundaryTestsRunWithoutPublication() throws Exception {
         Run result = run(List.of("python3", "scripts/test-release-evidence.py"));
         assertEquals(0, result.exit(), result.out() + result.err());
-        assertTrue(result.err().contains("Ran 15 tests"), result.err());
+        assertTrue(result.err().contains("Ran 16 tests"), result.err());
     }
 
     @Test
@@ -358,6 +358,14 @@ class ReleaseScriptTest {
                     write(name)
                     with zipfile.ZipFile(name, 'w') as archive:
                         for suffix in ['.jar', '-sources.jar', '-javadoc.jar', '.pom']:
+                            for ending in [suffix, suffix + '.asc']:
+                                archive.writestr(f'com/onurkat/reclazz/{artifact}/1.2.3/{artifact}-1.2.3{ending}', ending)
+                name = 'gradle-plugin/build/reclazz-gradle-plugin-1.2.3-central-bundle.zip'
+                write(name)
+                with zipfile.ZipFile(name, 'w') as archive:
+                    for artifact, suffixes in [('gradle-plugin', ['.jar', '-sources.jar', '-javadoc.jar', '.pom']),
+                            ('com.onurkat.reclazz.gradle.plugin', ['.pom'])]:
+                        for suffix in suffixes:
                             for ending in [suffix, suffix + '.asc']:
                                 archive.writestr(f'com/onurkat/reclazz/{artifact}/1.2.3/{artifact}-1.2.3{ending}', ending)
                 """);

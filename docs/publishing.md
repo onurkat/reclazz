@@ -57,7 +57,7 @@ Preparation runs `scripts/release-checks.sh`: a clean Gradle build with all test
 packaging and compatibility verification, the independent MCP SDK/live-JVM
 acceptance, and Maven `clean verify` against the locally built agent. It then
 signs and verifies the IDE ZIP. With distribution selected it also builds the
-signed agent/starter Central bundles, builds the signed Maven bundle using
+signed agent, starter and Gradle plugin Central bundles, builds the signed Maven bundle using
 `-DskipPublishing=true`, and runs Portal `--validate-only`. **All of these must
 succeed before the first upload or tag push.** Docker must be available for the
 required RabbitMQ tests; the release path does not opt out of them.
@@ -88,8 +88,8 @@ by the uploader. The existing Central Maven plugin 0.5.0 still needs its
 `central` server entry in Maven settings even for local bundle preparation.
 It uses the documented [Central Publisher API](https://central.sonatype.org/publish/publish-portal-api/)
 with `publishingType=USER_MANAGED`. HTTP 201 means staged, not published or
-validated. The final Central Publish click remains manual. Agent and starter
-bundles are still uploaded manually using the paths printed by the script;
+validated. The final Central Publish click remains manual. Agent, starter and
+Gradle plugin bundles are still uploaded manually using the paths printed by the script;
 run `python3 scripts/release-evidence.py verify` before uploading those files.
 
 After the gate, the script uploads Marketplace, stages Maven, uploads Portal,
@@ -132,7 +132,7 @@ that needs inspection before retrying. A dry run reports no completed channels.
 | Channel | After a successful selected run |
 |---|---|
 | Marketplace | completed: upload command succeeded; review/availability unverified |
-| Maven Central | awaiting manual action: Maven plugin staged; upload agent/starter bundles and Publish all three |
+| Maven Central | awaiting manual action: Maven plugin staged; upload agent/starter/Gradle plugin bundles and Publish all four |
 | Gradle Plugin Portal | completed: upload command succeeded; availability unverified |
 | GitHub | completed: required asset metadata checked and draft publish command succeeded; downloads unverified |
 | Site | awaiting manual action: update separately |
@@ -169,7 +169,7 @@ channel credentials fail before preparation and do not silently skip a channel.
    the mismatch. An already public release needs manual inspection, not this
    draft completion route.
 3. For Central, inspect existing deployments before any retry, upload only absent
-   checked agent/starter bundles, validate and manually Publish all three. For
+   checked agent/starter/Gradle plugin bundles, validate and manually Publish all four. For
    Marketplace and Portal, inspect the version/review outcome before deciding
    whether another upload is needed. Then verify public downloads/registry
    resolution and update the site separately. The script does not prove these
@@ -438,7 +438,7 @@ a major bump or a migration, never a quiet rename.
 
 ## Maven Central: the agent, the starter, and the Maven plugin
 
-Three artifacts go to Maven Central under `com.onurkat.reclazz`, all at the same
+Four artifacts go to Maven Central under `com.onurkat.reclazz`, all at the same
 version as the plugin:
 
 - `reclazz-agent`: the shadow (fat) jar with the agent manifest, so the Gradle
@@ -448,10 +448,17 @@ version as the plugin:
   Wiring in `spring-boot-starter/build.gradle.kts`.
 - `reclazz-maven-plugin`: the `prepare-agent` Maven plugin. It is a separate
   Maven module (`maven-plugin/pom.xml`), published with `mvn`, not Gradle.
+- `gradle-plugin` and its plugin marker `com.onurkat.reclazz.gradle.plugin`:
+  the same files the Gradle Plugin Portal serves, under the same coordinates.
+  Gradle users still resolve it from the Portal; the Central copy keeps
+  Central and the indexes that read only Central (such as mvnrepository)
+  current. Before 1.15.1 it was on the Portal only, so those indexes showed
+  whatever version they last happened to crawl there.
 
-The agent and the starter each publish the main jar alongside a sources jar, a
-javadoc jar, a POM and their signatures, through `maven-publish` + `signing` +
-a `centralBundle` zip. `scripts/release.sh` builds both bundles in its
+The agent, the starter and the Gradle plugin each publish the main jar alongside
+a sources jar, a javadoc jar, a POM and their signatures, through `maven-publish`
++ `signing` + a `centralBundle` zip (the Gradle plugin's bundle also holds the
+signed marker POM). `scripts/release.sh` builds these bundles in its
 preparation phase; the section below describes the bundle formats. Use the
 release script for publication so the shared gate runs first.
 
@@ -478,15 +485,16 @@ Modern GnuPG does not keep `secring.gpg`, so export it once:
 gpg --export-secret-keys <KEY_ID> > ~/.gnupg/secring.gpg
 ```
 
-To build the agent and starter bundles:
+To build the agent, starter and Gradle plugin bundles:
 
 ```
-./gradlew :agent:centralBundle :spring-boot-starter:centralBundle
+./gradlew :agent:centralBundle :spring-boot-starter:centralBundle :gradle-plugin:centralBundle
 ```
 
 That signs the artifacts and writes
-`agent/build/reclazz-agent-<version>-central-bundle.zip` and
-`spring-boot-starter/build/reclazz-spring-boot-starter-<version>-central-bundle.zip`.
+`agent/build/reclazz-agent-<version>-central-bundle.zip`,
+`spring-boot-starter/build/reclazz-spring-boot-starter-<version>-central-bundle.zip` and
+`gradle-plugin/build/reclazz-gradle-plugin-<version>-central-bundle.zip`.
 Upload each at central.sonatype.com (Publish, then Upload a bundle), or POST it
 to the Publisher API, and click Publish once it validates. The publication is
 staged, not auto-released, so nothing goes public until that click.
@@ -510,7 +518,8 @@ Portal before retrying, since the script does not implement resume yet.
 ## Gradle Plugin Portal: the Gradle plugin
 
 The Gradle plugin is published to the Gradle Plugin Portal as
-`com.onurkat.reclazz` (a separate registry from Maven Central), so
+`com.onurkat.reclazz` (a separate registry from Maven Central, which gets a
+copy as described above), so
 `id("com.onurkat.reclazz") version "X.Y.Z"` resolves from a plain `plugins {}`
 block. Wiring is in `gradle-plugin/build.gradle.kts` (the
 `com.gradle.plugin-publish` plugin and the `gradlePlugin` block).

@@ -60,10 +60,10 @@ def inventory(root, paths):
     return dict(sorted(result.items()))
 
 
-def signed_bundle(path, artifact, version):
+def signed_bundle(path, artifact, version, suffixes=('.jar', '-sources.jar', '-javadoc.jar', '.pom')):
     base = f'com/onurkat/reclazz/{artifact}/{version}/{artifact}-{version}'
     with zipfile.ZipFile(path) as archive:
-        for suffix in ('.jar', '-sources.jar', '-javadoc.jar', '.pom'):
+        for suffix in suffixes:
             for ending in (suffix, suffix + '.asc'):
                 if not archive.read(base + ending):
                     raise ValueError(f'empty signed bundle member: {base + ending}')
@@ -99,6 +99,11 @@ def create(root, version, commit, profile):
             signed_bundle(root / bundle, artifact, version)
             paths.append(bundle)
         signed_bundle(root / MAVEN_BUNDLE, 'reclazz-maven-plugin', version)
+        # The Gradle plugin goes to Central under its Portal coordinates, with its plugin marker.
+        gradle_bundle = f'gradle-plugin/build/reclazz-gradle-plugin-{version}-central-bundle.zip'
+        signed_bundle(root / gradle_bundle, 'gradle-plugin', version)
+        signed_bundle(root / gradle_bundle, 'com.onurkat.reclazz.gradle.plugin', version, ('.pom',))
+        paths.append(gradle_bundle)
         paths += [MAVEN_BUNDLE, 'gradle-plugin/build/libs', 'gradle-plugin/build/publications']
         # Portal's main publication must be present, not just an unrelated file.
         paths += [f'gradle-plugin/build/libs/gradle-plugin-{version}.jar',

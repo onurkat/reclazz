@@ -66,12 +66,32 @@ class GateTest(unittest.TestCase):
                 for suffix in ['.jar', '-sources.jar', '-javadoc.jar', '.pom']:
                     for ending in [suffix, suffix + '.asc']:
                         archive.writestr(f'com/onurkat/reclazz/{artifact}/1.2.3/{artifact}-1.2.3{ending}', ending)
+        self.gradle_bundle()
         for name in ['libs/gradle-plugin-1.2.3.jar', 'libs/gradle-plugin-1.2.3-sources.jar',
                      'libs/gradle-plugin-1.2.3-javadoc.jar', 'publications/pluginMaven/pom-default.xml',
                      'publications/pluginMaven/module.json']:
             if gradle_plugin:
                 self.write('gradle-plugin/build/' + name, name)
         return self.capture('distribution')
+
+    def gradle_bundle(self, marker=True):
+        path = self.root / 'gradle-plugin/build/reclazz-gradle-plugin-1.2.3-central-bundle.zip'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(path, 'w') as archive:
+            for suffix in ['.jar', '-sources.jar', '-javadoc.jar', '.pom']:
+                for ending in [suffix, suffix + '.asc']:
+                    archive.writestr(f'com/onurkat/reclazz/gradle-plugin/1.2.3/gradle-plugin-1.2.3{ending}', ending)
+            if marker:
+                for ending in ['.pom', '.pom.asc']:
+                    marker_id = 'com.onurkat.reclazz.gradle.plugin'
+                    archive.writestr(f'com/onurkat/reclazz/{marker_id}/1.2.3/{marker_id}-1.2.3{ending}', ending)
+
+    def test_gradle_plugin_central_bundle_is_recorded_and_needs_its_marker(self):
+        recorded = self.distribution()
+        self.assertIn('gradle-plugin/build/reclazz-gradle-plugin-1.2.3-central-bundle.zip', recorded['artifactRoots'])
+        self.gradle_bundle(marker=False)
+        with self.assertRaises(KeyError):
+            self.capture('distribution')
 
     def test_receipt_and_copy_identify_exact_bytes(self):
         recorded = self.capture()

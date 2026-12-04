@@ -152,7 +152,7 @@ run ./gradlew signPlugin verifyPluginSignature --no-daemon
 profile=local
 if [ "$skip_distribution" = false ]; then
     profile=distribution
-    run ./gradlew :agent:centralBundle :spring-boot-starter:centralBundle --no-daemon
+    run ./gradlew :agent:centralBundle :spring-boot-starter:centralBundle :gradle-plugin:centralBundle --no-daemon
     # Version 0.5.0 creates the signed bundle, then returns before HTTP upload.
     run mvn -q -f maven-plugin/pom.xml -Prelease clean deploy -DskipPublishing=true
     run ./gradlew :gradle-plugin:publishPlugins --validate-only --no-daemon
@@ -172,7 +172,7 @@ if [ "$skip_publish" = false ]; then
 fi
 if [ "$skip_distribution" = false ]; then
     publish python3 scripts/release-evidence.py stage-maven
-    central='awaiting manual action, Maven plugin staged; upload agent/starter bundles and Publish all three in Central'
+    central='awaiting manual action, Maven plugin staged; upload agent/starter/Gradle plugin bundles and Publish all four in Central'
     publish ./gradlew -I scripts/release-publish.init.gradle :gradle-plugin:publishPlugins --no-daemon --no-configuration-cache
     portal='completed, upload command succeeded; Portal availability unverified'
 fi
@@ -222,8 +222,9 @@ if [ "$dry_run" = false ]; then
     echo "Release commands finished for $version (source $source_commit)."
 fi
 if [ "$skip_distribution" = false ]; then
-    echo "Upload the checked agent/starter Central bundles, then manually Publish all three Central deployments:"
+    echo "Upload the checked agent/starter/Gradle plugin Central bundles, then manually Publish all four Central deployments:"
     echo "  agent/build/reclazz-agent-$version-central-bundle.zip"
     echo "  spring-boot-starter/build/reclazz-spring-boot-starter-$version-central-bundle.zip"
+    echo "  gradle-plugin/build/reclazz-gradle-plugin-$version-central-bundle.zip"
 fi
 echo "Verify registry availability and complete the site separately; see docs/publishing.md."

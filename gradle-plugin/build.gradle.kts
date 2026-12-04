@@ -1,6 +1,7 @@
 plugins {
     id("java-gradle-plugin")
     id("com.gradle.plugin-publish") version "1.3.1"
+    signing
 }
 
 group = providers.gradleProperty("pluginGroup").get()
@@ -35,6 +36,64 @@ gradlePlugin {
             tags.set(listOf("hot-reload", "spring-boot", "sap-commerce", "jrebel-alternative", "java-agent"))
         }
     }
+}
+
+// The Portal publication is also uploaded to Maven Central under the same
+// coordinates, so Central and the indexes that read it (mvnrepository) list each
+// release. Central requires these POM fields; the Portal reads them too.
+publishing {
+    publications.withType<MavenPublication>().configureEach {
+        pom {
+            name.set("Reclazz Gradle plugin")
+            description.set(
+                "Wires the Reclazz hot-reload Java agent into bootRun and test, " +
+                    "and optionally application run, with no manual -javaagent flag."
+            )
+            url.set("https://reclazz.com")
+            inceptionYear.set("2026")
+            licenses {
+                license {
+                    name.set("The Apache License, Version 2.0")
+                    url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+                }
+            }
+            developers {
+                developer {
+                    id.set("onurkat")
+                    name.set("Onur Kat")
+                    url.set("https://www.onurkat.com")
+                }
+            }
+            scm {
+                url.set("https://github.com/onurkat/reclazz")
+                connection.set("scm:git:https://github.com/onurkat/reclazz.git")
+                developerConnection.set("scm:git:ssh://git@github.com/onurkat/reclazz.git")
+            }
+        }
+    }
+    // A local Maven layout the Central Portal accepts as an upload bundle, as
+    // for the agent and the starter.
+    repositories {
+        maven {
+            name = "centralBundle"
+            url = layout.buildDirectory.dir("central-bundle").get().asFile.toURI()
+        }
+    }
+}
+
+// The publish plugin signs the publications once the signing plugin is applied.
+// Signing is required only when a key is configured, so the build works without one.
+signing {
+    isRequired = providers.gradleProperty("signing.keyId").isPresent
+}
+
+tasks.register("centralBundle", Zip::class) {
+    group = "publishing"
+    description = "Zips the signed Maven bundle for a Central Portal upload"
+    dependsOn("publishAllPublicationsToCentralBundleRepository")
+    from(layout.buildDirectory.dir("central-bundle"))
+    archiveFileName.set("reclazz-gradle-plugin-${project.version}-central-bundle.zip")
+    destinationDirectory.set(layout.buildDirectory)
 }
 
 tasks.test {
