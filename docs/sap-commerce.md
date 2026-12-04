@@ -1,4 +1,4 @@
-# Reclazz on SAP Commerce, for an AI assistant
+# Reclazz on SAP Commerce
 
 ## Install from Marketplace
 
@@ -26,6 +26,31 @@ added there by hand disappears, with no error, the next time `ant` regenerates
 it. The platform's own `tomcat.javaoptions` (normal start) and
 `tomcat.debugjavaoptions` (debug start) are copied into the generated
 configuration, so a Java agent written there survives every regeneration.
+
+**Two commands.** The Java agent jar does steps 1 to 4 itself (Java 17 or newer
+on the `PATH`): it copies itself to the fixed path, finds the properties file the
+server reads last, appends itself to both properties with a backup, runs
+`ant server` and checks the generated `wrapper.conf`.
+
+```bash
+curl -fL --create-dirs -o ~/.reclazz/agent/reclazz-agent.jar https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar
+java -jar ~/.reclazz/agent/reclazz-agent.jar install /path/to/hybris --auto-compile --ant
+```
+
+On Windows (Command Prompt):
+
+```bat
+curl -fL --create-dirs -o "%USERPROFILE%\.reclazz\agent\reclazz-agent.jar" https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar
+java -jar "%USERPROFILE%\.reclazz\agent\reclazz-agent.jar" install C:\path\to\hybris --auto-compile --ant
+```
+
+Then start the server (step 5). `check` in place of `install` reports what still
+keeps the Java agent out of the next start, and `uninstall` removes it. Without
+`--ant` it prints the `ant server` command instead of running it; `--dry-run`
+shows what it would write. A `-javaagent` line you already wrote by hand stops
+it; `--replace-manual` moves that line into the managed block and keeps its Java
+agent options. It writes the same marked block as **Install Java Agent**, so
+IntelliJ IDEA manages the result. The steps below do the same by hand.
 
 ### 1. Put the Java agent jar at a fixed path
 
@@ -167,11 +192,14 @@ through that file.
 4. Call the endpoint again. It returns the new text and the server did not restart.
 
 **IntelliJ IDEA with a manual setup.** Tick **Enable Reclazz in this project** in
-**Settings → Tools → Reclazz**, but do not choose **Install Java Agent**: it would
-refuse while your hand-written line is present. That page then reports "Java agent missing from
-server startup properties", because it recognizes only the block the plugin
-writes itself; this is expected. Once the server runs, IntelliJ IDEA connects
-through `agent.port`, and **Test connection** confirms it.
+**Settings → Tools → Reclazz**. The **SAP Commerce** section shows "Java agent
+added by hand in local.properties" (or the file you edited). Once the server
+runs, IntelliJ IDEA connects through `agent.port`, and **Test connection**
+confirms it. To let the plugin manage the line from then on, choose **Let Reclazz
+Manage It**: it removes your `-javaagent` option, keeps the other options on that
+line, backs the file up first (`.reclazz-bak`, or `.reclazz-bak.N` when an older
+backup is there) and writes the managed block. Run
+`ant server` and restart afterwards.
 
 **To remove it,** delete only the `-javaagent:...reclazz-agent.jar...` part from
 both properties, leaving the other values, then run `ant server` and restart.

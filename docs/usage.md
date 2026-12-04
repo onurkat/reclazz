@@ -232,7 +232,9 @@ You add the `-javaagent` flag to your Hybris Tomcat configuration. The Java agen
 
 ### Setup
 
-Follow the numbered [manual setup](sap-commerce.md#enable-it-from-the-shell) in the SAP Commerce guide. In short:
+`java -jar reclazz-agent.jar install /path/to/hybris --auto-compile --ant` does these steps
+itself, after downloading the jar from https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar; see the [manual setup](sap-commerce.md#enable-it-from-the-shell).
+By hand, follow the numbered steps in the SAP Commerce guide. In short:
 
 1. Keep the Java agent jar at a fixed path, `~/.reclazz/agent/reclazz-agent.jar`, not inside the versioned IntelliJ plugin directory.
 2. Edit the properties file the server reads last: `hybris/config/local.properties`, or `95-local.properties` in the directory named by `hybris.optional.config.dir` (or `HYBRIS_OPT_CONFIG_DIR`) when that is set.

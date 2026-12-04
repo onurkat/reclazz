@@ -145,6 +145,8 @@ class ReclazzConfigurable internal constructor(
         val version = PluginPresence.enabledDescriptor(AgentJarLocator.RECLAZZ_PLUGIN_ID.idString)
             ?.version ?: "?"
         val agentInstalled = if (isHybris) HybrisAgentInstaller.isInstalled(project) else false
+        val manualAgent = if (isHybris) HybrisAgentInstaller.manualAgentLocation(project) else null
+        val takeOverBlocker = if (manualAgent != null) HybrisAgentInstaller.takeOverBlocker(project) else null
 
         return panel {
             lateinit var enabledCell: Cell<com.intellij.ui.components.JBCheckBox>
@@ -167,10 +169,23 @@ class ReclazzConfigurable internal constructor(
             if (isHybris) {
                 group("SAP Commerce") {
                     row {
-                        if (agentInstalled) {
+                        if (agentInstalled && manualAgent != null) {
+                            // Both: Reinstall would refuse, so the way out is the button it names.
+                            label("Java agent installed, and added by hand again in " +
+                                "${java.nio.file.Path.of(manualAgent.substringBeforeLast(':')).fileName}")
+                                .comment(takeOverBlocker ?: manualAgent)
+                            if (takeOverBlocker == null) button("Let Reclazz Manage It") { apply(); takeOverManualAgent(manualAgent) }
+                            link("Remove") { uninstallAgentFromWrapperConf() }
+                        } else if (agentInstalled) {
                             label("Java agent installed in server startup properties")
                             button("Reinstall") { apply(); installAgentIntoWrapperConf() }
                             link("Remove") { uninstallAgentFromWrapperConf() }
+                        } else if (manualAgent != null) {
+                            // A line written by hand starts the Java agent too; calling it "missing" sent people
+                            // looking for a problem that was not there.
+                            label("Java agent added by hand in ${java.nio.file.Path.of(manualAgent.substringBeforeLast(':')).fileName}")
+                                .comment(takeOverBlocker ?: manualAgent)
+                            if (takeOverBlocker == null) button("Let Reclazz Manage It") { apply(); takeOverManualAgent(manualAgent) }
                         } else {
                             label("Java agent missing from server startup properties")
                             button("Install Java Agent") { apply(); installAgentIntoWrapperConf() }
@@ -318,6 +333,27 @@ class ReclazzConfigurable internal constructor(
 
     private fun installAgentIntoWrapperConf() {
         when (val result = installAgent(project)) {
+            is HybrisAgentInstaller.Result.Success ->
+                startSetupCheck(false, result.message)
+            is HybrisAgentInstaller.Result.Error ->
+                ReloadNotifications.warn(project, "Reclazz", result.message)
+        }
+    }
+
+    internal var confirmTakeOver: (String) -> Boolean = { location ->
+        Messages.showOkCancelDialog(project,
+            "Reclazz removes the Java agent written by hand at $location and writes it to its own marked block " +
+                "instead, so Install, Reinstall and Remove manage it from now on. Other options on that line stay. " +
+                "The Java agent then starts with the options on this Settings page. " +
+                "The file is backed up first, as .reclazz-bak (or .reclazz-bak.N when an older backup is there).",
+            "Let Reclazz Manage the Java Agent", "Move It", Messages.getCancelButton(), null) == Messages.OK
+    }
+
+    internal var takeOverAgent: (Project) -> HybrisAgentInstaller.Result = { HybrisAgentInstaller.takeOver(it) }
+
+    private fun takeOverManualAgent(location: String) {
+        if (!confirmTakeOver(location)) return
+        when (val result = takeOverAgent(project)) {
             is HybrisAgentInstaller.Result.Success ->
                 startSetupCheck(false, result.message)
             is HybrisAgentInstaller.Result.Error ->

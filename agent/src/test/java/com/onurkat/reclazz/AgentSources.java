@@ -81,11 +81,13 @@ public final class AgentSources {
         }
     }
 
-    /** Both source sets ship in the canonical agent. Missing either is a broken guard. */
+    /** Every source set that ships in the canonical agent. Missing one is a broken guard. */
     public static List<Path> shippedRoots() {
         Path premium = root().getParent().getParent().resolve("premium/java");
         if (!Files.isDirectory(premium)) throw new IllegalStateException("premium sources missing: " + premium);
-        return List.of(root(), premium);
+        Path setup = root().getParent().getParent().getParent().getParent().resolve("hybris-setup/src/main/java");
+        if (!Files.isDirectory(setup)) throw new IllegalStateException("hybris-setup sources missing: " + setup);
+        return List.of(root(), premium, setup);
     }
 
     /** One file's lines, since every one of these guards reads line by line. */

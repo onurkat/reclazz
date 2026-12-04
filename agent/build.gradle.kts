@@ -216,6 +216,10 @@ dependencies {
     testImplementation("org.thymeleaf:thymeleaf:3.1.7.RELEASE")
 }
 
+// The SAP Commerce setup the IntelliJ plugin performs, shared so `java -jar reclazz-agent.jar install` writes the
+// same managed block through the same code.
+sourceSets.main { java.srcDir(rootProject.file("hybris-setup/src/main/java")) }
+
 // Core compilation never sees premium output; the optional module sees core.
 val premium = sourceSets.create("premium") {
     compileClasspath += sourceSets.main.get().output
@@ -839,6 +843,8 @@ tasks.withType<ShadowJar>().configureEach {
         attributes(
             "Premain-Class" to "com.onurkat.reclazz.agent.ReclazzAgent",
             "Agent-Class" to "com.onurkat.reclazz.agent.ReclazzAgent",
+            // `java -jar reclazz-agent.jar install` sets up a SAP Commerce server without IntelliJ IDEA.
+            "Main-Class" to "com.onurkat.reclazz.serversetup.SetupCommand",
             "Can-Redefine-Classes" to "true",
             "Can-Retransform-Classes" to "true",
             "Can-Set-Native-Method-Prefix" to "true",

@@ -214,7 +214,8 @@ class HybrisInstallerCompositionTest {
         Files.writeString(later, original)
         val result = HybrisAgentInstaller.installConfiguration(platform, config, agent)
         assertTrue(result is HybrisAgentInstaller.Result.Error)
-        assertContains(result.message, "overridden by another properties layer")
+        // Caught before anything is written, naming the file that would win.
+        assertContains(result.message, "99-local.properties sets tomcat.javaoptions and is read after 95-local.properties")
         assertEquals(original, Files.readString(later))
         assertFalse(Files.exists(props.resolve("95-local.properties")))
     }

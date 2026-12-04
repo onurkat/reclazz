@@ -423,6 +423,8 @@ tasks.named<Zip>("buildPlugin") {
 
 // The independently distributed clients use the same status-file and handshake contract.
 sourceSets.main { java.srcDir(rootProject.file("status-protocol/src/main/java")) }
+// The agent's `install` command and Install Java Agent write the same managed block through the same code.
+sourceSets.main { java.srcDir(rootProject.file("hybris-setup/src/main/java")) }
 // The three launchers must resolve exactly the same Windows agent path.
 sourceSets.main {
     java.srcDir(rootProject.file("maven-plugin/src/main/java"))

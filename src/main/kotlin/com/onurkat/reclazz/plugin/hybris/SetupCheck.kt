@@ -93,7 +93,7 @@ internal object SetupCheck {
             else {
                 val managed=managedValues(target(config))
                 val manual=keys.any { key -> agents.getValue(key).single() !in tokens(managed[key].orEmpty()) }
-                Finding("agent-line",if(manual) Level.WARN else Level.OK,if(manual) "Reclazz is installed manually outside its managed block." else "Both launch modes contain one managed Reclazz Java agent.",if(manual) "Keep this manual configuration, or remove it before using Install Java Agent." else "")
+                Finding("agent-line",if(manual) Level.WARN else Level.OK,if(manual) "Reclazz is installed manually outside its managed block." else "Both launch modes contain one managed Reclazz Java agent.",if(manual) "Keep this manual configuration, or choose Let Reclazz Manage It in Settings to move it into the managed block." else "")
             }
         }
         add {

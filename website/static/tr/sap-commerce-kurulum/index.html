@@ -87,7 +87,14 @@
 
         <figure class="setup-shot"><a href="/assets/setup/install-light.webp"><picture class="wizard-picture"><img src="/assets/setup/install-light.webp" width="1584" height="1308" loading="lazy" alt="IntelliJ IDEA içindeki Install Java Agent adımı"></picture></a><figcaption>Install Java Agent adımında, eklentinin yerel sunucuya uygulayacağı ayarları görebilirsiniz.</figcaption></figure><script src="/assets/setup-preview.js" defer></script>
         <h2 id="manuel-yol">2B. Manuel yol</h2>
-        <p>Ayarları kendiniz yönetmek istiyorsanız bu üç adımı izleyin; Install Java Agent düğmesine basmayın.</p>
+        <p><strong>İki komutla:</strong> IntelliJ olmadan da Java ajanı kendini kurabilir (Java 17 veya üstü gerekir). Aşağıdaki komutlar jar'ı sabit konuma indirir; <code>install</code> ise sunucunun en son okuduğu ayar dosyasını bulur, iki ayarın sonuna Java ajanı yedek alarak ekler, <code>ant server</code> çalıştırır ve <code>wrapper.conf</code> dosyasını kontrol eder. Sonra sunucuyu başlatmanız yeterli.</p>
+<pre><code>curl -fL --create-dirs -o ~/.reclazz/agent/reclazz-agent.jar https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar
+java -jar ~/.reclazz/agent/reclazz-agent.jar install /path/to/hybris --auto-compile --ant</code></pre>
+        <p>Windows'ta (Komut İstemi):</p>
+<pre><code>curl -fL --create-dirs -o "%USERPROFILE%\.reclazz\agent\reclazz-agent.jar" https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar
+java -jar "%USERPROFILE%\.reclazz\agent\reclazz-agent.jar" install C:\path\to\hybris --auto-compile --ant</code></pre>
+        <p><code>install</code> yerine <code>check</code> yazarsanız neyin eksik kaldığını, <code>uninstall</code> yazarsanız kaldırmayı yapar. Komut, Install Java Agent ile aynı işaretli bloğu yazar; IntelliJ bu bloğu tanır. Elle yazılmış bir <code>-javaagent</code> satırı varsa komut durur; <code>--replace-manual</code> o satırı, Java ajan seçenekleriyle birlikte işaretli bloğa taşır.</p>
+        <p>Ayarları kendiniz yönetmek istiyorsanız aşağıdaki üç adımı izleyin; Install Java Agent düğmesine basmayın.</p>
 
         <h3 id="manuel-1">Manuel 1. Java ajanı sabit bir konuma kopyalayın</h3>
         <p>Java ajanı eklentinin içinde gelir; ayrıca indirmeniz gerekmez. Ancak eklenti klasörünün yolu IDE sürümüyle değişir (örneğin <code>IntelliJIdea2025.2</code>, <code>IntelliJIdea2026.1</code>). Sunucuya bu yolu yazarsanız IDE güncellendiğinde sunucu Java ajanı bulamaz. Bu yüzden jar'ı bir kez sabit bir yere kopyalayın.</p>
@@ -137,7 +144,7 @@ tomcat.debugjavaoptions=&lt;mevcut debug bayrakları&gt; -javaagent:/Users/ad/.r
         </ol>
         <p>Elle kurulumda bu ekranda şunları görmeniz normaldir:</p>
         <ul>
-            <li><strong>Java agent missing from server startup properties:</strong> Eklenti yalnız kendi yazdığı bloğu arar; elle eklenen satırı burada göstermez. Java ajanın çalıştığını sunucu konsolundan ve bağlantı durumundan anlarsınız.</li>
+            <li><strong>Java agent added by hand in local.properties</strong> (ya da düzenlediğiniz dosyanın adı): Eklenti elle eklediğiniz satırı tanır. Bu satırı bundan sonra eklentinin yönetmesini isterseniz <strong>Let Reclazz Manage It</strong> düğmesine basın: satırdaki <code>-javaagent</code> seçeneğini kaldırır, aynı satırdaki diğer ayarlara dokunmaz, önce dosyanın yedeğini alır (<code>.reclazz-bak</code>; eski bir yedek varsa <code>.reclazz-bak.1</code> gibi) ve Java ajanı kendi işaretli bloğuna yazar. Ardından <code>ant server</code> çalıştırıp sunucuyu yeniden başlatın.</li>
             <li><strong>Agent disconnected:</strong> Sunucu kapalıyken böyle yazar. Sunucu açılınca IntelliJ Java ajana <code>HYBRIS_HOME/.reclazz/agent.port</code> dosyası üzerinden bağlanır; <strong>Test connection</strong> ile kontrol edebilirsiniz.</li>
         </ul>
 

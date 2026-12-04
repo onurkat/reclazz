@@ -220,6 +220,13 @@ Java agent arguments and framework-specific limits: [usage](usage.md).
 ## SAP Commerce
 
 The IntelliJ setup wizard does these steps for you; see [SAP Commerce setup](sap-commerce.md#install-from-marketplace).
+Without IntelliJ, the Java agent jar sets itself up (Java 17 or newer):
+
+```bash
+curl -fL --create-dirs -o ~/.reclazz/agent/reclazz-agent.jar https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar
+java -jar ~/.reclazz/agent/reclazz-agent.jar install /path/to/hybris --auto-compile --ant
+```
+
 To do them by hand, follow the numbered [manual setup](sap-commerce.md#enable-it-from-the-shell). In short:
 
 1. Keep the Java agent jar at a fixed path, such as `~/.reclazz/agent/reclazz-agent.jar`,
