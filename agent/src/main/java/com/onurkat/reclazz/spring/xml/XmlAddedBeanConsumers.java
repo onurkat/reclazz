@@ -32,6 +32,11 @@ final class XmlAddedBeanConsumers {
 
     /** A short description of what could have received the bean, or null when nothing could. */
     static String receiver(Object factory, String beanName, Object created) {
+        return receiver(factory, beanName, created, holder -> false);
+    }
+
+    /** As {@link #receiver(Object, String, Object)}, skipping created holders the caller already refreshed. */
+    static String receiver(Object factory, String beanName, Object created, java.util.function.Predicate<Object> refreshed) {
         SCOPE.set(new Object[]{factory, beanName, null});
         try {
             Class<?> added = targetClass(created, factory.getClass().getClassLoader());
@@ -49,7 +54,7 @@ final class XmlAddedBeanConsumers {
                 for (String name : (String[]) call(related, "getSingletonNames")) {
                     if (related == factory && name.equals(beanName)) continue;
                     Object instance = call(related, "getSingleton", name);
-                    if (instance == null) continue;
+                    if (instance == null || refreshed.test(instance)) continue;
                     SCOPE.get()[2] = name;
                     String site = site(related, name, instance, added, beanName);
                     if (site == null && Boolean.TRUE.equals(call(related, "containsBeanDefinition", name))) {

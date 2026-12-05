@@ -71,6 +71,10 @@ public final class OccFieldMappingSdkProbe {
     private static Consumer consumer(GenericApplicationContext context) {
         var helper = new DefaultFieldSetLevelHelper(); helper.setApplicationContext(context);
         context.getBeanFactory().registerSingleton("fieldSetLevelHelper", helper);
+        return consumer(context, helper);
+    }
+    /** Around a helper the context's XML defines, as SAP Commerce's OCC web context does. */
+    private static Consumer consumer(GenericApplicationContext context, DefaultFieldSetLevelHelper helper) {
         var target = new DefaultFieldSetBuilder();
         target.setFieldSetLevelHelper(helper); target.setSimpleClassSet(Set.of(String.class));
         target.setDefaultMaxFieldSetSize(500); target.setDefaultRecurrencyLevel(4);
@@ -179,6 +183,53 @@ public final class OccFieldMappingSdkProbe {
                 equal("code", c.helper.getLevelDefinitionForClass(Dto.class, "FULL"));
                 equal(true, com.onurkat.reclazz.ui.RestartLedger.digest().stream()
                         .anyMatch(line -> line.contains("requires an inline levelMapping map")));
+            }
+            // A mapping added by a save reaches the helper that collected the mappings at startup.
+            String helperBean = "<bean id='fieldSetLevelHelper' class='%s'/>";
+            String start = header + helperBean + definition("mapping", Dto.class, "code");
+            String added = start + definition("addedMapping", OtherDto.class, "extra");
+            for (Class<?> helperType : List.of(DefaultFieldSetLevelHelper.class, CustomHelper.class)) {
+                Path addedFile = directory.resolve(helperType.getSimpleName() + "-added-fields.xml");
+                Files.writeString(addedFile, start.formatted(helperType.getName()) + "</beans>");
+                try (var ctx = context(addedFile, null)) {
+                    var helper = (DefaultFieldSetLevelHelper) ctx.getBean("fieldSetLevelHelper");
+                    Consumer c = consumer(ctx, helper);
+                    equal("sku", c.mapper.map(new Source(), OtherDto.class, "FULL").getCode());
+                    com.onurkat.reclazz.ui.RestartLedger.clear();
+                    Files.writeString(addedFile, added.formatted(helperType.getName()) + "</beans>");
+                    reloader.reloadLoaded(addedFile);
+                    boolean standard = helperType == DefaultFieldSetLevelHelper.class;
+                    equal(standard ? "extra" : "code,extra", helper.getLevelMap().getOrDefault(OtherDto.class, Map.of()).get("FULL"));
+                    OtherDto value = c.mapper.map(new Source(), OtherDto.class, "FULL");
+                    equal(standard ? null : "sku", value.getCode()); equal("detail", value.getExtra());
+                    equal("code", helper.getLevelDefinitionForClass(Dto.class, "FULL"));
+                    equal(!standard, com.onurkat.reclazz.ui.RestartLedger.digest().stream()
+                            .anyMatch(line -> line.contains("addedMapping")));
+                }
+            }
+            // A parent-merged levelMapping cannot be rebuilt from the child's own map: the add keeps its note
+            // and the merged levels stay. A prototype mapping is no singleton the helper table can follow.
+            String helperXml = "<bean id='fieldSetLevelHelper' class='" + DefaultFieldSetLevelHelper.class.getName() + "'/>";
+            String mergedParent = "<bean id='baseMapping' abstract='true' class='" + FieldSetLevelMapping.class.getName() + "'>"
+                    + "<property name='levelMapping'><map><entry key='BASIC' value='extra'/></map></property></bean>"
+                    + "<bean id='mapping' parent='baseMapping'><property name='dtoClass' value='" + Dto.class.getName() + "'/>"
+                    + "<property name='levelMapping'><map merge='true'><entry key='FULL' value='code'/></map></property></bean>";
+            String prototype = definition("addedMapping", OtherDto.class, "extra").replace("<bean id='addedMapping'", "<bean id='addedMapping' scope='prototype'");
+            for (String[] variant : List.of(new String[]{"merged", mergedParent, definition("addedMapping", OtherDto.class, "extra")},
+                                             new String[]{"prototype", definition("mapping", Dto.class, "code"), prototype})) {
+                Path addedFile = directory.resolve(variant[0] + "-added-fields.xml");
+                Files.writeString(addedFile, header + helperXml + variant[1] + "</beans>");
+                try (var ctx = context(addedFile, null)) {
+                    var helper = (DefaultFieldSetLevelHelper) ctx.getBean("fieldSetLevelHelper");
+                    consumer(ctx, helper);
+                    Object before = helper.getLevelMap().get(Dto.class);
+                    com.onurkat.reclazz.ui.RestartLedger.clear();
+                    Files.writeString(addedFile, header + helperXml + variant[1] + variant[2] + "</beans>");
+                    reloader.reloadLoaded(addedFile);
+                    equal(before, helper.getLevelMap().get(Dto.class));
+                    if (variant[0].equals("merged")) equal("extra", helper.getLevelDefinitionForClass(Dto.class, "BASIC"));
+                    equal(true, com.onurkat.reclazz.ui.RestartLedger.digest().stream().anyMatch(line -> line.contains("addedMapping")));
+                }
             }
         } finally { ApplicationContextHolder.clear(); }
         System.out.println("PASS: " + assertions + " OCC mapping assertions; Spring " + org.springframework.core.SpringVersion.getVersion());

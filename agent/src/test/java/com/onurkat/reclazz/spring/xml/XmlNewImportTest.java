@@ -76,4 +76,15 @@ class XmlNewImportTest {
         save.reload(main, warm);
         assertFalse(SpringXmlResources.isLoaded(imported), "its aliases were not applied, so the file does not match the context");
     }
+    @Test void aSaveOfAFileWithAComponentScanParsesOnlyXmlFiles() throws Exception {
+        String scan = "<context:component-scan xmlns:context='http://www.springframework.org/schema/context' "
+                + "base-package='com.onurkat.reclazz.spring.xml.scanprobe'/>";
+        Path main = save.write("main-spring.xml", scan + bean("existing", "a"));
+        var warm = save.context(main);
+        assertNotNull(warm.getBean(com.onurkat.reclazz.spring.xml.scanprobe.ScannedProbe.class));
+        save.write("main-spring.xml", scan + bean("existing", "b"));
+        save.reload(main, warm);
+        assertEquals("b", warm.getBean("existing", Value.class).getText(), save.events.toString());
+        assertTrue(save.events.stream().noneMatch(e -> e.contains("Failed to parse")), save.events.toString());
+    }
 }

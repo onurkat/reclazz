@@ -24,6 +24,11 @@ final class SapFieldSetRefresher {
     }
 
     static List<String> refresh(Object owner, Set<Object> changed) {
+        return refresh(owner, changed, Collections.newSetFromMap(new IdentityHashMap<>()));
+    }
+
+    /** As {@link #refresh(Object, Set)}, adding to {@code updated} every helper whose level table was rebuilt. */
+    static List<String> refresh(Object owner, Set<Object> changed, Set<Object> updated) {
         if (changed.isEmpty()) return List.of();
         List<String> failures = new ArrayList<>();
         List<Object> contexts = new ArrayList<>(ApplicationContextHolder.getAllContexts());
@@ -69,6 +74,9 @@ final class SapFieldSetRefresher {
                         if ("levelMapping".equals(SpringReflection.getPropertyName(pv))) raw = SpringReflection.getPropertyValue(pv);
                     if (!(raw instanceof Map<?, ?>))
                         throw new IllegalStateException("field-set refresh requires an inline levelMapping map");
+                    // A map merged with its parent's holds only its own entries here; the live bean has both.
+                    if (mergeEnabled(raw))
+                        throw new IllegalStateException("field-set refresh requires a levelMapping map that is not merged with a parent");
                     Object resolved = SpringReflection.resolveValue(definingFactory, entry.getKey(), definition, "levelMapping", raw);
                     if (!(resolved instanceof Map<?, ?> values)) throw new IllegalStateException("levelMapping is not a map");
                     Map<String, String> copy = new LinkedHashMap<>();
@@ -84,6 +92,7 @@ final class SapFieldSetRefresher {
                 }
                 Object prepared = call(scratch, "getLevelMap");
                 for (Object helper : helpers) call(helper, "setLevelMap", Map.class, prepared);
+                updated.addAll(helpers);
                 Class<?> managerApi = Class.forName("org.springframework.cache.CacheManager", false, loader);
                 boolean cacheFound = false;
                 for (Object manager : beans(context, managerApi).values()) {
@@ -100,6 +109,17 @@ final class SapFieldSetRefresher {
             }
         }
         return failures;
+    }
+
+    private static boolean mergeEnabled(Object value) {
+        try {
+            Method merge = value.getClass().getMethod("isMergeEnabled");
+            return Boolean.TRUE.equals(merge.invoke(value));
+        } catch (NoSuchMethodException plain) {
+            return false;
+        } catch (ReflectiveOperationException unreadable) {
+            return true;
+        }
     }
 
     @SuppressWarnings("unchecked")

@@ -15,6 +15,7 @@ import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import com.onurkat.reclazz.ui.RestartLedger;
 import com.onurkat.reclazz.util.Reflect;
 
@@ -852,7 +853,18 @@ public final class SpringXmlReloader {
         StatusReporter.success("Spring bean added: " + add.beanName);
         // Only a created singleton that takes this type by injection holds what it got before
         // the bean existed; with none, the context already matches a restart.
-        String receiver = XmlAddedBeanConsumers.receiver(liveFactory, add.beanName, created);
+        // A new SAP Commerce OCC field-set mapping: the default helper collected the mappings
+        // when it started, so its level table is rebuilt the way a restart builds it.
+        // Only helpers whose table was rebuilt are skipped; a mapping that is not a registered
+        // singleton (a prototype) rebuilds none, so its note stays.
+        java.util.function.Predicate<Object> refreshed = holder -> false;
+        if (SapFieldSetRefresher.isMapping(created)) {
+            Set<Object> updated = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            List<String> failures = SapFieldSetRefresher.refresh(appContext, Set.of(created), updated);
+            if (failures.isEmpty()) refreshed = updated::contains;
+            else failures.forEach(StatusReporter::warn);
+        }
+        String receiver = XmlAddedBeanConsumers.receiver(liveFactory, add.beanName, created, refreshed);
         // SAP Commerce applies a new ModifyPopulatorList when it is created: at the end of the
         // list. After a restart it runs in definition order among the others on that list.
         if (receiver == null) receiver = SapPopulatorDirectives.sharedNewModify(liveFactory, add.beanName, created);

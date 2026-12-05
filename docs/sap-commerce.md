@@ -316,12 +316,19 @@ side effects performed by application callbacks.
 
 A new bean only asks for a restart when something running could have received it at
 startup: a created bean that takes its type by injection (including lists, maps and
-XML `autowire`), a registry that looked beans of its type up when it started (the OCC
-field-set, CMS restriction and Solr type registries do), a controller, an
+XML `autowire`), a registry that looked beans of its type up when it started (the CMS
+restriction and Solr type registries do), a controller, an
 `@EventListener` method, or a listener or post-processor. A new populator, converter,
 service or facade wired by name, which is most of what projects add, applies with no
 restart note. A single injection point that already chose among several beans by name
 is not affected unless the new bean is `primary` or has that name.
+
+A new OCC `FieldSetLevelMapping` bean applies as at startup: the standard
+`DefaultFieldSetLevelHelper` of every context that sees it rebuilds its level table from
+all mappings, in the order SAP Commerce collects them, and `fieldSetCache` is cleared.
+A level the new mapping shares with an existing mapping for the same DTO is joined the way
+SAP Commerce joins it. A custom helper, a mapping whose `levelMapping` is merged with a
+parent or is not an inline map, or a missing `fieldSetCache` keeps the restart note.
 
 BeanPostProcessor, BeanFactoryPostProcessor, FactoryBean, SmartLifecycle,
 DisposableBean, destroy-method and non-plain construction remain unsupported for
