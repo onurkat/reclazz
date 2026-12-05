@@ -1,0 +1,37 @@
+LIVE	value
+LIVE	int value
+LIVE	ref retarget
+LIVE	interface ref retarget
+RESTART	remove value property
+RESTART	remove ref property
+LIVE	list add
+LIVE	list remove
+LIVE	list reorder
+LIVE	map add
+LIVE	map remove
+LIVE	holder list add
+RESTART	init holder list add
+RESTART	postconstruct holder list add
+RESTART	factory list add
+RESTART	merged child list add
+RESTART	parent template list add
+RESTART	add bean
+LIVE	add holder bean
+RESTART	remove unused bean
+RESTART	rename unused bean
+RESTART	class swap to subclass
+RESTART	class swap of service
+RESTART	class swap to sibling type
+LIVE	constructor value
+LIVE	constructor ref
+LIVE	alias retarget
+LIVE	alias add
+RESTART	scope to prototype
+LIVE	lazy off
+RESTART	lazy on
+RESTART	depends-on add
+LIVE	init-method bean value
+LIVE	init-method removed
+LIVE	inner bean value
+LIVE	inner bean to ref
+LIVE	bean declared later in file

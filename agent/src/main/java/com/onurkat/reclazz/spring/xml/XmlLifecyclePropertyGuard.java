@@ -8,6 +8,25 @@ package com.onurkat.reclazz.spring.xml;
 final class XmlLifecyclePropertyGuard {
     private XmlLifecyclePropertyGuard() { }
 
+    private static final java.util.Set<String> LIFECYCLE_ANNOTATIONS = java.util.Set.of(
+            "javax.annotation.PostConstruct", "jakarta.annotation.PostConstruct",
+            "javax.annotation.PreDestroy", "jakarta.annotation.PreDestroy");
+    /** Callbacks whose effect does not depend on the values a property edit changes. */
+    private static final java.util.Set<String> NEUTRAL_CALLBACKS = java.util.Set.of(
+            "de.hybris.platform.converters.impl.AbstractPopulatingConverter.removePopulatorsDuplicates");
+
+    /** "@PostConstruct" or "@PreDestroy" when the class chain declares one, else null. */
+    static String annotatedLifecycle(Class<?> type) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass())
+            for (java.lang.reflect.Method method : c.getDeclaredMethods())
+                for (var annotation : method.getDeclaredAnnotations()) {
+                    String name = annotation.annotationType().getName();
+                    if (LIFECYCLE_ANNOTATIONS.contains(name) && !NEUTRAL_CALLBACKS.contains(c.getName() + "." + method.getName()))
+                        return "@" + annotation.annotationType().getSimpleName();
+                }
+        return null;
+    }
+
     /**
      * Owners of an afterPropertiesSet that only derives state from injected values and
      * does not need to run again when a property changes. SAP Commerce's AbstractService
@@ -93,11 +112,16 @@ final class XmlLifecyclePropertyGuard {
                     break;
                 }
             }
+            // An annotated startup callback derives state from the injected values as
+            // afterPropertiesSet does; a setter alone would leave that state as it was.
+            if (reason == null) reason = annotatedLifecycle(declared);
+            if (reason == null && instance != null) reason = annotatedLifecycle(instance.getClass());
             if (reason == null) return false;
             if (!XmlSafetyClassifier.unchangedUnsupported(factory, parsedFactory, name, previous, candidate)
                     && (xml == null || !XmlScannedInfrastructure.unchanged(factory, parsedFactory, name, previous, candidate, xml)))
                 diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(name,
-                        "implements " + reason + "; lifecycle/infrastructure state was not refreshed, "
+                        (reason.startsWith("@") ? "has a " + reason + " method" : "implements " + reason)
+                                + "; lifecycle/infrastructure state was not refreshed, "
                                 + "restart required, bean and definition were not updated"));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError unavailable) {
             diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(name,
