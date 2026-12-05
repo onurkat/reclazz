@@ -2691,8 +2691,15 @@ Reserved logging, code-generation and backoffice filename rules retain priority.
 
 Recognition routes supported bean changes through the existing XML safety checks;
 it does not promise arbitrary MVC/security/filter-chain rebuilding or a context
-refresh. Import-topology changes are not a full live configuration reload: a new
-import seen only by the temporary parser does not become a captured live resource.
+refresh. Import-topology changes are not a full live configuration reload. A new
+`<import>` in a loaded file applies the imported file's beans with the save; when
+that save applies completely in every owning context, the imported file becomes a
+loaded file of those contexts and its own later saves apply live. A save that
+leaves any part for a restart does not adopt the import, nor does an imported file
+that declares aliases. Removing the `<import>` line again leaves the imported beans
+running until a restart. When a save of a file
+applies completely, the restart notes earlier saves of that file left are cleared,
+as the running context now matches it.
 Unsupported bean changes still require the reported restart. Use the actual
 loaded file; editing a different source copy with the same name does not update it.
 

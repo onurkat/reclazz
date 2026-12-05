@@ -433,6 +433,63 @@ public final class SpringXmlReloader {
                     + ", parsed OK, no live-applicable changes detected");
             else reportWithLabel(xmlPath, change.applied, change.diff, change.label);
         }
+        if (changes.size() == owners.size() && changes.stream().allMatch(change -> change.diff.unsafe.isEmpty())) {
+            // Every owner now matches this file, so what earlier saves of it left for a restart is applied.
+            // Only notes about what the file now declares: its beans and aliases, which every owner
+            // just matched. Notes from steps after publication (an OCC cache refresh) stay.
+            var declared = new java.util.HashSet<String>();
+            for (var change : changes) {
+                for (String name : SpringReflection.getBeanDefinitionNames(change.temporary)) declared.add("bean " + name + ":");
+                var aliases = com.onurkat.reclazz.platform.SpringXmlAliases.snapshot(change.temporary, xmlPath);
+                if (aliases != null) for (String alias : aliases.keySet()) declared.add("bean alias '" + alias + "':");
+            }
+            int resolved = RestartLedger.resolveWhere(xmlPath.toAbsolutePath().toString(),
+                    reason -> declared.stream().anyMatch(reason::startsWith));
+            if (resolved > 0) StatusReporter.info("Spring XML " + xmlPath.getFileName() + ": " + resolved
+                    + " earlier restart note" + (resolved == 1 ? "" : "s") + " no longer apply");
+            for (var change : changes) adoptImports(xmlPath, change);
+        }
+    }
+
+    /**
+     * Files the saved file imports that its context did not read at startup: their beans were
+     * just applied, so they now belong to the context and their own saves apply live. Only after
+     * a save that applied completely, or the context would not match those files.
+     */
+    private void adoptImports(Path xmlPath, OwnerChange change) {
+        try {
+            Path saved = com.onurkat.reclazz.platform.SpringXmlResources.canonical(xmlPath);
+            var imported = new java.util.LinkedHashSet<Path>();
+            for (String name : SpringReflection.getBeanDefinitionNames(change.temporary)) {
+                Object definition = SpringReflection.getBeanDefinition(change.temporary, name);
+                Object resource = definition.getClass().getMethod("getResource").invoke(definition);
+                if (resource == null) continue;
+                java.net.URL url = (java.net.URL) resource.getClass().getMethod("getURL").invoke(resource);
+                if (!"file".equals(url.getProtocol()) || !url.getPath().endsWith(".xml")) continue;
+                Path path = Path.of(url.toURI());
+                if (!com.onurkat.reclazz.platform.SpringXmlResources.canonical(path).equals(saved)) imported.add(path);
+            }
+            for (Path path : imported) {
+                if (com.onurkat.reclazz.platform.SpringXmlResources.owners(path, List.of(change.context)).contains(change.context)) continue;
+                ClassLoader loader = (ClassLoader) change.factory.getClass().getMethod("getBeanClassLoader").invoke(change.factory);
+                Object parsed = SpringReflection.newTempBeanFactory(loader);
+                Object environment = change.context.getClass().getMethod("getEnvironment").invoke(change.context);
+                if (parsed == null || !SpringReflection.loadXml(parsed, path.toFile(), loader, environment,
+                        SpringXmlResources.documentReader(xmlPath, change.context))) continue;
+                // Aliases of a newly imported file are not applied with the save, so such a file
+                // would not match the context; it stays unadopted.
+                var aliases = com.onurkat.reclazz.platform.SpringXmlAliases.snapshot(parsed, path);
+                if (aliases == null || !aliases.isEmpty()) continue;
+                for (Object owner : List.of(change.factory, change.context))
+                    if (com.onurkat.reclazz.platform.SpringXmlResources.adoptImport(owner, xmlPath, path)) {
+                        com.onurkat.reclazz.platform.SpringXmlAliases.adopt(owner, path, aliases);
+                        StatusReporter.info("Spring XML " + path.getFileName() + change.label + " is now loaded through "
+                                + xmlPath.getFileName() + "; its saves apply live");
+                    }
+            }
+        } catch (Exception | LinkageError unavailable) {
+            StatusReporter.warn("Spring XML: new imports of " + xmlPath.getFileName() + " stay unwatched: " + SpringReflection.rootCause(unavailable));
+        }
     }
 
     private void addBean(Path xmlPath, OwnerChange change, BeanDefinitionDiff.NewBean add) {

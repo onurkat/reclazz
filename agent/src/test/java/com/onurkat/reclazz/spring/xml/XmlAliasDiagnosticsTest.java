@@ -64,13 +64,16 @@ class XmlAliasDiagnosticsTest {
             return count;
         }
     }
-    void reload(Path path, GenericApplicationContext primary) {
+    void reload(Path path, GenericApplicationContext primary) { RestartLedger.clear(); reloadKeepingLedger(path, primary); }
+
+    /** A save in a session that already has restart notes from earlier saves. */
+    void reloadKeepingLedger(Path path, GenericApplicationContext primary) {
         PlatformContext platform = (PlatformContext) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{PlatformContext.class}, (proxy, method, args) -> switch (method.getName()) {
                     case "getApplicationContext" -> primary;
                     default -> throw new UnsupportedOperationException(method.getName());
                 });
-        events.clear(); RestartLedger.clear();
+        events.clear();
         StatusReporter.StatusListener listener = (level, message) -> events.add(level + ":" + message);
         StatusReporter.addListener(listener);
         try { new SpringXmlReloader(platform).reloadLoaded(path); }

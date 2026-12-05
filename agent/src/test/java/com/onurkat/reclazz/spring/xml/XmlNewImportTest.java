@@ -1,51 +1,79 @@
 /* Copyright 2026 Onur Kat. SPDX-License-Identifier: Apache-2.0 */
 package com.onurkat.reclazz.spring.xml;
 
-import com.onurkat.reclazz.platform.*;
-import org.junit.jupiter.api.Test;
+import com.onurkat.reclazz.platform.SpringXmlResources;
+import java.nio.file.Path;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
-import org.springframework.context.support.GenericApplicationContext;
-import org.springframework.core.io.FileSystemResource;
-import java.nio.file.*;
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * A save that adds {@code <import resource="..."/>} to a loaded file brings in the imported
+ * file's beans; the imported file then belongs to the context, so its own later saves apply.
+ */
 class XmlNewImportTest {
-    @TempDir Path dir;
-    public static class Probe {
-        private String value;
-        public String getValue() { return value; }
-        public void setValue(String value) { this.value=value; }
+    @TempDir Path tmp;
+    final XmlAliasDiagnosticsTest save = new XmlAliasDiagnosticsTest();
+    @BeforeEach void setup() { save.tmp = tmp; save.reset(); }
+    @AfterEach void cleanup() { save.close(); }
+
+    public static class Value {
+        private String text;
+        public String getText() { return text; }
+        public void setText(String text) { this.text = text; }
     }
-    private String beans(String content) {
-        return "<beans xmlns='http://www.springframework.org/schema/beans'>"+content+"</beans>";
+
+    static String bean(String name, String text) {
+        return "<bean id='" + name + "' class='" + Value.class.getName() + "'><property name='text' value='" + text + "'/></bean>";
     }
-    private String bean(String name,String value) {
-        return "<bean id='"+name+"' class='"+Probe.class.getName()+"'><property name='value' value='"+value+"'/></bean>";
+
+    @Test void anImportedFileAddedBySaveIsLiveAndItsLaterSavesApply() throws Exception {
+        Path main = save.write("main-spring.xml", bean("existing", "a"));
+        Path imported = save.write("extra-spring.xml", bean("importedValue", "v1"));
+        var warm = save.context(main);
+        assertFalse(SpringXmlResources.isLoaded(imported));
+
+        save.write("main-spring.xml", bean("existing", "a") + "<import resource='extra-spring.xml'/>");
+        save.reload(main, warm);
+        assertEquals("v1", warm.getBean("importedValue", Value.class).getText(), save.events.toString());
+        assertTrue(SpringXmlResources.isLoaded(imported), "the imported file now belongs to the context");
+
+        save.write("extra-spring.xml", bean("importedValue", "v2"));
+        save.reload(imported, warm);
+        assertEquals("v2", warm.getBean("importedValue", Value.class).getText(), save.events.toString());
+        assertTrue(save.events.stream().noneMatch(e -> e.contains("Restart required")), save.events.toString());
     }
-    @Test void newImportAddsBeanAndSubsequentChildEditUpdatesSameSingleton() throws Exception {
-        Path parent=dir.resolve("parent-spring.xml"), child=dir.resolve("child-spring.xml");
-        String baseline=beans(bean("control","stable"));
-        Files.writeString(parent,baseline);Files.writeString(child,beans(bean("imported","v1")));
-        ApplicationContextHolder.clear();
-        try(var context=new GenericApplicationContext()) {
-            var reader=new XmlBeanDefinitionReader(context);reader.setValidating(false);
-            var resource=new FileSystemResource(parent);reader.loadBeanDefinitions(resource);
-            SpringXmlResources.record(reader,resource);context.refresh();ApplicationContextHolder.register(context);
-            PlatformContext platform=(PlatformContext)java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),new Class<?>[]{PlatformContext.class},
-                    (p,m,a)->m.getName().equals("getApplicationContext")?context:null);
-            var reloader=new SpringXmlReloader(platform);var control=context.getBean("control",Probe.class);
-            assertFalse(context.containsBean("imported"));
-            Files.writeString(parent,baseline.replace("</beans>","<import resource='child-spring.xml'/></beans>"));
-            reloader.reloadLoaded(parent);
-            assertTrue(context.getBeanFactory().containsBeanDefinition("imported"));
-            var imported=context.getBean("imported",Probe.class);assertEquals("v1",imported.getValue());
-            assertTrue(XmlBeanRecreator.owns(context.getBeanFactory().getBeanDefinition("imported"),child));
-            Files.writeString(child,beans(bean("imported","v2")));
-            // Named XML under a normal resource root uses reload's existing owner selection.
-            reloader.reload(child);
-            assertSame(imported,context.getBean("imported"));assertEquals("v2",imported.getValue());
-            assertSame(control,context.getBean("control"));assertEquals("stable",control.getValue());
-        } finally {ApplicationContextHolder.clear();}
+
+    @Test void anImportWhoseSaveNeedsARestartIsNotAdopted() throws Exception {
+        Path main = save.write("main-spring.xml", bean("existing", "a"));
+        Path imported = save.write("extra-spring.xml", "<bean id='proto' class='" + Value.class.getName() + "' scope='prototype'/>");
+        var warm = save.context(main);
+        save.write("main-spring.xml", bean("existing", "a") + "<import resource='extra-spring.xml'/>");
+        save.reload(main, warm);
+        assertTrue(save.events.stream().anyMatch(e -> e.contains("Restart required")), save.events.toString());
+        assertFalse(SpringXmlResources.isLoaded(imported), "a partly applied import is not adopted");
+    }
+
+    @Test void aCompleteSaveClearsTheFilesEarlierRestartNotes() throws Exception {
+        Path main = save.write("main-spring.xml", bean("existing", "a"));
+        var warm = save.context(main);
+        save.write("main-spring.xml", bean("existing", "a").replace("<bean id='existing'", "<bean id='existing' scope='prototype'"));
+        save.reload(main, warm);
+        assertTrue(com.onurkat.reclazz.ui.RestartLedger.digest().stream().anyMatch(v -> v.contains("existing")),
+                com.onurkat.reclazz.ui.RestartLedger.digest().toString());
+        save.write("main-spring.xml", bean("existing", "b"));
+        save.reloadKeepingLedger(main, warm);
+        assertEquals("b", warm.getBean("existing", Value.class).getText());
+        assertTrue(com.onurkat.reclazz.ui.RestartLedger.digest().stream().noneMatch(v -> v.contains("main-spring.xml")),
+                com.onurkat.reclazz.ui.RestartLedger.digest().toString());
+    }
+
+    @Test void anImportedFileWithAliasesIsNotAdopted() throws Exception {
+        Path main = save.write("main-spring.xml", bean("existing", "a"));
+        Path imported = save.write("extra-spring.xml", bean("importedValue", "v1") + "<alias name='importedValue' alias='shortName'/>");
+        var warm = save.context(main);
+        save.write("main-spring.xml", bean("existing", "a") + "<import resource='extra-spring.xml'/>");
+        save.reload(main, warm);
+        assertFalse(SpringXmlResources.isLoaded(imported), "its aliases were not applied, so the file does not match the context");
     }
 }

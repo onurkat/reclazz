@@ -78,6 +78,11 @@ public final class SpringXmlAliases {
         return new Override(wins, others.get(others.size() - 1).getValue());
     }
 
+    /** The alias baseline of a file a save newly imported; its read order is not known. */
+    public static synchronized void adopt(Object registry, Path path, Map<String, String> aliases) {
+        entry(loaded, registry).files().putIfAbsent(key(path), Map.copyOf(aliases));
+    }
+
     public static synchronized void begin(Object reader, Object resource) {
         try {
             SpringSecurityXmlResources.begin(reader, resource);

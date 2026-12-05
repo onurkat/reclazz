@@ -47,6 +47,26 @@ public final class SpringXmlResources {
         }
     }
 
+    /**
+     * A file the saved file now imports, after its beans were applied live: it is read like
+     * the saved file, so it is recorded for the same registry with the same document reader.
+     * Returns false when the saved file is not recorded there or the import already is.
+     */
+    public static boolean adoptImport(Object registry, Path saved, Path imported) {
+        synchronized (entries) {
+            for (Entry entry : entries) {
+                if (entry.registry().get() != registry) continue;
+                Loaded parent = entry.paths().get(canonical(saved));
+                Path key = canonical(imported);
+                if (parent == null || entry.paths().containsKey(key)) return false;
+                Path path = imported.toAbsolutePath().normalize();
+                entry.paths().put(key, new Loaded(path, parent.documentReader(), digest(path)));
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static boolean isLoaded(Path path) {
         return !owners(path, ApplicationContextHolder.getAllContexts()).isEmpty();
     }
