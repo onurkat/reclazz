@@ -87,4 +87,32 @@ class XmlNewImportTest {
         assertEquals("b", warm.getBean("existing", Value.class).getText(), save.events.toString());
         assertTrue(save.events.stream().noneMatch(e -> e.contains("Failed to parse")), save.events.toString());
     }
+    @Test void aFileNoContextLoadedIsNotAddedToSomeContext() throws Exception {
+        Path main = save.write("main-spring.xml", bean("existing", "a"));
+        var warm = save.context(main);
+        Path stray = save.write("stray-spring.xml", bean("strayValue", "s"));
+        var platform = (com.onurkat.reclazz.platform.PlatformContext) java.lang.reflect.Proxy.newProxyInstance(getClass().getClassLoader(),
+                new Class<?>[]{com.onurkat.reclazz.platform.PlatformContext.class}, (proxy, method, args) -> switch (method.getName()) {
+                    case "getApplicationContext" -> warm;
+                    case "getPlatformId" -> com.onurkat.reclazz.platform.PlatformContext.Platform.GENERIC;
+                    default -> null;
+                });
+        com.onurkat.reclazz.ui.RestartLedger.clear();
+        new SpringXmlReloader(platform).reload(stray);
+        assertFalse(warm.containsBeanDefinition("strayValue"), "a restart would not load it into this context either");
+        assertTrue(com.onurkat.reclazz.ui.RestartLedger.digest().stream().anyMatch(v -> v.contains("stray-spring.xml") && v.contains("imports it")),
+                com.onurkat.reclazz.ui.RestartLedger.digest().toString());
+
+        // Imported from the loaded file, it applies, and the note is gone.
+        save.write("main-spring.xml", bean("existing", "a") + "<import resource='stray-spring.xml'/>");
+        save.reloadKeepingLedger(main, warm);
+        assertEquals("s", warm.getBean("strayValue", Value.class).getText(), save.events.toString());
+        assertTrue(com.onurkat.reclazz.ui.RestartLedger.digest().stream().noneMatch(v -> v.contains("stray-spring.xml")),
+                "the note goes once the file is imported: " + com.onurkat.reclazz.ui.RestartLedger.digest());
+        save.write("stray-spring.xml", bean("strayValue", "t"));
+        save.reloadKeepingLedger(stray, warm);
+        assertEquals("t", warm.getBean("strayValue", Value.class).getText(), save.events.toString());
+        assertTrue(com.onurkat.reclazz.ui.RestartLedger.digest().stream().noneMatch(v -> v.contains("stray-spring.xml")),
+                com.onurkat.reclazz.ui.RestartLedger.digest().toString());
+    }
 }

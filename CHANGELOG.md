@@ -28,6 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - **A converter's `populators` list written with `merge="true"` applies live.** The running converter gets its parent's populators followed by its own, as at startup.
 - **Deleting a `modifyPopulatorList` or `listMergeDirective` takes its populator back out of the list**, as a restart without it would, when no other directive changes that list.
 - **A recreated bean held in a plain list keeps its place.** When a bean is recreated (for example its class changes), a mutable list that holds it gets the new instance at the same position instead of asking for a restart.
+- **Saving a Spring XML file that no running context loaded no longer adds its beans to an arbitrary context.** Its beans were added to the first context found, which a restart would not do. The save now says the file is not loaded and how to load it: import it from a loaded file and save again, which then applies live.
 - **A file added with `<import>` is watched from then on.** Its beans applied with the save that added the import, but its own later saves were ignored.
 - **Fixing a file clears its old restart notes.** When a save of a Spring XML file applies completely, what earlier saves of that file left for a restart is no longer listed.
 - **SAP Commerce list directives written with `parent=` apply live.** Editing a `parent="modifyPopulatorList"` or `parent="listMergeDirective"` directive asked for a restart; only directives declared with `class=` were recognized.

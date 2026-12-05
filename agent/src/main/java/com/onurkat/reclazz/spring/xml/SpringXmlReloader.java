@@ -196,6 +196,9 @@ public final class SpringXmlReloader {
         return true;
     }
 
+    /** The start of the note for a saved file no running context loaded. */
+    static final String NOT_LOADED = "not applied: no running context loaded this file";
+
     public synchronized void reload(Path xmlPath) {
         discardHold(xmlPath);
         if (!SpringXmlResources.owners(xmlPath, gatherCandidateContexts()).isEmpty()) {
@@ -262,12 +265,14 @@ public final class SpringXmlReloader {
         // the XML's beans.
         List<Object> owningContexts = pickOwningContexts(candidates, newNames);
         if (owningContexts.isEmpty()) {
-            // None of the captured contexts has ANY of the XML's beans.
-            // Either the XML is brand new (add-only) or the real owning
-            // context wasn't captured. Fall back to the first candidate.
-            owningContexts = List.of(candidates.get(0));
-            StatusReporter.warn("Spring XML " + xmlPath.getFileName()
-                    + ": no existing context recognised these beans, applying to first available context");
+            // No running context loaded this file or holds any of its beans. Adding its beans to
+            // some context would differ from a restart, which loads the file only where the
+            // application's configuration names it (or not at all).
+            String reason = NOT_LOADED + ". It applies live once a loaded Spring XML file imports it; a restart "
+                    + "loads it only where the application's configuration names it (an import, a wildcard import or a context property)";
+            StatusReporter.warn("Spring XML " + xmlPath.getFileName() + ": " + reason);
+            RestartLedger.note(xmlPath.getFileName().toString(), reason, xmlPath.toAbsolutePath().toString());
+            return;
         }
 
         List<OwnerChange> changes = new ArrayList<>();
@@ -445,7 +450,7 @@ public final class SpringXmlReloader {
                 if (aliases != null) for (String alias : aliases.keySet()) declared.add("bean alias '" + alias + "':");
             }
             int resolved = RestartLedger.resolveWhere(xmlPath.toAbsolutePath().toString(),
-                    reason -> declared.stream().anyMatch(reason::startsWith));
+                    reason -> reason.startsWith(NOT_LOADED) || declared.stream().anyMatch(reason::startsWith));
             if (resolved > 0) StatusReporter.info("Spring XML " + xmlPath.getFileName() + ": " + resolved
                     + " earlier restart note" + (resolved == 1 ? "" : "s") + " no longer apply");
             for (var change : changes) adoptImports(xmlPath, change);
@@ -486,6 +491,7 @@ public final class SpringXmlReloader {
                         com.onurkat.reclazz.platform.SpringXmlAliases.adopt(owner, path, aliases);
                         StatusReporter.info("Spring XML " + path.getFileName() + change.label + " is now loaded through "
                                 + xmlPath.getFileName() + "; its saves apply live");
+                        RestartLedger.resolveWhere(path.toAbsolutePath().toString(), reason -> reason.startsWith(NOT_LOADED));
                     }
             }
         } catch (Exception | LinkageError unavailable) {
