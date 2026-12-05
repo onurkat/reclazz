@@ -322,6 +322,7 @@ public class ReclazzAgent {
     private static volatile SpringXmlReloader springXmlReloader;
 
     private static void retryXmlForClass(String name) {
+        com.onurkat.reclazz.util.RecentJavaSaves.reloaded(name);
         SpringXmlReloader xml = springXmlReloader;
         if (xml != null) xml.classReady(name);
     }
@@ -921,6 +922,8 @@ public class ReclazzAgent {
                 int classFiles = 0;
                 for (ChangeEvent event : codegenFirst(events)) {
                     String fn = event.getPath().getFileName().toString();
+                    if (fn.endsWith(".java") && event.getType() != ChangeEvent.Type.DELETED)
+                        com.onurkat.reclazz.util.RecentJavaSaves.record(event.getPath());
                     if (fn.endsWith(".java") && config.isAutoCompile() && compilerHolder.get() != null) {
                         sourceQueue.submitAutomatic(event.getPath().toString(), "Handling " + fn, () -> {
                             if (!platformContext.shouldWatch(event.getModuleName())) return;

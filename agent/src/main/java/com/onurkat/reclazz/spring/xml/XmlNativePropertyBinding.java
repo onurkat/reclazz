@@ -43,7 +43,7 @@ final class XmlNativePropertyBinding {
     static final class MissingReferenceSetter extends IllegalArgumentException {
         final Class<?> owner;
         MissingReferenceSetter(Class<?> owner, String property) {
-            super("no setter for bean reference property '" + property + "' on " + owner.getName());
+            super("no setter for property '" + property + "' on " + owner.getName());
             this.owner = owner;
         }
     }
@@ -78,6 +78,11 @@ final class XmlNativePropertyBinding {
         if (setter == null && reference && !isProxy(bean, spring)) {
             setter = addedReferenceSetter(bean.getClass(), property);
             if (setter == null) throw new MissingReferenceSetter(bean.getClass(), property);
+        }
+        // A setter that a Java save of this class adds arrives with its reload: the XML waits for it.
+        if (setter == null && !isProxy(bean, spring)) {
+            Class<?> pending = com.onurkat.reclazz.util.RecentJavaSaves.pendingInChain(bean.getClass());
+            if (pending != null) throw new MissingReferenceSetter(pending, property);
         }
         require(setter != null && setter.getParameterCount() == 1, "no physical setter for property '" + property + "'");
         setter.setAccessible(true);

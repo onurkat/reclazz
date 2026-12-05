@@ -63,6 +63,8 @@ public final class SpringXmlReloader {
     private final PlatformContext platformContext;
     private static final class PendingXml {
         final java.util.Set<String> names = new java.util.LinkedHashSet<>();
+        boolean setter;
+        final java.util.Set<String> properties = new java.util.LinkedHashSet<>();
         java.util.concurrent.ScheduledFuture<?> warning;
     }
     private final java.util.Map<Path, PendingXml> pendingClasses = new java.util.LinkedHashMap<>();
@@ -78,21 +80,32 @@ public final class SpringXmlReloader {
         if (hold != null && hold.warning != null) hold.warning.cancel(false);
     }
 
-    private void awaitClass(Path xml, String className) {
-        if (!className.equals(retryingClass))
-            pendingClasses.computeIfAbsent(xml, ignored -> new PendingXml()).names.add(className);
+    /** Holds the file until the class arrives; false on the retry that class itself started. */
+    private boolean awaitClass(Path xml, String className) {
+        if (className.equals(retryingClass)) return false;
+        PendingXml hold = pendingClasses.computeIfAbsent(xml, ignored -> new PendingXml());
+        hold.names.add(className);
+        if (waitTimer != null && hold.warning == null)
+            hold.warning = waitTimer.schedule(() -> reportWait(xml, hold), 10, java.util.concurrent.TimeUnit.SECONDS);
+        return true;
     }
 
     private synchronized void reportWait(Path path, PendingXml hold) {
-        if (pendingClasses.get(path) == hold)
-            StatusReporter.warn(path.getFileName() + " references " + String.join(", ", hold.names)
-                    + " that is not compiled yet; save again after building");
+        if (pendingClasses.get(path) != hold) return;
+        String reason = hold.properties.isEmpty()
+                ? "references " + String.join(", ", hold.names) + " that is not compiled yet; save again after building"
+                : "sets " + String.join(", ", hold.properties) + ", which " + String.join(", ", hold.names)
+                        + " does not have yet; check the property name, or save again after building";
+        StatusReporter.warn(path.getFileName() + " " + reason);
+        // Still waiting for a setter its Java save should have brought: it stays listed until applied.
+        if (hold.setter) RestartLedger.note(path.getFileName().toString(), "not applied: " + reason, path.toAbsolutePath().toString());
     }
 
-    /** Retry once, after the last missing class or setter in this save arrives. */
+    /** Retry when a missing class or setter in this save arrives; what is still missing is held again. */
     public synchronized void classReady(String className) {
         var ready = pendingClasses.entrySet().stream()
-                .filter(entry -> entry.getValue().names.remove(className) && entry.getValue().names.isEmpty())
+                // Each arrival retries the file: a hold that never resolves must not block the others.
+                .filter(entry -> entry.getValue().names.remove(className))
                 .map(java.util.Map.Entry::getKey).toList();
         String previous = retryingClass;
         try {
@@ -450,9 +463,10 @@ public final class SpringXmlReloader {
                 if (aliases != null) for (String alias : aliases.keySet()) declared.add("bean alias '" + alias + "':");
             }
             int resolved = RestartLedger.resolveWhere(xmlPath.toAbsolutePath().toString(),
-                    reason -> reason.startsWith(NOT_LOADED) || declared.stream().anyMatch(reason::startsWith));
+                    reason -> reason.startsWith(NOT_LOADED) || reason.startsWith("not applied: references ")
+                            || declared.stream().anyMatch(reason::startsWith));
             if (resolved > 0) StatusReporter.info("Spring XML " + xmlPath.getFileName() + ": " + resolved
-                    + " earlier restart note" + (resolved == 1 ? "" : "s") + " no longer apply");
+                    + " earlier restart " + (resolved == 1 ? "note no longer applies" : "notes no longer apply"));
             for (var change : changes) adoptImports(xmlPath, change);
         }
     }
@@ -587,8 +601,16 @@ public final class SpringXmlReloader {
                         if (SapFieldSetRefresher.isMapping(singleton)) changedMappings.add(singleton);
                         applied++;
                     } catch (Exception e) {
-                        if (e instanceof XmlNativePropertyBinding.MissingReferenceSetter missing)
-                            awaitClass(save.xmlPath, missing.owner.getName());
+                        if (e instanceof XmlNativePropertyBinding.MissingReferenceSetter missing
+                                && awaitClass(save.xmlPath, missing.owner.getName())) {
+                            pendingClasses.get(save.xmlPath).setter = true;
+                            pendingClasses.get(save.xmlPath).properties.add(change.beanName + "." + change.propertyName);
+                            // The setter is most likely in a Java change of the same save; the file is
+                            // applied again when that class is reloaded.
+                            StatusReporter.info("Spring XML " + save.xmlPath.getFileName() + ": " + change.beanName + "."
+                                    + change.propertyName + " waits for " + missing.owner.getSimpleName() + " to be compiled");
+                            continue;
+                        }
                         successful = false;
                         diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(
                                 change.beanName + "." + change.propertyName,
