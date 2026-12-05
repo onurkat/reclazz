@@ -68,6 +68,14 @@ class XmlAddedBeanConsumersTest {
         @Autowired(required = false) Converting<String, Integer> address;
     }
 
+    public static class Dao {
+        final String typeCode; final Plain helper;
+        public Dao(String typeCode, Plain helper) { this.typeCode = typeCode; this.helper = helper; }
+    }
+    public static class Failing {
+        public Failing(String value) { throw new IllegalArgumentException("refused " + value); }
+    }
+
     static String bean(String name, Class<?> type) { return "<bean id='" + name + "' class='" + type.getName() + "'/>"; }
 
     boolean pending(String name) { return RestartLedger.digest().stream().anyMatch(line -> line.contains(name)); }
@@ -233,5 +241,28 @@ class XmlAddedBeanConsumersTest {
         save.write("project-spring.xml", base + bean("secondAddress", AddressConverting.class));
         save.reload(xml, warm);
         assertTrue(pending("secondAddress"), "a restart would find two matching candidates: " + save.events);
+    }
+
+    @Test void aNewBeanWithConstructorArgumentsIsAddedLive() throws Exception {
+        Path xml = save.write("project-spring.xml", bean("plain", Plain.class));
+        var warm = save.context(xml);
+        save.write("project-spring.xml", bean("plain", Plain.class) + "<bean id='customDao' class='" + Dao.class.getName() + "'>"
+                + "<constructor-arg value='Product'/><constructor-arg ref='plain'/></bean>");
+        save.reload(xml, warm);
+        assertTrue(save.events.stream().noneMatch(e -> e.contains("Restart required")), save.events.toString());
+        var dao = warm.getBean("customDao", Dao.class);
+        assertEquals("Product", dao.typeCode);
+        assertSame(warm.getBean("plain"), dao.helper);
+        assertFalse(pending("customDao"), RestartLedger.digest().toString());
+    }
+
+    @Test void aNewBeanWhoseConstructorFailsIsRolledBack() throws Exception {
+        Path xml = save.write("project-spring.xml", bean("plain", Plain.class));
+        var warm = save.context(xml);
+        save.write("project-spring.xml", bean("plain", Plain.class) + "<bean id='broken' class='" + Failing.class.getName() + "'>"
+                + "<constructor-arg value='x'/></bean>");
+        save.reload(xml, warm);
+        assertTrue(save.events.stream().anyMatch(e -> e.contains("broken") && e.contains("Restart required")), save.events.toString());
+        assertFalse(warm.containsBeanDefinition("broken"), "a failed creation leaves no definition");
     }
 }

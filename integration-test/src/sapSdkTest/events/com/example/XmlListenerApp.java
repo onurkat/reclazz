@@ -28,6 +28,17 @@ public class XmlListenerApp {
         private final Object resource=new Object();
         protected void onEvent(ProbeEvent event){added.merge(event.nonce,1,Integer::sum);}
     }
+    /** Written the way projects write listeners: the platform template as parent and its own service. */
+    public static class ProjectListener extends AbstractEventListener<ProbeEvent> {
+        private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger(ProjectListener.class.getName());
+        private Object helper;
+        public void setHelper(Object helper){this.helper=helper;}
+        protected void onEvent(ProbeEvent event){if(helper!=null)added.merge(event.nonce,1,Integer::sum);}
+    }
+    public static class AnnotatedListener extends AbstractEventListener<ProbeEvent> {
+        @jakarta.annotation.PostConstruct public void start(){throw new AssertionError("annotated callback must be refused");}
+        protected void onEvent(ProbeEvent event){added.merge(event.nonce,1,Integer::sum);}
+    }
     public static class OrdinaryInit implements InitializingBean {
         public void afterPropertiesSet(){throw new AssertionError("ordinary lifecycle must be refused");}
     }
@@ -46,7 +57,10 @@ public class XmlListenerApp {
         }));
     }
     static GenericApplicationContext baseline(Path xml,boolean observed)throws Exception{
-        Files.writeString(xml,HEAD+"<bean id='control' class='"+Control.class.getName()+"'/></beans>");
+        Files.writeString(xml,HEAD+"<bean id='control' class='"+Control.class.getName()+"'/>"
+                +"<bean id='abstractEventListener' class='de.hybris.platform.servicelayer.event.impl.AbstractEventListener' abstract='true'>"
+                +"<property name='tenantService' ref='tenantService'/><property name='clusterService' ref='clusterService'/></bean>"
+                +"<bean id='helper' class='java.lang.Object'/></beans>");
         var context=new GenericApplicationContext();
         context.getBeanFactory().registerSingleton("tenantService",service(TenantService.class));
         context.getBeanFactory().registerSingleton("clusterService",service(ClusterService.class));
@@ -140,6 +154,18 @@ public class XmlListenerApp {
                 reload(context,xml,true);publish(context,1);
                 check(original==context.getBeanFactory().getSingleton("newListener"),"existing listener mutation replaced registration");cases++;
                 System.out.println("PASS changed existing listener remains refused and registered once");
+            }
+            try(var context=baseline(xml,true)){
+                append(xml,"<bean id='newListener' class='"+ProjectListener.class.getName()+"' parent='abstractEventListener'>"
+                        +"<property name='helper' ref='helper'/></bean>");
+                reload(context,xml,true);publish(context,1);
+                check(context.getBeanFactory().getSingleton("newListener")!=null,"template listener not created");cases++;
+                System.out.println("PASS listener with the platform template as parent and its own property: control1/new1");
+            }
+            try(var context=baseline(xml,true)){
+                append(xml,"<bean id='newListener' class='"+AnnotatedListener.class.getName()+"' parent='abstractEventListener'/>");
+                reload(context,xml,true);absent(context);publish(context,0);cases++;
+                System.out.println("PASS listener with an annotated callback refused");
             }
             System.out.println(cases+" SDK XML listener cases PASS; real tenant lifecycle UNVERIFIED here");
         } finally {Files.deleteIfExists(xml);}

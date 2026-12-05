@@ -40,8 +40,10 @@ final class SapConverterLists {
                         || Class.forName("org.springframework.beans.factory.config.BeanDefinition", false, loader).isInstance(item)),
                         "only local bean references or simple inner beans are supported");
             }
-            require(!Boolean.TRUE.equals(call(newList, "isMergeEnabled"))
-                    && !(oldList != null && Boolean.TRUE.equals(call(oldList, "isMergeEnabled"))), "merged base list requires restart");
+            // A list merged with the parent's (merge="true") resolves as Spring merges it at startup.
+            require(Boolean.TRUE.equals(call(newList, "isMergeEnabled")) == (oldList != null && Boolean.TRUE.equals(call(oldList, "isMergeEnabled"))),
+                    "turning list merging on or off requires restart");
+            if (Boolean.TRUE.equals(call(newList, "isMergeEnabled"))) merged(factory, candidate, newList);
             require(Class.forName(TYPE, false, loader) == base, "converter classloader mismatch");
             require(live.getClass().getMethod("setPopulators", List.class).getDeclaringClass() == base
                     && live.getClass().getMethod("getPopulators").getDeclaringClass() == base
@@ -55,6 +57,19 @@ final class SapConverterLists {
         }
         diff.converterEdits.add(new Edit(name, live, base, before, candidate, Set.copyOf(refs), refusal));
         return true;
+    }
+
+    /**
+     * The list Spring builds for a child converter whose populators merge with its parent's:
+     * the parent's list (from the live definitions) followed by the child's, by Spring's own merge.
+     */
+    static Object merged(Object factory, Object candidate, Object raw) throws Exception {
+        if (raw == null || !Boolean.TRUE.equals(call(raw, "isMergeEnabled"))) return raw;
+        String parent = SpringReflection.getParentName(candidate);
+        require(parent != null, "a merged list needs a parent definition");
+        Object parentList = rawValue(call(factory, "getMergedBeanDefinition", parent), PROPERTY);
+        require(parentList == null || MANAGED_LIST.equals(parentList.getClass().getName()), "the parent's list is not a plain native list");
+        return raw.getClass().getMethod("merge", Object.class).invoke(raw, parentList);
     }
 
     private static final class Prepared {
@@ -91,7 +106,7 @@ final class SapConverterLists {
         }
 
         void resolve() throws Exception {
-            Object raw = rawValue(edit.candidate, PROPERTY);
+            Object raw = merged(owner.factory, edit.candidate, rawValue(edit.candidate, PROPERTY));
             Object resolved = SpringReflection.resolveValue(owner.factory, edit.name, edit.candidate, PROPERTY, raw);
             require(resolved instanceof List<?>, "Spring did not resolve the list");
             Class<?> populator = Class.forName("de.hybris.platform.converters.Populator", false, edit.base.getClassLoader());
@@ -124,6 +139,8 @@ final class SapConverterLists {
             require(SpringReflection.getExistingSingleton(owner.factory, edit.name) == edit.singleton
                     && populators(edit.singleton) == previous, "running converter changed during preparation");
             Object values = call(edit.before, "getPropertyValues");
+            // addPropertyValue merges a merge="true" list into the one already there; replace it.
+            call(values, "removePropertyValue", PROPERTY);
             call(values, "addPropertyValue", rawAfter);
             wroteRaw = true;
             edit.base.getMethod("setPopulators", List.class).invoke(edit.singleton, desired);
@@ -141,7 +158,11 @@ final class SapConverterLists {
             } else if (wroteList) {
                 edit.base.getMethod("setPopulators", List.class).invoke(edit.singleton, previous);
             }
-            if (wroteRaw) call(call(edit.before, "getPropertyValues"), "addPropertyValue", rawBefore);
+            if (wroteRaw) {
+                Object values = call(edit.before, "getPropertyValues");
+                call(values, "removePropertyValue", PROPERTY);
+                call(values, "addPropertyValue", rawBefore);
+            }
             for (String inner : dependencies.undoResolution()) call(owner.factory, "destroySingleton", inner);
         }
     }

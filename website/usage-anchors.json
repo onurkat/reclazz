@@ -154,7 +154,7 @@
       "level": 3,
       "title": "SAP Commerce populator and list-merge directives",
       "id": "sap-populator-and-list-merge-directives",
-      "body_sha256": "a6167f6d76f5c3f7c709b51288bcdfe6b15b5d8ae5fbf6fd5d4db4dd260f1671",
+      "body_sha256": "bbdd1593fed357da4795d3270c516de17612812569ed26c1cc566a68bd5611ab",
       "heading": "### SAP Commerce populator and list-merge directives<a id=\"sap-populator-and-list-merge-directives\"></a>\n"
     },
     {
@@ -180,7 +180,7 @@
       "level": 3,
       "title": "XML singleton recreation",
       "id": "xml-singleton-recreation",
-      "body_sha256": "32715c06d358c0085aadcd230a343aceeeb3b019a37794bfb66ed830debf8e95",
+      "body_sha256": "c4742e2aadfc1dddd402ebdea434d4887708a236cb686a18202a6dd85ae19ce8",
       "heading": "### XML singleton recreation\n"
     },
     {

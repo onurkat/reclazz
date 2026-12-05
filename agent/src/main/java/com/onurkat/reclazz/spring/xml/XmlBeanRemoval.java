@@ -37,13 +37,13 @@ final class XmlBeanRemoval {
                         references(related, name);
                     }
                     references(owner.temporary, name);
-                    requireUnused(entry, name);
+                    requireUnused(entry, name, true);
                     entries.add(entry);
                 }
                 for (Entry entry : entries) {
                     entry.owner.activate();
                     fenced(entry.owner.factory, () -> {
-                        requireUnused(entry, name);
+                        requireUnused(entry, name, false);
                         removed.add(entry);
                         call(entry.owner.factory, "removeBeanDefinition", name);
                         require(!Boolean.TRUE.equals(call(entry.owner.factory, "containsBeanDefinition", name)),
@@ -51,7 +51,7 @@ final class XmlBeanRemoval {
                     });
                 }
                 owners.forEach(o -> o.applied++);
-                StatusReporter.info("Spring XML removed unused singleton definition '" + name + "'");
+                StatusReporter.info("Spring XML removed unused singleton '" + name + "'");
             } catch (Exception | LinkageError failure) {
                 String reason = SpringReflection.rootCause(failure);
                 for (int i = removed.size()-1; i >= 0; i--) {
@@ -100,6 +100,8 @@ final class XmlBeanRemoval {
                 "org.springframework.beans.factory.config.BeanFactoryPostProcessor", "org.springframework.context.Lifecycle",
                 "org.springframework.context.ApplicationListener", "org.springframework.beans.factory.InitializingBean",
                 "org.springframework.beans.factory.DisposableBean", "java.lang.AutoCloseable")) {
+            // SAP Commerce services initialize only their tenant field; removing one undoes nothing.
+            if (role.equals("org.springframework.beans.factory.InitializingBean") && XmlLifecyclePropertyGuard.idempotentInitialization(type)) continue;
             require(!Class.forName(role, false, loader).isAssignableFrom(type), "infrastructure or lifecycle role");
         }
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass())
@@ -108,13 +110,82 @@ final class XmlBeanRemoval {
                         "jakarta.annotation.PreDestroy").contains(annotation.annotationType().getName()), "lifecycle annotation");
     }
 
-    private static void requireUnused(Entry entry, String name) throws Exception {
+    /** {@code full} runs the consumer scans; under the lock only what can change meanwhile is checked again. */
+    private static void requireUnused(Entry entry, String name, boolean full) throws Exception {
         Object factory = entry.owner.factory;
         require(SpringReflection.getBeanDefinition(factory, name) == entry.definition, "definition changed during the save");
-        require(!Boolean.TRUE.equals(call(factory, "containsSingleton", name)) && !Boolean.TRUE.equals(call(factory, "isCurrentlyInCreation", name))
-                && !XmlDefinitionTransaction.created(factory, name), "bean has been created or is being created");
+        require(!Boolean.TRUE.equals(call(factory, "isCurrentlyInCreation", name)), "bean is being created");
+        Object instance = SpringReflection.getExistingSingleton(factory, name);
+        if (instance != null) {
+            if (full) requireForgotten(factory, name, instance);
+            else require(((String[]) call(factory, "getDependentBeans", name)).length == 0, "bean gained dependents during the save");
+        }
+        else require(!Boolean.TRUE.equals(call(factory, "containsSingleton", name)) && !XmlDefinitionTransaction.created(factory, name),
+                "bean has been created or is being created");
         require(((String[])call(factory, "getDependentBeans", name)).length == 0
                 && ((String[])call(factory, "getAliases", name)).length == 0, "bean has dependents or aliases");
+    }
+
+    /**
+     * A created bean can go when nothing visible kept it: after a restart it would not exist.
+     * Spring records explicit injections as dependents; a by-type injection, a registry that
+     * collected its type at startup, a post-processor that names its type, an annotation-driven
+     * registration or an aware callback could each keep the old object, so any of them keeps the
+     * restart. Code that looked the bean up by name and cached it is not detected.
+     */
+    private static void requireForgotten(Object factory, String name, Object instance) throws Exception {
+        require(((String[]) call(factory, "getDependentBeans", name)).length == 0, "bean has dependents");
+        Class<?> type = instance.getClass();
+        for (Class<?> c = type; c != null; c = c.getSuperclass())
+            require(!SapPopulatorDirectives.MODIFY.equals(c.getName()) && !SapListMergeDirectives.TYPE.equals(c.getName()),
+                    "an SAP Commerce list directive changed its list at startup");
+        // Messaging listeners (@KafkaListener, @JmsListener, ...) and other annotation-driven
+        // registrations are not undone by destroying the bean, and a context- or factory-aware
+        // bean may have registered itself somewhere. Only injection annotations are known safe.
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (String aware : List.of("org.springframework.context.ApplicationContextAware", "org.springframework.beans.factory.BeanFactoryAware"))
+                for (Class<?> contract : c.getInterfaces())
+                    require(!contract.getName().equals(aware), "a " + contract.getSimpleName() + " bean may have registered itself");
+            for (var annotation : c.getDeclaredAnnotations())
+                require(!registering(annotation.annotationType()), "class annotation @" + annotation.annotationType().getSimpleName());
+            for (var method : c.getDeclaredMethods())
+                for (var annotation : method.getDeclaredAnnotations())
+                    require(!registering(annotation.annotationType()), "method annotation @" + annotation.annotationType().getSimpleName());
+        }
+        String receiver = XmlAddedBeanConsumers.receiver(factory, name, instance);
+        require(receiver == null, "created bean may still be held: " + receiver);
+        for (Object processor : (List<?>) call(factory, "getBeanPostProcessors")) {
+            Class<?> processorType = processor.getClass();
+            if (processorType.getName().startsWith("org.springframework.")) continue;
+            for (Class<?> c = processorType; c != null && c.getClassLoader() != null; c = c.getSuperclass())
+                for (String constant : StartupLookups.classConstants(c)) {
+                    Class<?> named;
+                    try { named = Class.forName(constant, false, c.getClassLoader()); }
+                    catch (ClassNotFoundException | LinkageError unavailable) { continue; }
+                    if (named != Object.class && !named.getName().startsWith("java.") && !named.isAssignableFrom(processorType)
+                            && named.isAssignableFrom(type))
+                        throw new IllegalStateException("post-processor " + processorType.getSimpleName() + " handles " + named.getSimpleName());
+                }
+        }
+    }
+
+    private static final Set<String> INJECTION = Set.of("org.springframework.beans.factory.annotation.Autowired",
+            "org.springframework.beans.factory.annotation.Value", "org.springframework.beans.factory.annotation.Qualifier",
+            "org.springframework.beans.factory.annotation.Required", "javax.annotation.Resource", "jakarta.annotation.Resource",
+            "javax.inject.Inject", "jakarta.inject.Inject", "java.lang.Deprecated");
+
+    /**
+     * An annotation that may have made something register the bean: any Spring annotation other
+     * than an injection one, or one named like a listener, handler, subscription or schedule in
+     * another framework. Documentation and validation annotations (@Nonnull) are passive.
+     */
+    private static boolean registering(Class<?> annotation) {
+        String name = annotation.getName(), simple = annotation.getSimpleName();
+        if (INJECTION.contains(name)) return false;
+        if (name.startsWith("org.springframework.")) return true;
+        for (String hint : List.of("Listener", "Handler", "Subscribe", "Scheduled", "Endpoint", "Consumer", "Activator", "Mapping", "Controller"))
+            if (simple.contains(hint)) return true;
+        return false;
     }
 
     private static void fenced(Object factory, XmlDefinitionTransaction.Action operation) throws Exception {

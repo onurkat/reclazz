@@ -2945,15 +2945,19 @@ metadata changes. Scope, parent, autowire policy, depends-on, method overrides,
 custom suppliers, infrastructure metadata and other definition changes are refused.
 
 Removing a file-owned, unused singleton definition takes effect on save when every
-observed owner agrees. Spring must have no instance, creation in progress, creation
-marker, alias, dependent or named reference for that definition. Prototype, parent
-and infrastructure definitions and beans with lifecycle callbacks require a restart.
+observed owner agrees. Spring must have no creation in progress, alias, dependent
+or named reference for that definition. A created instance is destroyed with it
+when nothing could still hold it: no injection site takes its type, no registry
+looked its type up at startup, no post-processor names its type and it is not an
+SAP Commerce list directive. Prototype, parent and infrastructure definitions and
+beans with lifecycle callbacks require a restart, except the tenant-only
+initialization of SAP Commerce services.
 Application code can retain an earlier type inventory. A singleton explicitly
 destroyed by application code whose next creation failed can lose its Spring
 creation marker and appear unused. Removing a property from a definition that is
 recreated restores the value established by its class and constructor.
 
-New constructor/factory/lifecycle definitions require a restart. Recreated definitions cannot use nested beans or managed collections.
+A new bean with constructor arguments is created as at startup. New factory/lifecycle definitions require a restart. Recreated definitions cannot use nested beans or managed collections.
 For ordinary singleton recreation, proxies, AutoCloseable, Thread, Executor, DataSource, Spring lifecycle
 interfaces and infrastructure types are excluded. Dependents must have plain
 definitions without constructor/factory/lifecycle metadata or lifecycle annotations.
@@ -3738,6 +3742,11 @@ A newly added `ModifyPopulatorList` applies when SAP Commerce creates it. A newl
 own add and sort steps, as at startup. When another directive changes the same list,
 their order after a restart is not known and the save asks for a restart.
 Unrelated ordinary XML edits in the same resource can still apply.
+
+Editing a converter's own `populators` list also applies when the list is written
+with `merge="true"` to extend its parent converter's list: the running converter
+gets the parent's populators followed by the child's, merged by Spring as at
+startup. Turning merging on or off in a save keeps the restart.
 
 ## Reload timing
 

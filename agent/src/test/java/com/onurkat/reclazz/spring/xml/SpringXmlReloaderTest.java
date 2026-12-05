@@ -726,7 +726,7 @@ class SpringXmlReloaderTest {
     }
 
     @Test
-    void constructorArgBeanIsRejected() throws Exception {
+    void newConstructorArgBeanIsAddedAsAtStartup() throws Exception {
         Path xml = writeXml("beans.xml", """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <beans xmlns="http://www.springframework.org/schema/beans">
@@ -752,8 +752,9 @@ class SpringXmlReloaderTest {
 
         reloader.reload(xml);
 
-        assertFalse(liveContext.containsBean("ctor"),
-                "bean with constructor-arg must not be live-added (not reloadable)");
+        // A new bean has no state to keep; Spring resolves its arguments as at startup.
+        assertTrue(liveContext.containsBean("ctor"), "a new bean with constructor-arg is added live");
+        assertEquals("hello", ((CtorBean) liveContext.getBean("ctor")).getValue());
     }
 
     @Test

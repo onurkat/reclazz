@@ -202,7 +202,9 @@ final class XmlSafetyClassifier {
                 || isNonEmpty(SpringReflection.getFactoryMethodName(bd))) {
             return "factory-bean / factory-method construction";
         }
-        if (SpringReflection.hasConstructorArgs(bd)) {
+        // A new bean has no state to keep: Spring resolves its constructor arguments on getBean
+        // exactly as at startup. Editing the arguments of an existing bean is decided elsewhere.
+        if (!added && SpringReflection.hasConstructorArgs(bd)) {
             return "has constructor-arg (not reloadable, restart to apply)";
         }
         return null;

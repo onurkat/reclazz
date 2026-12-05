@@ -101,33 +101,34 @@ final class XmlAddedBeanConsumers {
                     return "is built by " + resolved.getName() + ", which takes it";
         }
         for (Class<?> type = holder; type != null && type != Object.class; type = type.getSuperclass()) {
-            for (Field field : type.getDeclaredFields()) {
-                if (Modifier.isStatic(field.getModifiers()) || !injected(field)) continue;
+            Members members = members(type);
+            for (Field field : members.fields) {
                 String byName = resourceName(factory, field, field.getName());
                 if (byName != null ? byName.equals(beanName) : affects(field.getGenericType(), field.getName(), field, added, spring))
                     return "injects " + field.getName() + (byName != null ? " by name" : " by type");
             }
-            for (Method method : type.getDeclaredMethods()) {
-                if (Modifier.isStatic(method.getModifiers()) || method.isBridge() || method.isSynthetic()) continue;
+            for (Method method : members.injectedMethods) {
                 boolean setter = method.getName().startsWith("set") && method.getName().length() > 3 && method.getParameterCount() == 1;
                 String property = setter ? java.beans.Introspector.decapitalize(method.getName().substring(3)) : null;
-                boolean explicit = setter && properties != null && call(properties, "getPropertyValue", property) != null;
-                if (injected(method) && !explicit) {
-                    String byName = setter ? resourceName(factory, method, property) : null;
-                    if (byName != null) {
-                        if (byName.equals(beanName)) return "injects through " + method.getName() + " by name";
-                    } else for (Parameter parameter : method.getParameters())
-                        if (affects(parameter.getParameterizedType(), parameter.isNamePresent() ? parameter.getName() : null, parameter, added, spring))
-                            return "injects through " + method.getName();
-                }
-                if (setter && !explicit && mode == 2 && accepts(method.getGenericParameterTypes()[0], added, spring))
+                if (setter && properties != null && call(properties, "getPropertyValue", property) != null) continue;
+                String byName = setter ? resourceName(factory, method, property) : null;
+                if (byName != null) {
+                    if (byName.equals(beanName)) return "injects through " + method.getName() + " by name";
+                } else for (Parameter parameter : method.getParameters())
+                    if (affects(parameter.getParameterizedType(), parameter.isNamePresent() ? parameter.getName() : null, parameter, added, spring))
+                        return "injects through " + method.getName();
+            }
+            if (mode == 1 || mode == 2) for (Method method : members.setters) {
+                String property = java.beans.Introspector.decapitalize(method.getName().substring(3));
+                if (properties != null && call(properties, "getPropertyValue", property) != null) continue;
+                if (mode == 2 && accepts(method.getGenericParameterTypes()[0], added, spring))
                     return "is autowired by type through " + method.getName();
-                if (setter && !explicit && mode == 1 && property.equals(beanName))
+                if (mode == 1 && property.equals(beanName))
                     return "is autowired by name through " + method.getName();
             }
-            Constructor<?>[] constructors = factoryMethod ? new Constructor<?>[0] : type.getDeclaredConstructors();
+            Constructor<?>[] constructors = factoryMethod ? new Constructor<?>[0] : members.constructors;
             for (Constructor<?> constructor : constructors) {
-                boolean autowired = injected(constructor) || mode == 3
+                boolean autowired = members.injectedConstructors.contains(constructor) || mode == 3
                         || (type == holder && constructors.length == 1 && !explicitArguments);
                 if (!autowired) continue;
                 for (Parameter parameter : constructor.getParameters())
@@ -218,9 +219,7 @@ final class XmlAddedBeanConsumers {
         for (Class<?> type = holder; type != null && type != Object.class && type.getClassLoader() != null; type = type.getSuperclass()) {
             Set<String> starts = new HashSet<>(StartupLookups.STARTUP);
             if (init != null) starts.add(init);
-            for (Method method : type.getDeclaredMethods())
-                for (var annotation : method.getDeclaredAnnotations())
-                    if (annotation.annotationType().getName().endsWith(".PostConstruct")) starts.add(method.getName());
+            starts.addAll(members(type).postConstruct());
             Class<?> current = type;
             Set<String> named = cache.computeIfAbsent(type.getName() + "#" + new TreeSet<>(starts), unused -> StartupLookups.types(current, starts));
             for (String name : named) {
@@ -305,6 +304,42 @@ final class XmlAddedBeanConsumers {
                 return (String) annotation.annotationType().getMethod("value").invoke(annotation);
         }
         return null;
+    }
+
+    /** A class's own injection points, read once per class. */
+    private record Members(List<Field> fields, List<Method> injectedMethods, List<Method> setters,
+                           Constructor<?>[] constructors, Set<Constructor<?>> injectedConstructors, Set<String> postConstruct) { }
+    /** Soft values: a Members holds reflective objects that reference its class, the weak key. */
+    private static final Map<Class<?>, java.lang.ref.SoftReference<Members>> MEMBERS = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static Members members(Class<?> type) {
+        var cached = MEMBERS.get(type);
+        Members found = cached == null ? null : cached.get();
+        if (found != null) return found;
+        found = readMembers(type);
+        MEMBERS.put(type, new java.lang.ref.SoftReference<>(found));
+        return found;
+    }
+
+    private static Members readMembers(Class<?> type) {
+        return ((java.util.function.Supplier<Members>) () -> {
+            List<Field> fields = new ArrayList<>();
+            for (Field field : type.getDeclaredFields())
+                if (!Modifier.isStatic(field.getModifiers()) && injected(field)) fields.add(field);
+            List<Method> injectedMethods = new ArrayList<>(), setters = new ArrayList<>();
+            Set<String> postConstruct = new HashSet<>();
+            for (Method method : type.getDeclaredMethods()) {
+                for (var annotation : method.getDeclaredAnnotations())
+                    if (annotation.annotationType().getName().endsWith(".PostConstruct")) postConstruct.add(method.getName());
+                if (Modifier.isStatic(method.getModifiers()) || method.isBridge() || method.isSynthetic()) continue;
+                if (injected(method)) injectedMethods.add(method);
+                if (method.getName().startsWith("set") && method.getName().length() > 3 && method.getParameterCount() == 1) setters.add(method);
+            }
+            Constructor<?>[] constructors = type.getDeclaredConstructors();
+            Set<Constructor<?>> injectedConstructors = new HashSet<>();
+            for (Constructor<?> constructor : constructors) if (injected(constructor)) injectedConstructors.add(constructor);
+            return new Members(List.copyOf(fields), List.copyOf(injectedMethods), List.copyOf(setters), constructors, Set.copyOf(injectedConstructors), Set.copyOf(postConstruct));
+        }).get();
     }
 
     private static boolean injected(AnnotatedElement element) {

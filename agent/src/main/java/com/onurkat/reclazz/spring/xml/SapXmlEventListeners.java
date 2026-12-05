@@ -25,14 +25,16 @@ final class SapXmlEventListeners {
                 if (!XmlBeanRecreator.owns(bd, path)) continue;
                 if (!Set.of("org.springframework.beans.factory.support.GenericBeanDefinition",
                         "org.springframework.beans.factory.support.RootBeanDefinition").contains(bd.getClass().getName())) continue;
+                String parent = (String) call(bd, "getParentName");
                 if (!(Boolean) call(bd, "isSingleton") || (Boolean) call(bd, "isAbstract")
-                        || call(bd, "getParentName") != null || (Integer) call(bd, "getRole") != 0
+                        || (parent != null && !listenerTemplate(factory, parent)) || (Integer) call(bd, "getRole") != 0
                         || (Boolean) call(bd, "isSynthetic") || (Integer) call(bd, "getAutowireMode") != 0
                         || call(bd, "getDependsOn") != null || call(bd, "getInstanceSupplier") != null
                         || !(Boolean) call(call(bd, "getMethodOverrides"), "isEmpty")
                         || XmlBeanRecreator.handles(null, bd)) continue;
                 ClassLoader loader = (ClassLoader) call(factory, "getBeanClassLoader");
                 String className = SpringReflection.getBeanClassName(bd);
+                if (className == null) continue;
                 Class<?> type = Class.forName(className, false, loader);
                 Class<?> nativeBase = Class.forName(BASE, false, loader);
                 if (type.getSuperclass() != nativeBase || !Modifier.isPublic(type.getModifiers())
@@ -43,9 +45,22 @@ final class SapXmlEventListeners {
                 if (type.getMethod("afterPropertiesSet").getDeclaringClass() != nativeBase) continue;
                 Set<String> properties = new HashSet<>();
                 boolean services = true;
+                // The platform's abstractEventListener template supplies the two services; a
+                // project listener adds its own properties next to them.
+                List<Object> values = new ArrayList<>();
+                if (parent != null) values.addAll(List.of(SpringReflection.getPropertyValueArray(SpringReflection.getPropertyValues(
+                        XmlAliasPublication.call(factory, "getMergedBeanDefinition", parent)))));
                 for (Object pv : SpringReflection.getPropertyValueArray(SpringReflection.getPropertyValues(bd))) {
                     String property = SpringReflection.getPropertyName(pv);
-                    if (!Set.of("tenantService", "clusterService").contains(property)) { services = false; break; }
+                    values.removeIf(v -> SpringReflection.getPropertyName(v).equals(property));
+                    values.add(pv);
+                }
+                for (Object pv : values) {
+                    String property = SpringReflection.getPropertyName(pv);
+                    if (!Set.of("tenantService", "clusterService").contains(property)) {
+                        if (!plainValue(factory, SpringReflection.getPropertyValue(pv))) { services = false; break; }
+                        continue;
+                    }
                     Object value = SpringReflection.getPropertyValue(pv);
                     if (!value.getClass().getName().equals("org.springframework.beans.factory.config.RuntimeBeanReference")
                             || (Boolean) call(value, "isToParent")) { services = false; break; }
@@ -71,6 +86,29 @@ final class SapXmlEventListeners {
         return result;
     }
 
+    /** The platform's abstract listener template: AbstractEventListener with only its two services. */
+    private static boolean listenerTemplate(Object factory, String parent) throws Exception {
+        Object template = XmlAliasPublication.call(factory, "getMergedBeanDefinition", parent);
+        if (!(Boolean) call(template, "isAbstract") || !BASE.equals(SpringReflection.getBeanClassName(template))) return false;
+        for (Object pv : SpringReflection.getPropertyValueArray(SpringReflection.getPropertyValues(template)))
+            if (!Set.of("tenantService", "clusterService").contains(SpringReflection.getPropertyName(pv))) return false;
+        return call(template, "getInitMethodName") == null && call(template, "getDependsOn") == null
+                && Boolean.TRUE.equals(call(template, "isSingleton")) && !XmlBeanRecreator.handles(null, template)
+                && Boolean.TRUE.equals(call(call(template, "getConstructorArgumentValues"), "isEmpty"));
+    }
+
+    /** A literal, or a reference to a singleton that already exists, as at startup. */
+    private static boolean plainValue(Object factory, Object value) throws Exception {
+        String type = value == null ? "" : value.getClass().getName();
+        if (type.equals("org.springframework.beans.factory.config.TypedStringValue")) {
+            Object text = call(value, "getValue");
+            return !(text instanceof String s) || (!s.contains("${") && !s.contains("#{"));
+        }
+        if (type.equals("org.springframework.beans.factory.config.RuntimeBeanReference"))
+            return !(Boolean) call(value, "isToParent") && singleton(factory, (String) call(value, "getBeanName")) != null;
+        return value instanceof String s && !s.contains("${") && !s.contains("#{");
+    }
+
     private static Object singleton(Object factory, String name) throws Exception {
         String canonical = (String) factory.getClass().getMethod("canonicalName", String.class).invoke(factory, name);
         return factory.getClass().getMethod("getSingleton", String.class).invoke(factory, canonical);
@@ -82,8 +120,12 @@ final class SapXmlEventListeners {
             if (stream == null) return false;
             ClassNode node = new ClassNode();
             new ClassReader(stream).accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-            if (!node.name.equals(type.getName().replace('.', '/')) || !node.fields.isEmpty()
+            // Fields and helper methods are fine: only the constructor and the setters run when
+            // the listener is created. Annotations could add callbacks or registrations.
+            if (!node.name.equals(type.getName().replace('.', '/'))
                     || (node.visibleAnnotations != null && !node.visibleAnnotations.isEmpty())) return false;
+            for (var field : node.fields)
+                if (field.visibleAnnotations != null && !field.visibleAnnotations.isEmpty()) return false;
             int constructors = 0;
             for (MethodNode method : node.methods) {
                 if (method.visibleAnnotations != null && !method.visibleAnnotations.isEmpty()) return false;
@@ -98,7 +140,8 @@ final class SapXmlEventListeners {
                             || !init.name.equals("<init>") || !init.desc.equals("()V")
                             || code.get(2).getOpcode() != Opcodes.RETURN) return false;
                     constructors++;
-                } else if (!method.name.equals("onEvent") || (method.access & Opcodes.ACC_STATIC) != 0) return false;
+                }
+                // A static initializer (a logger) runs on first use of the class, at restart too.
             }
             return constructors == 1;
         }

@@ -345,10 +345,14 @@ change its first native creation policy without creating it during reload. Once
 created, these policy changes require restart and preserve the existing object
 and dependency graph. Primary/candidate/lazy flag edits retain their guards.
 
-Removing an unused, unreferenced singleton that was never created removes its
-definition on save. Other removals retain their definitions and restart guidance,
-for example a created singleton, a prototype, or a bean whose reference ownership
-is unverified. Editing a warmed singleton FactoryBean's XML properties or compatible
+Removing an unused, unreferenced singleton removes its definition on save, and
+destroys it if it was created, when nothing still holds it: no bean depends on it,
+none took it by type, no registry collected its type at startup and no
+post-processor may have registered it somewhere. A new job, populator, DAO or
+service removed again usually qualifies. Other removals retain their definitions
+and restart guidance, for example a bean a registry collected (an OCC field-set
+mapping), a list directive, a prototype, or a bean whose reference ownership is
+unverified. Editing a warmed singleton FactoryBean's XML properties or compatible
 implementation class refreshes its product and supported direct XML consumers;
 other FactoryBean recipe changes still require restart.
 
@@ -390,16 +394,20 @@ A newly added public class directly extending SAP Commerce's
 `AbstractEventListener` can be registered by saving a Spring XML file that was
 successfully loaded by the owning context. The class must already be visible to
 that context. Add a singleton bean with explicit `tenantService` and
-`clusterService` references to those existing native services. Spring performs
+`clusterService` references to those existing native services, or with
+`parent="abstractEventListener"`, the platform template that sets them, as projects
+usually write it. Spring performs
 its ordinary context injection, inherited initialization and listener registration;
 Reclazz does not add a second EventService registration. Saving the same XML
 again retains the listener and delivers each fresh event once.
 
-This path is deliberately limited to a class with an empty no-argument
-constructor, no fields or extra callbacks, and only its `onEvent` implementation
-(including the compiler's bridge). Custom constructors, lifecycle overrides,
-init/destroy methods, extra properties, application advice, parent/factory
-construction and changes to existing listeners retain restart guidance. A
+This path is limited to a class with an empty no-argument constructor and no
+annotations; a static initializer such as a logger is fine. Fields, setters and helper methods are allowed, as only the
+constructor and setters run when the listener is created. Extra properties must be
+literal values or references to beans that already exist. Custom constructors and
+field initializers, lifecycle overrides, annotated callbacks, init/destroy methods,
+application advice, parents other than the platform template, factory construction
+and changes to existing listeners retain restart guidance. A
 processor that returns a proxy is refused; failed creation removes the exact
 object registered by Spring, even if a later processor throws before `getBean`
 returns. Listener removal/re-addition and dependency/lifecycle changes are outside

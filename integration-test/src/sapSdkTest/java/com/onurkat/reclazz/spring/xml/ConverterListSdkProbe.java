@@ -104,6 +104,22 @@ public class ConverterListSdkProbe {
             reload(f,ctx,xml(OverrideConverter.class.getName(),REF_B,""));
             check(ListDirectiveSdkProbe.output(ctx).equals("A"),"overridden setter was admitted");
         } finally {ApplicationContextHolder.clear();}
+        // A project converter extending a platform one with <list merge="true">: Spring puts the
+        // parent's populators first, at startup and after the edit.
+        String parent = "<bean id='baseConverter' abstract='true' class='" + TYPE + "'><property name='targetClass' value='java.lang.StringBuilder'/>"
+                + "<property name='populators'><list>" + REF_A + "</list></property></bean>";
+        java.util.function.Function<String, String> child = refs -> ListDirectiveSdkProbe.HEAD + ListDirectiveSdkProbe.mark("A")
+                + ListDirectiveSdkProbe.mark("B") + ListDirectiveSdkProbe.mark("C") + parent
+                + "<bean id='converter' parent='baseConverter'><property name='populators'><list merge='true'>" + refs + "</list></property></bean></beans>";
+        Files.writeString(f, child.apply(REF_B));
+        try (var ctx = owner(f, new DefaultListableBeanFactory())) {
+            check(ListDirectiveSdkProbe.output(ctx).equals("AB"), "merged list at startup");
+            reload(f, ctx, child.apply(REF_C));
+            check(ListDirectiveSdkProbe.output(ctx).equals("AC"), "merged list edit applies like a restart");
+            check(RestartLedger.digest().equals(List.of("Nothing from this session needs a restart.")), "merged list edit asks for no restart");
+            reload(f, ctx, child.apply(REF_B + REF_C));
+            check(ListDirectiveSdkProbe.output(ctx).equals("ABC"), "merged list addition");
+        } finally { ApplicationContextHolder.clear(); }
         System.out.println("PASS converter base list: "+checks+" checks");
     }
 }

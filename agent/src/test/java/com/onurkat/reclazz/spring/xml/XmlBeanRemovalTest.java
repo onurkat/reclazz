@@ -55,7 +55,7 @@ class XmlBeanRemovalTest {
         ApplicationContextHolder.register(c);
     }
 
-    @ParameterizedTest @ValueSource(strings={"created","prototype","alias","ref","parent","postprocessor","factory","init"})
+    @ParameterizedTest @ValueSource(strings={"heldByReference","prototype","alias","ref","parent","postprocessor","factory","init"})
     void refusedRemovalKeepsOriginalDefinitionAndSingleton(String kind) throws Exception {
         String flags=kind.equals("prototype") ? "scope='prototype'" : "lazy-init='true'";
         if (kind.equals("init")) flags+=" init-method='toString'";
@@ -63,25 +63,72 @@ class XmlBeanRemovalTest {
         String extra=switch(kind) {
             case "alias" -> "<alias name='unused' alias='alternate'/>";
             case "ref" -> "<bean id='holder' lazy-init='true' class='"+Consumer.class.getName()+"'><property name='value' ref='unused'/></bean>";
+            case "heldByReference" -> "<bean id='keeper' lazy-init='true' class='"+Consumer.class.getName()+"'><property name='value' ref='other'/></bean>"
+                    + "<bean id='other' class='"+Unused.class.getName()+"'/>";
             case "parent" -> "<bean id='child' parent='unused' lazy-init='true'/>";
             default -> "";
         };
         Path xml=save.write("beans.xml",target+extra);
         var c=save.context(xml); var factory=c.getDefaultListableBeanFactory();
-        if (kind.equals("created")) c.getBean("unused");
+        if (kind.equals("heldByReference")) {
+            // Created and injected: Spring records the consumer as a dependent.
+            c.getBean("unused"); factory.registerDependentBean("unused", "keeper");
+        }
         Object raw=factory.getBeanDefinition("unused"), singleton=factory.getSingleton("unused");
         save.write("beans.xml",extra); save.reload(xml,c);
         assertSame(raw,factory.getBeanDefinition("unused")); assertSame(singleton,factory.getSingleton("unused"));
         assertTrue(RestartLedger.digest().stream().anyMatch(v -> v.contains("unused")),save.events.toString());
     }
 
-    @Test void createdInSecondOwnerLeavesFirstOwnerUntouched() throws Exception {
+    @Test void aCreatedBeanNothingHoldsIsRemovedInEveryOwner() throws Exception {
         Path xml=save.write("beans.xml",bean(Unused.class,"lazy-init='true'"));
         var first=save.context(xml);var second=save.context(xml);
-        Object old=second.getBean("unused");
+        second.getBean("unused");
         save.write("beans.xml","");save.reload(xml,first);
-        assertTrue(first.containsBeanDefinition("unused"));assertFalse(first.getBeanFactory().containsSingleton("unused"));
-        assertSame(old,second.getBean("unused"));
+        for (var c : java.util.List.of(first, second)) {
+            assertFalse(c.containsBeanDefinition("unused"), save.events.toString());
+            assertFalse(c.getBeanFactory().containsSingleton("unused"));
+        }
+        assertTrue(RestartLedger.digest().stream().noneMatch(v -> v.contains("unused")), RestartLedger.digest().toString());
+    }
+
+    public static class Registry implements org.springframework.context.ApplicationContextAware {
+        java.util.Map<String, Unused> entries;
+        @Override public void setApplicationContext(org.springframework.context.ApplicationContext context) { entries = context.getBeansOfType(Unused.class); }
+    }
+    public static class Injected {
+        @org.springframework.beans.factory.annotation.Autowired(required=false) java.util.List<Unused> all;
+    }
+
+    public static class Messaging {
+        @org.springframework.context.event.EventListener public void on(org.springframework.context.event.ContextClosedEvent event) { }
+    }
+    public static class Aware implements org.springframework.context.ApplicationContextAware {
+        @Override public void setApplicationContext(org.springframework.context.ApplicationContext context) { }
+    }
+
+    @ParameterizedTest @ValueSource(strings={"annotated","aware"})
+    void aCreatedBeanThatMayHaveRegisteredItselfKeepsTheRestart(String kind) throws Exception {
+        Path xml=save.write("beans.xml",bean(kind.equals("annotated") ? Messaging.class : Aware.class,""));
+        var c=save.context(xml); var factory=c.getDefaultListableBeanFactory();
+        Object singleton=factory.getSingleton("unused");
+        assertNotNull(singleton);
+        save.write("beans.xml",""); save.reload(xml,c);
+        assertSame(singleton,factory.getSingleton("unused"), save.events.toString());
+        assertTrue(RestartLedger.digest().stream().anyMatch(v -> v.contains("unused")),save.events.toString());
+    }
+
+    @ParameterizedTest @ValueSource(strings={"registry","byType"})
+    void aCreatedBeanSomethingMayStillHoldKeepsTheRestart(String kind) throws Exception {
+        save.annotationProcessing = true;
+        String holder = "<bean id='holder' class='" + (kind.equals("registry") ? Registry.class : Injected.class).getName() + "'/>";
+        Path xml=save.write("beans.xml",bean(Unused.class,"")+holder);
+        var c=save.context(xml); var factory=c.getDefaultListableBeanFactory();
+        Object singleton=factory.getSingleton("unused");
+        assertNotNull(singleton);
+        save.write("beans.xml",holder); save.reload(xml,c);
+        assertSame(singleton,factory.getSingleton("unused"), save.events.toString());
+        assertTrue(RestartLedger.digest().stream().anyMatch(v -> v.contains("unused")),save.events.toString());
     }
 
     static class PausingFactory extends DefaultListableBeanFactory {

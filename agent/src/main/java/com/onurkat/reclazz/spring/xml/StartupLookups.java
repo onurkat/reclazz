@@ -24,8 +24,22 @@ final class StartupLookups {
     private record Invocation(String owner, String name) { }
     private record MethodCode(String name, List<Invocation> calls, List<String> classLiterals) { }
 
+    /**
+     * Results per class, read from the class file on the class path (in SAP Commerce usually the
+     * jar, which a hot swap leaves as it is). A class whose startup code was changed by a swap can
+     * therefore be judged by either version; only class-path bytes are read, never live ones.
+     */
+    private static final Map<Class<?>, Map<Set<String>, Set<String>>> TYPES =
+            Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<Class<?>, Set<String>> CONSTANTS = Collections.synchronizedMap(new WeakHashMap<>());
+
     /** Class literals used by a by-type lookup reachable from the startup methods, in internal names with dots. */
     static Set<String> types(Class<?> type, Set<String> startMethods) {
+        Map<Set<String>, Set<String>> byStarts = TYPES.computeIfAbsent(type, unused -> new java.util.concurrent.ConcurrentHashMap<>());
+        return byStarts.computeIfAbsent(Set.copyOf(startMethods), starts -> scanTypes(type, starts));
+    }
+
+    private static Set<String> scanTypes(Class<?> type, Set<String> startMethods) {
         List<MethodCode> methods = read(type);
         if (methods.isEmpty()) return Set.of();
         String self = type.getName().replace('.', '/');
@@ -53,6 +67,45 @@ final class StartupLookups {
         Set<String> names = new LinkedHashSet<>();
         for (String literal : literals) if (!literal.startsWith("[") && !literal.startsWith("java/")) names.add(literal.replace('/', '.'));
         return names;
+    }
+
+    /** Every class a class file names in its constant pool, with dots; empty when unreadable. */
+    static Set<String> classConstants(Class<?> type) {
+        return CONSTANTS.computeIfAbsent(type, StartupLookups::readClassConstants);
+    }
+
+    private static Set<String> readClassConstants(Class<?> type) {
+        ClassLoader loader = type.getClassLoader();
+        if (loader == null) return Set.of();
+        try (var in = loader.getResourceAsStream(type.getName().replace('.', '/') + ".class")) {
+            if (in == null) return Set.of();
+            var data = new DataInputStream(new java.io.BufferedInputStream(in));
+            if (data.readInt() != 0xCAFEBABE) return Set.of();
+            data.readUnsignedShort(); data.readUnsignedShort();
+            int count = data.readUnsignedShort();
+            String[] utf = new String[count];
+            List<Integer> classes = new ArrayList<>();
+            for (int i = 1; i < count; i++) {
+                int tag = data.readUnsignedByte();
+                switch (tag) {
+                    case 1 -> utf[i] = data.readUTF();
+                    case 7 -> classes.add(data.readUnsignedShort());
+                    case 8, 16, 19, 20 -> data.readUnsignedShort();
+                    case 15 -> { data.readUnsignedByte(); data.readUnsignedShort(); }
+                    case 3, 4, 9, 10, 11, 12, 17, 18 -> data.readInt();
+                    case 5, 6 -> { data.readLong(); i++; }
+                    default -> { return Set.of(); }
+                }
+            }
+            Set<String> names = new LinkedHashSet<>();
+            for (int index : classes) {
+                String name = utf[index];
+                if (name != null && !name.startsWith("[")) names.add(name.replace('/', '.'));
+            }
+            return names;
+        } catch (java.io.IOException | RuntimeException unreadable) {
+            return Set.of();
+        }
     }
 
     private static List<MethodCode> read(Class<?> type) {
