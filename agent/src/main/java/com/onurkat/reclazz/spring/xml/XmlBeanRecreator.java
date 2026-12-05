@@ -18,7 +18,15 @@ final class XmlBeanRecreator {
     record Replacement(String name, Object previous, Object candidate, XmlFactoryProduct product) {
         Replacement(String name,Object previous,Object candidate) { this(name,previous,candidate,null); }
     }
-    private record Link(Object holder, Field field, Object previous) { }
+    /** A field holding a recreated bean, or (list != null) one element of a list a field holds. */
+    private record Link(Object holder, Field field, Object previous, List<Object> list, int index) {
+        Link(Object holder, Field field, Object previous) { this(holder, field, previous, null, -1); }
+        Object current() throws IllegalAccessException { return list == null ? field.get(holder) : list.get(index); }
+        void set(Object value) throws IllegalAccessException { if (list == null) field.set(holder, value); else list.set(index, value); }
+    }
+    /** Lists whose elements can be replaced in place, keeping size and order. */
+    private static final Set<String> REPLACEABLE_LISTS = Set.of("java.util.ArrayList", "java.util.LinkedList",
+            "java.util.Vector", "java.util.concurrent.CopyOnWriteArrayList");
 
     static boolean changesClass(Object previous, Object next) {
         return previous != null && next != null && !Objects.equals(SpringReflection.getBeanClassName(previous),
@@ -98,12 +106,28 @@ final class XmlBeanRecreator {
         return resource!=null && ((File)call(resource,"getFile")).toPath().toRealPath().equals(path.toRealPath());
     }
 
-    private static void shape(Object bd) throws Exception {
+    private static void shape(Object bd) throws Exception { shape(null,bd); }
+
+    /**
+     * A parent that is an abstract template setting only the class (SAP Commerce's
+     * abstractPopulatingConverter) adds nothing the child's own definition does not show.
+     */
+    private static void shape(Object factory,Object bd) throws Exception {
         require(!(Boolean)call(bd,"isAbstract") && (Boolean)call(bd,"isSingleton"), "only concrete singleton definitions are supported");
-        require(call(bd,"getParentName")==null, "parent definitions require restart");
+        Object parent=call(bd,"getParentName");
+        require(parent==null || (factory!=null && classOnlyTemplate(factory,(String)parent)), "parent definitions require restart");
         require((Integer)call(bd,"getRole")==0 && !(Boolean)call(bd,"isSynthetic"), "infrastructure definition");
         require((Integer)call(bd,"getAutowireMode")==0 && call(bd,"getDependsOn")==null, "autowire/depends-on metadata requires restart");
         require(call(bd,"getInstanceSupplier")==null && (Boolean)call(call(bd,"getMethodOverrides"),"isEmpty"), "custom construction or method overrides");
+    }
+
+    private static boolean classOnlyTemplate(Object factory,String parent) throws Exception {
+        Object template=call(factory,"getMergedBeanDefinition",String.class,parent);
+        return (Boolean)call(template,"isAbstract") && (Boolean)call(call(template,"getPropertyValues"),"isEmpty")
+                && !SpringReflection.hasConstructorArgs(template) && !nonempty(SpringReflection.getInitMethodName(template))
+                && !nonempty(SpringReflection.getDestroyMethodName(template)) && !nonempty(SpringReflection.getFactoryBeanName(template))
+                && !nonempty(SpringReflection.getFactoryMethodName(template)) && call(template,"getDependsOn")==null
+                && (Integer)call(template,"getAutowireMode")==0 && !(Boolean)call(template,"isLazyInit");
     }
 
     // Spring may replace a bean class name with its resolved Class at startup.
@@ -265,10 +289,23 @@ final class XmlBeanRecreator {
         collect(factory,root,Set.of(root),instances,new LinkedHashMap<>(),new HashSet<>(),true,Map.of());
         Object previous=instances.get(root);
         for(Link link:links(factory,instances,Set.of(root),Map.of())) {
-            if(link.previous==previous) require(link.field.getType().isAssignableFrom(nextType),
+            if(link.previous!=previous) continue;
+            if(link.list==null) require(link.field.getType().isAssignableFrom(nextType),
                     "incompatible live holder "+link.field.getDeclaringClass().getName()+"."+link.field.getName());
+            else require(elementType(link.field).isAssignableFrom(nextType),
+                    "incompatible list element in "+link.field.getDeclaringClass().getName()+"."+link.field.getName());
         }
         return instances;
+    }
+
+    /** The declared element class of a List field, Object when it cannot be read. */
+    private static Class<?> elementType(Field field) {
+        if(field.getGenericType() instanceof java.lang.reflect.ParameterizedType type && type.getActualTypeArguments().length==1) {
+            java.lang.reflect.Type argument=type.getActualTypeArguments()[0];
+            if(argument instanceof Class<?> c) return c;
+            if(argument instanceof java.lang.reflect.ParameterizedType p && p.getRawType() instanceof Class<?> c) return c;
+        }
+        return Object.class;
     }
 
     static void checkExternalHolders(Object factory,Map<String,Object> originals) throws Exception {
@@ -304,7 +341,7 @@ final class XmlBeanRecreator {
             changedTypes.put(change.name,nextType);
             Object old=oldInstances.get(change.name);
             for (Link link:links) {
-                if (link.previous==old) require(link.field.getType().isAssignableFrom(nextType),
+                if (link.previous==old) require((link.list==null ? link.field.getType() : elementType(link.field)).isAssignableFrom(nextType),
                         "class attribute changed; incompatible live holder " + link.field.getName());
             }
         }
@@ -316,7 +353,7 @@ final class XmlBeanRecreator {
         require(visiting.add(name), "cyclic dependencies require restart");
         if(definitions.containsKey(name)) { visiting.remove(name); return; }
         Object bd=SpringReflection.getBeanDefinition(factory,name);
-        require(bd!=null, "dependent lacks a local definition: "+name); shape(bd);
+        require(bd!=null, "dependent lacks a local definition: "+name); shape(factory,bd);
         boolean directConstructor=classSwap && SpringReflection.hasConstructorArgs(bd)
                 && !nonempty(SpringReflection.getFactoryBeanName(bd)) && !nonempty(SpringReflection.getFactoryMethodName(bd))
                 && !nonempty(SpringReflection.getInitMethodName(bd)) && !nonempty(SpringReflection.getDestroyMethodName(bd));
@@ -366,6 +403,17 @@ final class XmlBeanRecreator {
                 if(!field.trySetAccessible()) continue;
                 Object value=field.get(holder);
                 require(!rawFactories.contains(value), "holder of &factory requires restart: "+field.getName());
+                // A list holding a recreated bean (a converter's populators) gets the new bean at
+                // the same position, as a restart would build it.
+                if(value instanceof List<?> list && REPLACEABLE_LISTS.contains(list.getClass().getName())
+                        && list.stream().anyMatch(previous::contains)) {
+                    @SuppressWarnings("unchecked") List<Object> elements=(List<Object>)list;
+                    for(int i=0;i<elements.size();i++) if(previous.contains(elements.get(i))) {
+                        require(productNames.get(elements.get(i))==null, "a list holding a factory product requires restart: "+field.getName());
+                        result.add(new Link(holder,field,elements.get(i),elements,i));
+                    }
+                    continue;
+                }
                 if(value instanceof Collection<?> collection)
                     require(collection.stream().noneMatch(previous::contains), "collection holder requires restart: "+field.getName());
                 if(value instanceof Map<?,?> map)
@@ -399,7 +447,7 @@ final class XmlBeanRecreator {
             require(current.getClass()==changedTypes.getOrDefault(entry.getKey(),entry.getValue().getClass()), "replacement type/proxy changed: "+entry.getKey());
             replacements.put(entry.getValue(),current);
         }
-        for(var link:links) if(link.field.get(link.holder)==link.previous) link.field.set(link.holder,replacements.get(link.previous));
+        for(var link:links) if(link.current()==link.previous) link.set(replacements.get(link.previous));
     }
 
     private static void resolvePlaceholders(Object factory,Object bd) throws Exception {

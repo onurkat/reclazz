@@ -27,6 +27,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - **A new event listener written with `parent="abstractEventListener"` applies live**, including its own fields and service properties. Only listeners with no fields and the two platform services were accepted.
 - **A converter's `populators` list written with `merge="true"` applies live.** The running converter gets its parent's populators followed by its own, as at startup.
 - **Deleting a `modifyPopulatorList` or `listMergeDirective` takes its populator back out of the list**, as a restart without it would, when no other directive changes that list.
+- **A recreated bean held in a plain list keeps its place.** When a bean is recreated (for example its class changes), a mutable list that holds it gets the new instance at the same position instead of asking for a restart.
 - **SAP Commerce list directives written with `parent=` apply live.** Editing a `parent="modifyPopulatorList"` or `parent="listMergeDirective"` directive asked for a restart; only directives declared with `class=` were recognized.
 - **A new `listMergeDirective` applies to its list.** Adding one failed with an internal error and asked for a restart. It is now added to the list as at startup, unless another directive changes the same list.
 - **The Gradle plugin is on Maven Central too.** It was published to the Gradle Plugin Portal only, so Maven Central and the sites that index it, such as mvnrepository, kept showing an older version. Each release now puts the same plugin on both, with its name and description.

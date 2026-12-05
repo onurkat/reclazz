@@ -35,6 +35,7 @@ class XmlBeanRecreationTest {
     }
     public static class FinalHolder { final Product target; FinalHolder(Product p) { target=p; } }
     public static class CollectionHolder { List<Product> targets; CollectionHolder(Product p) { targets=List.of(p); } }
+    public static class ListHolder { List<Product> targets; ListHolder(Product other, Product p) { targets=new java.util.ArrayList<>(List.of(other, p, other)); } }
     public static class Resource extends Product implements AutoCloseable {
         public Resource(int value) { super(value); }
         public void close() { }
@@ -176,6 +177,19 @@ class XmlBeanRecreationTest {
             scope.context.getBeanFactory().registerSingleton("collection",new CollectionHolder(old));
             scope.reload(xml(2)); assertSame(old,scope.context.getBean("target")); assertEquals(0,Product.destroyed);
             assertTrue(RestartLedger.digest().stream().anyMatch(s->s.contains("collection holder")));
+        }
+    }
+
+    @Test void aMutableListHoldingTheBeanGetsTheNewOneInItsPlace() throws Exception {
+        try(var scope=new Scope(xml(1))) {
+            Product old=scope.context.getBean("target",Product.class), other=new Product(7);
+            var holder=new ListHolder(other,old);
+            scope.context.getBeanFactory().registerSingleton("list",holder);
+            scope.reload(xml(2));
+            Product current=scope.context.getBean("target",Product.class);
+            assertNotSame(old,current);
+            assertEquals(List.of(other,current,other),holder.targets, "same size and order, the recreated bean in its place");
+            assertTrue(RestartLedger.digest().stream().noneMatch(s->s.contains("holder")), RestartLedger.digest().toString());
         }
     }
 
