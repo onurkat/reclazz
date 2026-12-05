@@ -46,6 +46,12 @@ public final class OracleBeans {
     /** A service that replaces another by class, as projects override platform beans. */
     public static class CustomService extends Service { }
 
+    /** Holds a service by name, as facades and controllers do. */
+    public static class ServiceUser {
+        Service service;
+        public void setService(Service service) { this.service = service; }
+    }
+
     public static class ListHolder {
         List<Step> steps = new ArrayList<>();
         public void setSteps(List<Step> steps) { this.steps = steps; }

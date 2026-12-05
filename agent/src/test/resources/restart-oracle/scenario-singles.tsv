@@ -1,0 +1,15 @@
+RESTART	project: override a platform alias
+RESTART	project: drop the service override
+LIVE	project: value on a bean with a platform parent
+LIVE	project: list on a bean with a platform parent
+RESTART	project: merged list add
+RESTART	project: add a step
+RESTART	project: class of a bean with a platform parent
+RESTART	platform: value a project child inherits
+RESTART	platform: template list a project child merges
+RESTART	platform: retarget its own alias
+LIVE	web: list add of a core bean
+LIVE	web: point a user at the platform service
+RESTART	web: add a step its registry collects
+RESTART	web: shadow a core bean name
+RESTART	web: alias over a core alias

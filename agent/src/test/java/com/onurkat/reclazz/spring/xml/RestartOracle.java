@@ -110,6 +110,16 @@ final class RestartOracle {
         }
     }
 
+    /**
+     * Files of a core context in read order (platform first, project after) and, optionally, the
+     * files of a web context whose parent is the core context.
+     */
+    record Scenario(List<World> core, List<World> web) {
+        Scenario copy() {
+            return new Scenario(new ArrayList<>(core.stream().map(World::copy).toList()), new ArrayList<>(web.stream().map(World::copy).toList()));
+        }
+    }
+
     // ─── Running a case ───────────────────────────────────────────────────────
 
     enum Verdict { LIVE, RESTART, DIVERGED, INVALID }
@@ -125,39 +135,87 @@ final class RestartOracle {
      * from {@code after}. INVALID when a restart itself would fail on {@code after}.
      */
     static Outcome run(XmlAliasDiagnosticsTest save, World before, World after) throws Exception {
-        try (var restarted = build(save.tmp.resolve("restart-" + UUID.randomUUID() + "-spring.xml"), after.render(), save.annotationProcessing)) {
-            Map<String, String> expected = snapshot(restarted);
-            Path file = save.write("oracle-spring.xml", "");
-            Files.writeString(file, before.render());
-            var live = save.context(file);
-            warm(live);
-            RestartLedger.clear();
-            Files.writeString(file, after.render());
+        return run(save, new Scenario(List.of(before), List.of()), new Scenario(List.of(after), List.of()));
+    }
+
+    /** Every changed file is saved in read order, core files first, as one save of several files. */
+    static Outcome run(XmlAliasDiagnosticsTest save, Scenario before, Scenario after) throws Exception {
+        Path freshDir = Files.createDirectories(save.tmp.resolve("restart-" + UUID.randomUUID()));
+        GenericApplicationContext freshCore = null, freshWeb = null;
+        try {
             try {
-                save.reloadKeepingLedger(file, live);
+                freshCore = build(null, write(freshDir, "core", after.core()), save.annotationProcessing, false);
+                if (!after.web().isEmpty()) freshWeb = build(freshCore, write(freshDir, "web", after.web()), save.annotationProcessing, false);
+            } catch (org.springframework.beans.BeansException invalidAfterRestart) {
+                return new Outcome(Verdict.INVALID, List.of(String.valueOf(invalidAfterRestart.getMostSpecificCause())), List.of(), List.of());
+            }
+            Map<String, String> expected = snapshot(freshCore, freshWeb);
+            Path liveDir = Files.createDirectories(save.tmp.resolve("live"));
+            List<Path> core = write(liveDir, "core", before.core()), web = write(liveDir, "web", before.web());
+            GenericApplicationContext liveCore = build(null, core, save.annotationProcessing, true);
+            save.contexts.add(liveCore);
+            GenericApplicationContext liveWeb = null;
+            if (!web.isEmpty()) { liveWeb = build(liveCore, web, save.annotationProcessing, true); save.contexts.add(liveWeb); }
+            RestartLedger.clear();
+            List<String> events = new ArrayList<>();
+            try {
+                for (int i = 0; i < core.size(); i++) events.addAll(saveIfChanged(save, core.get(i), before.core().get(i), after.core().get(i), liveCore));
+                for (int i = 0; i < web.size(); i++) events.addAll(saveIfChanged(save, web.get(i), before.web().get(i), after.web().get(i), liveCore));
             } catch (RuntimeException failure) {
-                return new Outcome(Verdict.DIVERGED, List.of("reload threw " + failure), List.copyOf(save.events), RestartLedger.digest());
+                return new Outcome(Verdict.DIVERGED, List.of("reload threw " + failure), events, RestartLedger.digest());
             }
             boolean restart = RestartLedger.size() > 0;
             Map<String, String> actual;
-            try { actual = snapshot(live); }
+            try { actual = snapshot(liveCore, liveWeb); }
             catch (RuntimeException unreadable) { actual = Map.of("<snapshot failed>", unreadable.toString()); }
             List<String> differences = differences(expected, actual);
             Verdict verdict = restart ? Verdict.RESTART : differences.isEmpty() ? Verdict.LIVE : Verdict.DIVERGED;
-            return new Outcome(verdict, differences, List.copyOf(save.events), RestartLedger.digest());
-        } catch (org.springframework.beans.BeansException invalidAfterRestart) {
-            return new Outcome(Verdict.INVALID, List.of(String.valueOf(invalidAfterRestart.getMostSpecificCause())), List.of(), List.of());
+            return new Outcome(verdict, differences, events, RestartLedger.digest());
+        } finally {
+            if (freshWeb != null) freshWeb.close();
+            if (freshCore != null) freshCore.close();
         }
     }
 
-    static GenericApplicationContext build(Path path, String xml, boolean annotations) throws Exception {
-        Files.writeString(path, xml);
-        var context = new GenericApplicationContext();
+    private static List<Path> write(Path dir, String kind, List<World> worlds) throws Exception {
+        List<Path> paths = new ArrayList<>();
+        for (int i = 0; i < worlds.size(); i++) {
+            Path path = dir.resolve(kind + i + "-spring.xml");
+            Files.writeString(path, worlds.get(i).render());
+            paths.add(path);
+        }
+        return paths;
+    }
+
+    private static List<String> saveIfChanged(XmlAliasDiagnosticsTest save, Path path, World before, World after, GenericApplicationContext primary) throws Exception {
+        String text = after.render();
+        if (text.equals(before.render())) return List.of();
+        Files.writeString(path, text);
+        save.reloadKeepingLedger(path, primary);
+        return List.copyOf(save.events);
+    }
+
+    /** A context as the agent sees one at startup: files recorded, aliases observed, registered. */
+    static GenericApplicationContext build(GenericApplicationContext parent, List<Path> files, boolean annotations, boolean live) throws Exception {
+        var context = parent == null ? new GenericApplicationContext() : new GenericApplicationContext(parent);
         if (annotations) org.springframework.context.annotation.AnnotationConfigUtils.registerAnnotationConfigProcessors(context);
-        var reader = new XmlBeanDefinitionReader(context);
-        reader.setValidating(false);
-        reader.loadBeanDefinitions(new FileSystemResource(path));
+        if (live) {
+            var reader = new XmlAliasDiagnosticsTest.ObservedReader(context);
+            reader.setValidating(false);
+            com.onurkat.reclazz.platform.SpringXmlAliases.observeReader(reader, RestartOracle.class.getClassLoader());
+            for (Path path : files) {
+                var resource = new FileSystemResource(path);
+                com.onurkat.reclazz.platform.SpringXmlAliases.begin(reader, resource);
+                reader.loadBeanDefinitions(resource);
+                com.onurkat.reclazz.platform.SpringXmlResources.record(reader, resource);
+            }
+        } else {
+            var reader = new XmlBeanDefinitionReader(context);
+            reader.setValidating(false);
+            for (Path path : files) reader.loadBeanDefinitions(new FileSystemResource(path));
+        }
         context.refresh();
+        if (live) com.onurkat.reclazz.platform.ApplicationContextHolder.register(context);
         warm(context);
         return context;
     }
@@ -171,27 +229,51 @@ final class RestartOracle {
 
     // ─── Snapshots ────────────────────────────────────────────────────────────
 
-    /** Bean name to a description of the object: class, fields, and references by bean name. */
     static Map<String, String> snapshot(GenericApplicationContext context) {
-        var factory = context.getBeanFactory();
+        return snapshot(context, null);
+    }
+
+    /**
+     * Bean name to a description of the object: class, fields, and references by bean name.
+     * With a web context, its beans are prefixed "web:" and references into the core context
+     * keep the core bean's name.
+     */
+    static Map<String, String> snapshot(GenericApplicationContext core, GenericApplicationContext web) {
         IdentityHashMap<Object, String> names = new IdentityHashMap<>();
         TreeMap<String, Object> objects = new TreeMap<>();
-        for (String name : context.getBeanDefinitionNames()) {
-            var definition = factory.getMergedBeanDefinition(name);
-            if (definition.isAbstract() || !ours(definition.getBeanClassName())) continue;
-            Object bean = definition.isSingleton() ? context.getBean(name) : null;
-            objects.put(name, bean);
-            if (bean != null) names.putIfAbsent(bean, name);
+        Map<String, GenericApplicationContext> owners = new HashMap<>();
+        for (var pair : web == null ? List.of(Map.entry("", core)) : List.of(Map.entry("", core), Map.entry("web:", web))) {
+            var context = pair.getValue();
+            var factory = context.getBeanFactory();
+            for (String name : context.getBeanDefinitionNames()) {
+                var definition = factory.getMergedBeanDefinition(name);
+                if (definition.isAbstract() || !ours(definition.getBeanClassName())) continue;
+                Object bean = definition.isSingleton() ? context.getBean(name) : null;
+                objects.put(pair.getKey() + name, bean);
+                owners.put(pair.getKey() + name, context);
+                if (bean != null) names.putIfAbsent(bean, pair.getKey() + name);
+            }
         }
         TreeMap<String, String> out = new TreeMap<>();
         for (var entry : objects.entrySet()) {
-            var definition = factory.getMergedBeanDefinition(entry.getKey());
+            var context = owners.get(entry.getKey());
+            String local = entry.getKey().startsWith("web:") ? entry.getKey().substring(4) : entry.getKey();
+            var definition = context.getBeanFactory().getMergedBeanDefinition(local);
             String scope = definition.isSingleton() ? "" : " scope=" + definition.getScope();
-            Object bean = entry.getValue() != null ? entry.getValue() : context.getBean(entry.getKey());
+            Object bean = entry.getValue() != null ? entry.getValue() : context.getBean(local);
             out.put(entry.getKey(), describe(bean, names, 0, true) + scope);
         }
-        for (String name : context.getBeanDefinitionNames())
-            for (String alias : factory.getAliases(name)) out.put("alias " + alias, name);
+        for (var pair : web == null ? List.of(Map.entry("", core)) : List.of(Map.entry("", core), Map.entry("web:", web))) {
+            var factory = pair.getValue().getBeanFactory();
+            for (String name : pair.getValue().getBeanDefinitionNames())
+                for (String alias : factory.getAliases(name)) out.put(pair.getKey() + "alias " + alias, name);
+            // What a name resolves to from this context, through parents too (an alias in a parent).
+            for (String alias : new String[]{"service", "productStep", "currentStep"})
+                if (pair.getValue().containsBean(alias)) {
+                    Object target = pair.getValue().getBean(alias);
+                    out.put(pair.getKey() + "resolves " + alias, String.valueOf(names.getOrDefault(target, target.getClass().getName())));
+                }
+        }
         return out;
     }
 

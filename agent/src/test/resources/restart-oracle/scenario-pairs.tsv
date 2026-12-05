@@ -1,0 +1,120 @@
+RESTART	project: override a platform alias
+RESTART	project: drop the service override
+LIVE	project: value on a bean with a platform parent
+LIVE	project: list on a bean with a platform parent
+RESTART	project: merged list add
+RESTART	project: add a step
+RESTART	project: class of a bean with a platform parent
+RESTART	platform: value a project child inherits
+RESTART	platform: template list a project child merges
+RESTART	platform: retarget its own alias
+LIVE	web: list add of a core bean
+LIVE	web: point a user at the platform service
+RESTART	web: add a step its registry collects
+RESTART	web: shadow a core bean name
+RESTART	web: alias over a core alias
+RESTART	project: override a platform alias + project: drop the service override
+RESTART	project: override a platform alias + project: value on a bean with a platform parent
+RESTART	project: override a platform alias + project: list on a bean with a platform parent
+RESTART	project: override a platform alias + project: merged list add
+RESTART	project: override a platform alias + project: add a step
+RESTART	project: override a platform alias + project: class of a bean with a platform parent
+RESTART	project: override a platform alias + platform: value a project child inherits
+RESTART	project: override a platform alias + platform: template list a project child merges
+RESTART	project: override a platform alias + platform: retarget its own alias
+RESTART	project: override a platform alias + web: list add of a core bean
+RESTART	project: override a platform alias + web: point a user at the platform service
+RESTART	project: override a platform alias + web: add a step its registry collects
+RESTART	project: override a platform alias + web: shadow a core bean name
+RESTART	project: override a platform alias + web: alias over a core alias
+RESTART	project: drop the service override + project: value on a bean with a platform parent
+RESTART	project: drop the service override + project: list on a bean with a platform parent
+RESTART	project: drop the service override + project: merged list add
+RESTART	project: drop the service override + project: add a step
+RESTART	project: drop the service override + project: class of a bean with a platform parent
+RESTART	project: drop the service override + platform: value a project child inherits
+RESTART	project: drop the service override + platform: template list a project child merges
+RESTART	project: drop the service override + platform: retarget its own alias
+RESTART	project: drop the service override + web: list add of a core bean
+RESTART	project: drop the service override + web: point a user at the platform service
+RESTART	project: drop the service override + web: add a step its registry collects
+RESTART	project: drop the service override + web: shadow a core bean name
+RESTART	project: drop the service override + web: alias over a core alias
+LIVE	project: value on a bean with a platform parent + project: list on a bean with a platform parent
+RESTART	project: value on a bean with a platform parent + project: merged list add
+RESTART	project: value on a bean with a platform parent + project: add a step
+RESTART	project: value on a bean with a platform parent + project: class of a bean with a platform parent
+RESTART	project: value on a bean with a platform parent + platform: value a project child inherits
+RESTART	project: value on a bean with a platform parent + platform: template list a project child merges
+RESTART	project: value on a bean with a platform parent + platform: retarget its own alias
+LIVE	project: value on a bean with a platform parent + web: list add of a core bean
+LIVE	project: value on a bean with a platform parent + web: point a user at the platform service
+RESTART	project: value on a bean with a platform parent + web: add a step its registry collects
+RESTART	project: value on a bean with a platform parent + web: shadow a core bean name
+RESTART	project: value on a bean with a platform parent + web: alias over a core alias
+RESTART	project: list on a bean with a platform parent + project: merged list add
+RESTART	project: list on a bean with a platform parent + project: add a step
+RESTART	project: list on a bean with a platform parent + project: class of a bean with a platform parent
+RESTART	project: list on a bean with a platform parent + platform: value a project child inherits
+RESTART	project: list on a bean with a platform parent + platform: template list a project child merges
+RESTART	project: list on a bean with a platform parent + platform: retarget its own alias
+LIVE	project: list on a bean with a platform parent + web: list add of a core bean
+LIVE	project: list on a bean with a platform parent + web: point a user at the platform service
+RESTART	project: list on a bean with a platform parent + web: add a step its registry collects
+RESTART	project: list on a bean with a platform parent + web: shadow a core bean name
+RESTART	project: list on a bean with a platform parent + web: alias over a core alias
+RESTART	project: merged list add + project: add a step
+RESTART	project: merged list add + project: class of a bean with a platform parent
+RESTART	project: merged list add + platform: value a project child inherits
+RESTART	project: merged list add + platform: template list a project child merges
+RESTART	project: merged list add + platform: retarget its own alias
+RESTART	project: merged list add + web: list add of a core bean
+RESTART	project: merged list add + web: point a user at the platform service
+RESTART	project: merged list add + web: add a step its registry collects
+RESTART	project: merged list add + web: shadow a core bean name
+RESTART	project: merged list add + web: alias over a core alias
+RESTART	project: add a step + project: class of a bean with a platform parent
+RESTART	project: add a step + platform: value a project child inherits
+RESTART	project: add a step + platform: template list a project child merges
+RESTART	project: add a step + platform: retarget its own alias
+RESTART	project: add a step + web: list add of a core bean
+RESTART	project: add a step + web: point a user at the platform service
+RESTART	project: add a step + web: add a step its registry collects
+RESTART	project: add a step + web: shadow a core bean name
+RESTART	project: add a step + web: alias over a core alias
+RESTART	project: class of a bean with a platform parent + platform: value a project child inherits
+RESTART	project: class of a bean with a platform parent + platform: template list a project child merges
+RESTART	project: class of a bean with a platform parent + platform: retarget its own alias
+RESTART	project: class of a bean with a platform parent + web: list add of a core bean
+RESTART	project: class of a bean with a platform parent + web: point a user at the platform service
+RESTART	project: class of a bean with a platform parent + web: add a step its registry collects
+RESTART	project: class of a bean with a platform parent + web: shadow a core bean name
+RESTART	project: class of a bean with a platform parent + web: alias over a core alias
+RESTART	platform: value a project child inherits + platform: template list a project child merges
+RESTART	platform: value a project child inherits + platform: retarget its own alias
+RESTART	platform: value a project child inherits + web: list add of a core bean
+RESTART	platform: value a project child inherits + web: point a user at the platform service
+RESTART	platform: value a project child inherits + web: add a step its registry collects
+RESTART	platform: value a project child inherits + web: shadow a core bean name
+RESTART	platform: value a project child inherits + web: alias over a core alias
+RESTART	platform: template list a project child merges + platform: retarget its own alias
+RESTART	platform: template list a project child merges + web: list add of a core bean
+RESTART	platform: template list a project child merges + web: point a user at the platform service
+RESTART	platform: template list a project child merges + web: add a step its registry collects
+RESTART	platform: template list a project child merges + web: shadow a core bean name
+RESTART	platform: template list a project child merges + web: alias over a core alias
+RESTART	platform: retarget its own alias + web: list add of a core bean
+RESTART	platform: retarget its own alias + web: point a user at the platform service
+RESTART	platform: retarget its own alias + web: add a step its registry collects
+RESTART	platform: retarget its own alias + web: shadow a core bean name
+RESTART	platform: retarget its own alias + web: alias over a core alias
+LIVE	web: list add of a core bean + web: point a user at the platform service
+RESTART	web: list add of a core bean + web: add a step its registry collects
+RESTART	web: list add of a core bean + web: shadow a core bean name
+RESTART	web: list add of a core bean + web: alias over a core alias
+RESTART	web: point a user at the platform service + web: add a step its registry collects
+RESTART	web: point a user at the platform service + web: shadow a core bean name
+RESTART	web: point a user at the platform service + web: alias over a core alias
+RESTART	web: add a step its registry collects + web: shadow a core bean name
+RESTART	web: add a step its registry collects + web: alias over a core alias
+RESTART	web: shadow a core bean name + web: alias over a core alias

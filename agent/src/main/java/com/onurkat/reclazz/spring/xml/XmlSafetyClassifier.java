@@ -272,6 +272,19 @@ final class XmlSafetyClassifier {
                             + SpringReflection.rootCause(failure)));
             return;
         }
+        // A bean that extends this one with parent= and does not set the property itself got the
+        // old value at startup and would get the new one at a restart; it is not updated here.
+        if (!pending.isEmpty() || !newNames.containsAll(liveByName.keySet())) {
+            java.util.Set<String> changed = new java.util.LinkedHashSet<>();
+            for (var change : pending) changed.add(change.propertyName);
+            for (String name : liveByName.keySet()) if (!newNames.contains(name)) changed.add(name);
+            String inheritor = XmlInheritedProperties.inheritor(liveFactory, beanName, changed);
+            if (inheritor != null) {
+                out.unsafe.add(new BeanDefinitionDiff.UnsafeChange(beanName, inheritor
+                        + "; restart required, bean and definition were not updated"));
+                return;
+            }
+        }
         out.propertyChanges.addAll(pending);
 
         if (!newNames.containsAll(liveByName.keySet())) {
