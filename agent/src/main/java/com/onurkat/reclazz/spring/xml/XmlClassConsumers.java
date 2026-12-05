@@ -75,6 +75,38 @@ final class XmlClassConsumers {
         return name.equals(call(raw,"getBeanName")) && Boolean.FALSE.equals(call(raw,"isToParent"));
     }
 
+    /** A ManagedList with an element naming the changed bean. */
+    boolean listElementReference(Object raw,String name) throws Exception {
+        if(raw==null || !raw.getClass().getName().equals("org.springframework.beans.factory.support.ManagedList")) return false;
+        for(Object item:(Collection<?>)raw) if(matchesReference(item,name)) return true;
+        return false;
+    }
+
+    void listSetter(Object def,String bean,String property) throws Exception {
+        Class<?> owner=consumer(def,bean);
+        Class<?> utils=Class.forName("org.springframework.beans.BeanUtils",false,factory.getClass().getClassLoader());
+        var descriptor=(PropertyDescriptor)utils.getMethod("getPropertyDescriptor",Class.class,String.class).invoke(null,owner,property);
+        Method method=descriptor==null?null:descriptor.getWriteMethod();
+        require(method!=null && method.getParameterCount()==1 && List.class.isAssignableFrom(method.getParameterTypes()[0]),
+                "unknown list setter "+bean+"."+property);
+        Type parameter=method.getGenericParameterTypes()[0];
+        Class<?> element=Object.class;
+        if(parameter instanceof ParameterizedType type && type.getActualTypeArguments().length==1) {
+            Type argument=type.getActualTypeArguments()[0];
+            element=bound(argument);
+        }
+        require(element!=null && element.isAssignableFrom(nextType),"incompatible list element "+bean+"."+property);
+    }
+
+    /** The class a list element must be, through wildcards and type variables; null when unknown. */
+    private static Class<?> bound(Type type) {
+        if(type instanceof Class<?> c) return c;
+        if(type instanceof ParameterizedType p && p.getRawType() instanceof Class<?> c) return c;
+        if(type instanceof WildcardType w) return w.getLowerBounds().length>0 ? null : bound(w.getUpperBounds()[0]);
+        if(type instanceof TypeVariable<?> v) return bound(v.getBounds()[0]);
+        return null;
+    }
+
     void checkNamedConsumer(Object def,String registeredName,String enclosing) throws Exception {
         Object method=call(def,"getFactoryMethodName");
         require(method==null,"factory method "+method+" consumes the changed bean on "+enclosing);

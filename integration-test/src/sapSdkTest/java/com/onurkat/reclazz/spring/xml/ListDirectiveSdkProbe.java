@@ -20,6 +20,16 @@ public class ListDirectiveSdkProbe {
         public void setValue(String value) { this.value=value; }
         public void populate(Object source,StringBuilder target) { target.append(value); }
     }
+    public static class Upper implements Populator<Object,StringBuilder> {
+        private String value;
+        public void setValue(String value) { this.value=value; }
+        public void populate(Object source,StringBuilder target) { target.append(value.toUpperCase()); }
+    }
+    /** Builds state from its list when it starts, so keeping it would differ from a restart. */
+    public static class IndexingConverter extends AbstractPopulatingConverter<Object,StringBuilder> {
+        int size;
+        @Override public void afterPropertiesSet() throws Exception { super.afterPropertiesSet(); size = getPopulators().size(); }
+    }
     public static class CustomModify extends ModifyPopulatorList<Object,StringBuilder> { }
     public static class CustomMerge extends ListMergeDirective { }
     static int assertions;
@@ -152,6 +162,7 @@ public class ListDirectiveSdkProbe {
         }
         addedDirectives(dir);
         childConverterKeepsTheRestart(dir);
+        classSwapKeepsTheConverter(dir);
         System.out.println("PASS: "+assertions+" list directive assertions; Spring "+org.springframework.core.SpringVersion.getVersion());
     }
 
@@ -247,5 +258,58 @@ public class ListDirectiveSdkProbe {
                 }
             } finally { ApplicationContextHolder.clear(); }
         }
+    }
+    /**
+     * A populator's class changes while a converter holds it and a directive added another
+     * populator at startup: the converter keeps its instance and the directive's populator, and
+     * the new populator takes the old one's place, as a restart builds the list.
+     */
+    static void classSwapKeepsTheConverter(Path dir) throws Exception {
+        Path file = dir.resolve("swap.xml");
+        String populator = "<bean id='A' class='%s'><property name='value' value='a'/></bean>";
+        Files.writeString(file, HEAD + populator.formatted(Mark.class.getName()) + "</beans>");
+        Path base = dir.resolve("swap-base.xml");
+        Files.writeString(base, HEAD + mark("B") + converter("converter")
+                + "<bean id='template' abstract='true' class='" + ModifyPopulatorList.class.getName() + "'/>"
+                + "<bean id='directive' parent='template'><property name='list' ref='converter'/><property name='add' ref='B'/></bean></beans>");
+        try (var ctx = new GenericApplicationContext()) {
+            var reader = new XmlBeanDefinitionReader(ctx); reader.setValidating(false);
+            var resource = new FileSystemResource(file); reader.loadBeanDefinitions(resource); SpringXmlResources.record(reader, resource);
+            reader.loadBeanDefinitions(new FileSystemResource(base));
+            var modify = new ModifyPopulatorListBeanPostProcessor(); modify.setBeanFactory(ctx.getBeanFactory());
+            try { modify.getClass().getMethod("initialize").invoke(modify); } catch (NoSuchMethodException absentOnNewerSdk) { }
+            ctx.getBeanFactory().addBeanPostProcessor(modify);
+            ctx.refresh(); ApplicationContextHolder.register(ctx);
+            PlatformContext platform = (PlatformContext) java.lang.reflect.Proxy.newProxyInstance(ListDirectiveSdkProbe.class.getClassLoader(), new Class<?>[]{PlatformContext.class}, (p, m, a) -> switch (m.getName()) { case "getApplicationContext" -> ctx; case "getPlatformId" -> PlatformContext.Platform.GENERIC; default -> null; });
+            Object converter = ctx.getBean("converter");
+            equal("aB", output(ctx));
+            com.onurkat.reclazz.ui.RestartLedger.clear();
+            Files.writeString(file, HEAD + populator.formatted(Upper.class.getName()) + "</beans>");
+            new SpringXmlReloader(platform).reloadLoaded(file);
+            require(com.onurkat.reclazz.ui.RestartLedger.size() == 0, "a class swap under a converter needs no restart: " + com.onurkat.reclazz.ui.RestartLedger.digest());
+            require(converter == ctx.getBean("converter"), "the converter keeps its instance");
+            equal("AB", output(ctx));
+            require(Arrays.asList(ctx.getBeanFactory().getDependentBeans("A")).contains("converter"), "the dependency is registered again");
+            System.out.println("class swap under a converter with a directive: " + output(ctx));
+        } finally { ApplicationContextHolder.clear(); }
+        // A converter subclass with its own startup code is not kept.
+        Files.writeString(file, HEAD + populator.formatted(Mark.class.getName()) + "</beans>");
+        Files.writeString(base, HEAD + mark("B") + converter("converter").replace(AbstractPopulatingConverter.class.getName(), IndexingConverter.class.getName()) + "</beans>");
+        try (var ctx = new GenericApplicationContext()) {
+            var reader = new XmlBeanDefinitionReader(ctx); reader.setValidating(false);
+            var resource = new FileSystemResource(file); reader.loadBeanDefinitions(resource); SpringXmlResources.record(reader, resource);
+            reader.loadBeanDefinitions(new FileSystemResource(base));
+            ctx.refresh(); ApplicationContextHolder.register(ctx);
+            PlatformContext platform = (PlatformContext) java.lang.reflect.Proxy.newProxyInstance(ListDirectiveSdkProbe.class.getClassLoader(), new Class<?>[]{PlatformContext.class}, (p, m, a) -> switch (m.getName()) { case "getApplicationContext" -> ctx; case "getPlatformId" -> PlatformContext.Platform.GENERIC; default -> null; });
+            Object converter = ctx.getBean("converter");
+            com.onurkat.reclazz.ui.RestartLedger.clear();
+            Files.writeString(file, HEAD + populator.formatted(Upper.class.getName()) + "</beans>");
+            new SpringXmlReloader(platform).reloadLoaded(file);
+            require(converter == ctx.getBean("converter"), "the converter is not replaced by a refused swap");
+            equal("a", output(ctx));
+            require(com.onurkat.reclazz.ui.RestartLedger.digest().stream().anyMatch(s -> s.contains("bean A")), "a converter with its own startup code keeps the restart: "
+                    + com.onurkat.reclazz.ui.RestartLedger.digest());
+            System.out.println("class swap under a converter with its own startup code keeps the restart");
+        } finally { ApplicationContextHolder.clear(); }
     }
 }

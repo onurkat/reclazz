@@ -125,6 +125,12 @@ final class XmlAliasReferences {
             if (classChange != null && classChange.matchesReference(raw,alias)) {
                 classChange.checkNamedConsumer(def,registeredName,consumer);
                 classChange.setter(def,consumer,(String)call(entry,"getName"));
+            } else if (classChange != null && classChange.listElementReference(raw,alias)) {
+                // A list element (a converter's populator): a restart builds the list with the new
+                // bean, and the setter's element type must take it.
+                classChange.checkNamedConsumer(def,registeredName,consumer);
+                classChange.listSetter(def,consumer,(String)call(entry,"getName"));
+                for (Object item : (Collection<?>) raw) if (!classChange.matchesReference(item,alias)) value(item, seen);
             } else if (registeredName != null && objectReference(raw)) {
                 repairs.property(bean, (String)call(entry,"getName"), raw);
             } else if (registeredName != null && collectionReference(raw)) {

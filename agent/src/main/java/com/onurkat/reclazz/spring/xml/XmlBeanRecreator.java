@@ -262,6 +262,13 @@ final class XmlBeanRecreator {
         for (var entry : oldInstances.entrySet()) if (entry.getValue() != null)
             pending.put(entry.getKey(), lifecycle.before(context, entry.getKey(), entry.getValue()));
         boolean applied = false;
+        Map<String,Set<String>> kept = graph.kept();
+        try {
+            XmlListHolders.detach(factory,kept);
+        } catch(Exception failure) {
+            XmlListHolders.reattach(factory,kept);
+            throw failure;
+        }
         try {
             for(var r:changes) SpringReflection.registerBeanDefinition(factory,r.name,r.candidate);
             recreate(context,factory,oldInstances,links,changedTypes,products,true);
@@ -278,6 +285,11 @@ final class XmlBeanRecreator {
             throw new IllegalStateException("XML recreation failed; previous definitions restored and instances recreated (callback effects are not rolled back): "
                     +SpringReflection.rootCause(failure),failure);
         } finally {
+            try { XmlListHolders.reattach(factory,kept); }
+            catch(Exception unregistered) {
+                com.onurkat.reclazz.ui.StatusReporter.warn("Spring XML: a converter's dependency on a recreated bean could not be registered again: "
+                        +SpringReflection.rootCause(unregistered));
+            }
             for (var entry : pending.entrySet())
                 entry.getValue().complete(SpringReflection.getExistingSingleton(factory, entry.getKey()), applied);
         }
@@ -286,7 +298,7 @@ final class XmlBeanRecreator {
 
     static Map<String,Object> checkClassHolders(Object factory,String root,Class<?> nextType) throws Exception {
         Map<String,Object> instances=new LinkedHashMap<>();
-        collect(factory,root,Set.of(root),instances,new LinkedHashMap<>(),new HashSet<>(),true,Map.of());
+        collect(factory,root,Set.of(root),instances,new LinkedHashMap<>(),new HashSet<>(),true,Map.of(),new LinkedHashMap<>());
         Object previous=instances.get(root);
         for(Link link:links(factory,instances,Set.of(root),Map.of())) {
             if(link.previous!=previous) continue;
@@ -312,12 +324,15 @@ final class XmlBeanRecreator {
         require(links(factory,originals,Set.of(),Map.of()).isEmpty(),"live holder in a child context");
     }
 
-    private record Graph(Set<String> roots, Map<String,Object> instances, List<Link> links, Map<String,Class<?>> changedTypes, Map<String,XmlFactoryProduct> products) { }
+    /** {@code kept}: holders that keep their instance, each with the recreated beans its lists hold. */
+    private record Graph(Set<String> roots, Map<String,Object> instances, List<Link> links, Map<String,Class<?>> changedTypes,
+                         Map<String,XmlFactoryProduct> products, Map<String,Set<String>> kept) { }
 
     static Graph preflight(Object factory, List<Replacement> changes) throws Exception {
         Map<String,Object> oldInstances=new LinkedHashMap<>();
         Map<String,Object> oldDefinitions=new LinkedHashMap<>();
         Set<String> roots=new LinkedHashSet<>(); for(var r:changes) roots.add(r.name);
+        Map<String,Set<String>> kept=new LinkedHashMap<>();
         Map<String, XmlFactoryProduct> products=new LinkedHashMap<>();
         for(var r:changes) {
             if(r.product()!=null) {
@@ -327,7 +342,7 @@ final class XmlBeanRecreator {
         }
         for (var r : changes) {
             require(SpringReflection.getBeanDefinition(factory,r.name)==r.previous, "definition changed during reload");
-            collect(factory,r.name,roots,oldInstances,oldDefinitions,new HashSet<>(),r.product()==null && changesClass(r.previous,r.candidate),products);
+            collect(factory,r.name,roots,oldInstances,oldDefinitions,new HashSet<>(),r.product()==null && changesClass(r.previous,r.candidate),products,kept);
         }
         for(String name:SpringReflection.getBeanDefinitionNames(factory)) {
             String parent=SpringReflection.getParentName(SpringReflection.getBeanDefinition(factory,name));
@@ -345,11 +360,24 @@ final class XmlBeanRecreator {
                         "class attribute changed; incompatible live holder " + link.field.getName());
             }
         }
-        return new Graph(roots, oldInstances, links, changedTypes, products);
+        // A kept holder that is also recreated through another dependency is recreated as before.
+        kept.keySet().removeIf(oldInstances::containsKey);
+        if(!kept.isEmpty()) XmlListHolders.requireRegistry(factory);
+        // Each kept holder must get its element replaced, or it would keep the old bean.
+        for(var entry:kept.entrySet()) {
+            Object holder=SpringReflection.getExistingSingleton(factory,entry.getKey());
+            for(String root:entry.getValue()) {
+                Object old=oldInstances.get(root);
+                require(links.stream().anyMatch(link->link.holder==holder && link.list!=null && link.previous==old),
+                        "list holder "+entry.getKey()+" would keep the previous "+root);
+            }
+        }
+        return new Graph(roots, oldInstances, links, changedTypes, products, kept);
     }
 
     private static void collect(Object factory,String name,Set<String> roots,Map<String,Object> instances,
-                                Map<String,Object> definitions,Set<String> visiting,boolean classSwap,Map<String,XmlFactoryProduct> products) throws Exception {
+                                Map<String,Object> definitions,Set<String> visiting,boolean classSwap,Map<String,XmlFactoryProduct> products,
+                                Map<String,Set<String>> kept) throws Exception {
         require(visiting.add(name), "cyclic dependencies require restart");
         if(definitions.containsKey(name)) { visiting.remove(name); return; }
         Object bd=SpringReflection.getBeanDefinition(factory,name);
@@ -365,8 +393,15 @@ final class XmlBeanRecreator {
             safeType(instance.getClass(),!roots.contains(name));
             require(instance.getClass()==productType(factory,bd), "dependent proxy: "+name);
         }
-        for(String dependent:(String[])call(factory,"getDependentBeans",String.class,name))
-            collect(factory,dependent,roots,instances,definitions,visiting,classSwap,products);
+        for(String dependent:(String[])call(factory,"getDependentBeans",String.class,name)) {
+            // A converter holding this populator in its list keeps its instance; only the element changes.
+            if(!roots.contains(dependent) && !products.containsKey(name)
+                    && XmlListHolders.keepsInPlace(factory,dependent,name,instance)) {
+                kept.computeIfAbsent(dependent,unused->new LinkedHashSet<>()).add(name);
+                continue;
+            }
+            collect(factory,dependent,roots,instances,definitions,visiting,classSwap,products,kept);
+        }
         definitions.put(name,bd); instances.put(name,instance); visiting.remove(name);
     }
 

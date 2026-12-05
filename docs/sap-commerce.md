@@ -243,6 +243,14 @@ Deleting a directive that only added a populator takes the populator back out of
 its converter when no other directive changes that list and no converter extends
 the target with `parent=`. See [the detailed limits](usage.md#sap-populator-and-list-merge-directives).
 
+Changing the `class` of a populator that converters hold in their `populators` list
+keeps each converter: the new populator takes the old one's place in the list, and
+populators that directives added at startup stay, as after a restart. This applies when
+a converter holds the populator only in that list, references it from a `<list>` in its
+XML, and starts with SAP Commerce's own converter callbacks. A converter with its own
+startup code, or one that also holds the populator in another field, is recreated or
+keeps the restart concern as before.
+
 ## Check setup before troubleshooting
 
 In IntelliJ, open **Settings → Tools → Reclazz → Check setup**. The read-only
