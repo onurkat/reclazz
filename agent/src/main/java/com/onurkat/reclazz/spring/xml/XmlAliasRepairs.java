@@ -57,6 +57,14 @@ final class XmlAliasRepairs {
 
     }
 
+    /**
+     * SAP Commerce beans that change another bean once, at startup (a list, a map, a configurable
+     * populator's map). Pointing one at a new bean now would leave the changed bean as it is.
+     */
+    private static final Set<String> STARTUP_MODIFICATIONS = Set.of(SapPopulatorDirectives.MODIFY, SapListMergeDirectives.TYPE,
+            "de.hybris.platform.spring.config.MapMergeDirective",
+            "de.hybris.platform.converters.config.ConfigurablePopulatorModification");
+
     private Object holder(String bean) throws Exception {
         Object definition = call(factory, "getMergedBeanDefinition", bean);
         require(Boolean.TRUE.equals(call(definition, "isSingleton")), "non-singleton consumer " + bean);
@@ -66,8 +74,8 @@ final class XmlAliasRepairs {
         ClassLoader loader = (ClassLoader) factory.getClass().getMethod("getBeanClassLoader").invoke(factory);
         if (declared != null) try {
             for (Class<?> c = Class.forName(declared, false, loader); c != null; c = c.getSuperclass())
-                require(!SapPopulatorDirectives.MODIFY.equals(c.getName()) && !SapListMergeDirectives.TYPE.equals(c.getName()),
-                        "SAP Commerce list directive " + bean + " applied the alias at startup");
+                require(!STARTUP_MODIFICATIONS.contains(c.getName()),
+                        "SAP Commerce directive " + bean + " applied the alias at startup");
         } catch (ClassNotFoundException unavailable) {
             throw new IllegalStateException("consumer class unavailable for " + bean);
         }

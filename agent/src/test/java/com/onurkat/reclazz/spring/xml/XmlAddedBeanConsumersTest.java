@@ -76,6 +76,22 @@ class XmlAddedBeanConsumersTest {
         public Failing(String value) { throw new IllegalArgumentException("refused " + value); }
     }
 
+    /** Collects through an inherited template method, as OCC's data mapper does. */
+    public abstract static class TemplateRegistry implements org.springframework.context.ApplicationContextAware {
+        org.springframework.context.ApplicationContext context;
+        @Override public void setApplicationContext(org.springframework.context.ApplicationContext context) { this.context = context; init(); }
+        void init() { configure(); }
+        abstract void configure();
+    }
+    public static class InheritedRegistry extends TemplateRegistry {
+        java.util.Map<String, Restriction> entries;
+        @Override void configure() { entries = context.getBeansOfType(Restriction.class); }
+    }
+    @org.aspectj.lang.annotation.Aspect public static class AuditAspect { }
+    public static class AuditAdvisor extends org.springframework.aop.support.StaticMethodMatcherPointcutAdvisor {
+        @Override public boolean matches(java.lang.reflect.Method method, Class<?> type) { return false; }
+    }
+
     static String bean(String name, Class<?> type) { return "<bean id='" + name + "' class='" + type.getName() + "'/>"; }
 
     boolean pending(String name) { return RestartLedger.digest().stream().anyMatch(line -> line.contains(name)); }
@@ -161,6 +177,28 @@ class XmlAddedBeanConsumersTest {
         save.reload(xml, warm);
         assertTrue(pending("customRestriction"), save.events.toString());
         assertTrue(save.events.stream().anyMatch(e -> e.contains("looks up Restriction beans by type")), save.events.toString());
+    }
+
+    @Test void aRegistryCollectingThroughAnInheritedTemplateMethodKeepsTheRestartNote() throws Exception {
+        Path xml = save.write("project-spring.xml", bean("registry", InheritedRegistry.class));
+        var warm = save.context(xml);
+        save.write("project-spring.xml", bean("registry", InheritedRegistry.class) + bean("customRestriction", CustomRestriction.class));
+        save.reload(xml, warm);
+        assertTrue(pending("customRestriction"), save.events.toString());
+    }
+
+    @Test void advisorsAndAspectsKeepTheRestartNote() throws Exception {
+        for (Class<?> type : List.of(AuditAspect.class, AuditAdvisor.class)) {
+            Path xml = save.write("project-spring.xml", bean("plain", Plain.class));
+            var warm = save.context(xml);
+            save.write("project-spring.xml", bean("plain", Plain.class) + bean("audit", type));
+            save.reload(xml, warm);
+            assertTrue(pending("audit"), type + ": " + save.events);
+            // Removing it again keeps the restart: proxies created since still apply its advice.
+            save.write("project-spring.xml", bean("plain", Plain.class));
+            save.reload(xml, warm);
+            assertTrue(warm.containsBeanDefinition("audit"), type + " is not removed live: " + save.events);
+        }
     }
 
     @Test void eventListenerMethodsKeepTheRestartNote() throws Exception {

@@ -485,7 +485,7 @@ final class XmlBeanRecreator {
         for(var link:links) if(link.current()==link.previous) link.set(replacements.get(link.previous));
     }
 
-    private static void resolvePlaceholders(Object factory,Object bd) throws Exception {
+    static void resolvePlaceholders(Object factory,Object bd) throws Exception {
         ClassLoader loader=factory.getClass().getClassLoader();
         Class<?> resolver=Class.forName("org.springframework.util.StringValueResolver",false,loader);
         Object proxy=Proxy.newProxyInstance(loader,new Class<?>[]{resolver},(p,m,a)->{

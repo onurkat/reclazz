@@ -232,6 +232,11 @@ public final class OccFieldMappingSdkProbe {
                 }
             }
         } finally { ApplicationContextHolder.clear(); }
+        // OCC's mapper collects field mappers through an inherited init() that calls its own configure():
+        // the startup scan follows the class chain, so an added mapper is reported.
+        Set<String> collected = StartupLookups.types(DefaultDataMapper.class, StartupLookups.STARTUP);
+        System.out.println("DefaultDataMapper startup lookups: " + collected);
+        equal(true, collected.stream().anyMatch(name -> name.endsWith("FieldMapper") || name.endsWith("WsDTOMapping")));
         System.out.println("PASS: " + assertions + " OCC mapping assertions; Spring " + org.springframework.core.SpringVersion.getVersion());
     }
 }

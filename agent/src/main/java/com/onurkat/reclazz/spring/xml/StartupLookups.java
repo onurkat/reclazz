@@ -40,11 +40,18 @@ final class StartupLookups {
     }
 
     private static Set<String> scanTypes(Class<?> type, Set<String> startMethods) {
-        List<MethodCode> methods = read(type);
-        if (methods.isEmpty()) return Set.of();
-        String self = type.getName().replace('.', '/');
+        // The class and its superclasses: a startup callback inherited from a framework class
+        // (OCC's mapper calls an inherited init(), which calls the overridden configure())
+        // reaches methods anywhere in the chain. Calls on any class of the chain are followed,
+        // to every declaration of that name, which covers whichever override runs.
+        Set<String> self = new HashSet<>();
         Map<String, List<MethodCode>> byName = new HashMap<>();
-        for (MethodCode method : methods) byName.computeIfAbsent(method.name, unused -> new ArrayList<>()).add(method);
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            if (c.getName().startsWith("java.")) break;
+            self.add(c.getName().replace('.', '/'));
+            for (MethodCode method : read(c)) byName.computeIfAbsent(method.name, unused -> new ArrayList<>()).add(method);
+        }
+        if (byName.isEmpty()) return Set.of();
         Deque<String> pending = new ArrayDeque<>();
         Set<String> reached = new HashSet<>();
         for (String start : startMethods) if (byName.containsKey(start) && reached.add(start)) pending.add(start);
@@ -59,7 +66,7 @@ final class StartupLookups {
                 literals.addAll(method.classLiterals);
                 for (Invocation call : method.calls) {
                     if (LOOKUPS.contains(call.name)) looksUp = true;
-                    if (call.owner.equals(self) && byName.containsKey(call.name) && reached.add(call.name)) pending.add(call.name);
+                    if (self.contains(call.owner) && byName.containsKey(call.name) && reached.add(call.name)) pending.add(call.name);
                 }
             }
         }

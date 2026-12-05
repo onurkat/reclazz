@@ -249,7 +249,12 @@ populators that directives added at startup stay, as after a restart. This appli
 a converter holds the populator only in that list, references it from a `<list>` in its
 XML, and starts with SAP Commerce's own converter callbacks. A converter with its own
 startup code, or one that also holds the populator in another field, is recreated or
-keeps the restart concern as before.
+keeps the restart concern as before. A converter list edit also keeps the restart when a
+directive on one of its parent converters applies to it, or when another converter
+inherits its list with `parent=`. Editing a `configurablePopulatorModification` or a
+`mapMergeDirective`, or redirecting an alias one of them uses, keeps the restart: they
+changed their target once, at startup. So does editing a configurable populator that a
+`configurablePopulatorModification` changed.
 
 ## Check setup before troubleshooting
 
@@ -324,8 +329,9 @@ side effects performed by application callbacks.
 
 A new bean only asks for a restart when something running could have received it at
 startup: a created bean that takes its type by injection (including lists, maps and
-XML `autowire`), a registry that looked beans of its type up when it started (the CMS
-restriction and Solr type registries do), a controller, an
+XML `autowire`), a registry that looked beans of its type up when it started, also
+through an inherited startup method (the CMS restriction and Solr type registries and
+OCC's field mappers do), an AOP advisor or `@Aspect`, a `mapMergeDirective`, a controller, an
 `@EventListener` method, or a listener or post-processor. A new populator, converter,
 service or facade wired by name, which is most of what projects add, applies with no
 restart note. A single injection point that already chose among several beans by name

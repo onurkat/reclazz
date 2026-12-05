@@ -21,6 +21,8 @@ final class XmlAddedBeanConsumers {
             "org.springframework.beans.factory.config.BeanPostProcessor",
             "org.springframework.beans.factory.config.BeanFactoryPostProcessor",
             "org.springframework.context.Lifecycle",
+            // Auto-proxying looks advisors up once and proxies beans as they are created.
+            "org.springframework.aop.Advisor",
             "org.springframework.beans.factory.SmartInitializingSingleton");
     private static final List<String> INJECTION = List.of(
             "org.springframework.beans.factory.annotation.Autowired",
@@ -40,6 +42,13 @@ final class XmlAddedBeanConsumers {
         SCOPE.set(new Object[]{factory, beanName, null});
         try {
             Class<?> added = targetClass(created, factory.getClass().getClassLoader());
+            for (Class<?> c = added; c != null; c = c.getSuperclass()) {
+                if (c.getName().equals("de.hybris.platform.spring.config.MapMergeDirective"))
+                    return "SAP Commerce applies a MapMergeDirective when its target is created at startup";
+                for (var annotation : c.getDeclaredAnnotations())
+                    if (annotation.annotationType().getName().equals("org.aspectj.lang.annotation.Aspect"))
+                        return "it is an @Aspect, whose advice Spring applies to beans as they are created at startup";
+            }
             ClassLoader spring = factory.getClass().getClassLoader();
             for (String contract : COLLECTED_AT_STARTUP) {
                 Class<?> type = load(contract, spring);
@@ -221,10 +230,14 @@ final class XmlAddedBeanConsumers {
      */
     @SuppressWarnings("unchecked")
     private static String lookup(Class<?> holder, Class<?> added, Map<String, Set<String>> cache, String init) {
+        // A @PostConstruct declared anywhere in the chain starts the bean, whichever class declares it.
+        Set<String> inherited = new HashSet<>();
+        for (Class<?> c = holder; c != null && c != Object.class && c.getClassLoader() != null; c = c.getSuperclass())
+            inherited.addAll(members(c).postConstruct());
         for (Class<?> type = holder; type != null && type != Object.class && type.getClassLoader() != null; type = type.getSuperclass()) {
             Set<String> starts = new HashSet<>(StartupLookups.STARTUP);
             if (init != null) starts.add(init);
-            starts.addAll(members(type).postConstruct());
+            starts.addAll(inherited);
             Class<?> current = type;
             Set<String> named = cache.computeIfAbsent(type.getName() + "#" + new TreeSet<>(starts), unused -> StartupLookups.types(current, starts));
             for (String name : named) {

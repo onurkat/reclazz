@@ -44,6 +44,7 @@ final class SapConverterLists {
             require(Boolean.TRUE.equals(call(newList, "isMergeEnabled")) == (oldList != null && Boolean.TRUE.equals(call(oldList, "isMergeEnabled"))),
                     "turning list merging on or off requires restart");
             if (Boolean.TRUE.equals(call(newList, "isMergeEnabled"))) merged(factory, candidate, newList);
+            requireNoInheritedDirectivesOrChildren(factory, name, candidate);
             require(Class.forName(TYPE, false, loader) == base, "converter classloader mismatch");
             require(live.getClass().getMethod("setPopulators", List.class).getDeclaringClass() == base
                     && live.getClass().getMethod("getPopulators").getDeclaringClass() == base
@@ -57,6 +58,86 @@ final class SapConverterLists {
         }
         diff.converterEdits.add(new Edit(name, live, base, before, candidate, Set.copyOf(refs), refusal));
         return true;
+    }
+
+    /**
+     * SAP Commerce applies a directive to its converter and to every converter whose parent chain
+     * contains it, and a child converter takes its list from its parent's definition. The startup
+     * record covers the edited converter alone, so a directive on one of its parents, or a
+     * converter extending it, would be left as before: both keep the restart.
+     */
+    static void requireNoInheritedDirectivesOrChildren(Object factory, String name, Object candidate) throws Exception {
+        // Parents through the factory chain: a web converter's parent can be a core definition,
+        // named by an alias there, or the same name one level up (id="x" parent="x").
+        Set<String> ancestors = new LinkedHashSet<>();
+        Object at = factory, definition = candidate;
+        String reached = name;
+        for (int depth = 0; definition != null && depth < 32; depth++) {
+            String parent = SpringReflection.getParentName(definition);
+            if (parent == null) break;
+            Object found = null;
+            for (Object f = parent.equals(reached) ? parentFactory(at) : at; f != null && found == null; f = parentFactory(f)) {
+                String canonical = (String) call(f, "canonicalName", parent);
+                if (Boolean.TRUE.equals(call(f, "containsBeanDefinition", canonical))) {
+                    found = f;
+                    reached = canonical;
+                }
+            }
+            if (found == null) break;
+            ancestors.add(reached);
+            at = found;
+            definition = SpringReflection.getBeanDefinition(found, reached);
+        }
+        var factories = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+        factories.add(factory);
+        for (Object context : com.onurkat.reclazz.platform.ApplicationContextHolder.getAllContexts()) {
+            Object other = SpringReflection.getBeanFactory(context);
+            if (other != null) factories.add(other);
+        }
+        for (Object other : factories) {
+            for (String bean : SpringReflection.getBeanDefinitionNames(other)) {
+                Object raw = SpringReflection.getBeanDefinition(other, bean);
+                if (raw == null) continue;
+                String type = effectiveType(other, raw);
+                if (MODIFY.equals(type) || SapListMergeDirectives.TYPE.equals(type)) {
+                    Set<String> targets = new LinkedHashSet<>();
+                    Object list = rawValue(raw, "list");
+                    if (list != null && localReference(list)) targets.add((String) call(other, "canonicalName", call(list, "getBeanName")));
+                    String[] dependsOn = (String[]) call(raw, "getDependsOn");
+                    if (dependsOn != null) for (String target : dependsOn) targets.add((String) call(other, "canonicalName", target));
+                    for (String target : targets)
+                        require(!ancestors.contains(target), "directive '" + bean + "' changes parent converter '" + target
+                                + "', and SAP Commerce applies it to this converter too");
+                    continue;
+                }
+                // A converter that sets its own list without merging does not take this one's.
+                Object own = rawValue(raw, PROPERTY);
+                if (own != null && !Boolean.TRUE.equals(call(own, "isMergeEnabled"))) continue;
+                Object current = raw;
+                String currentName = bean;
+                for (int depth = 0; current != null && depth < 32; depth++) {
+                    String parent = SpringReflection.getParentName(current);
+                    if (parent == null || parent.equals(currentName)) break;
+                    require(!name.equals(call(other, "canonicalName", parent)),
+                            "converter '" + bean + "' extends '" + name + "' and takes its list from it");
+                    currentName = parent;
+                    current = SpringReflection.getBeanDefinition(other, parent);
+                }
+            }
+        }
+    }
+
+    private static Object parentFactory(Object factory) {
+        try {
+            Object parent = factory.getClass().getMethod("getParentBeanFactory").invoke(factory);
+            if (parent != null && !parent.getClass().getName().endsWith("DefaultListableBeanFactory")) {
+                java.lang.reflect.Method inner = com.onurkat.reclazz.util.Reflect.findMethod(parent.getClass(), "getBeanFactory");
+                if (inner != null) parent = inner.invoke(parent);
+            }
+            return parent;
+        } catch (ReflectiveOperationException | RuntimeException unavailable) {
+            return null;
+        }
     }
 
     /**

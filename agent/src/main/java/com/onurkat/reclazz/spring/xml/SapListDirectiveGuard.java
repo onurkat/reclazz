@@ -4,17 +4,48 @@
  */
 package com.onurkat.reclazz.spring.xml;
 
+import java.util.List;
+
 /** SDK list directives mutate other beans at initialization; setters cannot replay them safely. */
 final class SapListDirectiveGuard {
     private SapListDirectiveGuard() { }
 
+    static final java.util.Set<String> OTHER_DIRECTIVES = java.util.Set.of("de.hybris.platform.spring.config.MapMergeDirective",
+            "de.hybris.platform.converters.config.ConfigurablePopulatorModification");
+
     static boolean classify(Object factory, String name, Object previous, Object candidate,
+                            BeanDefinitionDiff diff) {
+        return classify(factory, null, name, previous, candidate, diff);
+    }
+
+    static boolean classify(Object factory, Object parsed, String name, Object previous, Object candidate,
                             BeanDefinitionDiff diff) {
         if (previous == null) return false; // New directives retain their existing initialization path.
         try {
             Class<?> type = (Class<?>) factory.getClass().getMethod("getType", String.class, boolean.class)
                     .invoke(factory, name, false);
             boolean directive = false;
+            // A configurable populator whose map modifications filled at startup: a new map from
+            // its definition would drop what they added.
+            Class<?> modifiable = type == null ? null : load("de.hybris.platform.converters.ModifiableConfigurablePopulator", type.getClassLoader());
+            if (modifiable != null && modifiable.isAssignableFrom(type) && modified(factory, name)) {
+                if (!unchanged(factory, parsed, name, previous, candidate))
+                    diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(name, "configurable populator edit requires restart; "
+                            + "a configurablePopulatorModification changed it at startup"));
+                return true;
+            }
+            for (Class<?> c = type; c != null; c = c.getSuperclass()) {
+                // These change another bean once, at startup (a map, a configurable populator's
+                // map); a setter on the directive itself would leave that bean as it is.
+                if (OTHER_DIRECTIVES.contains(c.getName())) {
+                    // Compared as the classifier compares an unchanged definition: placeholders, aliases
+                    // and values Spring converted when the bean was created read as unchanged.
+                    if (!unchanged(factory, parsed, name, previous, candidate))
+                        diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(name, "SAP Commerce directive edit requires restart; the bean it "
+                                + "changed at startup was not refreshed"));
+                    return true;
+                }
+            }
             for (; type != null; type = type.getSuperclass()) {
                 String className = type.getName();
                 if (className.equals("de.hybris.platform.converters.impl.ModifyPopulatorList")
@@ -52,6 +83,58 @@ final class SapListDirectiveGuard {
             diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(name,
                     "cannot verify XML bean type/definition: " + SpringReflection.rootCause(failure)));
             return true;
+        }
+    }
+
+    private static Class<?> load(String name, ClassLoader loader) {
+        try { return Class.forName(name, false, loader); }
+        catch (ClassNotFoundException | LinkageError absent) { return null; }
+    }
+
+    /** Whether a ConfigurablePopulatorModification in any visible context names this bean as its target. */
+    private static boolean modified(Object factory, String name) throws ReflectiveOperationException {
+        var factories = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object, Boolean>());
+        factories.add(factory);
+        for (Object context : com.onurkat.reclazz.platform.ApplicationContextHolder.getAllContexts()) {
+            Object other = SpringReflection.getBeanFactory(context);
+            if (other != null) factories.add(other);
+        }
+        String modification = "de.hybris.platform.converters.config.ConfigurablePopulatorModification";
+        for (Object other : factories)
+            for (String bean : SpringReflection.getBeanDefinitionNames(other)) {
+                Object definition;
+                try { definition = other.getClass().getMethod("getMergedBeanDefinition", String.class).invoke(other, bean); }
+                catch (ReflectiveOperationException unreadable) { continue; }
+                String className = SpringReflection.getBeanClassName(definition);
+                Class<?> declared = className == null ? null : load(className, (ClassLoader) other.getClass().getMethod("getBeanClassLoader").invoke(other));
+                boolean isModification = false;
+                for (Class<?> c = declared; c != null; c = c.getSuperclass()) if (c.getName().equals(modification)) isModification = true;
+                if (!isModification) continue;
+                for (Object pv : SpringReflection.getPropertyValueArray(SpringReflection.getPropertyValues(definition))) {
+                    if (!"target".equals(SpringReflection.getPropertyName(pv))) continue;
+                    Object value = SpringReflection.getPropertyValue(pv);
+                    // An unreadable target counts as this one.
+                    if (value == null || !value.getClass().getName().equals("org.springframework.beans.factory.config.RuntimeBeanReference")) return true;
+                    String target = (String) value.getClass().getMethod("getBeanName").invoke(value);
+                    if (name.equals(other.getClass().getMethod("canonicalName", String.class).invoke(other, target))) return true;
+                }
+            }
+        return false;
+    }
+
+    private static boolean unchanged(Object factory, Object parsed, String name, Object previous, Object candidate) {
+        try {
+            // The live definition holds placeholder values resolved at startup; resolve a copy of the saved one too.
+            Object resolved = candidate.getClass().getMethod("cloneBeanDefinition").invoke(candidate);
+            XmlBeanRecreator.resolvePlaceholders(factory, resolved);
+            var comparator = new XmlRawValueComparator(candidate.getClass().getClassLoader());
+            for (Object saved : List.of(candidate, resolved)) {
+                if (parsed != null && XmlSafetyClassifier.unchangedUnsupported(factory, parsed, name, previous, saved)) return true;
+                if (comparator.semantic(previous).equals(comparator.semantic(saved))) return true;
+            }
+            return false;
+        } catch (Exception | LinkageError unverifiable) {
+            return false;
         }
     }
 

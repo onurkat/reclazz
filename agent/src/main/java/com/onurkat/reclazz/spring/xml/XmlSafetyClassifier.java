@@ -71,7 +71,7 @@ final class XmlSafetyClassifier {
                 if (XmlLifecyclePropertyGuard.classify(liveFactory, tempFactory, beanName, existing, newBd, out, listeners.get(beanName), xmlPath)) continue;
                 if (XmlFactoryBeanPropertyGuard.classify(liveFactory, beanName, existing, newBd, out)) continue;
             }
-            if (SapListDirectiveGuard.classify(liveFactory, beanName, existing, newBd, out)) continue;
+            if (SapListDirectiveGuard.classify(liveFactory, tempFactory, beanName, existing, newBd, out)) continue;
             if (XmlCollectionMergeGuard.classify(beanName, existing, newBd, out)) continue;
             if (recreation) {
                 try {

@@ -163,6 +163,8 @@ public class ListDirectiveSdkProbe {
         addedDirectives(dir);
         childConverterKeepsTheRestart(dir);
         classSwapKeepsTheConverter(dir);
+        inheritedConverterLists(dir);
+        startupModifications(dir);
         System.out.println("PASS: "+assertions+" list directive assertions; Spring "+org.springframework.core.SpringVersion.getVersion());
     }
 
@@ -311,5 +313,101 @@ public class ListDirectiveSdkProbe {
                     + com.onurkat.reclazz.ui.RestartLedger.digest());
             System.out.println("class swap under a converter with its own startup code keeps the restart");
         } finally { ApplicationContextHolder.clear(); }
+    }
+    static PlatformContext platform(GenericApplicationContext ctx) {
+        return (PlatformContext) java.lang.reflect.Proxy.newProxyInstance(ListDirectiveSdkProbe.class.getClassLoader(), new Class<?>[]{PlatformContext.class}, (p, m, a) -> switch (m.getName()) { case "getApplicationContext" -> ctx; case "getPlatformId" -> PlatformContext.Platform.GENERIC; default -> null; });
+    }
+    static boolean noted(String text) { return com.onurkat.reclazz.ui.RestartLedger.digest().stream().anyMatch(s -> s.contains(text)); }
+
+    /**
+     * A converter list edit keeps the restart when SAP Commerce applied a parent's directive to the
+     * converter too, or when another converter takes its list from the edited one.
+     */
+    static void inheritedConverterLists(Path dir) throws Exception {
+        String child = "<bean id='child' parent='converter'><property name='populators'><list merge='true'><ref bean='%s'/></list></property></bean>";
+        for (boolean parentDirective : List.of(true, false)) {
+            Path file = dir.resolve("inherited.xml");
+            Path base = dir.resolve("inherited-base.xml");
+            String directive = "<bean id='template' abstract='true' class='" + ModifyPopulatorList.class.getName() + "'/>"
+                    + "<bean id='directive' parent='template'><property name='list' ref='converter'/><property name='add' ref='B'/></bean>";
+            if (parentDirective) {
+                Files.writeString(base, HEAD + mark("A") + mark("B") + mark("C") + mark("D") + converter("converter") + directive + "</beans>");
+                Files.writeString(file, HEAD + child.formatted("C") + "</beans>");
+            } else {
+                Files.writeString(base, HEAD + mark("A") + mark("B") + mark("C") + mark("D") + "<bean id='child' parent='converter'/></beans>");
+                Files.writeString(file, HEAD + converter("converter") + "</beans>");
+            }
+            try (var ctx = new GenericApplicationContext()) {
+                var reader = new XmlBeanDefinitionReader(ctx); reader.setValidating(false);
+                var resource = new FileSystemResource(file); reader.loadBeanDefinitions(resource); SpringXmlResources.record(reader, resource);
+                reader.loadBeanDefinitions(new FileSystemResource(base));
+                var modify = new ModifyPopulatorListBeanPostProcessor(); modify.setBeanFactory(ctx.getBeanFactory());
+                try { modify.getClass().getMethod("initialize").invoke(modify); } catch (NoSuchMethodException absentOnNewerSdk) { }
+                ctx.getBeanFactory().addBeanPostProcessor(modify);
+                ctx.refresh(); ApplicationContextHolder.register(ctx);
+                String edited = parentDirective ? "child" : "converter";
+                String before = ((AbstractPopulatingConverter) ctx.getBean(edited)).convert(new Object()).toString();
+                com.onurkat.reclazz.ui.RestartLedger.clear();
+                Files.writeString(file, HEAD + (parentDirective ? child.formatted("D") : converter("converter").replace("<ref bean='A'/>", "<ref bean='A'/><ref bean='D'/>")) + "</beans>");
+                new SpringXmlReloader(platform(ctx)).reloadLoaded(file);
+                equal(before, ((AbstractPopulatingConverter) ctx.getBean(edited)).convert(new Object()));
+                require(noted(parentDirective ? "changes parent converter" : "extends 'converter'"),
+                        "the inherited list keeps the restart: " + com.onurkat.reclazz.ui.RestartLedger.digest());
+                System.out.println((parentDirective ? "child converter under a parent's directive" : "converter with a child") + " keeps the restart: " + before);
+            } finally { ApplicationContextHolder.clear(); }
+        }
+    }
+
+    /** A configurable populator modification changed its target's map at startup: editing it, or the name it adds, keeps the restart. */
+    @SuppressWarnings("unchecked")
+    static void startupModifications(Path dir) throws Exception {
+        String type = de.hybris.platform.converters.config.ConfigurablePopulatorModification.class.getName();
+        String modification = "<bean id='modification' class='" + type + "'><property name='target' ref='configurable'/>"
+                + "<property name='key' value='K2'/><property name='keyType' value='java.lang.String'/><property name='add' ref='%s'/></bean>";
+        for (String variant : List.of("edit", "alias", "target")) {
+            boolean alias = variant.equals("alias");
+            Path file = dir.resolve("modification.xml");
+            Path base = dir.resolve("modification-base.xml");
+            // As in SAP Commerce: the name the modification adds is a platform alias a project can point elsewhere.
+            String configurable = "<bean id='configurable' class='" + de.hybris.platform.converters.impl.DefaultModifableConfigurablePopulator.class.getName()
+                    + "'><property name='populators'><map><entry key='K' value-ref='B'/>%s</map></property></bean>";
+            boolean target = variant.equals("target");
+            Files.writeString(base, HEAD + mark("defaultA") + "<alias name='defaultA' alias='A'/>" + mark("B")
+                    + (target ? "" : configurable.formatted("")) + "</beans>");
+            Files.writeString(file, HEAD + (target ? configurable.formatted("") : "") + modification.formatted("A") + "</beans>");
+            try (var ctx = new GenericApplicationContext()) {
+                var reader = new XmlBeanDefinitionReader(ctx); reader.setValidating(false);
+                // Record aliases as the agent's startup hooks do, so an alias edit reaches its own checks.
+                SpringXmlAliases.observeReader(reader, ListDirectiveSdkProbe.class.getClassLoader());
+                for (Path path : List.of(base, file)) {
+                    var resource = new FileSystemResource(path);
+                    SpringXmlAliases.begin(reader, resource);
+                    reader.loadBeanDefinitions(resource);
+                    SpringXmlAliases.complete(reader, resource);
+                    SpringXmlResources.record(reader, resource);
+                }
+                org.springframework.context.annotation.AnnotationConfigUtils.registerAnnotationConfigProcessors(ctx);
+                var processor = new de.hybris.platform.converters.impl.ModifableConfigurablePopulatorPostProcessor();
+                processor.setBeanFactory(ctx.getBeanFactory());
+                ctx.getBeanFactory().addBeanPostProcessor(processor);
+                ctx.refresh(); ApplicationContextHolder.register(ctx);
+                var method = de.hybris.platform.converters.impl.DefaultModifableConfigurablePopulator.class.getDeclaredMethod("getPopulators");
+                method.setAccessible(true);
+                Map<Object, Object> map = (Map<Object, Object>) method.invoke(ctx.getBean("configurable"));
+                Object startup = map.get("K2");
+                require(startup == ctx.getBean("A"), "the modification added A at startup: " + map);
+                com.onurkat.reclazz.ui.RestartLedger.clear();
+                Files.writeString(file, HEAD + (target ? configurable.formatted("<entry key='K3' value-ref='B'/>") + modification.formatted("A")
+                        : alias ? modification.formatted("A") + "<alias name='B' alias='A'/>" : modification.formatted("B")) + "</beans>");
+                new SpringXmlReloader(platform(ctx)).reloadLoaded(file);
+                map = (Map<Object, Object>) method.invoke(ctx.getBean("configurable"));
+                require(map.get("K2") == startup, "the configurable populator keeps what the modification added: " + map);
+                Object add = ((de.hybris.platform.converters.config.ConfigurablePopulatorModification<?, ?, ?>) ctx.getBean("modification")).getAdd();
+                require(add == startup, "the modification itself is not changed alone: " + add);
+                require(alias ? noted("applied the alias at startup") : target ? noted("configurable") : noted("SAP Commerce directive edit requires restart"),
+                        variant + " keeps the restart: " + com.onurkat.reclazz.ui.RestartLedger.digest());
+                System.out.println("configurable populator " + variant + " keeps the restart: " + com.onurkat.reclazz.ui.RestartLedger.digest());
+            } finally { ApplicationContextHolder.clear(); }
+        }
     }
 }
