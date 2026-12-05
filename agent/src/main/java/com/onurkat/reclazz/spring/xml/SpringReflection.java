@@ -185,7 +185,8 @@ final class SpringReflection {
      * every unchanged definition look edited. Once the aliases are recorded,
      * the sandbox definitions go back to the live reader's null sources.
      */
-    private static void clearSources(Object tempFactory) throws ReflectiveOperationException {
+    /** Package access for test seams that build a startup context the way the agent's hooks leave it. */
+    static void clearSources(Object tempFactory) throws ReflectiveOperationException {
         java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (String name : getBeanDefinitionNames(tempFactory)) clearSource(getBeanDefinition(tempFactory, name), seen);
     }

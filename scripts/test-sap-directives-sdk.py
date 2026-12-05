@@ -9,7 +9,8 @@ import tempfile
 parser = argparse.ArgumentParser()
 parser.add_argument('hybris_home', type=Path)
 parser.add_argument('--disable-guard', action='store_true', help='negative control: restart assertions must fail')
-parser.add_argument('--scenario', choices=['all', 'existing', 'modify-target', 'merge', 'boundaries', 'shared-order', 'publish-no-empty', 'snapshot-mutation', 'shared-replay', 'converter-list', 'converter-replay'], default='all')
+parser.add_argument('--scenario', choices=['all', 'existing', 'modify-target', 'merge', 'boundaries', 'shared-order', 'publish-no-empty', 'snapshot-mutation', 'shared-replay', 'converter-list', 'converter-replay', 'oracle'], default='all')
+parser.add_argument('--update-oracle-baseline', action='store_true', help='rewrite the SAP restart oracle baseline')
 args = parser.parse_args()
 repo = Path(__file__).resolve().parents[1]
 sdk = args.hybris_home.resolve()
@@ -35,7 +36,7 @@ def run(command):
 with tempfile.TemporaryDirectory(prefix='reclazz-directives-sdk-') as temporary:
     out = Path(temporary)
     sources = [str(source), str(source.with_name("R28DirectiveSdkProbe.java")), str(source.with_name("R28PublicationSdkProbe.java"))]
-    if args.scenario in ('shared-replay', 'converter-replay'):
+    if args.scenario in ('shared-replay', 'converter-replay', 'oracle', 'all'):
         # The packaged transformer uses the agent's relocated ASM, as in a live SAP JVM.
         properties = (repo / 'gradle.properties').read_text().splitlines()
         version = next(line.partition('=')[2].strip() for line in properties if line.startswith('pluginVersion='))
@@ -44,12 +45,13 @@ with tempfile.TemporaryDirectory(prefix='reclazz-directives-sdk-') as temporary:
             parser.error(f'Build the shaded agent with :agent:shadowJar (missing {jar.name})')
         classpath = os.pathsep.join([str(jar), classpath])
         sources.append(str(source.with_name('R40SharedDirectivesProbe.java')))
+        sources.append(str(source.with_name('SapRestartOracleProbe.java')))
     if args.scenario in ("converter-list", "all"):
         sources.append(str(source.with_name("ConverterListSdkProbe.java")))
     if args.disable_guard:
         production = repo / 'agent/src/main/java/com/onurkat/reclazz/spring/xml/XmlSafetyClassifier.java'
         text = production.read_text()
-        hook = 'SapListDirectiveGuard.classify(liveFactory, beanName, existing, newBd, out)'
+        hook = 'SapListDirectiveGuard.classify(liveFactory, tempFactory, beanName, existing, newBd, out)'
         if text.count(hook) != 1:
             parser.error('Expected exactly one directive guard for negative control')
         mutation = out / 'XmlSafetyClassifier.java'
@@ -62,6 +64,20 @@ with tempfile.TemporaryDirectory(prefix='reclazz-directives-sdk-') as temporary:
             '-Dlog4j.configurationFactory=org.apache.logging.log4j.core.config.xml.XmlConfigurationFactory',
             '-Dlog4j.configurationFile=' + str(logging), '-cp', os.pathsep.join([temporary, classpath])]
     scenarios = ['existing', 'modify-target', 'merge', 'boundaries', 'shared-order', 'publish-no-empty', 'snapshot-mutation', 'converter-list'] if args.scenario == 'all' else [args.scenario]
+    if args.scenario in ('all', 'oracle'):
+        # The restart oracle runs with the agent's startup capture, as a real server does.
+        oracle = 'com.onurkat.reclazz.spring.xml.SapRestartOracleProbe'
+        manifest = out / 'ORACLE.MF'
+        manifest.write_text('Premain-Class: ' + oracle + '\n')
+        observer = out / 'oracle-observer.jar'
+        run(['jar', 'cfm', str(observer), str(manifest), '-C', str(out), oracle.replace('.', '/') + '.class'])
+        baseline = repo / 'integration-test/src/sapSdkTest/resources/sap-restart-oracle.tsv'
+        reasons = repo / 'integration-test/build/sap-restart-oracle-reasons.tsv'
+        reasons.parent.mkdir(parents=True, exist_ok=True)
+        run([java[0], '-javaagent:' + str(observer), '-Doracle.reasons=' + str(reasons), *java[1:], oracle, str(out / 'oracle'), str(baseline),
+             *(['update'] if args.update_oracle_baseline else [])])
+        if args.scenario == 'oracle':
+            scenarios = []
     if args.scenario in ('shared-replay', 'converter-replay'):
         probe = 'com.onurkat.reclazz.spring.xml.R40SharedDirectivesProbe'
         manifest = out / 'MANIFEST.MF'

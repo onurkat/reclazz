@@ -375,6 +375,22 @@ final class XmlBeanRecreator {
         return new Graph(roots, oldInstances, links, changedTypes, products, kept);
     }
 
+    private static boolean startupModification(Object factory,String name) {
+        try {
+            Object merged=call(factory,"getMergedBeanDefinition",String.class,name);
+            String className=SpringReflection.getBeanClassName(merged);
+            if(className==null) return false;
+            for(Class<?> c=Class.forName(className,false,(ClassLoader)call(factory,"getBeanClassLoader"));c!=null;c=c.getSuperclass()) {
+                String type=c.getName();
+                if(type.equals(SapPopulatorDirectives.MODIFY)||type.equals(SapListMergeDirectives.TYPE)
+                        ||SapListDirectiveGuard.OTHER_DIRECTIVES.contains(type)) return true;
+            }
+            return false;
+        } catch(Exception|LinkageError unreadable) {
+            return true;
+        }
+    }
+
     private static void collect(Object factory,String name,Set<String> roots,Map<String,Object> instances,
                                 Map<String,Object> definitions,Set<String> visiting,boolean classSwap,Map<String,XmlFactoryProduct> products,
                                 Map<String,Set<String>> kept) throws Exception {
@@ -400,6 +416,9 @@ final class XmlBeanRecreator {
                 kept.computeIfAbsent(dependent,unused->new LinkedHashSet<>()).add(name);
                 continue;
             }
+            // An SAP Commerce directive applied what it holds to another bean at startup; a new
+            // directive would apply it again.
+            require(!startupModification(factory,dependent), "SAP Commerce directive '"+dependent+"' holds it");
             collect(factory,dependent,roots,instances,definitions,visiting,classSwap,products,kept);
         }
         definitions.put(name,bd); instances.put(name,instance); visiting.remove(name);

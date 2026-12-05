@@ -209,6 +209,8 @@ final class RestartOracle {
                 reader.loadBeanDefinitions(resource);
                 com.onurkat.reclazz.platform.SpringXmlResources.record(reader, resource);
             }
+            // The agent's startup hooks record without attaching sources; the test seam attaches them.
+            SpringReflection.clearSources(context.getBeanFactory());
         } else {
             var reader = new XmlBeanDefinitionReader(context);
             reader.setValidating(false);

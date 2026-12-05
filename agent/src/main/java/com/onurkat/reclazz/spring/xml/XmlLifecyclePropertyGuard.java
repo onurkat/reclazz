@@ -17,6 +17,10 @@ final class XmlLifecyclePropertyGuard {
 
     /** "@PostConstruct" or "@PreDestroy" when the class chain declares one, else null. */
     static String annotatedLifecycle(Class<?> type) {
+        // SAP Commerce directives have their own guard, which names what they changed at startup.
+        for (Class<?> c = type; c != null; c = c.getSuperclass())
+            if (SapListDirectiveGuard.OTHER_DIRECTIVES.contains(c.getName()) || c.getName().equals(SapPopulatorDirectives.MODIFY)
+                    || c.getName().equals(SapListMergeDirectives.TYPE)) return null;
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass())
             for (java.lang.reflect.Method method : c.getDeclaredMethods())
                 for (var annotation : method.getDeclaredAnnotations()) {

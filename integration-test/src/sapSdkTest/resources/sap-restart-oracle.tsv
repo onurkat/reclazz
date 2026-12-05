@@ -1,0 +1,232 @@
+LIVE	unchanged
+LIVE	converter list add
+LIVE	converter list replace
+LIVE	populator value
+RESTART	populator class swap
+RESTART	held populator class swap
+LIVE	modify add retarget
+LIVE	modify removed
+RESTART	modify added
+LIVE	merge add retarget
+LIVE	merge position
+LIVE	merge removed
+RESTART	merge added
+RESTART	base converter list add
+LIVE	child converter merged list add
+LIVE	alias retarget
+RESTART	configurable map add
+RESTART	modification add retarget
+LIVE	add populator
+LIVE	remove unused populator
+LIVE	facade converter retarget
+RESTART	converter target class
+LIVE	converter list add + converter list replace
+LIVE	converter list add + populator value
+RESTART	converter list add + populator class swap
+RESTART	converter list add + held populator class swap
+LIVE	converter list add + modify add retarget
+LIVE	converter list add + modify removed
+RESTART	converter list add + modify added
+LIVE	converter list add + merge add retarget
+LIVE	converter list add + merge position
+LIVE	converter list add + merge removed
+RESTART	converter list add + merge added
+RESTART	converter list add + base converter list add
+LIVE	converter list add + child converter merged list add
+LIVE	converter list add + alias retarget
+RESTART	converter list add + configurable map add
+RESTART	converter list add + modification add retarget
+LIVE	converter list add + add populator
+LIVE	converter list add + remove unused populator
+LIVE	converter list add + facade converter retarget
+RESTART	converter list add + converter target class
+LIVE	converter list replace + populator value
+RESTART	converter list replace + populator class swap
+RESTART	converter list replace + held populator class swap
+LIVE	converter list replace + modify add retarget
+LIVE	converter list replace + modify removed
+RESTART	converter list replace + modify added
+LIVE	converter list replace + merge add retarget
+LIVE	converter list replace + merge position
+LIVE	converter list replace + merge removed
+RESTART	converter list replace + merge added
+RESTART	converter list replace + base converter list add
+LIVE	converter list replace + child converter merged list add
+LIVE	converter list replace + alias retarget
+RESTART	converter list replace + configurable map add
+RESTART	converter list replace + modification add retarget
+LIVE	converter list replace + add populator
+LIVE	converter list replace + remove unused populator
+LIVE	converter list replace + facade converter retarget
+RESTART	converter list replace + converter target class
+RESTART	populator value + populator class swap
+RESTART	populator value + held populator class swap
+LIVE	populator value + modify add retarget
+LIVE	populator value + modify removed
+RESTART	populator value + modify added
+LIVE	populator value + merge add retarget
+LIVE	populator value + merge position
+LIVE	populator value + merge removed
+RESTART	populator value + merge added
+RESTART	populator value + base converter list add
+LIVE	populator value + child converter merged list add
+LIVE	populator value + alias retarget
+RESTART	populator value + configurable map add
+RESTART	populator value + modification add retarget
+LIVE	populator value + add populator
+LIVE	populator value + remove unused populator
+LIVE	populator value + facade converter retarget
+RESTART	populator value + converter target class
+RESTART	populator class swap + held populator class swap
+RESTART	populator class swap + modify add retarget
+RESTART	populator class swap + modify removed
+RESTART	populator class swap + modify added
+RESTART	populator class swap + merge add retarget
+RESTART	populator class swap + merge position
+RESTART	populator class swap + merge removed
+RESTART	populator class swap + merge added
+RESTART	populator class swap + base converter list add
+RESTART	populator class swap + child converter merged list add
+RESTART	populator class swap + alias retarget
+RESTART	populator class swap + configurable map add
+RESTART	populator class swap + modification add retarget
+RESTART	populator class swap + add populator
+RESTART	populator class swap + remove unused populator
+RESTART	populator class swap + facade converter retarget
+RESTART	populator class swap + converter target class
+RESTART	held populator class swap + modify add retarget
+RESTART	held populator class swap + modify removed
+RESTART	held populator class swap + modify added
+RESTART	held populator class swap + merge add retarget
+RESTART	held populator class swap + merge position
+RESTART	held populator class swap + merge removed
+RESTART	held populator class swap + merge added
+RESTART	held populator class swap + base converter list add
+RESTART	held populator class swap + child converter merged list add
+RESTART	held populator class swap + alias retarget
+RESTART	held populator class swap + configurable map add
+RESTART	held populator class swap + modification add retarget
+RESTART	held populator class swap + add populator
+RESTART	held populator class swap + remove unused populator
+RESTART	held populator class swap + facade converter retarget
+RESTART	held populator class swap + converter target class
+LIVE	modify add retarget + modify removed
+RESTART	modify add retarget + modify added
+LIVE	modify add retarget + merge add retarget
+LIVE	modify add retarget + merge position
+LIVE	modify add retarget + merge removed
+RESTART	modify add retarget + merge added
+RESTART	modify add retarget + base converter list add
+LIVE	modify add retarget + child converter merged list add
+LIVE	modify add retarget + alias retarget
+RESTART	modify add retarget + configurable map add
+RESTART	modify add retarget + modification add retarget
+LIVE	modify add retarget + add populator
+LIVE	modify add retarget + remove unused populator
+LIVE	modify add retarget + facade converter retarget
+RESTART	modify add retarget + converter target class
+RESTART	modify removed + modify added
+LIVE	modify removed + merge add retarget
+LIVE	modify removed + merge position
+LIVE	modify removed + merge removed
+RESTART	modify removed + merge added
+RESTART	modify removed + base converter list add
+LIVE	modify removed + child converter merged list add
+LIVE	modify removed + alias retarget
+RESTART	modify removed + configurable map add
+RESTART	modify removed + modification add retarget
+LIVE	modify removed + add populator
+LIVE	modify removed + remove unused populator
+LIVE	modify removed + facade converter retarget
+RESTART	modify removed + converter target class
+RESTART	modify added + merge add retarget
+RESTART	modify added + merge position
+RESTART	modify added + merge removed
+RESTART	modify added + merge added
+RESTART	modify added + base converter list add
+RESTART	modify added + child converter merged list add
+RESTART	modify added + alias retarget
+RESTART	modify added + configurable map add
+RESTART	modify added + modification add retarget
+RESTART	modify added + add populator
+RESTART	modify added + remove unused populator
+RESTART	modify added + facade converter retarget
+RESTART	modify added + converter target class
+LIVE	merge add retarget + merge position
+LIVE	merge add retarget + merge removed
+RESTART	merge add retarget + merge added
+RESTART	merge add retarget + base converter list add
+LIVE	merge add retarget + child converter merged list add
+LIVE	merge add retarget + alias retarget
+RESTART	merge add retarget + configurable map add
+RESTART	merge add retarget + modification add retarget
+LIVE	merge add retarget + add populator
+LIVE	merge add retarget + remove unused populator
+LIVE	merge add retarget + facade converter retarget
+RESTART	merge add retarget + converter target class
+LIVE	merge position + merge removed
+RESTART	merge position + merge added
+RESTART	merge position + base converter list add
+LIVE	merge position + child converter merged list add
+LIVE	merge position + alias retarget
+RESTART	merge position + configurable map add
+RESTART	merge position + modification add retarget
+LIVE	merge position + add populator
+LIVE	merge position + remove unused populator
+LIVE	merge position + facade converter retarget
+RESTART	merge position + converter target class
+RESTART	merge removed + merge added
+RESTART	merge removed + base converter list add
+LIVE	merge removed + child converter merged list add
+LIVE	merge removed + alias retarget
+RESTART	merge removed + configurable map add
+RESTART	merge removed + modification add retarget
+LIVE	merge removed + add populator
+LIVE	merge removed + remove unused populator
+LIVE	merge removed + facade converter retarget
+RESTART	merge removed + converter target class
+RESTART	merge added + base converter list add
+RESTART	merge added + child converter merged list add
+RESTART	merge added + alias retarget
+RESTART	merge added + configurable map add
+RESTART	merge added + modification add retarget
+RESTART	merge added + add populator
+RESTART	merge added + remove unused populator
+RESTART	merge added + facade converter retarget
+RESTART	merge added + converter target class
+RESTART	base converter list add + child converter merged list add
+RESTART	base converter list add + alias retarget
+RESTART	base converter list add + configurable map add
+RESTART	base converter list add + modification add retarget
+RESTART	base converter list add + add populator
+RESTART	base converter list add + remove unused populator
+RESTART	base converter list add + facade converter retarget
+RESTART	base converter list add + converter target class
+LIVE	child converter merged list add + alias retarget
+RESTART	child converter merged list add + configurable map add
+RESTART	child converter merged list add + modification add retarget
+LIVE	child converter merged list add + add populator
+INVALID	child converter merged list add + remove unused populator
+LIVE	child converter merged list add + facade converter retarget
+RESTART	child converter merged list add + converter target class
+RESTART	alias retarget + configurable map add
+RESTART	alias retarget + modification add retarget
+LIVE	alias retarget + add populator
+LIVE	alias retarget + remove unused populator
+LIVE	alias retarget + facade converter retarget
+RESTART	alias retarget + converter target class
+RESTART	configurable map add + modification add retarget
+RESTART	configurable map add + add populator
+RESTART	configurable map add + remove unused populator
+RESTART	configurable map add + facade converter retarget
+RESTART	configurable map add + converter target class
+RESTART	modification add retarget + add populator
+RESTART	modification add retarget + remove unused populator
+RESTART	modification add retarget + facade converter retarget
+RESTART	modification add retarget + converter target class
+LIVE	add populator + remove unused populator
+LIVE	add populator + facade converter retarget
+RESTART	add populator + converter target class
+LIVE	remove unused populator + facade converter retarget
+RESTART	remove unused populator + converter target class
+RESTART	facade converter retarget + converter target class
