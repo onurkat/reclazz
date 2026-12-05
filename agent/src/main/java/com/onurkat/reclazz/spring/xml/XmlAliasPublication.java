@@ -26,7 +26,10 @@ final class XmlAliasPublication {
             var change = owners.stream().map(o -> o.diff.aliases.get(name)).filter(Objects::nonNull)
                     .findFirst().orElseThrow();
             String target = change.target();
-            String previous = change.previous();
+            // What this file declared before the save. previous is what the registry holds now,
+            // which for an override of another file's alias is that file's target.
+            String declared = change.previous();
+            String previous = declared;
             if (change.removed() && (target == null || target.equals(previous))) {
                 remove(path, owners, complete, contexts, name, change);
                 continue;
@@ -35,6 +38,14 @@ final class XmlAliasPublication {
             try {
                 require(complete, "owner set or definition save incomplete");
                 require(!target.equals(name), "alias cycle");
+                if (declared == null) {
+                    var override = override(path, owners, name);
+                    if (override != null && (!override.wins() || override.liveTarget().equals(target))) {
+                        keepLaterDeclaration(path, owners, name, target, override.liveTarget());
+                        continue;
+                    }
+                    if (override != null) previous = override.liveTarget();
+                }
                 var bindings = new ArrayList<Binding>();
                 var baselines = new ArrayList<Object>();
                 Set<Object> checked = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -93,10 +104,12 @@ final class XmlAliasPublication {
                     require(!truth(factory, "isAlias", name) && !truth(factory, "containsSingleton", name)
                                     && !truth(factory, "containsBeanDefinition", name),
                             "competing hierarchy binding for '" + name + "'");
-                SpringXmlAliases.published(baselines, path, name, previous, change.removed() ? null : target);
+                SpringXmlAliases.published(baselines, path, name, declared, change.removed() ? null : target);
                 owners.forEach(o -> o.applied++);
                 StatusReporter.info(change.removed()
                         ? "alias '" + name + "' declaration removed; '" + name + "' -> '" + target + "' as another loaded file declares it, applied live; assumes no concurrent Spring registry writes"
+                        : declared == null && previous != null
+                        ? "alias '" + name + "' -> '" + target + "' overrides '" + previous + "' live, as this file is read after the others that declare it; assumes no concurrent Spring registry writes"
                         : "alias '" + name + "' -> '" + target + "' registered live; assumes no concurrent Spring registry writes or application-cached missing lookups");
             } catch (Exception | LinkageError failure) {
                 String reason = SpringReflection.rootCause(failure);
@@ -120,6 +133,46 @@ final class XmlAliasPublication {
                         reason + "; restart required"));
             }
         }
+    }
+
+    /**
+     * A name this file now declares but another loaded file already binds: what a restart does
+     * depends on which file is read last. Null when the name is not bound live, so it is new.
+     */
+    private static SpringXmlAliases.Override override(Path path, List<SpringXmlReloader.OwnerChange> owners, String name)
+            throws Exception {
+        SpringXmlAliases.Override decided = null;
+        int bound = 0;
+        for (var owner : owners) {
+            owner.activate();
+            if (!truth(owner.factory, "isAlias", name)) continue;
+            bound++;
+            // Spring Boot forbids redefining an alias: a restart would then fail, not override.
+            require(Boolean.TRUE.equals(call(owner.factory, "isAllowBeanDefinitionOverriding")), "alias overriding is not allowed");
+            // A reader may record under the context or under its factory (@ImportResource): use both.
+            var override = SpringXmlAliases.override(List.of(owner.factory, owner.context), path, name);
+            require(override != null, "another file declares '" + name + "' and the order the files are read in is not known");
+            Object map = Reflect.readField(owner.factory, "aliasMap");
+            require(map instanceof Map<?, ?> m && override.liveTarget().equals(m.get(name)),
+                    "the live alias does not match the loaded files that declare it");
+            require(decided == null || decided.equals(override), "declarations differ across owners");
+            decided = override;
+        }
+        require(bound == 0 || bound == owners.size(), "the name is bound in only some contexts");
+        return decided;
+    }
+
+    /** A file read later still declares the name, so after a restart nothing changes either. */
+    private static void keepLaterDeclaration(Path path, List<SpringXmlReloader.OwnerChange> owners, String name,
+                                             String target, String kept) throws Exception {
+        var baselines = new ArrayList<Object>();
+        for (var owner : owners) baselines.add(SpringXmlAliases.snapshot(owner.factory, path) != null ? owner.factory : owner.context);
+        SpringXmlAliases.published(baselines, path, name, null, target);
+        owners.forEach(o -> o.applied++);
+        StatusReporter.info(kept.equals(target)
+                ? "alias '" + name + "' -> '" + target + "' recorded; another loaded file already binds it the same way"
+                : "alias '" + name + "' -> '" + target + "' recorded; a file read later binds it to '"
+                + kept + "', so '" + name + "' stays '" + kept + "', as after a restart");
     }
 
     /**

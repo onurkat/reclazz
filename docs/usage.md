@@ -2706,8 +2706,24 @@ Saving an existing alias with a different local singleton target updates lookups
 that name. Writable XML property references are rebound, supported constructor consumers
 are recreated, and annotated injection points follow Spring's candidate selection (including
 primary beans). Direct references to the original bean and XML `idref` strings retain their
-values. A collection reference, an unsupported proxy or immutable holder, or a `depends-on`
-entry through that alias requires a restart. Removing an alias applies on save when the
+values. A map value or list or set element that names the alias directly is updated too: the
+consumer gets the collection a restart would build, in the same order, with every other entry
+unchanged. That needs a writable property, entries that are plain values or beans that already
+exist, and a field of the consumer still holding exactly what its definition resolves to; a
+collection the bean copied with changes, filtered or extended after injection keeps the restart.
+An unsupported proxy or immutable holder, or a `depends-on` entry through that alias requires a restart.
+
+Adding an alias for a name another loaded file already binds, the way an SAP Commerce project
+replaces a platform bean (`<alias name="projectService" alias="service"/>` in the project's
+file), follows the order the files were read at startup, as a restart does. When the saved file
+is read after every other file that declares the name, the name moves to the new target and its
+consumers are updated as above. When a file read later still declares it, nothing changes and
+the save only records the declaration. If that order is not known (a declaring file was read
+before the Java agent started, or by a nested import of the saved file), the save asks for a
+restart. So does a name that an SAP Commerce list directive (`modifyPopulatorList` or a
+`ListMergeDirective`) adds to a list, because the directive changed that list at startup. A
+new bean whose `parent` is declared in another loaded file, including in the same save as its
+alias, is merged with the live parent definition as at startup. Removing an alias applies on save when the
 result is the same as after a restart, for example when a project alias that overrides a
 platform bean is removed and the platform default takes the name back. Beans that injected
 the name get the new target. A removed alias that a bean or another alias still refers to,

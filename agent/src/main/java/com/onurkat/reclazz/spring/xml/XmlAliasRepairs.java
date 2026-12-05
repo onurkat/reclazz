@@ -60,6 +60,17 @@ final class XmlAliasRepairs {
     private Object holder(String bean) throws Exception {
         Object definition = call(factory, "getMergedBeanDefinition", bean);
         require(Boolean.TRUE.equals(call(definition, "isSingleton")), "non-singleton consumer " + bean);
+        // An SAP Commerce list directive changed its target list at startup; changing the directive
+        // now would leave that list as it is, unlike a restart.
+        String declared = SpringReflection.getBeanClassName(definition);
+        ClassLoader loader = (ClassLoader) factory.getClass().getMethod("getBeanClassLoader").invoke(factory);
+        if (declared != null) try {
+            for (Class<?> c = Class.forName(declared, false, loader); c != null; c = c.getSuperclass())
+                require(!SapPopulatorDirectives.MODIFY.equals(c.getName()) && !SapListMergeDirectives.TYPE.equals(c.getName()),
+                        "SAP Commerce list directive " + bean + " applied the alias at startup");
+        } catch (ClassNotFoundException unavailable) {
+            throw new IllegalStateException("consumer class unavailable for " + bean);
+        }
         Object instance = call(factory, "getSingleton", bean);
         if (instance != null) {
             Class<?> type = instance.getClass();
@@ -82,6 +93,102 @@ final class XmlAliasRepairs {
         require(binding.convert(after) == after && binding.convert(before) == before,
                 "incompatible property " + bean + "." + property);
         add(bean, binding.setter(), instance);
+    }
+
+    /**
+     * A map, list or set property with the alias among its values. The consumer gets the same
+     * collection a restart would build: resolved from its merged definition with the alias
+     * entries naming the new target and every other entry unchanged. It is refused unless one
+     * field of the consumer still holds exactly what that definition resolves to today, so a
+     * collection the bean copied, filtered or changed after injection keeps the restart.
+     */
+    void collection(String bean, String property, Object raw) throws Exception {
+        Object instance = holder(bean);
+        if (instance == null) return;
+        require(plainEntries(raw), "collection " + bean + "." + property
+                + " holds inner beans, expressions or uncreated beans");
+        // Before resolving: resolution registers dependent-bean edges that a rollback must undo.
+        if (!dependencies.containsKey(bean))
+            dependencies.put(bean, new ConverterDependencySnapshot(factory, bean, Set.of(target)));
+        Object definition = call(factory, "getMergedBeanDefinition", bean);
+        var binding = XmlNativePropertyBinding.prepare(factory, instance, property, raw);
+        Object current = binding.convert(SpringReflection.resolveValue(factory, bean, definition, property, raw));
+        Object next = binding.convert(SpringReflection.resolveValue(factory, bean, definition, property, retargeted(raw)));
+        Field held = null;
+        for (Class<?> type = instance.getClass(); type != null && type != Object.class; type = type.getSuperclass())
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || !field.getType().isInstance(current)) continue;
+                if (field.trySetAccessible() && sameEntries(field.get(instance), current)) {
+                    require(held == null, "more than one field of " + bean + " holds " + property);
+                    held = field;
+                }
+            }
+        require(held != null, "collection " + bean + "." + property + " no longer matches its definition");
+        // Restore with the separate copy resolved now: a setter that refills the held collection
+        // in place would otherwise be handed the very collection it is about to clear.
+        writes.putIfAbsent(new Site(bean, binding.setter()), new Write(bean, binding.setter(), instance, current, next));
+    }
+
+    /** Only bean references to created singletons and literal values: resolving them creates nothing. */
+    private boolean plainEntries(Object raw) throws Exception {
+        Collection<?> values = raw instanceof Map<?, ?> map ? map.values() : (Collection<?>) raw;
+        List<Object> all = new ArrayList<>(values);
+        if (raw instanceof Map<?, ?> map) all.addAll(map.keySet());
+        for (Object value : all) {
+            String type = value == null ? "" : value.getClass().getName();
+            if (type.equals("org.springframework.beans.factory.config.TypedStringValue")) {
+                Object text = call(value, "getValue");
+                if (text instanceof String s && (s.contains("#{") || s.contains("${"))) return false;
+            } else if (type.equals("org.springframework.beans.factory.config.RuntimeBeanReference")) {
+                if (Boolean.TRUE.equals(call(value, "isToParent"))) return false;
+                String name = (String) call(factory, "canonicalName", (String) call(value, "getBeanName"));
+                if (!Boolean.TRUE.equals(call(factory, "containsSingleton", name))
+                        || Boolean.TRUE.equals(call(factory, "isFactoryBean", name))) return false;
+            } else if (!(value instanceof String)) return false;
+        }
+        return true;
+    }
+
+    /** A copy of the raw collection with each direct reference to the alias naming the new target. */
+    private Object retargeted(Object raw) throws Exception {
+        ClassLoader spring = raw.getClass().getClassLoader();
+        Class<?> referenceType = Class.forName("org.springframework.beans.factory.config.RuntimeBeanReference", false, spring);
+        Object replacement = referenceType.getConstructor(String.class).newInstance(target);
+        Object copy = raw.getClass().getConstructor().newInstance();
+        for (String property : List.of("ElementTypeName", "KeyTypeName", "ValueTypeName")) {
+            Method get = Reflect.findMethod(raw.getClass(), "get" + property);
+            if (get != null) raw.getClass().getMethod("set" + property, String.class).invoke(copy, get.invoke(raw));
+        }
+        raw.getClass().getMethod("setMergeEnabled", boolean.class).invoke(copy, call(raw, "isMergeEnabled"));
+        if (raw instanceof Map<?, ?> map) {
+            @SuppressWarnings("unchecked") Map<Object, Object> target = (Map<Object, Object>) copy;
+            for (var entry : map.entrySet()) target.put(entry.getKey(), alias(entry.getValue()) ? replacement : entry.getValue());
+        } else {
+            @SuppressWarnings("unchecked") Collection<Object> target = (Collection<Object>) copy;
+            for (Object value : (Collection<?>) raw) target.add(alias(value) ? replacement : value);
+        }
+        return copy;
+    }
+
+    private boolean alias(Object value) throws Exception {
+        return value != null && value.getClass().getName().equals("org.springframework.beans.factory.config.RuntimeBeanReference")
+                && alias.equals(call(value, "getBeanName"));
+    }
+
+    /** Same keys and, by identity, the same values in the same order. */
+    private static boolean sameEntries(Object held, Object resolved) {
+        if (held instanceof Map<?, ?> a && resolved instanceof Map<?, ?> b) {
+            if (a.size() != b.size() || !new ArrayList<>(a.keySet()).equals(new ArrayList<>(b.keySet()))) return false;
+            for (var entry : b.entrySet()) if (a.get(entry.getKey()) != entry.getValue()) return false;
+            return true;
+        }
+        if (held instanceof Collection<?> a && resolved instanceof Collection<?> b) {
+            if (a.size() != b.size()) return false;
+            var left = a.iterator();
+            for (Object value : b) if (left.next() != value) return false;
+            return true;
+        }
+        return false;
     }
 
     private void add(String bean, Member member, Object holder) throws Exception {

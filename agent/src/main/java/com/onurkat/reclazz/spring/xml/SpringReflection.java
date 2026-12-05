@@ -58,6 +58,28 @@ final class SpringReflection {
         }
     }
 
+    /**
+     * Lets the parsed copy of a saved file merge a {@code parent} declared in another loaded file
+     * (an SAP Commerce project bean extending a platform bean) with the live definition, as the
+     * live context does. Set only after parsing, so the parse itself is unchanged. Bean lookups on
+     * the copy stay local: only names the copy does not define reach the live factory, and
+     * nothing calls getBean on the copy. Best effort: without it a cross-file parent keeps the
+     * restart it needed before. Skipped when a bean names itself as its parent (its parent then
+     * comes from the parent context), as the copy would merge it with its own old live version.
+     */
+    static void inheritLiveDefinitions(Object tempFactory, Object liveFactory) {
+        try {
+            for (String name : getBeanDefinitionNames(tempFactory))
+                if (name.equals(getBeanDefinition(tempFactory, name).getClass().getMethod("getParentName")
+                        .invoke(getBeanDefinition(tempFactory, name)))) return;
+            ClassLoader spring = tempFactory.getClass().getClassLoader();
+            tempFactory.getClass().getMethod("setParentBeanFactory", loadClass("org.springframework.beans.factory.BeanFactory", spring))
+                    .invoke(tempFactory, liveFactory);
+        } catch (Throwable t) {
+            StatusReporter.warn("Spring XML: cannot resolve parents from other files: " + rootCause(t));
+        }
+    }
+
     /** Parse {@code xmlFile} into {@code tempFactory}. Returns false on parse error. */
     static boolean loadXml(Object tempFactory, File xmlFile, ClassLoader springLoader) {
         return loadXml(tempFactory, xmlFile, springLoader, null);

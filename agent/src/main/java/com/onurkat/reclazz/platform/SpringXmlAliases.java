@@ -13,7 +13,10 @@ import java.util.*;
 /** Alias declarations observed during native XML parsing, never an alias registry mutator. */
 public final class SpringXmlAliases {
     private SpringXmlAliases() { }
-    private record Entry(WeakReference<Object> owner, Map<Path, Map<String, String>> files) { }
+    private record Entry(WeakReference<Object> owner, Map<Path, Map<String, String>> files, Map<Path, long[]> order) { }
+    /** Reading order across every observed registry: when each file's parse began and ended. */
+    private static long sequence;
+    private static final long[] UNKNOWN = {-1, -1};
     private static final List<Entry> pending = new ArrayList<>();
     private static final List<Entry> loaded = new ArrayList<>();
     private static final String NON_FILE_ROOT = java.io.File.separator + "reclazz-non-file-xml";
@@ -33,11 +36,57 @@ public final class SpringXmlAliases {
         return targets;
     }
 
+    /**
+     * What a restart would make of {@code alias} once {@code path} declares it: whether this file
+     * is read after every other file that declares the alias ({@code wins}), and the target the
+     * name has now, which is the last of those other declarations. Null when that cannot be told:
+     * the registry or a declaring file was not observed, no other file declares it, or two of the
+     * reads overlap (a nested import), so the order of their alias lines is not known.
+     */
+    public record Override(boolean wins, String liveTarget) { }
+
+    public static synchronized Override override(List<Object> registries, Path path, String alias) {
+        // The registries' records together: a reader records under a context or its factory.
+        Map<Path, Map<String, String>> files = new HashMap<>();
+        Map<Path, long[]> order = new HashMap<>();
+        Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Object registry : registries) {
+            Entry entry = registry == null || !seen.add(registry) ? null : find(loaded, registry);
+            if (entry == null) continue;
+            for (var file : entry.files().entrySet()) if (files.putIfAbsent(file.getKey(), file.getValue()) != null) return null;
+            order.putAll(entry.order());
+        }
+        Path key = key(path);
+        long[] own = order.get(key);
+        if (own == null || own == UNKNOWN) return null;
+        List<Map.Entry<long[], String>> others = new ArrayList<>();
+        for (var file : files.entrySet()) {
+            if (file.getKey().equals(key) || !file.getValue().containsKey(alias)) continue;
+            long[] read = order.get(file.getKey());
+            if (read == null || read == UNKNOWN) return null;
+            others.add(Map.entry(read, file.getValue().get(alias)));
+        }
+        if (others.isEmpty()) return null;
+        others.sort(Comparator.comparingLong(e -> e.getKey()[0]));
+        for (int i = 1; i < others.size(); i++)
+            if (others.get(i - 1).getKey()[1] > others.get(i).getKey()[0]) return null;
+        boolean wins = true;
+        for (var other : others) {
+            if (other.getKey()[0] > own[1]) wins = false;
+            else if (other.getKey()[1] >= own[0]) return null;
+        }
+        return new Override(wins, others.get(others.size() - 1).getValue());
+    }
+
     public static synchronized void begin(Object reader, Object resource) {
         try {
             SpringSecurityXmlResources.begin(reader, resource);
             Path path = path(resource);
-            if (path != null) entry(pending, reader).files().put(path, new LinkedHashMap<>());
+            if (path != null) {
+                Entry staged = entry(pending, reader);
+                staged.files().put(path, new LinkedHashMap<>());
+                staged.order().put(path, new long[]{++sequence, 0});
+            }
         } catch (Throwable ignored) { /* Observation must not affect application parsing. */ }
     }
 
@@ -76,7 +125,14 @@ public final class SpringXmlAliases {
             Entry staged = find(pending, reader);
             if (path == null || staged == null) return;
             Map<String, String> aliases = staged.files().remove(path);
-            if (aliases != null) entry(loaded, call(reader, "getRegistry")).files().put(path, Map.copyOf(aliases));
+            long[] read = staged.order().remove(path);
+            if (aliases != null) {
+                Entry owner = entry(loaded, call(reader, "getRegistry"));
+                owner.files().put(path, Map.copyOf(aliases));
+                // A file read twice into one registry (imported again) registers its aliases twice;
+                // which read decides is not tracked, so its order becomes unknown.
+                if (read != null) owner.order().put(path, owner.order().containsKey(path) ? UNKNOWN : new long[]{read[0], ++sequence});
+            }
         } catch (Throwable ignored) { }
     }
 
@@ -172,7 +228,7 @@ public final class SpringXmlAliases {
     private static Entry entry(List<Entry> entries, Object owner) {
         Entry found = find(entries, owner);
         if (found != null) return found;
-        Entry created = new Entry(new WeakReference<>(owner), new HashMap<>());
+        Entry created = new Entry(new WeakReference<>(owner), new HashMap<>(), new HashMap<>());
         entries.add(created); return created;
     }
 }

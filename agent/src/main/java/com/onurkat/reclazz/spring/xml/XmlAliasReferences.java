@@ -127,6 +127,13 @@ final class XmlAliasReferences {
                 classChange.setter(def,consumer,(String)call(entry,"getName"));
             } else if (registeredName != null && objectReference(raw)) {
                 repairs.property(bean, (String)call(entry,"getName"), raw);
+            } else if (registeredName != null && collectionReference(raw)) {
+                // A map value or list element naming the alias, as SAP Commerce populator maps do.
+                repairs.collection(bean, (String)call(entry,"getName"), raw);
+                if (raw instanceof Map<?, ?> map) for (var item : map.entrySet()) {
+                    value(item.getKey(), seen);
+                    if (!objectReference(item.getValue())) value(item.getValue(), seen);
+                } else for (Object item : (Collection<?>) raw) if (!objectReference(item)) value(item, seen);
             } else value(raw,seen);
         }
         Object args = call(def, "getConstructorArgumentValues");
@@ -186,6 +193,17 @@ final class XmlAliasReferences {
     private boolean objectReference(Object raw) throws Exception {
         return repairs != null && raw != null && is(raw, "org.springframework.beans.factory.config.RuntimeBeanReference")
                 && alias.equals(call(raw, "getBeanName")) && !Boolean.TRUE.equals(call(raw, "isToParent"));
+    }
+
+    /** A Spring-managed map, list or set with a direct reference to the alias among its top-level values. */
+    private boolean collectionReference(Object raw) throws Exception {
+        if (repairs == null || raw == null) return false;
+        if (is(raw, SUPPORT + "ManagedMap")) {
+            for (Object value : ((Map<?, ?>) raw).values()) if (objectReference(value)) return true;
+        } else if (is(raw, SUPPORT + "ManagedList") || is(raw, SUPPORT + "ManagedSet")) {
+            for (Object value : (Collection<?>) raw) if (objectReference(value)) return true;
+        }
+        return false;
     }
 
     private void value(Object v, Set<Object> seen) throws Exception {

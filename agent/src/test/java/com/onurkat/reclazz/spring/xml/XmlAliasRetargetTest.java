@@ -2,6 +2,7 @@
 package com.onurkat.reclazz.spring.xml;
 
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -130,18 +131,23 @@ class XmlAliasRetargetTest {
     public static class Immutable {
         @Autowired @Qualifier("chosen") final Value value = null;
     }
-    @Test void collectionAndImmutableConsumersKeepBothLookupAndExistingInjection() throws Exception {
-        for (boolean list : new boolean[]{true, false}) {
-            String defs = bean("a", Value.class) + bean("b", Value.class) + (list
-                    ? bean("consumer", ListHolder.class).replace("/>", "><property name='values'><list><ref bean='chosen'/></list></property></bean>")
-                    : bean("consumer", Immutable.class));
-            String filename = list ? "list.xml" : "field.xml";
-            Path xml = save.write(filename, defs + save.alias("a", "chosen"));
-            var c = save.context(xml);
-            save.write(filename, defs + save.alias("b", "chosen")); save.reload(xml, c); save.warned("chosen");
-            assertSame(c.getBean("a"), c.getBean("chosen"));
-            assertSame(c.getBean("a"), list ? c.getBean(ListHolder.class).values.get(0) : c.getBean(Immutable.class).value);
-        }
+    @Test void anImmutableConsumerKeepsBothLookupAndExistingInjection() throws Exception {
+        String defs = bean("a", Value.class) + bean("b", Value.class) + bean("consumer", Immutable.class);
+        Path xml = save.write("field.xml", defs + save.alias("a", "chosen"));
+        var c = save.context(xml);
+        save.write("field.xml", defs + save.alias("b", "chosen")); save.reload(xml, c); save.warned("chosen");
+        assertSame(c.getBean("a"), c.getBean("chosen"));
+        assertSame(c.getBean("a"), c.getBean(Immutable.class).value);
+    }
+    @Test void aListElementNamingTheAliasFollowsItLikeARestart() throws Exception {
+        String defs = bean("a", Value.class) + bean("b", Value.class)
+                + bean("consumer", ListHolder.class).replace("/>", "><property name='values'><list><ref bean='chosen'/></list></property></bean>");
+        Path xml = save.write("list.xml", defs + save.alias("a", "chosen"));
+        var c = save.context(xml); var consumer = c.getBean(ListHolder.class);
+        save.write("list.xml", defs + save.alias("b", "chosen")); save.reload(xml, c); save.noAliasWarning();
+        assertSame(c.getBean("b"), c.getBean("chosen"));
+        assertSame(consumer, c.getBean(ListHolder.class));
+        assertEquals(List.of(c.getBean("b")), consumer.values);
     }
     @Test void beanNameReferenceKeepsLiteralName() throws Exception {
         String defs = bean("a", Value.class) + bean("b", Value.class) + bean("consumer", Literal.class)

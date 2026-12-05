@@ -170,10 +170,12 @@ public final class SpringXmlReloader {
                 Class<?> documentReader = SpringXmlResources.documentReader(xmlPath, context);
                 if (documentReader != null) PlatformTenant.ensureActive(loader);
                 if (temporary != null && SpringReflection.loadXml(temporary, xmlPath.toFile(), loader, environment,
-                        documentReader, missing -> awaitClass(xmlPath, missing), resolvedDocuments.get(context)))
+                        documentReader, missing -> awaitClass(xmlPath, missing), resolvedDocuments.get(context))) {
+                    SpringReflection.inheritLiveDefinitions(temporary, factory);
                     changes.add(new OwnerChange(temporary, context, factory,
                             owners.size() == 1 ? "" : " [context " + (owners.indexOf(context) + 1) + "/" + owners.size() + "]", true,
                             documentReader == null ? null : loader));
+                }
             } catch (ReflectiveOperationException failure) {
                 StatusReporter.warn("Spring XML: application bean classloader unavailable");
             }
