@@ -71,8 +71,11 @@ public class ListDirectiveSdkProbe {
                 Object directive=ctx.getBeanFactory().getSingleton("directive");
                 require((directive==null)==variant.equals("lazy"), "lazy directive initialization changed");
                 Object definition=((org.springframework.beans.factory.support.AbstractBeanDefinition)ctx.getBeanFactory().getBeanDefinition("directive")).cloneBeanDefinition();
-                if(!merge && (variant.equals("normal") || variant.equals("shared"))) {
-                    // An exact eager ModifyPopulatorList: add/remove edits apply to the live list.
+                // Without the startup capture the agent installs, a shared list cannot be verified and keeps
+                // the restart here; R40SharedDirectivesProbe (shared-replay) covers it with the capture.
+                if(!merge && (variant.equals("normal") || variant.equals("inherited"))) {
+                    // An exact eager ModifyPopulatorList, written with its class or with a class-only
+                    // template as parent (how projects write it): add/remove edits apply to the live list.
                     boolean sharedList=variant.equals("shared");
                     for(int round=0;round<2;round++) {
                         com.onurkat.reclazz.ui.RestartLedger.clear();
@@ -98,7 +101,7 @@ public class ListDirectiveSdkProbe {
                     System.out.println(variant+" MODIFY edit applied to the live list: "+output(ctx));
                     continue;
                 }
-                if(merge && variant.equals("normal")) {
+                if(merge && (variant.equals("normal") || variant.equals("inherited"))) {
                     boolean sharedList=variant.equals("shared");
                     Files.writeString(file,xml(true,"D",variant));reloader.reloadLoaded(file);
                     require(com.onurkat.reclazz.ui.RestartLedger.digest().equals(List.of("Nothing from this session needs a restart.")),"merge replacement applies");
@@ -147,6 +150,59 @@ public class ListDirectiveSdkProbe {
                 equal("updated",out);equal(original,output(ctx));
             } finally {ApplicationContextHolder.clear();}
         }
+        addedDirectives(dir);
         System.out.println("PASS: "+assertions+" list directive assertions; Spring "+org.springframework.core.SpringVersion.getVersion());
+    }
+
+    /**
+     * A directive a save adds after startup, written as projects write it (parent="template"):
+     * it reaches the already created converter as a restart would, without a restart note; one
+     * whose list another directive also changes keeps the restart, as the order is not known.
+     */
+    static void addedDirectives(Path dir) throws Exception {
+        for (boolean merge : List.of(false, true)) for (boolean shared : List.of(false, true)) {
+            Path file = dir.resolve("added.xml");
+            Files.writeString(file, HEAD + mark("plain") + "</beans>");
+            String template = "<bean id='template' abstract='true' class='" + (merge ? ListMergeDirective.class : ModifyPopulatorList.class).getName() + "'/>";
+            String other = !shared ? "" : merge
+                    ? "<bean id='shared' class='" + ListMergeDirective.class.getName() + "' depends-on='converter'><property name='listPropertyDescriptor' value='populators'/><property name='add' ref='C'/></bean>"
+                    : "<bean id='shared' class='" + ModifyPopulatorList.class.getName() + "'><property name='list' ref='converter'/><property name='add' ref='C'/></bean>";
+            Path base = dir.resolve("added-base.xml");
+            Files.writeString(base, HEAD + mark("A") + mark("B") + mark("C") + converter("converter") + template + other + "</beans>");
+            try (var ctx = new GenericApplicationContext()) {
+                var reader = new XmlBeanDefinitionReader(ctx); reader.setValidating(false);
+                reader.loadBeanDefinitions(new FileSystemResource(base));
+                var resource = new FileSystemResource(file); reader.loadBeanDefinitions(resource); SpringXmlResources.record(reader, resource);
+                var modify = new ModifyPopulatorListBeanPostProcessor(); modify.setBeanFactory(ctx.getBeanFactory());
+                try { modify.getClass().getMethod("initialize").invoke(modify); } catch (NoSuchMethodException absentOnNewerSdk) { }
+                var merger = new ListMergeDirectiveBeanPostProcessor(); merger.setBeanFactory(ctx.getBeanFactory());
+                if ((Object) merger instanceof org.springframework.beans.factory.InitializingBean callback) callback.afterPropertiesSet();
+                ctx.getBeanFactory().addBeanPostProcessor(merge ? merger : modify);
+                ctx.refresh(); ApplicationContextHolder.register(ctx);
+                PlatformContext platform = (PlatformContext) java.lang.reflect.Proxy.newProxyInstance(ListDirectiveSdkProbe.class.getClassLoader(), new Class<?>[]{PlatformContext.class}, (p, m, a) -> switch (m.getName()) { case "getApplicationContext" -> ctx; case "getPlatformId" -> PlatformContext.Platform.GENERIC; default -> null; });
+                var reloader = new SpringXmlReloader(platform);
+                String before = output(ctx);
+                String directive = merge
+                        ? "<bean id='added' parent='template' depends-on='converter'><property name='listPropertyDescriptor' value='populators'/><property name='add' ref='B'/></bean>"
+                        : "<bean id='added' parent='template'><property name='list' ref='converter'/><property name='add' ref='B'/></bean>";
+                com.onurkat.reclazz.ui.RestartLedger.clear();
+                Files.writeString(file, HEAD + mark("plain") + directive + "</beans>"); reloader.reloadLoaded(file);
+                if (merge && shared) {
+                    require(com.onurkat.reclazz.ui.RestartLedger.digest().stream().anyMatch(s -> s.contains("added")), "a shared list keeps the restart");
+                    equal(before, output(ctx));
+                    require(!ctx.getBeanFactory().containsBeanDefinition("added"), "a refused directive is rolled back");
+                } else if (shared) {
+                    // SAP applies it at the end of the list on creation; after a restart its place can differ.
+                    require(com.onurkat.reclazz.ui.RestartLedger.digest().stream().anyMatch(s -> s.contains("added") && s.contains("shared")),
+                            "a shared list notes the possible difference: " + com.onurkat.reclazz.ui.RestartLedger.digest());
+                    equal(before + "B", output(ctx));
+                } else {
+                    require(com.onurkat.reclazz.ui.RestartLedger.digest().equals(List.of("Nothing from this session needs a restart.")),
+                            "an added directive applies without a restart note: " + com.onurkat.reclazz.ui.RestartLedger.digest());
+                    equal(before + "B", output(ctx));
+                }
+                System.out.println("added " + (merge ? "MERGE" : "MODIFY") + (shared ? " beside another directive" : "") + ": " + output(ctx));
+            } finally { ApplicationContextHolder.clear(); }
+        }
     }
 }

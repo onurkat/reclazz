@@ -41,6 +41,10 @@ final class XmlDefinitionTransaction {
             for(Object merged:List.of(before,after)) {
                 Class<?> type=Class.forName(Objects.requireNonNull(SpringReflection.getBeanClassName(merged),"prototype class unavailable"),false,loader);
                 if(contract.isAssignableFrom(type))return false;
+                // SAP Commerce applies list directives at startup even when they are lazy, so a
+                // future definition would never reach the list a restart rebuilds.
+                for(Class<?> c=type;c!=null;c=c.getSuperclass())
+                    if(SapPopulatorDirectives.MODIFY.equals(c.getName())||SapListMergeDirectives.TYPE.equals(c.getName()))return false;
                 for(String infrastructure:List.of("org.springframework.beans.factory.config.BeanPostProcessor","org.springframework.beans.factory.config.BeanFactoryPostProcessor","org.springframework.context.ApplicationContext","org.springframework.context.ApplicationListener"))
                     require(!Class.forName(infrastructure,false,loader).isAssignableFrom(type),"infrastructure prototype type");
             }

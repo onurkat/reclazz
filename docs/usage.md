@@ -3719,16 +3719,25 @@ Converter readers retain a complete old or new list during publication. A direct
 List singleton keeps its identity and is updated without clearing or resizing it;
 concurrent readers may see intermediate ordering during that update.
 
-Subclasses, inherited or lazy directives, ambiguous/missing additions, FactoryBean list products, custom
+A directive written the way projects write it, `parent="modifyPopulatorList"` or
+`parent="listMergeDirective"`, counts as that directive class when the parent is an
+abstract template that sets only the class, as SAP Commerce's templates do.
+
+Subclasses, lazy directives, ambiguous/missing additions, FactoryBean list products, custom
 list implementations, merge target/`depends-on` changes, field/nested-property
 targets and positions expressed through values/classes retain restart diagnostics.
+A lazy directive also keeps the restart, because SAP Commerce applies it at startup
+whether or not it is lazy.
 `ListMergeDirective` has no `remove` property; directive deletion is not replayed.
 Lazy directives are not instantiated by the check, and unchanged definitions do
 not generate a warning.
 
-Unrelated ordinary XML edits in the same resource can still apply. Newly added
-directives retain the existing bean-addition behavior; this diagnostic does not
-promise automatic list reconstruction or broaden support for new directives.
+A newly added `ModifyPopulatorList` applies when SAP Commerce creates it. A newly added
+`ListMergeDirective` for one already-created list (a List bean or a converter's
+`populators`) is added to the processor's startup index and applied with SAP Commerce's
+own add and sort steps, as at startup. When another directive changes the same list,
+their order after a restart is not known and the save asks for a restart.
+Unrelated ordinary XML edits in the same resource can still apply.
 
 ## Reload timing
 

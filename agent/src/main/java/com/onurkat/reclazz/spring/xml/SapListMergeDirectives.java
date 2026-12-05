@@ -56,6 +56,17 @@ final class SapListMergeDirectives {
         if(target==null)throw new IllegalArgumentException("list dependency is not an initialized singleton");
         return target;
     }
+    /** The object a created FactoryBean already produced, without asking it to produce one. */
+    private static Object cachedProduct(Object factory,String name,Object owner)throws Exception {
+        if(!Class.forName("org.springframework.beans.factory.FactoryBean",false,factory.getClass().getClassLoader()).isInstance(owner))return null;
+        String canonical=(String)call(factory,"canonicalName",name);
+        while(factory!=null&&!Boolean.TRUE.equals(call(factory,"containsLocalBean",canonical)))factory=call(factory,"getParentBeanFactory");
+        if(factory==null)return null;
+        var method=com.onurkat.reclazz.util.Reflect.findMethod(factory.getClass(),"getCachedObjectForFactoryBean",String.class);
+        if(method==null)return null;
+        method.setAccessible(true);
+        return method.invoke(factory,canonical);
+    }
     private static Object existing(Object factory,String name)throws Exception {
         name=(String)call(factory,"canonicalName",name);
         if(Boolean.TRUE.equals(call(factory,"containsLocalBean",name)))return SpringReflection.getExistingSingleton(factory,name);
@@ -117,10 +128,19 @@ final class SapListMergeDirectives {
                 Class<?> processorType=Class.forName("de.hybris.platform.spring.config.ListMergeDirectiveBeanPostProcessor",false,targetOwner.getClass().getClassLoader());
                 Object processor=processorType.getConstructor().newInstance();
                 Method resolve=processorType.getDeclaredMethod("resolveListBean",Class.forName(TYPE,false,loader),String.class,Object.class,String.class);resolve.setAccessible(true);
+                boolean direct=call(descriptor,"getListPropertyDescriptor")==null&&call(descriptor,"getFieldName")==null;
                 for(String dependency:dependencies) {
                     Object otherOwner=existing(otherFactory,dependency);
                     if(otherOwner==targetOwner)return other;
-                    if(otherOwner!=null&&resolve.invoke(processor,descriptor,other,otherOwner,dependency)==targetList)return other;
+                    if(otherOwner==null)continue;
+                    if(direct) {
+                        // The directive's list is the dependency itself. Asking SAP's resolver about a
+                        // util:list logs an error for its FactoryBean, so read the product it holds.
+                        Object list=otherOwner instanceof List<?>?otherOwner:cachedProduct(otherFactory,dependency,otherOwner);
+                        if(list==null||list==targetList||list==targetOwner)return other;
+                        continue;
+                    }
+                    if(resolve.invoke(processor,descriptor,other,otherOwner,dependency)==targetList)return other;
                 }
             }
         }
@@ -152,5 +172,63 @@ final class SapListMergeDirectives {
         var sort=Class.forName(prefix+"SortListProcessor",false,loader).getDeclaredConstructor(Class.forName("org.springframework.beans.factory.config.ConfigurableListableBeanFactory",false,loader));sort.setAccessible(true);
         process.invoke(add.newInstance(),directive,copy,"live list",name);
         process.invoke(sort.newInstance(factory),directive,copy,"live list",name);
+    }
+
+    private static final String PROCESSOR="de.hybris.platform.spring.config.ListMergeDirectiveBeanPostProcessor";
+
+    /** True when the definition a save adds is a ListMergeDirective (by class, or by a class-only template parent). */
+    static boolean isNew(Object factory,String name)throws Exception {
+        return TYPE.equals(effectiveType(factory,SpringReflection.getBeanDefinition(factory,name)));
+    }
+
+    /**
+     * Before a new ListMergeDirective is created. SAP Commerce's processor indexes every directive
+     * once, at startup, and applies one when its target list bean is created. A directive added
+     * later is missing from that index (creating it failed inside the processor) and its target
+     * already exists. Index it as startup would; {@link #applyNew} then applies it. Returns the undo.
+     */
+    @SuppressWarnings("unchecked")
+    static Runnable prepareNew(Object factory,String name)throws Exception {
+        Object merged=call(factory,"getMergedBeanDefinition",name);
+        if(!TYPE.equals(SpringReflection.getBeanClassName(merged)))throw new IllegalStateException("only ListMergeDirective itself is supported");
+        if(Boolean.TRUE.equals(call(merged,"isLazyInit")))throw new IllegalStateException("lazy directive");
+        Object processor=null;
+        for(Object candidate:(List<?>)call(factory,"getBeanPostProcessors"))
+            if(PROCESSOR.equals(candidate.getClass().getName())){if(processor!=null)throw new IllegalStateException("more than one list merge processor");processor=candidate;}
+        if(processor==null)throw new IllegalStateException("the SAP Commerce list merge processor is not installed");
+        if(!Boolean.TRUE.equals(com.onurkat.reclazz.util.Reflect.readField(processor,"isInitialized")))throw new IllegalStateException("list merge processor not initialized");
+        var directives=(Map<String,Object>)com.onurkat.reclazz.util.Reflect.readField(processor,"mergeDirectiveMap");
+        var pending=(Map<String,?>)com.onurkat.reclazz.util.Reflect.readField(processor,"mergeDirectiveDependencyMap");
+        String[] dependencies=(String[])call(merged,"getDependsOn");
+        if(dependencies==null||dependencies.length!=1)throw new IllegalStateException("one list dependency is required");
+        String target=(String)call(factory,"canonicalName",dependencies[0]);
+        if(SpringReflection.getExistingSingleton(factory,target)==null||pending.containsKey(dependencies[0])||pending.containsKey(target))
+            throw new IllegalStateException("the target list bean has not been created and merged yet");
+        for(var other:directives.entrySet()) {
+            String[] others=(String[])call(other.getValue(),"getDependsOn");
+            if(others!=null)for(String dependency:others)if(target.equals(call(factory,"canonicalName",dependency)))
+                throw new IllegalStateException("shared target with directive "+other.getKey()+"; their order after a restart is not known");
+        }
+        if(directives.putIfAbsent(name,merged)!=null)throw new IllegalStateException("directive already indexed");
+        Object index=processor;
+        return ()->{try{((Map<String,Object>)com.onurkat.reclazz.util.Reflect.readField(index,"mergeDirectiveMap")).remove(name,merged);}catch(Exception ignored){}};
+    }
+
+    /** After the new directive is created: the processor's own add/sort on a copy, then one checked publish. */
+    static void applyNew(Object factory,String name,Object directive)throws Exception {
+        for(String key:List.of("BeforeValues","AfterValues","BeforeClasses","AfterClasses"))
+            if(call(directive,"get"+key)!=null)throw new IllegalStateException("value/class positions are not supported");
+        if(call(directive,"getFieldName")!=null)throw new IllegalStateException("field targets are not supported");
+        Object descriptor=call(directive,"getListPropertyDescriptor");
+        if(descriptor!=null&&!descriptor.equals("populators"))throw new IllegalStateException("list property "+descriptor+" is not supported");
+        Object definition=SpringReflection.getBeanDefinition(factory,name);
+        String shared=sharedDirective(factory,name,definition,directive);
+        if(shared!=null)throw new IllegalStateException("shared target with directive "+shared+"; their order after a restart is not known");
+        TargetSnapshot snapshot=new TargetSnapshot(()->owner(factory,definition),descriptor==null);
+        List<Object> copy=snapshot.copy();
+        if(copy.contains(call(directive,"getAdd")))throw new IllegalStateException("the addition is already in the list");
+        replay(factory,directive,copy,name);
+        publish(factory,new SapPopulatorDirectives.Edit(name,definition),directive,new LinkedHashMap<>(),snapshot,copy);
+        com.onurkat.reclazz.ui.StatusReporter.info("SAP list merge directive "+name+" applied: target list updated");
     }
 }

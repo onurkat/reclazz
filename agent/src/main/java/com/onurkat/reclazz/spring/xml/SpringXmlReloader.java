@@ -773,12 +773,19 @@ public final class SpringXmlReloader {
     private void applyNewBean(Object appContext, Object liveFactory,
                                BeanDefinitionDiff.NewBean add) throws Exception {
         SpringReflection.registerBeanDefinition(liveFactory, add.beanName, add.newBeanDefinition);
+        Runnable directive = null;
         var pending = beanLifecycle.before(appContext, add.beanName, null);
         Object created = null;
         try {
+            // A new SAP Commerce list merge directive must be indexed before it is created.
+            if (SapListMergeDirectives.isNew(liveFactory, add.beanName))
+                directive = SapListMergeDirectives.prepareNew(liveFactory, add.beanName);
             created = SpringReflection.getBean(appContext, add.beanName);
+            if (directive != null) SapListMergeDirectives.applyNew(liveFactory, add.beanName, created);
         } catch (Exception e) {
-            // Rollback: any partial singleton + the BD itself.
+            // Rollback: the directive index entry, any partial singleton + the BD itself.
+            if (directive != null) directive.run();
+            created = null;
             SpringReflection.destroySingleton(liveFactory, add.beanName);
             SpringReflection.removeBeanDefinition(liveFactory, add.beanName);
             throw e;
@@ -786,12 +793,17 @@ public final class SpringXmlReloader {
             pending.complete(created, created != null);
         }
         StatusReporter.success("Spring bean added: " + add.beanName);
-        StatusReporter.warn("Note: existing @Autowired consumers won't see '" + add.beanName
-                + "' until they're re-resolved or the server is restarted. "
-                + "Consumers that use applicationContext.getBeansOfType(...) at runtime will pick it up immediately.");
-        RestartLedger.note(add.beanName,
-                "was added, and beans injected before it are still holding what they were "
-                + "injected with");
+        // Only a created singleton that takes this type by injection holds what it got before
+        // the bean existed; with none, the context already matches a restart.
+        String receiver = XmlAddedBeanConsumers.receiver(liveFactory, add.beanName, created);
+        // SAP Commerce applies a new ModifyPopulatorList when it is created: at the end of the
+        // list. After a restart it runs in definition order among the others on that list.
+        if (receiver == null) receiver = SapPopulatorDirectives.sharedNewModify(liveFactory, add.beanName, created);
+        if (receiver == null) return;
+        StatusReporter.warn("Note: '" + add.beanName + "' was added, but " + receiver
+                + "; beans injected before it keep what they got until the server is restarted.");
+        RestartLedger.note(add.beanName, "was added, and " + receiver + ", so beans injected before it "
+                + "are still holding what they were injected with");
     }
 
     // ─── Reflection helpers for setter lookup + primitive coercion ────────────

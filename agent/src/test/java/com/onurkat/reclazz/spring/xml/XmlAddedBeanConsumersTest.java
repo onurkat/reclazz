@@ -1,0 +1,237 @@
+/* Copyright 2026 Onur Kat. SPDX-License-Identifier: Apache-2.0 */
+package com.onurkat.reclazz.spring.xml;
+
+import com.onurkat.reclazz.ui.RestartLedger;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A bean added by an XML save asks for a restart only when a created singleton could have
+ * received it by type: SAP Commerce projects add a new populator, service or job bean in about
+ * a third of their XML commits, and most of those are wired by name only.
+ */
+class XmlAddedBeanConsumersTest {
+    @TempDir Path tmp;
+    final XmlAliasDiagnosticsTest save = new XmlAliasDiagnosticsTest();
+    @BeforeEach void setup() { save.tmp = tmp; save.annotationProcessing = true; save.reset(); }
+    @AfterEach void cleanup() { save.close(); }
+
+    public interface Populator { }
+    public static class PricePopulator implements Populator { }
+    public static class Plain { }
+    public static class NamedConsumer {
+        private Populator populator;
+        public void setPopulator(Populator populator) { this.populator = populator; }
+    }
+    public static class ListConsumer {
+        @Autowired(required = false) List<Populator> populators;
+    }
+    public static class FieldConsumer {
+        @Autowired(required = false) Plain plain;
+    }
+    public static class Listener implements org.springframework.context.ApplicationListener<org.springframework.context.event.ContextRefreshedEvent> {
+        @Override public void onApplicationEvent(org.springframework.context.event.ContextRefreshedEvent event) { }
+    }
+
+    public interface Converting<S, T> { }
+    public static class AddressConverting implements Converting<String, Integer> { }
+    public static class PriceConverting implements Converting<Long, Double> { }
+    public static class GenericConsumer {
+        @Autowired(required = false) Converting<String, Integer> address;
+        @Autowired(required = false) List<Converting<String, Integer>> addresses;
+    }
+
+    public static class ResourceConsumer {
+        @javax.annotation.Resource Populator existingPopulator;
+        @javax.annotation.Resource(name = "existingPopulator") Populator named;
+    }
+
+    public interface Restriction { }
+    public static class CustomRestriction implements Restriction { }
+    /** Collects its entries once, the way SAP Commerce's restriction and field-set registries do. */
+    public static class Registry implements org.springframework.context.ApplicationContextAware {
+        java.util.Map<String, Restriction> entries;
+        @Override public void setApplicationContext(org.springframework.context.ApplicationContext context) {
+            entries = context.getBeansOfType(Restriction.class);
+        }
+    }
+    public static class EventMethods {
+        @org.springframework.context.event.EventListener public void on(org.springframework.context.event.ContextRefreshedEvent event) { }
+    }
+    @SuppressWarnings("rawtypes") public static class RawConverting implements Converting { }
+    public static class OptionalGeneric {
+        @Autowired(required = false) Converting<String, Integer> address;
+    }
+
+    static String bean(String name, Class<?> type) { return "<bean id='" + name + "' class='" + type.getName() + "'/>"; }
+
+    boolean pending(String name) { return RestartLedger.digest().stream().anyMatch(line -> line.contains(name)); }
+
+    @Test void aBeanWiredOnlyByNameNeedsNoRestart() throws Exception {
+        Path xml = save.write("project-spring.xml", "<bean id='consumer' class='" + NamedConsumer.class.getName() + "'/>");
+        var warm = save.context(xml);
+        save.write("project-spring.xml", "<bean id='consumer' class='" + NamedConsumer.class.getName() + "'/>"
+                + bean("customPricePopulator", PricePopulator.class));
+        save.reload(xml, warm);
+        assertTrue(warm.containsBean("customPricePopulator"));
+        assertFalse(pending("customPricePopulator"), RestartLedger.digest() + " " + save.events);
+    }
+
+    @Test void anAutowiredCollectionOfItsTypeKeepsTheRestartNote() throws Exception {
+        Path xml = save.write("project-spring.xml", bean("consumer", ListConsumer.class));
+        var warm = save.context(xml);
+        save.write("project-spring.xml", bean("consumer", ListConsumer.class) + bean("customPricePopulator", PricePopulator.class));
+        save.reload(xml, warm);
+        assertTrue(pending("customPricePopulator"), save.events.toString());
+        assertTrue(save.events.stream().anyMatch(e -> e.contains("'consumer' injects populators by type")), save.events.toString());
+    }
+
+    @Test void anAutowiredFieldOfAnotherTypeDoesNot() throws Exception {
+        Path xml = save.write("project-spring.xml", bean("consumer", FieldConsumer.class) + bean("plain", Plain.class));
+        var warm = save.context(xml);
+        save.write("project-spring.xml", bean("consumer", FieldConsumer.class) + bean("plain", Plain.class)
+                + bean("customPricePopulator", PricePopulator.class));
+        save.reload(xml, warm);
+        assertFalse(pending("customPricePopulator"), RestartLedger.digest() + " " + save.events);
+    }
+
+    @Test void xmlAutowiringByTypeKeepsTheRestartNote() throws Exception {
+        String consumer = "<bean id='consumer' class='" + NamedConsumer.class.getName() + "' autowire='byType'/>";
+        Path xml = save.write("project-spring.xml", consumer);
+        var warm = save.context(xml);
+        save.write("project-spring.xml", consumer + bean("customPricePopulator", PricePopulator.class));
+        save.reload(xml, warm);
+        assertTrue(pending("customPricePopulator"), save.events.toString());
+    }
+
+    @Test void aListenerSpringCollectsAtStartupKeepsTheRestartNote() throws Exception {
+        Path xml = save.write("project-spring.xml", bean("plain", Plain.class));
+        var warm = save.context(xml);
+        save.write("project-spring.xml", bean("plain", Plain.class) + bean("customListener", Listener.class));
+        save.reload(xml, warm);
+        assertTrue(pending("customListener"), save.events.toString());
+    }
+
+    @Test void siteTypesIncludeContainersAndIgnoreUnrelatedTypes() throws Exception {
+        assertTrue(XmlAddedBeanConsumers.accepts(ListConsumer.class.getDeclaredField("populators").getGenericType(), PricePopulator.class));
+        assertFalse(XmlAddedBeanConsumers.accepts(FieldConsumer.class.getDeclaredField("plain").getGenericType(), PricePopulator.class));
+        assertTrue(XmlAddedBeanConsumers.accepts(Object.class, PricePopulator.class));
+    }
+
+    @Test void aSiteForOtherGenericArgumentsDoesNotTakeIt() throws Exception {
+        Path xml = save.write("project-spring.xml", bean("consumer", GenericConsumer.class) + bean("address", AddressConverting.class));
+        var warm = save.context(xml);
+        save.write("project-spring.xml", bean("consumer", GenericConsumer.class) + bean("address", AddressConverting.class)
+                + bean("customPrice", PriceConverting.class));
+        save.reload(xml, warm);
+        assertFalse(pending("customPrice"), RestartLedger.digest() + " " + save.events);
+
+        save.write("project-spring.xml", bean("consumer", GenericConsumer.class) + bean("address", AddressConverting.class)
+                + bean("customPrice", PriceConverting.class) + bean("otherAddress", AddressConverting.class));
+        save.reload(xml, warm);
+        assertTrue(pending("otherAddress"), "the same generic arguments still match: " + save.events);
+    }
+
+    @Test void aResourceSiteResolvedByNameDoesNotTakeIt() throws Exception {
+        String base = bean("consumer", ResourceConsumer.class) + bean("existingPopulator", PricePopulator.class);
+        Path xml = save.write("project-spring.xml", base);
+        var warm = save.context(xml);
+        save.write("project-spring.xml", base + bean("customPricePopulator", PricePopulator.class));
+        save.reload(xml, warm);
+        assertFalse(pending("customPricePopulator"), RestartLedger.digest() + " " + save.events);
+    }
+
+    @Test void aRegistryThatLooksItsTypeUpAtStartupKeepsTheRestartNote() throws Exception {
+        Path xml = save.write("project-spring.xml", bean("registry", Registry.class));
+        var warm = save.context(xml);
+        save.write("project-spring.xml", bean("registry", Registry.class) + bean("customRestriction", CustomRestriction.class));
+        save.reload(xml, warm);
+        assertTrue(pending("customRestriction"), save.events.toString());
+        assertTrue(save.events.stream().anyMatch(e -> e.contains("looks up Restriction beans by type")), save.events.toString());
+    }
+
+    @Test void eventListenerMethodsKeepTheRestartNote() throws Exception {
+        Path xml = save.write("project-spring.xml", bean("plain", Plain.class));
+        var warm = save.context(xml);
+        save.write("project-spring.xml", bean("plain", Plain.class) + bean("events", EventMethods.class));
+        save.reload(xml, warm);
+        assertTrue(pending("events"), save.events.toString());
+    }
+
+    @Test void aRawGenericBeanStillMatchesASiteWithoutAStrictCandidate() throws Exception {
+        Path xml = save.write("project-spring.xml", bean("consumer", OptionalGeneric.class));
+        var warm = save.context(xml);
+        save.write("project-spring.xml", bean("consumer", OptionalGeneric.class) + bean("raw", RawConverting.class));
+        save.reload(xml, warm);
+        assertTrue(pending("raw"), save.events.toString());
+    }
+
+    @Test void aPrototypeCreatedAtStartupIsInspectedToo() throws Exception {
+        String prototype = "<bean id='consumer' class='" + ListConsumer.class.getName() + "' scope='prototype'/>";
+        Path xml = save.write("project-spring.xml", prototype);
+        var warm = save.context(xml);
+        save.write("project-spring.xml", prototype + bean("customPricePopulator", PricePopulator.class));
+        save.reload(xml, warm);
+        assertTrue(pending("customPricePopulator"), save.events.toString());
+    }
+
+    /** Looks its entries up on each call, so a bean added later is found without a restart. */
+    public static class OnDemand implements org.springframework.context.ApplicationContextAware {
+        org.springframework.context.ApplicationContext context;
+        @Override public void setApplicationContext(org.springframework.context.ApplicationContext context) { this.context = context; }
+        public int count() { return context.getBeansOfType(Restriction.class).size(); }
+    }
+    /** Collects in a helper its init method calls. */
+    public static class IndirectRegistry {
+        @Autowired org.springframework.context.ApplicationContext context;
+        java.util.Map<String, Restriction> entries;
+        @javax.annotation.PostConstruct public void start() { entries = collect(); }
+        private java.util.Map<String, Restriction> collect() { return context.getBeansOfType(Restriction.class); }
+    }
+
+    @Test void classFilesThatLookBeansUpAtStartupAreRead() {
+        assertTrue(StartupLookups.types(Registry.class, StartupLookups.STARTUP).contains(Restriction.class.getName()));
+        assertTrue(StartupLookups.types(OnDemand.class, StartupLookups.STARTUP).isEmpty(), "a lookup on each call does not count");
+        assertTrue(StartupLookups.types(IndirectRegistry.class, Set.of("start")).contains(Restriction.class.getName()),
+                "a helper called from the init method counts");
+        assertTrue(StartupLookups.types(Plain.class, StartupLookups.STARTUP).isEmpty());
+    }
+
+    @Test void aRawGenericBeanBesideAStrictCandidateDoesNotMatter() throws Exception {
+        String base = bean("consumer", OptionalGeneric.class) + bean("address", AddressConverting.class);
+        Path xml = save.write("project-spring.xml", base);
+        var warm = save.context(xml);
+        save.write("project-spring.xml", base + bean("raw", RawConverting.class));
+        save.reload(xml, warm);
+        assertFalse(pending("raw"), RestartLedger.digest() + " " + save.events);
+    }
+
+    @Test void aSingleSiteAlreadyChosenByNameAmongSeveralIsUnaffected() throws Exception {
+        String base = bean("consumer", FieldConsumer.class).replace("FieldConsumer", "FieldConsumer") + bean("plain", Plain.class) + bean("other", Plain.class);
+        // The field is named 'plain', so Spring picked the bean of that name among two candidates.
+        Path xml = save.write("project-spring.xml", base);
+        var warm = save.context(xml);
+        save.write("project-spring.xml", base + bean("third", Plain.class));
+        save.reload(xml, warm);
+        assertFalse(pending("third"), RestartLedger.digest() + " " + save.events);
+
+        save.write("project-spring.xml", base + bean("third", Plain.class) + "<bean id='fourth' primary='true' class='" + Plain.class.getName() + "'/>");
+        save.reload(xml, warm);
+        assertTrue(pending("fourth"), "a primary candidate would win after a restart: " + save.events);
+    }
+
+    @Test void aSecondStrictCandidateCountsEvenAmongManyRawOnes() throws Exception {
+        String base = bean("consumer", OptionalGeneric.class) + bean("address", AddressConverting.class)
+                + bean("rawOne", RawConverting.class) + bean("rawTwo", RawConverting.class);
+        Path xml = save.write("project-spring.xml", base);
+        var warm = save.context(xml);
+        save.write("project-spring.xml", base + bean("secondAddress", AddressConverting.class));
+        save.reload(xml, warm);
+        assertTrue(pending("secondAddress"), "a restart would find two matching candidates: " + save.events);
+    }
+}

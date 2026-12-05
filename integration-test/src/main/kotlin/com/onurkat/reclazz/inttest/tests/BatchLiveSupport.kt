@@ -148,7 +148,7 @@ abstract class BatchLiveTest(name: String, config: TestConfig, client: AgentEven
         val outcomes = agentClient.waitForSpringXmlOutcomes(timeoutMs, path.fileName.toString(), mark, ownerCount)
         check(outcomes.none { "require restart" in it.message }) { "XML requires restart: $outcomes" }
         resourceFailure(agentClient.getEvents().filter { it.sequence > mark && it.sequence <= outcomes.last().sequence }, scopes) {
-            it.level == "WARN" && it.message.startsWith("Note: existing @Autowired consumers won't see 'reclazzBatch")
+            it.level == "WARN" && it.message.startsWith("Note: 'reclazzBatch") && "was added, but" in it.message
         }?.let { error(it) }
     }
     protected fun resourceWrite(path: Path, bytes: ByteArray, scopes: List<String>,

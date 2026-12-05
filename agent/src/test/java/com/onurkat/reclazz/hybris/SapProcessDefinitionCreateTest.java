@@ -97,8 +97,8 @@ class SapProcessDefinitionCreateTest {
         assertTrue(RestartLedger.digest().toString().contains(bTag));
         b.provider.dynamic = false; assertEquals(PlatformChangeHandler.Outcome.HANDLED, apply(file, "MODIFIED"));
         assertFalse(RestartLedger.digest().toString().contains("SAP process definition was not applied"));
-        assertEquals(1, RestartLedger.size());
-        assertTrue(RestartLedger.digest().toString().contains("newResource: was added"));
+        // Nothing running takes the process resource bean, so its addition leaves no restart note either.
+        assertEquals(0, RestartLedger.size(), RestartLedger.digest().toString());
     }
     @Test void aliasRegistrationAndRealEditShareOneHistory() throws Exception {
         Path alias=temporary.resolve("installed");Files.createSymbolicLink(alias,temporary);

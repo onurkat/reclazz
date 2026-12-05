@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
 import java.util.Objects;
+import java.util.Set;
 
 /** Replays verified eager SAP list directives; ambiguous inverse histories retain restart fallback. */
 final class SapPopulatorDirectives {
@@ -25,10 +26,9 @@ final class SapPopulatorDirectives {
     static boolean supported(Object factory, String name, Object previous, Object next) {
         try {
             if (previous == null || next == null) return false;
-            String type=SpringReflection.getBeanClassName(previous);
-            if (!type.equals(SpringReflection.getBeanClassName(next))
+            String type=effectiveType(factory, previous);
+            if (type == null || !type.equals(effectiveType(factory, next))
                     || !(MODIFY.equals(type)||SapListMergeDirectives.TYPE.equals(type))) return false;
-            if (SpringReflection.getParentName(previous) != null || SpringReflection.getParentName(next) != null) return false;
             if (Boolean.TRUE.equals(call(previous, "isLazyInit")) || Boolean.TRUE.equals(call(next, "isLazyInit"))) return false;
             Object live = SpringReflection.getExistingSingleton(factory, name);
             if (live == null || !type.equals(live.getClass().getName())) return false;
@@ -43,6 +43,46 @@ final class SapPopulatorDirectives {
                     && SapSharedDirectives.refusal(factory,name,previous,live)==null;
         } catch (Exception | LinkageError unverifiable) {
             return false;
+        }
+    }
+
+    /**
+     * The directive class of a definition: its own class, or the class of the platform template
+     * it names as parent ({@code parent="modifyPopulatorList"}, {@code parent="listMergeDirective"}),
+     * which is how projects write directives. A template only counts when it is abstract and sets
+     * nothing but the class, so the child's own definition is the whole directive. Null otherwise.
+     */
+    static String effectiveType(Object factory, Object raw) throws Exception {
+        String own = SpringReflection.getBeanClassName(raw);
+        String parent = SpringReflection.getParentName(raw);
+        if (parent == null) return own;
+        Object template = call(factory, "getMergedBeanDefinition", parent);
+        String type = SpringReflection.getBeanClassName(template);
+        if (!Boolean.TRUE.equals(call(template, "isAbstract")) || !(MODIFY.equals(type) || SapListMergeDirectives.TYPE.equals(type))
+                || !Boolean.TRUE.equals(call(call(template, "getPropertyValues"), "isEmpty"))
+                || !Boolean.TRUE.equals(call(call(template, "getConstructorArgumentValues"), "isEmpty"))
+                || SpringReflection.getInitMethodName(template) != null || SpringReflection.getDestroyMethodName(template) != null
+                || call(template, "getFactoryMethodName") != null || call(template, "getFactoryBeanName") != null
+                || Boolean.TRUE.equals(call(template, "isLazyInit"))
+                || (call(template, "getDependsOn") instanceof String[] depends && depends.length > 0)
+                || ((Integer) call(template, "getAutowireMode")) != 0) return null;
+        return own == null || own.equals(type) ? type : null;
+    }
+
+    /** For a new ModifyPopulatorList whose list another directive also changes: why its place may differ. */
+    static String sharedNewModify(Object factory, String name, Object created) {
+        try {
+            boolean modify = false;
+            for (Class<?> c = created == null ? null : created.getClass(); c != null; c = c.getSuperclass()) modify |= MODIFY.equals(c.getName());
+            if (!modify) return null;
+            Object owner = call(created, "getList");
+            if (owner == null) return null;
+            String other = SapListMergeDirectives.directiveForList(factory, name, owner, populators(owner),
+                    created.getClass().getClassLoader(), Set.of());
+            return other == null ? null : "it was applied at the end of the list that directive '" + other
+                    + "' also changes, where a restart may put it elsewhere";
+        } catch (Exception | LinkageError unverifiable) {
+            return "its place in the target list could not be verified";
         }
     }
 

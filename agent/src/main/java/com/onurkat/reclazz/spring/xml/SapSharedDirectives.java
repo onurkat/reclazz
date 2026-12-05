@@ -74,7 +74,7 @@ final class SapSharedDirectives {
             Object raw = SpringReflection.getBeanDefinition(factory, member);
             Object instance = SpringReflection.getExistingSingleton(factory, member);
             if (raw == null || instance == null || !history.kind.equals(instance.getClass().getName())
-                    || !history.kind.equals(SpringReflection.getBeanClassName(raw)) || SpringReflection.getParentName(raw) != null
+                    || !history.kind.equals(SapPopulatorDirectives.effectiveType(factory, raw))
                     || Boolean.TRUE.equals(call(raw, "isLazyInit")) || !key.equals(target(factory, raw, instance)))
                 throw refused(member, "directive is not an exact eager local owner");
             if (MODIFY.equals(history.kind) && call(instance, "getList") != owner)

@@ -137,8 +137,9 @@ class XmlDefinitionMetadataDiagnosticsTest {
             assertArrayEquals(new String[]{"a"}, bd.getDependsOn()); assertTrue(bd.isPrimary());
             assertFalse(bd.isAutowireCandidate());
             assertFalse(s.events.stream().anyMatch(v -> v.contains("Restart required")), s.events.toString());
-            assertTrue(RestartLedger.digest().stream().anyMatch(v -> v.contains("added") && v.contains("was added")),
-                    "existing added-bean consumer guidance remains");
+            // Nothing running takes a Settings bean, so adding one leaves no restart note.
+            assertFalse(RestartLedger.digest().stream().anyMatch(v -> v.contains("added") && v.contains("was added")),
+                    RestartLedger.digest().toString());
         }
     }
     @Test void richDefinitionGuardStillRefusesUnsupportedOrderMetadata() throws Exception {

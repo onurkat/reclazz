@@ -234,8 +234,11 @@ rebuilds the list in the order the directives applied at startup, when it observ
 all of them in one bean factory through one processor kind; otherwise the save
 keeps the restart concern naming the other directive.
 An already-present candidate or unsupported target
-keeps the restart concern. Subclasses, inherited/lazy directives, FactoryBean list products, target metadata
-changes, field/nested targets and value/class-based positions remain restart-only.
+keeps the restart concern. Directives written with `parent="modifyPopulatorList"` or
+`parent="listMergeDirective"` are handled like those declared with the class. Subclasses, lazy
+directives, FactoryBean list products, target metadata changes, field/nested targets and
+value/class-based positions remain restart-only. A newly added directive applies to an
+already-created list unless another directive changes the same list.
 The SDK has no separate `remove` property on this directive; deleting the directive
 is not covered. See [the detailed limits](usage.md#sap-populator-and-list-merge-directives).
 
@@ -309,6 +312,15 @@ Reclazz does not invoke those callbacks itself. An identical save retains the
 same initialized object. If native creation fails, its singleton and definition
 are removed so a corrected save can retry. This does not undo arbitrary external
 side effects performed by application callbacks.
+
+A new bean only asks for a restart when something running could have received it at
+startup: a created bean that takes its type by injection (including lists, maps and
+XML `autowire`), a registry that looked beans of its type up when it started (the OCC
+field-set, CMS restriction and Solr type registries do), a controller, an
+`@EventListener` method, or a listener or post-processor. A new populator, converter,
+service or facade wired by name, which is most of what projects add, applies with no
+restart note. A single injection point that already chose among several beans by name
+is not affected unless the new bean is `primary` or has that name.
 
 BeanPostProcessor, BeanFactoryPostProcessor, FactoryBean, SmartLifecycle,
 DisposableBean, destroy-method and non-plain construction remain unsupported for
