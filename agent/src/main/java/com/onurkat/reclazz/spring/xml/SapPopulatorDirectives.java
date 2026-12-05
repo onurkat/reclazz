@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.LinkedHashMap;
 import java.util.Objects;
 import java.util.Set;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 
 /** Replays verified eager SAP list directives; ambiguous inverse histories retain restart fallback. */
 final class SapPopulatorDirectives {
@@ -37,6 +39,7 @@ final class SapPopulatorDirectives {
                 Object value = rawValue(next, property);
                 if (value != null && !localReference(value)) return false;
             }
+            requireNoChildConverters(factory, previous);
             XmlRawValueComparator comparator = new XmlRawValueComparator(next.getClass().getClassLoader());
             return comparator.verifiedStandardDefinition(withEditable(previous, next))
                     .equals(comparator.verifiedStandardDefinition(withEditable(next,next)))
@@ -67,6 +70,69 @@ final class SapPopulatorDirectives {
                 || (call(template, "getDependsOn") instanceof String[] depends && depends.length > 0)
                 || ((Integer) call(template, "getAutowireMode")) != 0) return null;
         return own == null || own.equals(type) ? type : null;
+    }
+
+    /** Takes a removed directive's addition back out of its list; restore puts the list back. */
+    record Undo(TargetSnapshot snapshot, List<Object> desired) {
+        void apply() throws Exception { snapshot.verify(); snapshot.publish(desired); }
+        void restore() throws Exception { snapshot.restore(); }
+    }
+
+    /**
+     * Removing a created directive: after a restart its list would never have had the addition.
+     * Supported when no other directive changes that list, so the list is otherwise as it started,
+     * and when the directive only added (a ModifyPopulatorList's removal has no recorded position).
+     */
+    static Undo prepareUndo(Object factory, String name, Object directive) throws Exception {
+        String kind = null;
+        for (Class<?> c = directive.getClass(); c != null; c = c.getSuperclass())
+            if (MODIFY.equals(c.getName()) || SapListMergeDirectives.TYPE.equals(c.getName())) kind = c.getName();
+        if (kind == null) return null;
+        Object definition = SpringReflection.getBeanDefinition(factory, name);
+        TargetSnapshot snapshot;
+        if (MODIFY.equals(kind)) {
+            if (call(directive, "getRemove") != null) throw new IllegalStateException("a removed populator's original place is not recorded");
+            Object owner = call(directive, "getList");
+            if (owner == null) throw new IllegalStateException("directive target unavailable");
+            String other = SapListMergeDirectives.directiveForList(factory, name, owner, populators(owner),
+                    directive.getClass().getClassLoader(), Set.of());
+            if (other != null) throw new IllegalStateException("directive '" + other + "' also changes this list");
+            requireNoChildConverters(factory, definition);
+            snapshot = new TargetSnapshot(() -> owner, false);
+        } else {
+            snapshot = SapListMergeDirectives.undoSnapshot(factory, name, definition, directive);
+        }
+        List<Object> desired = snapshot.copy();
+        desired.remove(uniqueAddition(desired, call(directive, "getAdd")));
+        return new Undo(snapshot, desired);
+    }
+
+    /**
+     * SAP Commerce applies a ModifyPopulatorList to its converter and to every converter whose
+     * parent chain contains it, so changing only the target would leave those children as they
+     * were. Refused while any visible definition extends the target.
+     */
+    static void requireNoChildConverters(Object factory, Object directiveDefinition) throws Exception {
+        Object list = rawValue(directiveDefinition, "list");
+        if (list == null || !localReference(list)) throw new IllegalStateException("directive target is not a plain reference");
+        String target = (String) call(factory, "canonicalName", (String) call(list, "getBeanName"));
+        var factories = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+        factories.add(factory);
+        for (Object context : com.onurkat.reclazz.platform.ApplicationContextHolder.getAllContexts()) {
+            Object other = SpringReflection.getBeanFactory(context);
+            if (other != null) factories.add(other);
+        }
+        for (Object other : factories)
+            for (String name : SpringReflection.getBeanDefinitionNames(other)) {
+                Object definition = SpringReflection.getBeanDefinition(other, name);
+                for (int depth = 0; definition != null && depth < 32; depth++) {
+                    String parent = SpringReflection.getParentName(definition);
+                    if (parent == null) break;
+                    if (target.equals(call(other, "canonicalName", parent)))
+                        throw new IllegalStateException("converter '" + name + "' extends '" + target + "' and got the directive's change too");
+                    definition = SpringReflection.getBeanDefinition(other, parent);
+                }
+            }
     }
 
     /** For a new ModifyPopulatorList whose list another directive also changes: why its place may differ. */

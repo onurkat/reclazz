@@ -239,8 +239,9 @@ keeps the restart concern. Directives written with `parent="modifyPopulatorList"
 directives, FactoryBean list products, target metadata changes, field/nested targets and
 value/class-based positions remain restart-only. A newly added directive applies to an
 already-created list unless another directive changes the same list.
-The SDK has no separate `remove` property on this directive; deleting the directive
-is not covered. See [the detailed limits](usage.md#sap-populator-and-list-merge-directives).
+Deleting a directive that only added a populator takes the populator back out of
+its converter when no other directive changes that list and no converter extends
+the target with `parent=`. See [the detailed limits](usage.md#sap-populator-and-list-merge-directives).
 
 ## Check setup before troubleshooting
 

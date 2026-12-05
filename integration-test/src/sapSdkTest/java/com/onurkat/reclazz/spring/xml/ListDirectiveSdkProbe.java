@@ -151,7 +151,35 @@ public class ListDirectiveSdkProbe {
             } finally {ApplicationContextHolder.clear();}
         }
         addedDirectives(dir);
+        childConverterKeepsTheRestart(dir);
         System.out.println("PASS: "+assertions+" list directive assertions; Spring "+org.springframework.core.SpringVersion.getVersion());
+    }
+
+    /** SAP applies a ModifyPopulatorList to converters extending its target too; removing it there must keep the restart. */
+    static void childConverterKeepsTheRestart(Path dir) throws Exception {
+        Path file = dir.resolve("child.xml");
+        String directive = "<bean id='added' class='" + ModifyPopulatorList.class.getName() + "'><property name='list' ref='converter'/><property name='add' ref='B'/></bean>";
+        Path base = dir.resolve("child-base.xml");
+        Files.writeString(base, HEAD + mark("A") + mark("B") + converter("converter")
+                + "<bean id='childConverter' parent='converter'/></beans>");
+        Files.writeString(file, HEAD + mark("plain") + directive + "</beans>");
+        try (var ctx = new GenericApplicationContext()) {
+            var reader = new XmlBeanDefinitionReader(ctx); reader.setValidating(false);
+            reader.loadBeanDefinitions(new FileSystemResource(base));
+            var resource = new FileSystemResource(file); reader.loadBeanDefinitions(resource); SpringXmlResources.record(reader, resource);
+            var modify = new ModifyPopulatorListBeanPostProcessor(); modify.setBeanFactory(ctx.getBeanFactory());
+            try { modify.getClass().getMethod("initialize").invoke(modify); } catch (NoSuchMethodException absentOnNewerSdk) { }
+            ctx.getBeanFactory().addBeanPostProcessor(modify);
+            ctx.refresh(); ApplicationContextHolder.register(ctx);
+            PlatformContext platform = (PlatformContext) java.lang.reflect.Proxy.newProxyInstance(ListDirectiveSdkProbe.class.getClassLoader(), new Class<?>[]{PlatformContext.class}, (p, m, a) -> switch (m.getName()) { case "getApplicationContext" -> ctx; case "getPlatformId" -> PlatformContext.Platform.GENERIC; default -> null; });
+            com.onurkat.reclazz.ui.RestartLedger.clear();
+            Files.writeString(file, HEAD + mark("plain") + "</beans>"); new SpringXmlReloader(platform).reloadLoaded(file);
+            require(ctx.getBeanFactory().containsBeanDefinition("added"), "a directive whose target has a child converter is kept");
+            require(com.onurkat.reclazz.ui.RestartLedger.digest().stream().anyMatch(s -> s.contains("childConverter")), "the restart names the child converter: "
+                    + com.onurkat.reclazz.ui.RestartLedger.digest());
+            equal("AB", output(ctx));
+            System.out.println("removed MODIFY with a child converter keeps the restart: " + output(ctx));
+        } finally { ApplicationContextHolder.clear(); }
     }
 
     /**
@@ -202,6 +230,21 @@ public class ListDirectiveSdkProbe {
                     equal(before + "B", output(ctx));
                 }
                 System.out.println("added " + (merge ? "MERGE" : "MODIFY") + (shared ? " beside another directive" : "") + ": " + output(ctx));
+                if (ctx.getBeanFactory().containsSingleton("added")) {
+                    // Removing the directive again: its addition leaves the list, as a restart without it.
+                    com.onurkat.reclazz.ui.RestartLedger.clear();
+                    Files.writeString(file, HEAD + mark("plain") + "</beans>"); reloader.reloadLoaded(file);
+                    if (shared) {
+                        require(ctx.getBeanFactory().containsBeanDefinition("added"), "a shared list keeps the directive");
+                        require(com.onurkat.reclazz.ui.RestartLedger.digest().stream().anyMatch(s -> s.contains("added")), "a shared list keeps the restart on removal");
+                    } else {
+                        require(!ctx.getBeanFactory().containsBeanDefinition("added"), "the removed directive is gone");
+                        equal(before, output(ctx));
+                        require(com.onurkat.reclazz.ui.RestartLedger.digest().equals(List.of("Nothing from this session needs a restart.")),
+                                "removing a directive asks for no restart: " + com.onurkat.reclazz.ui.RestartLedger.digest());
+                    }
+                    System.out.println("removed " + (merge ? "MERGE" : "MODIFY") + (shared ? " beside another directive" : "") + ": " + output(ctx));
+                }
             } finally { ApplicationContextHolder.clear(); }
         }
     }

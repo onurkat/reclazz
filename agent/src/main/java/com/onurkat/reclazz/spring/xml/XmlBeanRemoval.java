@@ -18,6 +18,8 @@ final class XmlBeanRemoval {
         for (String name : names) {
             var entries = new ArrayList<Entry>();
             var removed = new ArrayList<Entry>();
+            var undos = new IdentityHashMap<Entry, SapPopulatorDirectives.Undo>();
+            var undone = new ArrayList<SapPopulatorDirectives.Undo>();
             try {
                 require(captured == owners.size(), "one or more owners could not parse this save");
                 Set<Object> inspected = Collections.newSetFromMap(new IdentityHashMap<>());
@@ -37,13 +39,18 @@ final class XmlBeanRemoval {
                         references(related, name);
                     }
                     references(owner.temporary, name);
+                    UNDO.remove();
                     requireUnused(entry, name, true);
+                    if (UNDO.get() != null) undos.put(entry, UNDO.get());
+                    UNDO.remove();
                     entries.add(entry);
                 }
                 for (Entry entry : entries) {
                     entry.owner.activate();
                     fenced(entry.owner.factory, () -> {
                         requireUnused(entry, name, false);
+                        var undo = undos.get(entry);
+                        if (undo != null) { undo.apply(); undone.add(undo); }
                         removed.add(entry);
                         call(entry.owner.factory, "removeBeanDefinition", name);
                         require(!Boolean.TRUE.equals(call(entry.owner.factory, "containsBeanDefinition", name)),
@@ -51,9 +58,15 @@ final class XmlBeanRemoval {
                     });
                 }
                 owners.forEach(o -> o.applied++);
-                StatusReporter.info("Spring XML removed unused singleton '" + name + "'");
+                StatusReporter.info(undos.isEmpty() ? "Spring XML removed unused singleton '" + name + "'"
+                        : "Spring XML removed list directive '" + name + "' and took its addition out of the list");
             } catch (Exception | LinkageError failure) {
                 String reason = SpringReflection.rootCause(failure);
+                UNDO.remove();
+                for (int i = undone.size() - 1; i >= 0; i--) {
+                    try { undone.get(i).restore(); }
+                    catch (Exception | LinkageError rollback) { reason += "; list restoration failed: " + SpringReflection.rootCause(rollback); }
+                }
                 for (int i = removed.size()-1; i >= 0; i--) {
                     Entry entry = removed.get(i);
                     try {
@@ -136,9 +149,10 @@ final class XmlBeanRemoval {
     private static void requireForgotten(Object factory, String name, Object instance) throws Exception {
         require(((String[]) call(factory, "getDependentBeans", name)).length == 0, "bean has dependents");
         Class<?> type = instance.getClass();
-        for (Class<?> c = type; c != null; c = c.getSuperclass())
-            require(!SapPopulatorDirectives.MODIFY.equals(c.getName()) && !SapListMergeDirectives.TYPE.equals(c.getName()),
-                    "an SAP Commerce list directive changed its list at startup");
+        // A list directive's only effect is on its list: take its addition back out, as a
+        // restart without it would have, instead of looking for other holders.
+        SapPopulatorDirectives.Undo undo = SapPopulatorDirectives.prepareUndo(factory, name, instance);
+        if (undo != null) { UNDO.set(undo); return; }
         // Messaging listeners (@KafkaListener, @JmsListener, ...) and other annotation-driven
         // registrations are not undone by destroying the bean, and a context- or factory-aware
         // bean may have registered itself somewhere. Only injection annotations are known safe.
@@ -168,6 +182,9 @@ final class XmlBeanRemoval {
                 }
         }
     }
+
+    /** The directive undo prepared by the last full check on this thread, applied under the lock. */
+    private static final ThreadLocal<SapPopulatorDirectives.Undo> UNDO = new ThreadLocal<>();
 
     private static final Set<String> INJECTION = Set.of("org.springframework.beans.factory.annotation.Autowired",
             "org.springframework.beans.factory.annotation.Value", "org.springframework.beans.factory.annotation.Qualifier",

@@ -3732,7 +3732,12 @@ list implementations, merge target/`depends-on` changes, field/nested-property
 targets and positions expressed through values/classes retain restart diagnostics.
 A lazy directive also keeps the restart, because SAP Commerce applies it at startup
 whether or not it is lazy.
-`ListMergeDirective` has no `remove` property; directive deletion is not replayed.
+Deleting a created directive takes its addition back out of its converter's
+`populators` list when no other directive changes that list: a `ModifyPopulatorList`
+with only `add`, or a `ListMergeDirective`. A `ModifyPopulatorList` with `remove`
+(the removed populator's place is not recorded), one whose converter other
+converters extend with `parent=` (SAP Commerce applied it to them too), and a
+directive on a plain List bean keep the restart.
 Lazy directives are not instantiated by the check, and unchanged definitions do
 not generate a warning.
 

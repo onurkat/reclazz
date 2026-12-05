@@ -176,6 +176,20 @@ final class SapListMergeDirectives {
 
     private static final String PROCESSOR="de.hybris.platform.spring.config.ListMergeDirectiveBeanPostProcessor";
 
+    /** The list a created ListMergeDirective added to, when no other directive changes it. */
+    static TargetSnapshot undoSnapshot(Object factory,String name,Object definition,Object directive)throws Exception {
+        for(String key:List.of("BeforeValues","AfterValues","BeforeClasses","AfterClasses"))
+            if(call(directive,"get"+key)!=null)throw new IllegalStateException("value/class positions are not supported");
+        if(call(directive,"getFieldName")!=null)throw new IllegalStateException("field targets are not supported");
+        Object descriptor=call(directive,"getListPropertyDescriptor");
+        // A List bean is published in place without resizing it, so an element cannot be taken out.
+        if(descriptor==null)throw new IllegalStateException("removing a directive from a List bean is not supported");
+        if(!descriptor.equals("populators"))throw new IllegalStateException("list property "+descriptor+" is not supported");
+        String shared=sharedDirective(factory,name,definition,directive);
+        if(shared!=null)throw new IllegalStateException("directive '"+shared+"' also changes this list");
+        return new TargetSnapshot(()->owner(factory,definition),false);
+    }
+
     /** True when the definition a save adds is a ListMergeDirective (by class, or by a class-only template parent). */
     static boolean isNew(Object factory,String name)throws Exception {
         return TYPE.equals(effectiveType(factory,SpringReflection.getBeanDefinition(factory,name)));
