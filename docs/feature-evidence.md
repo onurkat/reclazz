@@ -7502,7 +7502,7 @@ Invalid values on an uncreated lazy XML bean remain deferred until native creati
 
 ### P5-XML-REMOVAL-REFUSAL
 
-**Verdict:** UNVERIFIED.
+**Verdict:** EXPECTED.
 
 Removing an XML property from a bean that can be created again live recreates it from the saved definition, as a restart would; a bean that cannot be created again keeps the old value and requires restart.
 
@@ -7522,7 +7522,7 @@ Removing an XML property from a bean that can be created again live recreates it
 
 **Limitation / missing environment:** Only the stated observable and fixture shape; no blanket atomic rollback, arbitrary resource/provider or universal framework compatibility claim. Other JVM vendors, operating systems, late attachment, unlisted framework versions and packaged/remote resources are unverified.
 
-**Reviewer / next action:** Astra read observing assertions; independent Claude audit pending. Behaviour changed on 2026-12-06 (removal now recreates the bean); run both required lanes with the named methods before restoring the EXPECTED verdict.
+**Reviewer / next action:** Claude read the observing assertions after the 2026-12-06 behaviour change. Both required lanes reran on e262f400 with the named methods (2026-12-06); keep under the batched remote gate.
 
 ### P5-XML-FACTORYBEAN-PREFLIGHT
 
