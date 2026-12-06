@@ -16,7 +16,7 @@ internal fun itemsReceipt(events:List<AgentEvent>, after:Long, owner:String):Boo
     resourceFailure(seen,listOf("Codegen","items.xml","Update Running System")){false}?.let {error(it)}
     val changed=seen.firstOrNull {it.level=="INFO" && it.message=="Items XML changed: reclazztest-items.xml [reclazztest]"} ?: return false
     val ant=seen.firstOrNull {it.sequence>changed.sequence && it.level=="OK" && it.message.startsWith("Codegen regen+compile done for reclazztest, model classes ready (")} ?: return false
-    val schema=seen.any {it.sequence>ant.sequence && it.level=="OK" && it.message=="items.xml changed, ran Update Running System (schema only); the new attributes and enum values are live. No restart, no HAC click."}
+    val schema=seen.any {it.sequence>ant.sequence && it.level=="OK" && it.message.startsWith("items.xml changed, ran Update Running System (schema only); the new attributes and enum values are live. No restart, no HAC click.")}
     val applied=seen.any {it.sequence>changed.sequence && !it.message.contains("(inner class)") && ((it.level=="RELOAD" && it.message.startsWith("Reloaded $owner ")) ||
         (it.level=="STRUCTURAL_RELOAD" && it.message.startsWith("Structural reload: $owner ")))}
     return schema && applied

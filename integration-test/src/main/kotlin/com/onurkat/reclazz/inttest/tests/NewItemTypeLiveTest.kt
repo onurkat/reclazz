@@ -41,7 +41,7 @@ internal fun newTypeReceipt(events:List<AgentEvent>, after:Long):Boolean {
     resourceFailure(seen,listOf("Codegen","items.xml","Update Running System")){false}?.let{error(it)}
     val changed=seen.firstOrNull{it.level=="INFO" && it.message=="Items XML changed: reclazztest-items.xml [reclazztest]"} ?: return false
     val compiled=seen.firstOrNull{it.sequence>changed.sequence && it.level=="OK" && it.message.startsWith("Codegen regen+compile done for reclazztest, model classes ready (")} ?: return false
-    return seen.any{it.sequence>compiled.sequence && it.level=="OK" && it.message=="items.xml changed, ran Update Running System (schema only); the new attributes and enum values are live. No restart, no HAC click."}
+    return seen.any{it.sequence>compiled.sequence && it.level=="OK" && it.message.startsWith("items.xml changed, ran Update Running System (schema only); the new attributes and enum values are live. No restart, no HAC click.")}
 }
 /** Java saved with the new type that uses its generated model directly; it compiles only after codegen. */
 internal const val MODEL_USER = """package com.onurkat.reclazztest.batch;
@@ -72,7 +72,7 @@ internal fun modelUserReceipt(events:List<AgentEvent>, after:Long):Boolean {
     check(seen.none{it.sequence>compiled.sequence && it.level=="ERROR"}) {"Error after codegen: ${seen.filter{it.sequence>compiled.sequence && it.level=="ERROR"}}"}
     check(seen.none{it.level=="ERROR" && !it.message.startsWith("Compilation failed") && !it.message.contains("ReplayAddedTypeUser") && !it.message.contains("ReclazzAddedTypeProbeModel")}) {
         "Unexpected error: ${seen.filter{it.level=="ERROR"}}"}
-    val schema=seen.any{it.sequence>compiled.sequence && it.level=="OK" && it.message=="items.xml changed, ran Update Running System (schema only); the new attributes and enum values are live. No restart, no HAC click."}
+    val schema=seen.any{it.sequence>compiled.sequence && it.level=="OK" && it.message.startsWith("items.xml changed, ran Update Running System (schema only); the new attributes and enum values are live. No restart, no HAC click.")}
     val user=seen.any{it.sequence>compiled.sequence && it.level=="COMPILE" && it.message.startsWith("Compiled ReplayAddedTypeUser.java")}
         || seen.any{it.sequence>compiled.sequence && it.message.startsWith("Compiled ") && it.message.contains("ReplayAddedTypeUser")}
     return schema && user

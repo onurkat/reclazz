@@ -24,6 +24,18 @@ fun main() {
     check(newTypeReceipt(listOf(changed,compiled,schema),0));checks++
     for(events in listOf(listOf(changed,schema),listOf(compiled,schema),listOf(changed,compiled),listOf(changed,compiled,schema.copy(sequence=1)),listOf(changed,compiled,schema.copy(level="WARN")))) {check(runCatching{newTypeReceipt(events,0)}.getOrDefault(false)==false);checks++}
     check(!newTypeReceipt(listOf(changed,compiled,schema),3));checks++
+    // The agent appends the elapsed time and a Backoffice hint to the receipt.
+    val timed=schema.copy(message=schema.message+" Elapsed 19533 ms. Backoffice shows new attributes after you sign in again.")
+    check(newTypeReceipt(listOf(changed,compiled,timed),0));checks++
+    // Java saved with the type that uses its model: held before codegen, compiled after it.
+    val failed=AgentEvent("ERROR","Compilation failed:","",1)
+    val detail=AgentEvent("ERROR","  ReplayAddedTypeUser.java:3: package com.onurkat.reclazztest.model does not exist","",2)
+    val user=AgentEvent("COMPILE","Compiled ReplayAddedTypeUser.java (309ms)","",7)
+    fun seq(vararg events:AgentEvent)=events.mapIndexed{i,e->e.copy(sequence=(i+1).toLong())}
+    check(modelUserReceipt(seq(failed,detail,changed,compiled,timed,user),0));checks++
+    check(!modelUserReceipt(seq(failed,detail,changed,compiled,timed),0));checks++
+    check(!modelUserReceipt(seq(changed,user,compiled,timed),0));checks++
+    check(runCatching{modelUserReceipt(seq(changed,compiled,failed,timed,user),0)}.isFailure);checks++
     val xml=NewItemTypeLiveTest::class.java.classLoader.getResourceAsStream("templates/batch/resources/reclazztest-items.xml")!!.use{it.readBytes().toString(Charsets.UTF_8)}
     val edited=addNewItemType(xml);check(edited.replace(edited.substring(xml.indexOf("    </itemtypes>"),edited.indexOf("    </itemtypes>")),"")==xml);checks++
     check(runCatching{addNewItemType(edited)}.isFailure);checks++
