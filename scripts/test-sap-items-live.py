@@ -37,6 +37,7 @@ PORT_FILE = SAP_HOME.parent / 'agent.port'
 JAR = SAP_HOME.parent / 'agent/reclazz-agent.jar'
 JAVA_HOME = Path('/Library/Java/JavaVirtualMachines/sapmachine-21.jdk/Contents/Home')
 TLS = ssl._create_unverified_context()
+JAVA_ORDER = None
 
 
 def get(url):
@@ -167,8 +168,9 @@ def validate_facts(facts):
 
 def runner(folder, label, profile=None, recovery=None, inject=False):
     env = os.environ.copy()
-    for key in ['RECLAZZ_TEST_ONLY', 'RECLAZZ_TEST_PROFILE', 'RECLAZZ_ITEMS_RECOVERY', 'RECLAZZ_ITEMS_INJECT_FAILURE']:
+    for key in ['RECLAZZ_TEST_ONLY', 'RECLAZZ_TEST_PROFILE', 'RECLAZZ_ITEMS_RECOVERY', 'RECLAZZ_ITEMS_INJECT_FAILURE', 'RECLAZZ_ITEMS_JAVA_ORDER']:
         env.pop(key, None)
+    if JAVA_ORDER: env['RECLAZZ_ITEMS_JAVA_ORDER'] = JAVA_ORDER
     env.update(JAVA_HOME=str(JAVA_HOME), RECLAZZ_TEST_BASE_URL=BASE, RECLAZZ_TEST_PORT_FILE=str(PORT_FILE),
                RECLAZZ_TEST_EXT_PATH=str(REPO / 'reclazztest'), RECLAZZ_TEST_HYBRIS_HOME=str(SAP_HOME))
     if profile:
@@ -576,7 +578,11 @@ def main():
     parser.add_argument('--fixture-manifest', type=Path)
     parser.add_argument('--restore-repo', type=Path)
     parser.add_argument('--lock', type=Path)
+    parser.add_argument('--java-order', choices=['java-first', 'items-first'],
+                        help='new item type only: the same save also brings Java that uses its generated model')
     args = parser.parse_args()
+    global JAVA_ORDER
+    JAVA_ORDER = args.java_order
     if args.new_relation and args.new_item_type:
         parser.error('Select one opt-in items mode')
     if args.new_relation:

@@ -102,7 +102,7 @@ class NewAgentSettingsRoundTripTest : BasePlatformTestCase() {
             expectTrue(result is HybrisAgentInstaller.Result.Success, result.toString())
             val installed = HybrisPropertyFiles.readProperty(layout.home.resolve("config/local.properties"), "tomcat.javaoptions")!!
             val managed=args.split(',').filterNot { it.startsWith("hybrisHome=") }.joinToString(",")
-            expectEquals(HybrisAgentInstaller.agentArgument("${jar.absolutePath}=$managed"), installed)
+            expectEquals(HybrisAgentInstaller.agentArgument("${com.onurkat.reclazz.serversetup.AgentSetup.propertiesPath(jar.toPath())}=$managed"), installed)
             expectFalse(installed.contains("hybrisHome="))
         }
     }

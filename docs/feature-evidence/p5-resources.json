@@ -6588,7 +6588,7 @@
           "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlUnsupportedNoOpReloadTest.java",
           "kind": "watcher",
           "assertions": "First3 saves no warnings, identitytrue, labelsbefore, made1/init0/count3, siblingschange.",
-          "method_sha256": "d057d12b471ced49947ae8e4ab01ea99ffc1e84ce29304285969c4bb84b08f21"
+          "method_sha256": "5b2da8a943c37345a5ae7e0cdfd665630b34d72f0a7a268af8a30d6e7c68068e"
         },
         {
           "symbol": "com.onurkat.reclazz.e2e.ModernSpringXmlUnsupportedNoOpReloadTest#unchangedShapesStayQuietAndRealEditsStillWarn",
@@ -6598,9 +6598,9 @@
           "declaration": {
             "symbol": "com.onurkat.reclazz.e2e.SpringXmlUnsupportedNoOpReloadTest#unchangedShapesStayQuietAndRealEditsStillWarn",
             "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlUnsupportedNoOpReloadTest.java",
-            "method_sha256": "d057d12b471ced49947ae8e4ab01ea99ffc1e84ce29304285969c4bb84b08f21"
+            "method_sha256": "5b2da8a943c37345a5ae7e0cdfd665630b34d72f0a7a268af8a30d6e7c68068e"
           },
-          "method_sha256": "d057d12b471ced49947ae8e4ab01ea99ffc1e84ce29304285969c4bb84b08f21"
+          "method_sha256": "5b2da8a943c37345a5ae7e0cdfd665630b34d72f0a7a268af8a30d6e7c68068e"
         }
       ],
       "shipped_surfaces": [
@@ -6631,26 +6631,26 @@
     },
     {
       "id": "P5-XML-UNSUPPORTED-EDIT-REFUSAL",
-      "statement": "Real edits to unsupported XML shapes retain original values and name restart.",
+      "statement": "Real edits to prototype and lifecycle XML definitions retain original values and name restart; a value edit on an abstract template is published to its definition.",
       "tests": [
         {
           "symbol": "com.onurkat.reclazz.e2e.SpringXmlUnsupportedNoOpReloadTest#unchangedShapesStayQuietAndRealEditsStillWarn",
           "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlUnsupportedNoOpReloadTest.java",
           "kind": "watcher",
-          "assertions": "Saves4/5 restartheaders1/2 and3require; labelsbefore, closeoriginalonce.",
-          "method_sha256": "d057d12b471ced49947ae8e4ab01ea99ffc1e84ce29304285969c4bb84b08f21"
+          "assertions": "Saves4/5: one restart header each (the lifecycle bean) and 1 require restart; template definition label rejected, no template restart; live labels before, close original once.",
+          "method_sha256": "5b2da8a943c37345a5ae7e0cdfd665630b34d72f0a7a268af8a30d6e7c68068e"
         },
         {
           "symbol": "com.onurkat.reclazz.e2e.ModernSpringXmlUnsupportedNoOpReloadTest#unchangedShapesStayQuietAndRealEditsStillWarn",
           "path": "agent/src/springSixTest/java/com/onurkat/reclazz/e2e/ModernSpringXmlUnsupportedNoOpReloadTest.java",
           "kind": "watcher",
-          "assertions": "Saves4/5 restartheaders1/2 and3require; labelsbefore, closeoriginalonce.",
+          "assertions": "Saves4/5: one restart header each (the lifecycle bean) and 1 require restart; template definition label rejected, no template restart; live labels before, close original once.",
           "declaration": {
             "symbol": "com.onurkat.reclazz.e2e.SpringXmlUnsupportedNoOpReloadTest#unchangedShapesStayQuietAndRealEditsStillWarn",
             "path": "agent/src/test/java/com/onurkat/reclazz/e2e/SpringXmlUnsupportedNoOpReloadTest.java",
-            "method_sha256": "d057d12b471ced49947ae8e4ab01ea99ffc1e84ce29304285969c4bb84b08f21"
+            "method_sha256": "5b2da8a943c37345a5ae7e0cdfd665630b34d72f0a7a268af8a30d6e7c68068e"
           },
-          "method_sha256": "d057d12b471ced49947ae8e4ab01ea99ffc1e84ce29304285969c4bb84b08f21"
+          "method_sha256": "5b2da8a943c37345a5ae7e0cdfd665630b34d72f0a7a268af8a30d6e7c68068e"
         }
       ],
       "shipped_surfaces": [
@@ -6662,12 +6662,12 @@
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P5-XML-UNSUPPORTED-EDIT-REFUSAL",
-          "block_sha256": "e5013d811ce0cb406e6f27199d673cf0e21261c830b086401e072b07f225134f"
+          "block_sha256": "d9241620ce9f6aee86f7fa1d9e9385ad51f769cf95c5497f68bebb18ad12788b"
         }
       ],
       "opt_in": "Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.",
       "bounds": "SapMachine17/21, macOS arm64. Spring5.3.39 and isolated Spring6.1.14; ordinary/child application loader only when the named parameterized observer includes both; standalone synthetic local context.",
-      "observable": "Real edits to unsupported XML shapes retain original values and name restart.",
+      "observable": "Real edits to prototype and lifecycle XML definitions retain original values and name restart; a value edit on an abstract template is published to its definition.",
       "control": "Exact assertions described at each named method; family-level scratch RED witnesses are separate and do not certify each sub-assertion independently.",
       "execution_lanes": [
         "sapmachine-17-macos-arm64",

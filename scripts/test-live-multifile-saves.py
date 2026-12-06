@@ -221,6 +221,52 @@ def shape_template_value_its_child_takes():
     return [(PROBE, java, java_ack('XmlProbe')), (XML, edited, xml_ack)], \
         "return " + prop('replayTemplated', 'value'), 't2', [], setup
 
+OCC_XML = EXT / 'resources/occ/v2/reclazztestocc/web/spring/reclazztestocc-web-spring.xml'
+OCC_CONTROLLER = EXT / 'src/com/onurkat/reclazztest/occ/ReplayOccController.java'
+def occ_get(path):
+    request = urllib.request.Request(args.base + '/occ/v2/reclazz-fixture/' + path, headers={'Accept': 'application/json'})
+    try:
+        with urllib.request.urlopen(request, context=TLS, timeout=30) as response: return json.dumps(json.load(response), sort_keys=True)
+    except urllib.error.HTTPError as e: return f'HTTP {e.code}'
+
+def shape_new_occ_endpoint_and_its_field_set():
+    java = ('package com.onurkat.reclazztest.occ;\n\n'
+            'import com.onurkat.reclazztest.data.ReclazzProbeData;\n'
+            'import com.onurkat.reclazztest.dto.ReclazzProbeWsDTO;\n\n'
+            '@org.springframework.stereotype.Controller\n'
+            '@de.hybris.platform.commerceservices.request.mapping.annotation.ApiVersion("v2")\n'
+            '@org.springframework.web.bind.annotation.RequestMapping(value = "/{baseSiteId}/reclazzreplay")\n'
+            'public class ReplayOccController {\n'
+            '    @jakarta.annotation.Resource(name = "dataMapper") private de.hybris.platform.webservicescommons.mapping.DataMapper dataMapper;\n'
+            '    @org.springframework.web.bind.annotation.GetMapping @org.springframework.web.bind.annotation.ResponseBody\n'
+            '    public ReclazzProbeWsDTO replay() {\n'
+            '        ReclazzProbeData data = new ReclazzProbeData(); data.setCode("replay"); data.setLabel("replay-label");\n'
+            '        return dataMapper.map(data, ReclazzProbeWsDTO.class, "DEFAULT");\n    }\n}\n')
+    xml = OCC_XML.read_text()
+    before = '<entry key="DEFAULT" value="code,label"/>'
+    if before not in xml: raise AssertionError('DEFAULT field set not found')
+    xml = xml.replace(before, '<entry key="DEFAULT" value="code"/>', 1)
+    # The existing endpoint shows the field set change; the new one shows the controller and the field set.
+    check = lambda: occ_get('reclazzreplay') + ' ' + occ_get('reclazzprobe')
+    return [(OCC_CONTROLLER, java, java_ack('ReplayOccController')), (OCC_XML, xml, xml_ack_for(OCC_XML.name))], \
+        check, '{"code": "replay"} {"code": "v0"}', []
+
+IMPEX = EXT / 'resources/impex/test-data.impex'
+TRANSLATOR = SRC / 'ReplayTitleTranslator.java'
+def impex_ack(line):
+    return ('ImpEx' in line and IMPEX.name in line) and ('imported' in line or 'not imported' in line or 'had errors' in line or 'Failed' in line)
+
+def shape_new_impex_translator_and_its_row():
+    java = ('package com.onurkat.reclazztest.batch;\n\n'
+            'public class ReplayTitleTranslator extends de.hybris.platform.impex.jalo.translators.AbstractValueTranslator {\n'
+            '    public Object importValue(String value, de.hybris.platform.jalo.Item item) { return "translated-" + value; }\n'
+            '    public String exportValue(Object value) { return String.valueOf(value); }\n}\n')
+    impex = ('INSERT_UPDATE Title;code[unique=true];name[lang=en,translator=com.onurkat.reclazztest.batch.ReplayTitleTranslator]\n'
+             ';reclazzTestTitle;replay\n')
+    check = ("return flexibleSearchService.search(\"SELECT {pk} FROM {Title} WHERE {code}='reclazzTestTitle'\").result[0]"
+             ".getName(java.util.Locale.ENGLISH)")
+    return [(TRANSLATOR, java, java_ack('ReplayTitleTranslator')), (IMPEX, impex, impex_ack)], check, 'translated-replay', []
+
 SHAPES = [
     ('new setter and its XML value', shape_setter_value),
     ('new setter and its XML reference', shape_setter_ref),
@@ -232,6 +278,8 @@ SHAPES = [
     ('new resource field in a web controller and its bean', shape_new_resource_field_and_its_bean),
     ('new scanned populator added to a converter', shape_new_scanned_populator_in_a_converter),
     ('template value its child takes, after a save that added them', shape_template_value_its_child_takes),
+    ('new OCC endpoint and its field set', shape_new_occ_endpoint_and_its_field_set),
+    ('new ImpEx translator and the row that uses it', shape_new_impex_translator_and_its_row),
 ]
 
 # ─── Runner ───────────────────────────────────────────────────────────────────
@@ -265,7 +313,7 @@ def run_shape(name, build, order):
             wait(lambda: any(ack(l) for l in since(mark)), 90, 'the agent to handle ' + path.name)
         settle(start)
         lines = since(start)
-        actual = hac(check)
+        actual = check() if callable(check) else hac(check)
         notes = [n for n in ledger_open() if not any(k in n for k in known)]
         problems = []
         if actual != expected: problems.append(f'expected {expected!r}, the server has {actual!r}')

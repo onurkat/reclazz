@@ -6688,7 +6688,7 @@ Proven unchanged abstract/prototype/resource XML definitions stay quiet during n
 
 **Verdict:** EXPECTED.
 
-Real edits to unsupported XML shapes retain original values and name restart.
+Real edits to prototype and lifecycle XML definitions retain original values and name restart; a value edit on an abstract template is published to its definition.
 
 **Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
@@ -6696,9 +6696,9 @@ Real edits to unsupported XML shapes retain original values and name restart.
 
 **Bounds:** SapMachine17/21, macOS arm64. Spring5.3.39 and isolated Spring6.1.14; ordinary/child application loader only when the named parameterized observer includes both; standalone synthetic local context.
 
-**Tests/assertions:** `com.onurkat.reclazz.e2e.SpringXmlUnsupportedNoOpReloadTest#unchangedShapesStayQuietAndRealEditsStillWarn` (watcher): Saves4/5 restartheaders1/2 and3require; labelsbefore, closeoriginalonce. `com.onurkat.reclazz.e2e.ModernSpringXmlUnsupportedNoOpReloadTest#unchangedShapesStayQuietAndRealEditsStillWarn` (watcher): Saves4/5 restartheaders1/2 and3require; labelsbefore, closeoriginalonce.
+**Tests/assertions:** `com.onurkat.reclazz.e2e.SpringXmlUnsupportedNoOpReloadTest#unchangedShapesStayQuietAndRealEditsStillWarn` (watcher): Saves4/5: one restart header each (the lifecycle bean) and 1 require restart; template definition label rejected, no template restart; live labels before, close original once. `com.onurkat.reclazz.e2e.ModernSpringXmlUnsupportedNoOpReloadTest#unchangedShapesStayQuietAndRealEditsStillWarn` (watcher): Saves4/5: one restart header each (the lifecycle bean) and 1 require restart; template definition label rejected, no template restart; live labels before, close original once.
 
-**Observable:** Real edits to unsupported XML shapes retain original values and name restart.
+**Observable:** Real edits to prototype and lifecycle XML definitions retain original values and name restart; a value edit on an abstract template is published to its definition.
 
 **Control:** Exact assertions described at each named method; family-level scratch RED witnesses are separate and do not certify each sub-assertion independently.
 

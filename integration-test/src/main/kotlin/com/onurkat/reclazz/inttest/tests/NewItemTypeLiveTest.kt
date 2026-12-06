@@ -43,6 +43,41 @@ internal fun newTypeReceipt(events:List<AgentEvent>, after:Long):Boolean {
     val compiled=seen.firstOrNull{it.sequence>changed.sequence && it.level=="OK" && it.message.startsWith("Codegen regen+compile done for reclazztest, model classes ready (")} ?: return false
     return seen.any{it.sequence>compiled.sequence && it.level=="OK" && it.message=="items.xml changed, ran Update Running System (schema only); the new attributes and enum values are live. No restart, no HAC click."}
 }
+/** Java saved with the new type that uses its generated model directly; it compiles only after codegen. */
+internal const val MODEL_USER = """package com.onurkat.reclazztest.batch;
+
+import com.onurkat.reclazztest.model.ReclazzAddedTypeProbeModel;
+
+public final class ReplayAddedTypeUser {
+    private ReplayAddedTypeUser() { }
+    public static String describe() { return ReclazzAddedTypeProbeModel._TYPECODE + ":" + ReclazzAddedTypeProbeModel.VALUE; }
+}
+"""
+
+internal const val MODEL_USER_CALL = """def loader=de.hybris.platform.core.Registry.applicationContext.classLoader
+def user=Class.forName('com.onurkat.reclazztest.batch.ReplayAddedTypeUser',true,loader)
+def model=Class.forName('com.onurkat.reclazztest.model.ReclazzAddedTypeProbeModel',false,loader)
+return user.getMethod('describe').invoke(null)+'|'+user.classLoader.loadClass(model.name).is(model)"""
+
+/**
+ * The new type and its schema are live, and the Java that uses its model was compiled after the
+ * models were generated: held while they were missing, or saved after them. A compile failure
+ * of that source before codegen is expected; any error after it is not.
+ */
+internal fun modelUserReceipt(events:List<AgentEvent>, after:Long):Boolean {
+    val seen=events.filter{it.sequence>after}
+    resourceFailure(seen,listOf("Codegen","items.xml","Update Running System")){false}?.let{error(it)}
+    val changed=seen.firstOrNull{it.level=="INFO" && it.message=="Items XML changed: reclazztest-items.xml [reclazztest]"} ?: return false
+    val compiled=seen.firstOrNull{it.sequence>changed.sequence && it.level=="OK" && it.message.startsWith("Codegen regen+compile done for reclazztest, model classes ready (")} ?: return false
+    check(seen.none{it.sequence>compiled.sequence && it.level=="ERROR"}) {"Error after codegen: ${seen.filter{it.sequence>compiled.sequence && it.level=="ERROR"}}"}
+    check(seen.none{it.level=="ERROR" && !it.message.startsWith("Compilation failed") && !it.message.contains("ReplayAddedTypeUser") && !it.message.contains("ReclazzAddedTypeProbeModel")}) {
+        "Unexpected error: ${seen.filter{it.level=="ERROR"}}"}
+    val schema=seen.any{it.sequence>compiled.sequence && it.level=="OK" && it.message=="items.xml changed, ran Update Running System (schema only); the new attributes and enum values are live. No restart, no HAC click."}
+    val user=seen.any{it.sequence>compiled.sequence && it.level=="COMPILE" && it.message.startsWith("Compiled ReplayAddedTypeUser.java")}
+        || seen.any{it.sequence>compiled.sequence && it.message.startsWith("Compiled ") && it.message.contains("ReplayAddedTypeUser")}
+    return schema && user
+}
+
 internal fun addNewItemType(xml:String):String {
     check(xml.countSubstring("    </itemtypes>")==1 && "ReclazzAddedTypeProbe" !in xml && "typecode=\"31991\"" in xml) {"Foreign items baseline"}
     return xml.replace("    </itemtypes>","""        <itemtype code="ReclazzAddedTypeProbe" extends="GenericItem" autocreate="true" generate="true">
@@ -81,9 +116,37 @@ class NewItemTypeLiveTest(private val c:TestConfig, private val a:AgentEventClie
         val deadline=System.nanoTime()+TimeUnit.MINUTES.toNanos(10)
         fun left()=TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime()).also{check(it>0){"New-type attempt deadline"}}
         val path=Path.of(config.extPath,"resources/reclazztest-items.xml")
+        val items=addNewItemType(original("resources/reclazztest-items.xml").toString(Charsets.UTF_8)).toByteArray()
         val mark=agentClient.cursor()
-        check(writeChanged(path,addNewItemType(original("resources/reclazztest-items.xml").toString(Charsets.UTF_8)).toByteArray()))
-        while(!newTypeReceipt(agentClient.getEvents(),mark)){left();Thread.sleep(50)}
+        // Optionally the same save also brings Java that uses the generated model, written first or after.
+        val order=System.getenv("RECLAZZ_ITEMS_JAVA_ORDER")
+        if(order==null) {
+            check(writeChanged(path,items))
+            while(!newTypeReceipt(agentClient.getEvents(),mark)){left();Thread.sleep(50)}
+        } else {
+            check(order=="java-first" || order=="items-first") {"Unknown Java order $order"}
+            val java=Path.of(config.extPath,"src/com/onurkat/reclazztest/batch/ReplayAddedTypeUser.java")
+            check(!Files.exists(java)) {"Model user source already present"}
+            try {
+                if(order=="java-first") {
+                    check(writeChanged(java,MODEL_USER.toByteArray()))
+                    while(agentClient.getEvents().none{it.sequence>mark && it.message.contains("ReplayAddedTypeUser")}){left();Thread.sleep(50)}
+                    check(writeChanged(path,items))
+                } else {
+                    check(writeChanged(path,items))
+                    while(agentClient.getEvents().none{it.sequence>mark && it.message=="Items XML changed: reclazztest-items.xml [reclazztest]"}){left();Thread.sleep(50)}
+                    check(writeChanged(java,MODEL_USER.toByteArray()))
+                }
+                while(!modelUserReceipt(agentClient.getEvents(),mark)){left();Thread.sleep(50)}
+                // The running JVM calls it, and it links to the model class the platform loaded.
+                val home=Path.of(System.getenv("RECLAZZ_TEST_HYBRIS_HOME") ?: error("RECLAZZ_TEST_HYBRIS_HOME required"))
+                val answer=com.onurkat.reclazz.inttest.http.HacClient(config.baseUrl,home).groovy(MODEL_USER_CALL)
+                check(answer=="ReclazzAddedTypeProbe:value|true") {"Model user in the running JVM: $answer"}
+                println("    Java using the generated model, saved $order, compiled after codegen and called in the JVM: $answer")
+            } finally {
+                Files.deleteIfExists(java)
+            }
+        }
         requireNewType(json(httpVerifier.get("$endpoint/items/new-type/facts",emptyMap(),left())),start)
         val nonce="reclazz-c33a-"+UUID.randomUUID()
         val first=json(httpVerifier.post("$endpoint/items/new-type/roundtrip",mapOf("nonce" to nonce),left()))

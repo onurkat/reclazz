@@ -304,8 +304,16 @@ internal class SetupPanel(private val project: Project, private val wizard: Bool
                     actions(body, s.actions)
                 }
                 is StepStatus.Done -> {
-                    body.add(Banner(Tone.SUCCESS, AllIcons.General.InspectionsOK, s.summary))
-                    if (s.actions.isNotEmpty()) assistants(body, s.actions)
+                    // Disconnect sits in the banner that names what is connected: no extra row.
+                    val disconnects = s.actions.filterIsInstance<SetupAction.DisconnectAssistant>()
+                    body.add(Banner(Tone.SUCCESS, AllIcons.General.InspectionsOK, s.summary).apply {
+                        if (disconnects.isNotEmpty()) add(JPanel(FlowLayout(FlowLayout.RIGHT, JBUI.scale(14), 0)).apply {
+                            isOpaque = false
+                            disconnects.forEach { a -> add(ActionLink(a.label) { perform(a) }.apply { isEnabled = busy == null }) }
+                        }, BorderLayout.EAST)
+                    })
+                    val rest = s.actions.filterNot { it is SetupAction.DisconnectAssistant }
+                    if (rest.isNotEmpty()) assistants(body, rest)
                 }
                 is StepStatus.Skipped -> {
                     body.add(Banner(Tone.NEUTRAL, AllIcons.General.InspectionsOK, s.why))

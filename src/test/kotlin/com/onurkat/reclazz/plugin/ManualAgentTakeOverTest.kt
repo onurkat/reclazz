@@ -60,7 +60,9 @@ class ManualAgentTakeOverTest : BasePlatformTestCase() {
                 val platform = layout.home.resolve("bin/platform")
                 val config = layout.home.resolve("config")
                 val effective = HybrisPropertyFiles.effectiveValue(platform, config, "tomcat.javaoptions", excludeManagedBlock = false)
-                expectTrue(effective.startsWith("-Xmx2g -javaagent:/synthetic/reclazz-agent.jar"), effective)
+                // The installer writes forward slashes (a backslash is an escape in a properties file).
+                val jarPath = com.onurkat.reclazz.serversetup.AgentSetup.propertiesPath(File("/synthetic/reclazz-agent.jar").toPath())
+                expectTrue(effective.startsWith("-Xmx2g -javaagent:$jarPath"), effective)
                 expectEquals(manualLine, Files.readString(local.resolveSibling("local.properties.reclazz-bak")))
             } finally { configurable.disposeUIResources() }
         }
