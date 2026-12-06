@@ -32,36 +32,45 @@ class XmlPropertyRemovalDiagnosticsTest {
     @BeforeEach void reset() { ApplicationContextHolder.clear(); RestartLedger.clear(); }
     @AfterEach void clear() { ApplicationContextHolder.clear(); RestartLedger.clear(); }
 
-    @Test void removalWithEditWarnsAndKeepsRemovedValue() throws Exception {
+    @Test void removalWithEditCreatesTheBeanAgainAsARestartWould() throws Exception {
         try (var s = new Scope(false)) {
             Settings before = s.bean();
             s.reload(property("edited", "after"));
-            assertSame(before, s.bean());
-            assertEquals("after", before.edited);
-            s.assertRetainedAndWarned();
+            assertNotSame(before, s.bean(), "a restart builds the bean without the removed value");
+            assertEquals("after", s.bean().edited);
+            s.assertRecreatedWithoutTheRemovedValue();
         }
     }
-    @Test void removalWithAdditionAtSameCountWarns() throws Exception {
+    @Test void removalWithAdditionAtSameCountCreatesTheBeanAgain() throws Exception {
         try (var s = new Scope(false)) {
             s.reload(property("edited", "before") + property("added", "new"));
             assertEquals("new", s.bean().added);
             assertEquals("before", s.bean().edited);
-            s.assertRetainedAndWarned();
+            s.assertRecreatedWithoutTheRemovedValue();
         }
     }
-    @Test void removalWithMoreAdditionsWarns() throws Exception {
+    @Test void removalWithMoreAdditionsCreatesTheBeanAgain() throws Exception {
         try (var s = new Scope(false)) {
             s.reload(property("edited", "after") + property("added", "new") + property("extra", "extra"));
             assertEquals("after", s.bean().edited);
             assertEquals("new", s.bean().added);
             assertEquals("extra", s.bean().extra);
-            s.assertRetainedAndWarned();
+            s.assertRecreatedWithoutTheRemovedValue();
         }
     }
-    @Test void removalOnlyWarns() throws Exception {
+    @Test void removalOnlyCreatesTheBeanAgain() throws Exception {
         try (var s = new Scope(false)) {
             s.reload(property("edited", "before"));
             assertEquals("before", s.bean().edited);
+            s.assertRecreatedWithoutTheRemovedValue();
+        }
+    }
+    /** A bean that cannot be created again live (here: its parent definition) keeps the value and the restart. */
+    @Test void removalFromABeanThatCannotBeCreatedAgainWarnsAndKeepsTheValue() throws Exception {
+        try (var s = new Scope(false, true)) {
+            Settings before = s.bean();
+            s.reload(property("edited", "after"));
+            assertSame(before, s.bean());
             s.assertRetainedAndWarned();
         }
     }
@@ -80,22 +89,23 @@ class XmlPropertyRemovalDiagnosticsTest {
             s.assertNoRemovalWarning();
         }
     }
-    @Test void repeatedRemovalKeepsWarningAndIdentity() throws Exception {
+    @Test void laterSavesWithoutThePropertyEditTheNewBean() throws Exception {
         try (var s = new Scope(false)) {
-            Settings before = s.bean();
-            for (String value : List.of("after", "after", "later")) {
+            s.reload(property("edited", "after"));
+            Settings recreated = s.bean();
+            for (String value : List.of("after", "later")) {
                 s.reload(property("edited", value));
-                assertSame(before, s.bean()); assertEquals(value, before.edited);
-                s.assertRetainedAndWarned();
+                assertSame(recreated, s.bean()); assertEquals(value, recreated.edited);
+                s.assertRecreatedWithoutTheRemovedValue();
             }
         }
     }
-    @Test void lazyDefinitionRetainsRemovedValue() throws Exception {
+    @Test void anUncreatedLazyBeanIsCreatedLaterWithoutTheRemovedValue() throws Exception {
         try (var s = new Scope(true)) {
             assertFalse(s.context.getBeanFactory().containsSingleton("settings"));
             s.reload(property("edited", "after"));
-            assertFalse(s.context.getBeanFactory().containsSingleton("settings"));
-            s.assertRetainedAndWarned();
+            assertFalse(s.context.getBeanFactory().containsSingleton("settings"), "a restart would not create it either");
+            s.assertRecreatedWithoutTheRemovedValue();
             assertEquals("after", s.bean().edited);
         }
     }
@@ -110,8 +120,11 @@ class XmlPropertyRemovalDiagnosticsTest {
         final List<String> events = new ArrayList<>();
         final Object retainedRaw;
         final Settings unrelated;
-        Scope(boolean lazy) throws Exception {
+        final boolean parent;
+        Scope(boolean lazy) throws Exception { this(lazy, false); }
+        Scope(boolean lazy, boolean parent) throws Exception {
             this.lazy = lazy;
+            this.parent = parent;
             xml = Files.createTempFile(tmp, "removal-", ".xml");
             Files.writeString(xml, document(property("retained", "old") + property("edited", "before")));
             var reader = new XmlBeanDefinitionReader(context); reader.setValidating(false);
@@ -126,8 +139,10 @@ class XmlPropertyRemovalDiagnosticsTest {
             reloader = new SpringXmlReloader(platform);
         }
         String document(String properties) {
-            return "<beans xmlns='http://www.springframework.org/schema/beans'><bean id='settings' class='"
-                    + Settings.class.getName() + "' lazy-init='" + lazy + "'>" + properties + "</bean>"
+            return "<beans xmlns='http://www.springframework.org/schema/beans'>"
+                    + (parent ? "<bean id='base' abstract='true' class='" + Settings.class.getName() + "'>" + property("extra", "base") + "</bean>" : "")
+                    + "<bean id='settings' " + (parent ? "parent='base'" : "class='" + Settings.class.getName() + "'")
+                    + " lazy-init='" + lazy + "'>" + properties + "</bean>"
                     + "<bean id='unrelated' class='" + Settings.class.getName() + "'>"
                     + property("retained", "untouched") + "</bean></beans>";
         }
@@ -147,6 +162,11 @@ class XmlPropertyRemovalDiagnosticsTest {
                     && v.contains("settings") && v.contains("<property> removed")), events.toString());
             assertTrue(RestartLedger.digest().stream().anyMatch(v -> v.contains("settings")
                     && v.contains("<property> removed")), RestartLedger.digest().toString());
+        }
+        void assertRecreatedWithoutTheRemovedValue() {
+            assertNull(context.getBeanFactory().getBeanDefinition("settings").getPropertyValues().get("retained"));
+            assertEquals("default", bean().retained, "the removed value is gone, as after a restart");
+            assertNoRemovalWarning();
         }
         void assertNoRemovalWarning() {
             assertFalse(events.stream().anyMatch(v -> v.contains("<property> removed")), events.toString());

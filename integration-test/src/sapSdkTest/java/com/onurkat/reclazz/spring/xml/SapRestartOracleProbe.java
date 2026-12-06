@@ -76,6 +76,9 @@ public final class SapRestartOracleProbe {
                 + "'><property name='target' ref='configurable'/><property name='key' value='K2'/><property name='keyType' value='java.lang.String'/>"
                 + "<property name='add' ref='popB'/></bean>");
         w.put("facade", "<bean id='facade' class='" + Facade.class.getName() + "'><property name='converter' ref='converter'/></bean>");
+        // A converter whose list is a bean of its own, referenced by name, as some extensions declare it.
+        w.put("sharedPopulators", "<bean id='sharedPopulators' class='java.util.ArrayList'><constructor-arg><list><ref bean='popA'/></list></constructor-arg></bean>");
+        w.put("refConverter", "<bean id='refConverter' parent='converter'><property name='populators' ref='sharedPopulators'/></bean>");
         return w;
     }
 

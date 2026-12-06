@@ -50,6 +50,11 @@ class XmlRestartOracleTest {
         Bean inner = new Bean(null, StepA.class); inner.prop("label", lit("inner"));
         w.add(new Bean("innerHolder", Service.class)).prop("step", new Inner(inner));
         Bean lazy = w.add(new Bean("lazyBean", Service.class)).prop("name", lit("lazy")); lazy.lazy = true;
+        w.add(new Bean("depExtra", Dep.class)).prop("id", lit("extra"));
+        w.add(new Bean("depList", DepListHolder.class)).prop("deps", list("dep", "depExtra"));
+        // A post-processor that sets a property over the XML at startup, as <context:property-override> does.
+        w.add(new Bean("overrides", org.springframework.beans.factory.config.PropertyOverrideConfigurer.class))
+                .prop("properties", lit("lazyBean.count=5"));
         return w;
     }
 
@@ -94,6 +99,9 @@ class XmlRestartOracleTest {
         e.put("init-method removed", w -> w.bean("initMethod").init = null);
         e.put("inner bean value", w -> ((Inner) w.bean("innerHolder").props.get("step")).bean().prop("label", lit("inner2")));
         e.put("inner bean to ref", w -> w.bean("innerHolder").prop("step", ref("stepB")));
+        e.put("drop from a list and delete the bean", w -> { listOf(w, "depList", "deps").items().remove(1); w.beans.remove("depExtra"); });
+        e.put("edit an overridden property", w -> w.bean("lazyBean").prop("count", lit(3)));
+        e.put("remove a property next to an overridden one", w -> w.bean("lazyBean").props.remove("name"));
         e.put("bean declared later in file", w -> { Bean b = w.beans.remove("dep"); w.add(b); });
         return e;
     }
@@ -142,6 +150,38 @@ class XmlRestartOracleTest {
 
     @Test void everyPairOfEditsSavedTogetherAppliesAsARestartWouldOrReportsTheRestart() throws Exception {
         check(runAll(true), "pairs");
+    }
+
+    /**
+     * Saves of three to five edits at once, drawn with fixed seeds so a failure reproduces. Only
+     * silent differences fail here; the inventory of these is not kept.
+     */
+    @Test void randomGroupsOfEditsSavedTogetherNeverDifferSilently() throws Exception {
+        var edits = new ArrayList<>(edits().entrySet());
+        List<String> diverged = new ArrayList<>();
+        int runs = 0;
+        for (long seed = 1; seed <= 150; seed++) {
+            Random random = new Random(seed);
+            int size = 3 + random.nextInt(3);
+            List<Map.Entry<String, Consumer<World>>> group = new ArrayList<>(edits);
+            Collections.shuffle(group, random);
+            group = group.subList(0, size);
+            World after = world();
+            try { for (var e : group) e.getValue().accept(after); }
+            catch (RuntimeException conflicting) { continue; }
+            var save = new XmlAliasDiagnosticsTest();
+            save.tmp = Files.createDirectories(tmp.resolve("random" + seed));
+            save.annotationProcessing = true;
+            save.reset();
+            try {
+                Outcome outcome = RestartOracle.run(save, world(), after);
+                runs++;
+                if (outcome.verdict() == Verdict.DIVERGED)
+                    diverged.add("seed " + seed + ": " + group.stream().map(Map.Entry::getKey).toList() + " -> " + outcome.describe());
+            } finally { save.close(); }
+        }
+        System.out.println("[restart-oracle] random groups: " + runs);
+        assertTrue(diverged.isEmpty(), diverged.size() + " silent differences from a restart:\n" + String.join("\n\n", diverged));
     }
 
     private void check(List<Case> cases, String kind) throws Exception {

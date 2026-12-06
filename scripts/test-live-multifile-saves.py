@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Replay real multi-file saves on a running local SAP Commerce server with the Reclazz agent.
+
+Most SAP Commerce commits that change a Spring XML file change Java in the same commit, and
+the agent may see either file first. Each shape below is a save of several files; it is
+replayed in both orders, forced by waiting for the agent to finish the first file before the
+second is written. The result is read back through HAC, and every restart note the save
+produced fails the shape unless the shape lists it as a known limit with its reason.
+
+Uses the reclazztest extension of the local installation (RECLAZZ_SAP_HOME or
+~/Projects/reclazz-sap/hybris) and restores every file it touches. Never restarts the server.
+"""
+import argparse, http.cookiejar, json, os, re, ssl, sys, time, urllib.parse, urllib.request, urllib.error
+from pathlib import Path
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--hybris', type=Path, default=Path(os.environ.get('RECLAZZ_SAP_HOME', Path.home() / 'Projects/reclazz-sap/hybris')))
+parser.add_argument('--base', default='https://localhost:9102')
+parser.add_argument('--only', help='run shapes whose name contains this text')
+args = parser.parse_args()
+
+HOME = args.hybris
+EXT = (HOME / 'bin/custom/reclazztest').resolve()
+XML = EXT / 'resources/reclazztest-spring.xml'
+SRC = EXT / 'src/com/onurkat/reclazztest/batch'
+TLS = ssl.create_default_context(); TLS.check_hostname = False; TLS.verify_mode = ssl.CERT_NONE
+
+def log_file():
+    logs = sorted((HOME / 'log/tomcat').glob('console-*.log'), key=lambda p: p.stat().st_mtime)
+    if not logs: sys.exit('no SAP Commerce console log found')
+    return logs[-1]
+
+def agent_lines():
+    return [l for l in log_file().read_text(errors='replace').splitlines() if '[Reclazz]' in l]
+
+def wait(predicate, timeout, what):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if predicate(): return
+        time.sleep(0.5)
+    raise AssertionError('timed out waiting for ' + what)
+
+def since(mark): return agent_lines()[mark:]
+
+def settle(mark, quiet=4.0, timeout=90):
+    """Waits until the agent has logged something after mark and then nothing for `quiet` seconds."""
+    wait(lambda: len(since(mark)) > 0, timeout, 'the agent to react')
+    last, stable = len(agent_lines()), time.time()
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        time.sleep(0.5)
+        now = len(agent_lines())
+        if now != last: last, stable = now, time.time()
+        elif time.time() - stable >= quiet: return
+    raise AssertionError('the agent did not settle')
+
+_opener = None
+def hac(script):
+    global _opener
+    if _opener is None:
+        props = (HOME / 'config/local.properties').read_text()
+        password = next(l.split('=', 1)[1].strip() for l in props.splitlines() if l.startswith('initialpassword.admin='))
+        _opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()), urllib.request.HTTPSHandler(context=TLS))
+        page = _opener.open(args.base + '/hac/login', timeout=20).read().decode()
+        token = re.search(r'name="_csrf" value="([^"]+)"', page).group(1)
+        try: _opener.open(args.base + '/j_spring_security_check', urllib.parse.urlencode({'j_username': 'admin', 'j_password': password, '_csrf': token}).encode(), timeout=20).read()
+        except urllib.error.HTTPError as e:
+            if e.code != 404: raise
+    page = _opener.open(args.base + '/console/scripting', timeout=20).read().decode()
+    token = re.search(r'name="_csrf" content="([^"]+)"', page).group(1)
+    request = urllib.request.Request(args.base + '/console/scripting/execute', data=urllib.parse.urlencode({'script': script, 'scriptType': 'groovy', 'commit': 'false'}).encode(),
+                                     headers={'X-CSRF-TOKEN': token, 'Accept': 'application/json'})
+    result = json.load(_opener.open(request, timeout=60))
+    if result.get('stacktraceText'): raise AssertionError('HAC script failed: ' + result['stacktraceText'][:600])
+    return str(result['executionResult'])
+
+# Groovy caches a class's MetaClass; members a reload added after the first read stay invisible to it.
+BEAN = "(GroovySystem.metaClassRegistry.removeMetaClass(de.hybris.platform.core.Registry.applicationContext.getBean('%s').getClass()) ?: de.hybris.platform.core.Registry.applicationContext.getBean('%s'))"
+
+def java_ack(name):
+    return lambda line: ('Compiled ' + name + '.java') in line or ('New class detected' in line and name in line)
+
+def xml_ack(line):
+    return 'Spring XML reclazztest-spring.xml' in line
+
+# ─── Shapes ───────────────────────────────────────────────────────────────────
+
+def insert_before(text, anchor, addition):
+    if anchor not in text: raise AssertionError('anchor not found: ' + anchor)
+    return text.replace(anchor, addition + anchor, 1)
+
+SERVICE = SRC / 'ProbeOccErrorService.java'
+SERVICE_BEAN = '<bean id="reclazzProbeOccErrorService" class="com.onurkat.reclazztest.batch.ProbeOccErrorService"/>'
+
+def shape_setter_value():
+    java = insert_before(SERVICE.read_text(), '    public void fail() {',
+        '    private String replayGreeting = "unset";\n    public void setReplayGreeting(String v) { replayGreeting = v; }\n    public String getReplayGreeting() { return replayGreeting; }\n\n')
+    xml = XML.read_text().replace(SERVICE_BEAN, SERVICE_BEAN[:-2] + '><property name="replayGreeting" value="hello"/></bean>', 1)
+    return [(SERVICE, java, java_ack('ProbeOccErrorService')), (XML, xml, xml_ack)], \
+        "return " + BEAN % ('reclazzProbeOccErrorService', 'reclazzProbeOccErrorService') + ".replayGreeting", 'hello', []
+
+def shape_setter_ref():
+    java = insert_before(SERVICE.read_text(), '    public void fail() {',
+        '    private Object replayDao;\n    public void setReplayDao(Object v) { replayDao = v; }\n    public Object getReplayDao() { return replayDao; }\n\n')
+    xml = XML.read_text().replace(SERVICE_BEAN, SERVICE_BEAN[:-2] + '><property name="replayDao" ref="reclazzProbeQueryDao"/></bean>', 1)
+    return [(SERVICE, java, java_ack('ProbeOccErrorService')), (XML, xml, xml_ack)], \
+        "return " + BEAN % ('reclazzProbeOccErrorService', 'reclazzProbeOccErrorService') + ".replayDao.is(" + BEAN % ('reclazzProbeQueryDao', 'reclazzProbeQueryDao') + ")", 'true', []
+
+NEW_POPULATOR = SRC / 'ReplayPopulator.java'
+def shape_new_populator_in_converter():
+    java = ('package com.onurkat.reclazztest.batch;\n\n'
+            'public class ReplayPopulator implements de.hybris.platform.converters.Populator<de.hybris.platform.core.model.product.ProductModel, de.hybris.platform.commercefacades.product.data.ProductData> {\n'
+            '    @Override public void populate(de.hybris.platform.core.model.product.ProductModel source, de.hybris.platform.commercefacades.product.data.ProductData target) { target.setDescription("replay"); }\n}\n')
+    xml = XML.read_text()
+    xml = xml.replace('<property name="populators"><list><ref bean="productBasicPopulator"/></list></property>',
+                      '<property name="populators"><list><ref bean="productBasicPopulator"/><ref bean="replayPopulator"/></list></property>', 1)
+    xml = insert_before(xml, '</beans>', '    <bean id="replayPopulator" class="com.onurkat.reclazztest.batch.ReplayPopulator"/>\n')
+    return [(NEW_POPULATOR, java, java_ack('ReplayPopulator')), (XML, xml, xml_ack)], \
+        "return " + BEAN % ('reclazzProbeFacadeProductConverter', 'reclazzProbeFacadeProductConverter') + ".populators*.class*.simpleName.toString()", '[ProductBasicPopulator, ReplayPopulator]', []
+
+NEW_SUBCLASS = SRC / 'ReplayErrorService.java'
+def shape_class_swap_to_new_subclass():
+    java = 'package com.onurkat.reclazztest.batch;\n\npublic class ReplayErrorService extends ProbeOccErrorService { }\n'
+    xml = XML.read_text().replace(SERVICE_BEAN, SERVICE_BEAN.replace('class="com.onurkat.reclazztest.batch.ProbeOccErrorService"',
+                                                                      'class="com.onurkat.reclazztest.batch.ReplayErrorService"'), 1)
+    return [(NEW_SUBCLASS, java, java_ack('ReplayErrorService')), (XML, xml, xml_ack)], \
+        "return " + BEAN % ('reclazzProbeOccErrorService', 'reclazzProbeOccErrorService') + ".class.simpleName", 'ReplayErrorService', []
+
+SHAPES = [
+    ('new setter and its XML value', shape_setter_value),
+    ('new setter and its XML reference', shape_setter_ref),
+    ('new populator class added to a converter', shape_new_populator_in_converter),
+    ('class swap to a new subclass', shape_class_swap_to_new_subclass),
+]
+
+# ─── Runner ───────────────────────────────────────────────────────────────────
+
+def restart_lines(lines):
+    return [l for l in lines if 'Restart required' in l or 'WARN] Note:' in l or 'require restart' in l]
+
+def run_shape(name, build, order):
+    originals = {}
+    files, check, expected, known = build()
+    for path, _, _ in files: originals[path] = path.read_text() if path.exists() else None
+    sequence = files if order == 'forward' else list(reversed(files))
+    start = len(agent_lines())
+    try:
+        for path, text, ack in sequence:
+            mark = len(agent_lines())
+            path.write_text(text)
+            wait(lambda: any(ack(l) for l in since(mark)), 90, 'the agent to handle ' + path.name)
+        settle(start)
+        lines = since(start)
+        actual = hac(check)
+        notes = [l for l in restart_lines(lines) if not any(k in l for k in known)]
+        problems = []
+        if actual != expected: problems.append(f'expected {expected!r}, the server has {actual!r}')
+        if notes: problems.append('restart notes: ' + ' | '.join(re.sub(r'\x1b\[[0-9;]*m', '', n).split('[Reclazz]')[-1].strip() for n in notes))
+        return problems
+    finally:
+        mark = len(agent_lines())
+        for path, _, _ in reversed(sequence):
+            original = originals[path]
+            if original is None:
+                if path.exists(): path.unlink()
+            else: path.write_text(original)
+        try: settle(mark)
+        except AssertionError: pass
+        # Undoing the save must bring the server back, or the next shape would read what this one left.
+        mark = len(agent_lines())
+        os.utime(XML)
+        try: settle(mark, timeout=30)
+        except AssertionError: pass
+        left = restart_lines(since(mark))
+        if left:
+            raise Dirty('undoing the save left restart notes: ' + ' | '.join(re.sub(r'\x1b\[[0-9;]*m', '', n).split('[Reclazz]')[-1].strip() for n in left[:3]))
+
+class Dirty(Exception):
+    pass
+
+def precondition():
+    """An unchanged save must leave no restart note: earlier edits must not be pending."""
+    mark = len(agent_lines())
+    XML.write_text(XML.read_text())
+    os.utime(XML)
+    settle(mark)
+    notes = restart_lines(since(mark))
+    if notes:
+        sys.exit('The server already has restart notes for reclazztest-spring.xml; restart it before replaying:\n  '
+                 + '\n  '.join(re.sub(r'\x1b\[[0-9;]*m', '', n).split('[Reclazz]')[-1].strip() for n in notes[:4]))
+
+def main():
+    hac('return 1')  # fail early when HAC is not reachable
+    precondition()
+    failures, passed = [], 0
+    for name, build in SHAPES:
+        if args.only and args.only not in name: continue
+        for order in ('forward', 'reverse'):
+            try:
+                problems = run_shape(name, build, order)
+            except Dirty as dirty:
+                print('FAIL', f'{name} [{order}]', '-', dirty, '- stopping: restart the server before replaying again')
+                sys.exit(1)
+            except Exception as failure:
+                problems = [f'{type(failure).__name__}: {failure}']
+            label = f'{name} [{order}]'
+            if problems:
+                failures.append(label + ': ' + '; '.join(problems)); print('FAIL', label, '-', '; '.join(problems))
+            else:
+                passed += 1; print('PASS', label)
+    print(f'{passed} passed, {len(failures)} failed')
+    sys.exit(1 if failures else 0)
+
+main()

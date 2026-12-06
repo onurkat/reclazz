@@ -112,7 +112,7 @@ final class SapConverterLists {
                 }
                 // A converter that sets its own list without merging does not take this one's.
                 Object own = rawValue(raw, PROPERTY);
-                if (own != null && !Boolean.TRUE.equals(call(own, "isMergeEnabled"))) continue;
+                if (own != null && !mergeEnabled(own)) continue;
                 Object current = raw;
                 String currentName = bean;
                 for (int depth = 0; current != null && depth < 32; depth++) {
@@ -124,6 +124,15 @@ final class SapConverterLists {
                     current = SpringReflection.getBeanDefinition(other, parent);
                 }
             }
+        }
+    }
+
+    /** A merged collection; any other value (a reference, a plain list) replaces the parent's. */
+    private static boolean mergeEnabled(Object value) {
+        try {
+            return Boolean.TRUE.equals(value.getClass().getMethod("isMergeEnabled").invoke(value));
+        } catch (ReflectiveOperationException notMergeable) {
+            return false;
         }
     }
 

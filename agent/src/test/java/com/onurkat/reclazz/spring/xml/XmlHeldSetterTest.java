@@ -123,4 +123,26 @@ class XmlHeldSetterTest {
             StatusReporter.removeListener(listener);
         }
     }
+    @Test void aFileSavedBeforeItsJavaIsTriedAgainWhenTheClassIsReloadedLater() throws Exception {
+        Path xml = save.write("service-spring.xml", bean("<property name='name' value='a'/>"));
+        var context = save.context(xml);
+        var reloader = new SpringXmlReloader(platform(context));
+        List<String> events = new ArrayList<>();
+        StatusReporter.StatusListener listener = (level, message) -> events.add(level + ":" + message);
+        StatusReporter.addListener(listener);
+        try {
+            RestartLedger.clear();
+            save.write("service-spring.xml", bean("<property name='name' value='a'/><property name='greeting' value='g'/>"));
+            reloader.reloadLoaded(xml);
+            assertTrue(RestartLedger.digest().stream().anyMatch(line -> line.contains("greeting")), "no Java save yet: reported now");
+            events.clear();
+            reloader.classReady(Service.class.getName());
+            assertTrue(events.stream().anyMatch(e -> e.contains("service-spring.xml")), "the class arriving later retries the file: " + events);
+            events.clear();
+            reloader.classReady(Service.class.getName());
+            assertTrue(events.isEmpty(), "only once per failure: " + events);
+        } finally {
+            StatusReporter.removeListener(listener);
+        }
+    }
 }

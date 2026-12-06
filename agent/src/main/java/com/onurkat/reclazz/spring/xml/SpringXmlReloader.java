@@ -101,12 +101,17 @@ public final class SpringXmlReloader {
         if (hold.setter) RestartLedger.note(path.getFileName().toString(), "not applied: " + reason, path.toAbsolutePath().toString());
     }
 
+    /** Files whose property failed for a missing setter of a class, to try again when that class is reloaded. */
+    private final java.util.Map<String, java.util.Set<Path>> laterRetries = new java.util.LinkedHashMap<>();
+
     /** Retry when a missing class or setter in this save arrives; what is still missing is held again. */
     public synchronized void classReady(String className) {
-        var ready = pendingClasses.entrySet().stream()
+        var ready = new java.util.ArrayList<>(pendingClasses.entrySet().stream()
                 // Each arrival retries the file: a hold that never resolves must not block the others.
                 .filter(entry -> entry.getValue().names.remove(className))
-                .map(java.util.Map.Entry::getKey).toList();
+                .map(java.util.Map.Entry::getKey).toList());
+        var later = laterRetries.remove(className);
+        if (later != null) for (Path path : later) if (!ready.contains(path)) ready.add(path);
         String previous = retryingClass;
         try {
             retryingClass = className;
@@ -458,7 +463,10 @@ public final class SpringXmlReloader {
             // just matched. Notes from steps after publication (an OCC cache refresh) stay.
             var declared = new java.util.HashSet<String>();
             for (var change : changes) {
-                for (String name : SpringReflection.getBeanDefinitionNames(change.temporary)) declared.add("bean " + name + ":");
+                for (String name : SpringReflection.getBeanDefinitionNames(change.temporary)) {
+                    declared.add("bean " + name + ":");
+                    declared.add("bean " + name + ".");
+                }
                 var aliases = com.onurkat.reclazz.platform.SpringXmlAliases.snapshot(change.temporary, xmlPath);
                 if (aliases != null) for (String alias : aliases.keySet()) declared.add("bean alias '" + alias + "':");
             }
@@ -601,7 +609,12 @@ public final class SpringXmlReloader {
                         if (SapFieldSetRefresher.isMapping(singleton)) changedMappings.add(singleton);
                         applied++;
                     } catch (Exception e) {
-                        if (e instanceof XmlNativePropertyBinding.MissingReferenceSetter missing
+                        // Without a Java save behind it the property is reported now, and the file is
+                        // tried again if that class is reloaded later with the setter.
+                        if (e instanceof XmlNativePropertyBinding.MissingReferenceSetter missing && !missing.expected
+                                && !missing.owner.getName().equals(retryingClass))
+                            laterRetries.computeIfAbsent(missing.owner.getName(), unused -> new java.util.LinkedHashSet<>()).add(save.xmlPath);
+                        if (e instanceof XmlNativePropertyBinding.MissingReferenceSetter missing && missing.expected
                                 && awaitClass(save.xmlPath, missing.owner.getName())) {
                             pendingClasses.get(save.xmlPath).setter = true;
                             pendingClasses.get(save.xmlPath).properties.add(change.beanName + "." + change.propertyName);

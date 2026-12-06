@@ -116,7 +116,20 @@ final class XmlSafetyClassifier {
                 continue;
             }
 
-            collectPropertyChanges(liveFactory, beanName, liveBd, newBd, out, rawProperties);
+            int collected = out.propertyChanges.size();
+            if (collectPropertyChanges(liveFactory, beanName, liveBd, newBd, out, rawProperties)) {
+                // A restart builds the bean without the removed property; so does creating it again
+                // from the saved definition. The setter edits collected for it are part of that.
+                try {
+                    var replacement = XmlBeanRecreator.prepare(liveFactory, tempFactory, beanName, liveBd, newBd, xmlPath);
+                    out.propertyChanges.subList(collected, out.propertyChanges.size()).clear();
+                    if (replacement != null) out.recreated.add(replacement);
+                } catch (Exception | LinkageError refused) {
+                    out.unsafe.add(new BeanDefinitionDiff.UnsafeChange(beanName,
+                            "<property> removed, and the bean cannot be created again live ("
+                                    + SpringReflection.rootCause(refused) + "); it keeps the old value until restart"));
+                }
+            }
         }
 
         detectRemovals(liveFactory, xmlPath, newNameSet, out);
@@ -239,15 +252,23 @@ final class XmlSafetyClassifier {
         return null;
     }
 
-    private static void collectPropertyChanges(Object liveFactory, String beanName, Object liveBd, Object newBd,
+    /** Collects setter edits; true when a property was removed, which a setter cannot undo. */
+    private static boolean collectPropertyChanges(Object liveFactory, String beanName, Object liveBd, Object newBd,
                                                 BeanDefinitionDiff out, Map<Object, Object[]> rawProperties) {
         Object[] newPvs = SpringReflection.getPropertyValueArray(SpringReflection.getPropertyValues(newBd));
         Object[] livePvs = rawProperties.get(liveBd);
         if (livePvs == null) livePvs = SpringReflection.getPropertyValueArray(SpringReflection.getPropertyValues(liveBd));
 
         Map<String, Object> liveByName = new HashMap<>();
+        Set<String> postProcessed = new HashSet<>();
+        boolean overrides = propertyOverrides(liveFactory);
         for (Object pv : livePvs) {
-            liveByName.put(SpringReflection.getPropertyName(pv), SpringReflection.getPropertyValue(pv));
+            Object value = SpringReflection.getPropertyValue(pv);
+            // XML gives a property a TypedStringValue, a reference or a managed collection; a plain
+            // String was put there by a post-processor at startup (PropertyOverrideConfigurer), which
+            // a restart applies again over whatever the XML says.
+            if (overrides && value instanceof String) { postProcessed.add(SpringReflection.getPropertyName(pv)); continue; }
+            liveByName.put(SpringReflection.getPropertyName(pv), value);
         }
 
         Set<String> newNames = new HashSet<>();
@@ -258,6 +279,7 @@ final class XmlSafetyClassifier {
             for (Object pv : newPvs) {
                 String name = SpringReflection.getPropertyName(pv);
                 newNames.add(name);
+                if (postProcessed.contains(name)) continue;
                 Object newRaw = SpringReflection.getPropertyValue(pv);
                 Object liveRaw = liveByName.get(name);
                 if (!comparator.same(liveRaw, newRaw, applicationLoader))
@@ -270,7 +292,7 @@ final class XmlSafetyClassifier {
             out.unsafe.add(new BeanDefinitionDiff.UnsafeChange(beanName,
                     "cannot safely compare/apply raw property values; restart required, bean and definition were not updated: "
                             + SpringReflection.rootCause(failure)));
-            return;
+            return false;
         }
         // A bean that extends this one with parent= and does not set the property itself got the
         // old value at startup and would get the new one at a restart; it is not updated here.
@@ -282,16 +304,29 @@ final class XmlSafetyClassifier {
             if (inheritor != null) {
                 out.unsafe.add(new BeanDefinitionDiff.UnsafeChange(beanName, inheritor
                         + "; restart required, bean and definition were not updated"));
-                return;
+                return false;
             }
         }
         out.propertyChanges.addAll(pending);
+        // A removed property cannot be applied by a setter: do not guess the bean's default.
+        return !newNames.containsAll(liveByName.keySet());
+    }
 
-        if (!newNames.containsAll(liveByName.keySet())) {
-            // Removal requires restart even when other properties were edited
-            // or added. Keep the removed value; do not guess its default.
-            out.unsafe.add(new BeanDefinitionDiff.UnsafeChange(
-                    beanName, "<property> removed, live instance keeps old value until restart"));
+    /**
+     * Whether a PropertyOverrideConfigurer (as {@code <context:property-override>} declares) is in
+     * this factory: it sets plain String property values on definitions at startup, over the XML.
+     */
+    static boolean propertyOverrides(Object factory) {
+        try {
+            ClassLoader loader = (ClassLoader) factory.getClass().getMethod("getBeanClassLoader").invoke(factory);
+            Class<?> configurer = Class.forName("org.springframework.beans.factory.config.PropertyOverrideConfigurer", false, factory.getClass().getClassLoader());
+            for (String name : SpringReflection.getBeanDefinitionNames(factory)) {
+                String type = SpringReflection.getBeanClassName(SpringReflection.getBeanDefinition(factory, name));
+                if (type != null && configurer.isAssignableFrom(Class.forName(type, false, loader))) return true;
+            }
+            return false;
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError unknown) {
+            return false;
         }
     }
 

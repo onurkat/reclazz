@@ -3,6 +3,8 @@ RESTART	project: drop the service override
 LIVE	project: value on a bean with a platform parent
 LIVE	project: list on a bean with a platform parent
 RESTART	project: merged list add
+RESTART	project: remove a property of a bean the web context holds
+RESTART	project: remove a property of a bean with a platform parent
 RESTART	project: add a step
 RESTART	project: class of a bean with a platform parent
 RESTART	platform: value a project child inherits

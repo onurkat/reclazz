@@ -55,6 +55,7 @@ final class XmlBeanRecreator {
         detachValues(candidate);
         call(candidate,"setBeanClassName",String.class,SpringReflection.getBeanClassName(candidate));
         resolvePlaceholders(factory,candidate);
+        if(XmlSafetyClassifier.propertyOverrides(factory)) carryPostProcessed(old,candidate);
         shape(old); shape(candidate);
         boolean changedClass = changesClass(old,candidate);
         if (changedClass) {
@@ -157,6 +158,18 @@ final class XmlBeanRecreator {
             properties.put((String)call(pv,"getName"),Arrays.asList(raw(call(pv,"getValue")),call(pv,"isOptional")));
         out.add(properties); return out;
     }
+    /**
+     * A property a post-processor set on the definition at startup (a plain String value, as
+     * PropertyOverrideConfigurer leaves it; XML never does) is set again on the new definition,
+     * as a restart would set it again over the XML.
+     */
+    private static void carryPostProcessed(Object old,Object candidate) throws Exception {
+        Object target=call(candidate,"getPropertyValues");
+        for(Object pv:SpringReflection.getPropertyValueArray(call(old,"getPropertyValues")))
+            if(SpringReflection.getPropertyValue(pv) instanceof String)
+                call(target,"addPropertyValue",pv.getClass(),pv.getClass().getConstructor(pv.getClass()).newInstance(pv));
+    }
+
     private static Object argument(Object holder) throws Exception {
         return Arrays.asList(call(holder,"getName"),call(holder,"getType"),raw(call(holder,"getValue")));
     }
@@ -166,7 +179,19 @@ final class XmlBeanRecreator {
             return Arrays.asList("typed",call(value,"getValue"),call(value,"getTargetTypeName"));
         if(value.getClass().getName().equals("org.springframework.beans.factory.config.RuntimeBeanReference"))
             return Arrays.asList("ref",call(value,"getBeanName"),call(value,"isToParent"));
-        throw new IllegalArgumentException("only scalar values and bean references are supported in recreated XML definitions");
+        // Spring's managed collections of the above, as XML <list>, <set> and <map> declare them.
+        String type=value.getClass().getName();
+        if(type.equals("org.springframework.beans.factory.support.ManagedList")||type.equals("org.springframework.beans.factory.support.ManagedSet")) {
+            List<Object> items=new ArrayList<>();
+            for(Object item:(Collection<?>)value) items.add(raw(item));
+            return Arrays.asList(type,call(value,"isMergeEnabled"),call(value,"getElementTypeName"),items);
+        }
+        if(type.equals("org.springframework.beans.factory.support.ManagedMap")) {
+            List<Object> entries=new ArrayList<>();
+            for(var entry:((Map<?,?>)value).entrySet()) entries.add(Arrays.asList(raw(entry.getKey()),raw(entry.getValue())));
+            return Arrays.asList(type,call(value,"isMergeEnabled"),call(value,"getKeyTypeName"),call(value,"getValueTypeName"),entries);
+        }
+        throw new IllegalArgumentException("only scalar values, bean references and collections of them are supported in recreated XML definitions");
     }
 
     private static void detachValues(Object bd) throws Exception {
@@ -186,6 +211,26 @@ final class XmlBeanRecreator {
             String type=(String)call(value,"getTargetTypeName");
             return type==null ? value.getClass().getConstructor(String.class).newInstance(call(value,"getValue"))
                     : value.getClass().getConstructor(String.class,String.class).newInstance(call(value,"getValue"),type);
+        }
+        // A fresh managed collection with detached elements: the candidate must not share what the
+        // placeholder visitor rewrites with the parsed definition.
+        String type=value==null ? "" : value.getClass().getName();
+        if(type.equals("org.springframework.beans.factory.support.ManagedList")||type.equals("org.springframework.beans.factory.support.ManagedSet")) {
+            @SuppressWarnings("unchecked") Collection<Object> copy=(Collection<Object>)value.getClass().getConstructor().newInstance();
+            for(Object item:(Collection<?>)value) copy.add(detached(item));
+            call(copy,"setMergeEnabled",boolean.class,call(value,"isMergeEnabled"));
+            call(copy,"setElementTypeName",String.class,call(value,"getElementTypeName"));
+            call(copy,"setSource",Object.class,call(value,"getSource"));
+            return copy;
+        }
+        if(type.equals("org.springframework.beans.factory.support.ManagedMap")) {
+            @SuppressWarnings("unchecked") Map<Object,Object> copy=(Map<Object,Object>)value.getClass().getConstructor().newInstance();
+            for(var entry:((Map<?,?>)value).entrySet()) copy.put(detached(entry.getKey()),detached(entry.getValue()));
+            call(copy,"setMergeEnabled",boolean.class,call(value,"isMergeEnabled"));
+            call(copy,"setKeyTypeName",String.class,call(value,"getKeyTypeName"));
+            call(copy,"setValueTypeName",String.class,call(value,"getValueTypeName"));
+            call(copy,"setSource",Object.class,call(value,"getSource"));
+            return copy;
         }
         return value;
     }
@@ -320,6 +365,23 @@ final class XmlBeanRecreator {
         return Object.class;
     }
 
+    /** Whether {@code child}'s parent chain reaches {@code ancestor}. */
+    private static boolean seesThrough(Object child,Object ancestor) {
+        Set<Object> seen=Collections.newSetFromMap(new IdentityHashMap<>());
+        Object current=child;
+        while(current!=null && seen.add(current)) {
+            if(current==ancestor) return true;
+            try {
+                Object parent=current.getClass().getMethod("getParentBeanFactory").invoke(current);
+                if(parent!=null && com.onurkat.reclazz.util.Reflect.findMethod(parent.getClass(),"getSingletonNames")==null
+                        && com.onurkat.reclazz.util.Reflect.findMethod(parent.getClass(),"getBeanFactory")!=null)
+                    parent=parent.getClass().getMethod("getBeanFactory").invoke(parent);
+                current=parent;
+            } catch(ReflectiveOperationException|RuntimeException unreadable) { return false; }
+        }
+        return false;
+    }
+
     static void checkExternalHolders(Object factory,Map<String,Object> originals) throws Exception {
         require(links(factory,originals,Set.of(),Map.of()).isEmpty(),"live holder in a child context");
     }
@@ -371,6 +433,13 @@ final class XmlBeanRecreator {
                 require(links.stream().anyMatch(link->link.holder==holder && link.list!=null && link.previous==old),
                         "list holder "+entry.getKey()+" would keep the previous "+root);
             }
+        }
+        // A bean of a child context (a web controller holding a core facade) that holds one of these
+        // would keep the old instance: Spring records that dependency in the child factory only.
+        for(Object context:com.onurkat.reclazz.platform.ApplicationContextHolder.getAllContexts()) {
+            Object other=SpringReflection.getBeanFactory(context);
+            if(other==null || other==factory || !seesThrough(other,factory)) continue;
+            checkExternalHolders(other,oldInstances);
         }
         return new Graph(roots, oldInstances, links, changedTypes, products, kept);
     }

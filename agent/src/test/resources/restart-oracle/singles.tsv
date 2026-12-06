@@ -2,8 +2,8 @@ LIVE	value
 LIVE	int value
 LIVE	ref retarget
 LIVE	interface ref retarget
-RESTART	remove value property
-RESTART	remove ref property
+LIVE	remove value property
+LIVE	remove ref property
 LIVE	list add
 LIVE	list remove
 LIVE	list reorder
@@ -20,18 +20,21 @@ LIVE	add holder bean
 RESTART	remove unused bean
 RESTART	rename unused bean
 RESTART	class swap to subclass
-RESTART	class swap of service
+LIVE	class swap of service
 RESTART	class swap to sibling type
 LIVE	constructor value
 LIVE	constructor ref
 LIVE	alias retarget
 LIVE	alias add
 RESTART	scope to prototype
-LIVE	lazy off
+RESTART	lazy off
 RESTART	lazy on
 RESTART	depends-on add
 LIVE	init-method bean value
 LIVE	init-method removed
 LIVE	inner bean value
 LIVE	inner bean to ref
+LIVE	drop from a list and delete the bean
+LIVE	edit an overridden property
+LIVE	remove a property next to an overridden one
 LIVE	bean declared later in file

@@ -126,6 +126,7 @@ final class XmlBeanRemoval {
     /** {@code full} runs the consumer scans; under the lock only what can change meanwhile is checked again. */
     private static void requireUnused(Entry entry, String name, boolean full) throws Exception {
         Object factory = entry.owner.factory;
+        pruneStaleDependents(factory, name, SpringReflection.getExistingSingleton(factory, name));
         require(SpringReflection.getBeanDefinition(factory, name) == entry.definition, "definition changed during the save");
         require(!Boolean.TRUE.equals(call(factory, "isCurrentlyInCreation", name)), "bean is being created");
         Object instance = SpringReflection.getExistingSingleton(factory, name);
@@ -137,6 +138,99 @@ final class XmlBeanRemoval {
                 "bean has been created or is being created");
         require(((String[])call(factory, "getDependentBeans", name)).length == 0
                 && ((String[])call(factory, "getAliases", name)).length == 0, "bean has dependents or aliases");
+    }
+
+    /**
+     * Spring never forgets a dependency edge. A bean whose list this same save edited to drop the
+     * removed bean (a converter and the populator deleted with it) is still recorded as its
+     * dependent. Such an edge is taken out when the dependent's definition no longer names the
+     * bean anywhere and its object holds no reference to it; any other dependent still counts.
+     */
+    private static void pruneStaleDependents(Object factory, String name, Object instance) throws Exception {
+        for (String dependent : (String[]) call(factory, "getDependentBeans", name)) {
+            if (!Boolean.TRUE.equals(call(factory, "containsBeanDefinition", dependent))) continue;
+            // Raw definitions up the parent chain: a created bean's cached merged definition still
+            // shows the values it had before this save edited it.
+            boolean named = false;
+            Object definition = SpringReflection.getBeanDefinition(factory, dependent);
+            for (int depth = 0; definition != null && depth < 32 && !named; depth++) {
+                named = names(factory, definition, name);
+                String parent = SpringReflection.getParentName(definition);
+                definition = parent == null ? null : SpringReflection.getBeanDefinition(factory, parent);
+                if (parent != null && definition == null) named = true; // a parent elsewhere: not provable here
+            }
+            if (named) continue;
+            // Only a created dependent whose object provably holds nothing of it; an edge Spring
+            // recorded for a dependent that was never created is not explained by its definition.
+            Object holder = SpringReflection.getExistingSingleton(factory, dependent);
+            if (holder == null || instance == null || holds(holder, instance)) continue;
+            unregister(factory, name, dependent);
+        }
+    }
+
+    private static boolean names(Object factory, Object definition, String name) throws Exception {
+        String[] dependsOn = (String[]) call(definition, "getDependsOn");
+        if (dependsOn != null) for (String d : dependsOn) if (name.equals(call(factory, "canonicalName", d))) return true;
+        Object factoryBean = call(definition, "getFactoryBeanName");
+        if (factoryBean instanceof String bean && name.equals(call(factory, "canonicalName", bean))) return true;
+        for (Object pv : SpringReflection.getPropertyValueArray(SpringReflection.getPropertyValues(definition)))
+            if (mentions(factory, SpringReflection.getPropertyValue(pv), name)) return true;
+        Object arguments = call(definition, "getConstructorArgumentValues");
+        for (Object holder : ((Map<?, ?>) call(arguments, "getIndexedArgumentValues")).values())
+            if (mentions(factory, call(holder, "getValue"), name)) return true;
+        for (Object holder : (List<?>) call(arguments, "getGenericArgumentValues"))
+            if (mentions(factory, call(holder, "getValue"), name)) return true;
+        return false;
+    }
+
+    /** Whether a raw definition value refers to the bean; anything unrecognised counts as a reference. */
+    private static boolean mentions(Object factory, Object value, String name) throws Exception {
+        if (value == null || value instanceof String || value instanceof Number || value instanceof Boolean) return false;
+        String type = value.getClass().getName();
+        if (type.equals("org.springframework.beans.factory.config.TypedStringValue")) return false;
+        if (type.equals("org.springframework.beans.factory.config.RuntimeBeanReference")
+                || type.equals("org.springframework.beans.factory.config.RuntimeBeanNameReference")) {
+            String target = (String) call(value, "getBeanName");
+            return name.equals(call(factory, "canonicalName", target.startsWith("&") ? target.substring(1) : target));
+        }
+        if (value instanceof Collection<?> items) { for (Object item : items) if (mentions(factory, item, name)) return true; return false; }
+        if (value instanceof Map<?, ?> map) {
+            for (var e : map.entrySet()) if (mentions(factory, e.getKey(), name) || mentions(factory, e.getValue(), name)) return true;
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean holds(Object holder, Object instance) throws IllegalAccessException {
+        for (Class<?> c = holder.getClass(); c != null && c != Object.class; c = c.getSuperclass())
+            for (java.lang.reflect.Field field : c.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(field.getModifiers()) || field.getType().isPrimitive()) continue;
+                if (!field.trySetAccessible()) return true;
+                Object value = field.get(holder);
+                if (value == instance) return true;
+                if (value instanceof Collection<?> items && items.stream().anyMatch(v -> v == instance)) return true;
+                if (value instanceof Map<?, ?> map && (map.keySet().stream().anyMatch(v -> v == instance) || map.values().stream().anyMatch(v -> v == instance))) return true;
+                if (value instanceof Object[] array && Arrays.stream(array).anyMatch(v -> v == instance)) return true;
+            }
+        return false;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void unregister(Object factory, String name, String dependent) throws ReflectiveOperationException {
+        Map<String, Set<String>> dependents = null, dependencies = null;
+        for (Class<?> c = factory.getClass(); c != null && (dependents == null || dependencies == null); c = c.getSuperclass()) {
+            for (java.lang.reflect.Field field : c.getDeclaredFields()) {
+                if (field.getName().equals("dependentBeanMap") && field.trySetAccessible()) dependents = (Map<String, Set<String>>) field.get(factory);
+                if (field.getName().equals("dependenciesForBeanMap") && field.trySetAccessible()) dependencies = (Map<String, Set<String>>) field.get(factory);
+            }
+        }
+        if (dependents == null || dependencies == null) return;
+        synchronized (dependents) {
+            Set<String> set = dependents.get(name);
+            if (set != null) set.remove(dependent);
+            Set<String> back = dependencies.get(dependent);
+            if (back != null) back.remove(name);
+        }
     }
 
     /**

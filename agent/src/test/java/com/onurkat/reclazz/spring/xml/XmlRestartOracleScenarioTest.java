@@ -39,7 +39,10 @@ class XmlRestartOracleScenarioTest {
         Bean holder = project.add(new Bean("projectHolder", null)); holder.parent = "stepsTemplate";
         holder.prop("steps", new ListV(new ArrayList<>(List.of(ref("projectStep"))), true));
 
+        project.add(new Bean("projectFacade", Service.class)).prop("name", lit("facade")).prop("count", lit(3));
+
         World web = new World();
+        web.add(new Bean("webController", ServiceUser.class)).prop("service", ref("projectFacade"));
         web.add(new Bean("webUser", ServiceUser.class)).prop("service", ref("service"));
         web.add(new Bean("webHolder", ListHolder.class)).prop("steps", list("productStep", "projectStep"));
         web.add(new Bean("webRegistry", Registry.class));
@@ -58,6 +61,8 @@ class XmlRestartOracleScenarioTest {
         e.put("project: value on a bean with a platform parent", s -> project(s).bean("projectService").prop("name", lit("project")));
         e.put("project: list on a bean with a platform parent", s -> project(s).bean("projectService").prop("steps", list("projectStep")));
         e.put("project: merged list add", s -> ((ListV) project(s).bean("projectHolder").props.get("steps")).items().add(ref("productStep")));
+        e.put("project: remove a property of a bean the web context holds", s -> project(s).bean("projectFacade").props.remove("count"));
+        e.put("project: remove a property of a bean with a platform parent", s -> project(s).bean("projectService").props.remove("count"));
         e.put("project: add a step", s -> project(s).add(new Bean("extraStep", StepA.class)).prop("label", lit("extra")));
         e.put("project: class of a bean with a platform parent", s -> project(s).bean("projectService").cls = Service.class.getName());
         e.put("platform: value a project child inherits", s -> platform(s).bean("defaultService").prop("name", lit("platform2")));
@@ -110,6 +115,38 @@ class XmlRestartOracleScenarioTest {
 
     @Test void everyPairOfScenarioEditsAppliesAsARestartWouldOrReportsTheRestart() throws Exception {
         check(runAll(true), "scenario-pairs");
+    }
+
+    /**
+     * Saves of three to five edits at once, drawn with fixed seeds so a failure reproduces. Only
+     * silent differences fail here; the inventory of these is not kept.
+     */
+    @Test void randomGroupsOfEditsSavedTogetherNeverDifferSilently() throws Exception {
+        var edits = new ArrayList<>(edits().entrySet());
+        List<String> diverged = new ArrayList<>();
+        int runs = 0;
+        for (long seed = 1; seed <= 150; seed++) {
+            Random random = new Random(seed);
+            int size = 3 + random.nextInt(3);
+            List<Map.Entry<String, Consumer<Scenario>>> group = new ArrayList<>(edits);
+            Collections.shuffle(group, random);
+            group = group.subList(0, size);
+            Scenario after = scenario();
+            try { for (var e : group) e.getValue().accept(after); }
+            catch (RuntimeException conflicting) { continue; }
+            var save = new XmlAliasDiagnosticsTest();
+            save.tmp = Files.createDirectories(tmp.resolve("random" + seed));
+            save.annotationProcessing = true;
+            save.reset();
+            try {
+                Outcome outcome = RestartOracle.run(save, scenario(), after);
+                runs++;
+                if (outcome.verdict() == Verdict.DIVERGED)
+                    diverged.add("seed " + seed + ": " + group.stream().map(Map.Entry::getKey).toList() + " -> " + outcome.describe());
+            } finally { save.close(); }
+        }
+        System.out.println("[restart-oracle] random groups: " + runs);
+        assertTrue(diverged.isEmpty(), diverged.size() + " silent differences from a restart:\n" + String.join("\n\n", diverged));
     }
 
     private void check(List<Case> cases, String kind) throws Exception {

@@ -4,8 +4,8 @@ LIVE	converter list replace
 LIVE	populator value
 RESTART	populator class swap
 RESTART	held populator class swap
-LIVE	modify add retarget
-LIVE	modify removed
+RESTART	modify add retarget
+RESTART	modify removed
 RESTART	modify added
 LIVE	merge add retarget
 LIVE	merge position
@@ -24,8 +24,8 @@ LIVE	converter list add + converter list replace
 LIVE	converter list add + populator value
 RESTART	converter list add + populator class swap
 RESTART	converter list add + held populator class swap
-LIVE	converter list add + modify add retarget
-LIVE	converter list add + modify removed
+RESTART	converter list add + modify add retarget
+RESTART	converter list add + modify removed
 RESTART	converter list add + modify added
 LIVE	converter list add + merge add retarget
 LIVE	converter list add + merge position
@@ -43,8 +43,8 @@ RESTART	converter list add + converter target class
 LIVE	converter list replace + populator value
 RESTART	converter list replace + populator class swap
 RESTART	converter list replace + held populator class swap
-LIVE	converter list replace + modify add retarget
-LIVE	converter list replace + modify removed
+RESTART	converter list replace + modify add retarget
+RESTART	converter list replace + modify removed
 RESTART	converter list replace + modify added
 LIVE	converter list replace + merge add retarget
 LIVE	converter list replace + merge position
@@ -61,8 +61,8 @@ LIVE	converter list replace + facade converter retarget
 RESTART	converter list replace + converter target class
 RESTART	populator value + populator class swap
 RESTART	populator value + held populator class swap
-LIVE	populator value + modify add retarget
-LIVE	populator value + modify removed
+RESTART	populator value + modify add retarget
+RESTART	populator value + modify removed
 RESTART	populator value + modify added
 LIVE	populator value + merge add retarget
 LIVE	populator value + merge position
@@ -110,34 +110,34 @@ RESTART	held populator class swap + add populator
 RESTART	held populator class swap + remove unused populator
 RESTART	held populator class swap + facade converter retarget
 RESTART	held populator class swap + converter target class
-LIVE	modify add retarget + modify removed
+RESTART	modify add retarget + modify removed
 RESTART	modify add retarget + modify added
-LIVE	modify add retarget + merge add retarget
-LIVE	modify add retarget + merge position
-LIVE	modify add retarget + merge removed
+RESTART	modify add retarget + merge add retarget
+RESTART	modify add retarget + merge position
+RESTART	modify add retarget + merge removed
 RESTART	modify add retarget + merge added
 RESTART	modify add retarget + base converter list add
-LIVE	modify add retarget + child converter merged list add
-LIVE	modify add retarget + alias retarget
+RESTART	modify add retarget + child converter merged list add
+RESTART	modify add retarget + alias retarget
 RESTART	modify add retarget + configurable map add
 RESTART	modify add retarget + modification add retarget
-LIVE	modify add retarget + add populator
-LIVE	modify add retarget + remove unused populator
-LIVE	modify add retarget + facade converter retarget
+RESTART	modify add retarget + add populator
+RESTART	modify add retarget + remove unused populator
+RESTART	modify add retarget + facade converter retarget
 RESTART	modify add retarget + converter target class
 RESTART	modify removed + modify added
-LIVE	modify removed + merge add retarget
-LIVE	modify removed + merge position
-LIVE	modify removed + merge removed
+RESTART	modify removed + merge add retarget
+RESTART	modify removed + merge position
+RESTART	modify removed + merge removed
 RESTART	modify removed + merge added
 RESTART	modify removed + base converter list add
-LIVE	modify removed + child converter merged list add
-LIVE	modify removed + alias retarget
+RESTART	modify removed + child converter merged list add
+RESTART	modify removed + alias retarget
 RESTART	modify removed + configurable map add
 RESTART	modify removed + modification add retarget
-LIVE	modify removed + add populator
-LIVE	modify removed + remove unused populator
-LIVE	modify removed + facade converter retarget
+RESTART	modify removed + add populator
+RESTART	modify removed + remove unused populator
+RESTART	modify removed + facade converter retarget
 RESTART	modify removed + converter target class
 RESTART	modify added + merge add retarget
 RESTART	modify added + merge position

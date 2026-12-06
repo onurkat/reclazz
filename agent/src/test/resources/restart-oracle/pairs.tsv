@@ -2,8 +2,8 @@ LIVE	value
 LIVE	int value
 LIVE	ref retarget
 LIVE	interface ref retarget
-RESTART	remove value property
-RESTART	remove ref property
+LIVE	remove value property
+LIVE	remove ref property
 LIVE	list add
 LIVE	list remove
 LIVE	list reorder
@@ -20,26 +20,29 @@ LIVE	add holder bean
 RESTART	remove unused bean
 RESTART	rename unused bean
 RESTART	class swap to subclass
-RESTART	class swap of service
+LIVE	class swap of service
 RESTART	class swap to sibling type
 LIVE	constructor value
 LIVE	constructor ref
 LIVE	alias retarget
 LIVE	alias add
 RESTART	scope to prototype
-LIVE	lazy off
+RESTART	lazy off
 RESTART	lazy on
 RESTART	depends-on add
 LIVE	init-method bean value
 LIVE	init-method removed
 LIVE	inner bean value
 LIVE	inner bean to ref
+LIVE	drop from a list and delete the bean
+LIVE	edit an overridden property
+LIVE	remove a property next to an overridden one
 LIVE	bean declared later in file
 LIVE	value + int value
 LIVE	value + ref retarget
 LIVE	value + interface ref retarget
-RESTART	value + remove value property
-RESTART	value + remove ref property
+LIVE	value + remove value property
+LIVE	value + remove ref property
 LIVE	value + list add
 LIVE	value + list remove
 LIVE	value + list reorder
@@ -63,18 +66,21 @@ LIVE	value + constructor ref
 LIVE	value + alias retarget
 LIVE	value + alias add
 RESTART	value + scope to prototype
-LIVE	value + lazy off
+RESTART	value + lazy off
 RESTART	value + lazy on
 RESTART	value + depends-on add
 LIVE	value + init-method bean value
 LIVE	value + init-method removed
 LIVE	value + inner bean value
 LIVE	value + inner bean to ref
+LIVE	value + drop from a list and delete the bean
+LIVE	value + edit an overridden property
+LIVE	value + remove a property next to an overridden one
 LIVE	value + bean declared later in file
 LIVE	int value + ref retarget
 LIVE	int value + interface ref retarget
-RESTART	int value + remove value property
-RESTART	int value + remove ref property
+LIVE	int value + remove value property
+LIVE	int value + remove ref property
 LIVE	int value + list add
 LIVE	int value + list remove
 LIVE	int value + list reorder
@@ -98,17 +104,20 @@ LIVE	int value + constructor ref
 LIVE	int value + alias retarget
 LIVE	int value + alias add
 RESTART	int value + scope to prototype
-LIVE	int value + lazy off
+RESTART	int value + lazy off
 RESTART	int value + lazy on
 RESTART	int value + depends-on add
 LIVE	int value + init-method bean value
 LIVE	int value + init-method removed
 LIVE	int value + inner bean value
 LIVE	int value + inner bean to ref
+LIVE	int value + drop from a list and delete the bean
+LIVE	int value + edit an overridden property
+LIVE	int value + remove a property next to an overridden one
 LIVE	int value + bean declared later in file
 LIVE	ref retarget + interface ref retarget
-RESTART	ref retarget + remove value property
-RESTART	ref retarget + remove ref property
+LIVE	ref retarget + remove value property
+LIVE	ref retarget + remove ref property
 LIVE	ref retarget + list add
 LIVE	ref retarget + list remove
 LIVE	ref retarget + list reorder
@@ -132,16 +141,19 @@ LIVE	ref retarget + constructor ref
 LIVE	ref retarget + alias retarget
 LIVE	ref retarget + alias add
 RESTART	ref retarget + scope to prototype
-LIVE	ref retarget + lazy off
+RESTART	ref retarget + lazy off
 RESTART	ref retarget + lazy on
 RESTART	ref retarget + depends-on add
 LIVE	ref retarget + init-method bean value
 LIVE	ref retarget + init-method removed
 LIVE	ref retarget + inner bean value
 LIVE	ref retarget + inner bean to ref
+LIVE	ref retarget + drop from a list and delete the bean
+LIVE	ref retarget + edit an overridden property
+LIVE	ref retarget + remove a property next to an overridden one
 LIVE	ref retarget + bean declared later in file
-RESTART	interface ref retarget + remove value property
-RESTART	interface ref retarget + remove ref property
+LIVE	interface ref retarget + remove value property
+LIVE	interface ref retarget + remove ref property
 LIVE	interface ref retarget + list add
 LIVE	interface ref retarget + list remove
 LIVE	interface ref retarget + list reorder
@@ -165,77 +177,86 @@ LIVE	interface ref retarget + constructor ref
 LIVE	interface ref retarget + alias retarget
 LIVE	interface ref retarget + alias add
 RESTART	interface ref retarget + scope to prototype
-LIVE	interface ref retarget + lazy off
+RESTART	interface ref retarget + lazy off
 RESTART	interface ref retarget + lazy on
 RESTART	interface ref retarget + depends-on add
 LIVE	interface ref retarget + init-method bean value
 LIVE	interface ref retarget + init-method removed
 LIVE	interface ref retarget + inner bean value
 LIVE	interface ref retarget + inner bean to ref
+LIVE	interface ref retarget + drop from a list and delete the bean
+LIVE	interface ref retarget + edit an overridden property
+LIVE	interface ref retarget + remove a property next to an overridden one
 LIVE	interface ref retarget + bean declared later in file
-RESTART	remove value property + remove ref property
-RESTART	remove value property + list add
-RESTART	remove value property + list remove
-RESTART	remove value property + list reorder
-RESTART	remove value property + map add
-RESTART	remove value property + map remove
-RESTART	remove value property + holder list add
+LIVE	remove value property + remove ref property
+LIVE	remove value property + list add
+LIVE	remove value property + list remove
+LIVE	remove value property + list reorder
+LIVE	remove value property + map add
+LIVE	remove value property + map remove
+LIVE	remove value property + holder list add
 RESTART	remove value property + init holder list add
 RESTART	remove value property + postconstruct holder list add
 RESTART	remove value property + factory list add
 RESTART	remove value property + merged child list add
 RESTART	remove value property + parent template list add
 RESTART	remove value property + add bean
-RESTART	remove value property + add holder bean
+LIVE	remove value property + add holder bean
 RESTART	remove value property + remove unused bean
 RESTART	remove value property + rename unused bean
 RESTART	remove value property + class swap to subclass
 RESTART	remove value property + class swap of service
 RESTART	remove value property + class swap to sibling type
-RESTART	remove value property + constructor value
-RESTART	remove value property + constructor ref
-RESTART	remove value property + alias retarget
-RESTART	remove value property + alias add
+LIVE	remove value property + constructor value
+LIVE	remove value property + constructor ref
+LIVE	remove value property + alias retarget
+LIVE	remove value property + alias add
 RESTART	remove value property + scope to prototype
 RESTART	remove value property + lazy off
 RESTART	remove value property + lazy on
 RESTART	remove value property + depends-on add
-RESTART	remove value property + init-method bean value
-RESTART	remove value property + init-method removed
-RESTART	remove value property + inner bean value
-RESTART	remove value property + inner bean to ref
-RESTART	remove value property + bean declared later in file
-RESTART	remove ref property + list add
-RESTART	remove ref property + list remove
-RESTART	remove ref property + list reorder
-RESTART	remove ref property + map add
-RESTART	remove ref property + map remove
-RESTART	remove ref property + holder list add
+LIVE	remove value property + init-method bean value
+LIVE	remove value property + init-method removed
+LIVE	remove value property + inner bean value
+LIVE	remove value property + inner bean to ref
+LIVE	remove value property + drop from a list and delete the bean
+LIVE	remove value property + edit an overridden property
+LIVE	remove value property + remove a property next to an overridden one
+LIVE	remove value property + bean declared later in file
+LIVE	remove ref property + list add
+LIVE	remove ref property + list remove
+LIVE	remove ref property + list reorder
+LIVE	remove ref property + map add
+LIVE	remove ref property + map remove
+LIVE	remove ref property + holder list add
 RESTART	remove ref property + init holder list add
 RESTART	remove ref property + postconstruct holder list add
 RESTART	remove ref property + factory list add
 RESTART	remove ref property + merged child list add
 RESTART	remove ref property + parent template list add
 RESTART	remove ref property + add bean
-RESTART	remove ref property + add holder bean
+LIVE	remove ref property + add holder bean
 RESTART	remove ref property + remove unused bean
 RESTART	remove ref property + rename unused bean
 RESTART	remove ref property + class swap to subclass
 RESTART	remove ref property + class swap of service
 RESTART	remove ref property + class swap to sibling type
-RESTART	remove ref property + constructor value
-RESTART	remove ref property + constructor ref
-RESTART	remove ref property + alias retarget
-RESTART	remove ref property + alias add
+LIVE	remove ref property + constructor value
+LIVE	remove ref property + constructor ref
+LIVE	remove ref property + alias retarget
+LIVE	remove ref property + alias add
 RESTART	remove ref property + scope to prototype
 RESTART	remove ref property + lazy off
 RESTART	remove ref property + lazy on
 RESTART	remove ref property + depends-on add
-RESTART	remove ref property + init-method bean value
-RESTART	remove ref property + init-method removed
-RESTART	remove ref property + inner bean value
-RESTART	remove ref property + inner bean to ref
-RESTART	remove ref property + bean declared later in file
+LIVE	remove ref property + init-method bean value
+LIVE	remove ref property + init-method removed
+LIVE	remove ref property + inner bean value
+LIVE	remove ref property + inner bean to ref
+LIVE	remove ref property + drop from a list and delete the bean
+LIVE	remove ref property + edit an overridden property
+LIVE	remove ref property + remove a property next to an overridden one
+LIVE	remove ref property + bean declared later in file
 LIVE	list add + list remove
 LIVE	list add + list reorder
 LIVE	list add + map add
@@ -258,13 +279,16 @@ LIVE	list add + constructor ref
 LIVE	list add + alias retarget
 LIVE	list add + alias add
 RESTART	list add + scope to prototype
-LIVE	list add + lazy off
+RESTART	list add + lazy off
 RESTART	list add + lazy on
 RESTART	list add + depends-on add
 LIVE	list add + init-method bean value
 LIVE	list add + init-method removed
 LIVE	list add + inner bean value
 LIVE	list add + inner bean to ref
+LIVE	list add + drop from a list and delete the bean
+LIVE	list add + edit an overridden property
+LIVE	list add + remove a property next to an overridden one
 LIVE	list add + bean declared later in file
 LIVE	list remove + list reorder
 LIVE	list remove + map add
@@ -287,13 +311,16 @@ LIVE	list remove + constructor ref
 LIVE	list remove + alias retarget
 LIVE	list remove + alias add
 RESTART	list remove + scope to prototype
-LIVE	list remove + lazy off
+RESTART	list remove + lazy off
 RESTART	list remove + lazy on
 RESTART	list remove + depends-on add
 LIVE	list remove + init-method bean value
 LIVE	list remove + init-method removed
 LIVE	list remove + inner bean value
 LIVE	list remove + inner bean to ref
+LIVE	list remove + drop from a list and delete the bean
+LIVE	list remove + edit an overridden property
+LIVE	list remove + remove a property next to an overridden one
 LIVE	list remove + bean declared later in file
 LIVE	list reorder + map add
 LIVE	list reorder + map remove
@@ -315,13 +342,16 @@ LIVE	list reorder + constructor ref
 LIVE	list reorder + alias retarget
 LIVE	list reorder + alias add
 RESTART	list reorder + scope to prototype
-LIVE	list reorder + lazy off
+RESTART	list reorder + lazy off
 RESTART	list reorder + lazy on
 RESTART	list reorder + depends-on add
 LIVE	list reorder + init-method bean value
 LIVE	list reorder + init-method removed
 LIVE	list reorder + inner bean value
 LIVE	list reorder + inner bean to ref
+LIVE	list reorder + drop from a list and delete the bean
+LIVE	list reorder + edit an overridden property
+LIVE	list reorder + remove a property next to an overridden one
 LIVE	list reorder + bean declared later in file
 LIVE	map add + map remove
 LIVE	map add + holder list add
@@ -342,13 +372,16 @@ LIVE	map add + constructor ref
 LIVE	map add + alias retarget
 LIVE	map add + alias add
 RESTART	map add + scope to prototype
-LIVE	map add + lazy off
+RESTART	map add + lazy off
 RESTART	map add + lazy on
 RESTART	map add + depends-on add
 LIVE	map add + init-method bean value
 LIVE	map add + init-method removed
 LIVE	map add + inner bean value
 LIVE	map add + inner bean to ref
+LIVE	map add + drop from a list and delete the bean
+LIVE	map add + edit an overridden property
+LIVE	map add + remove a property next to an overridden one
 LIVE	map add + bean declared later in file
 LIVE	map remove + holder list add
 RESTART	map remove + init holder list add
@@ -368,13 +401,16 @@ LIVE	map remove + constructor ref
 LIVE	map remove + alias retarget
 LIVE	map remove + alias add
 RESTART	map remove + scope to prototype
-LIVE	map remove + lazy off
+RESTART	map remove + lazy off
 RESTART	map remove + lazy on
 RESTART	map remove + depends-on add
 LIVE	map remove + init-method bean value
 LIVE	map remove + init-method removed
 LIVE	map remove + inner bean value
 LIVE	map remove + inner bean to ref
+LIVE	map remove + drop from a list and delete the bean
+LIVE	map remove + edit an overridden property
+LIVE	map remove + remove a property next to an overridden one
 LIVE	map remove + bean declared later in file
 RESTART	holder list add + init holder list add
 RESTART	holder list add + postconstruct holder list add
@@ -386,20 +422,23 @@ LIVE	holder list add + add holder bean
 INVALID	holder list add + remove unused bean
 INVALID	holder list add + rename unused bean
 RESTART	holder list add + class swap to subclass
-RESTART	holder list add + class swap of service
+LIVE	holder list add + class swap of service
 RESTART	holder list add + class swap to sibling type
 LIVE	holder list add + constructor value
 LIVE	holder list add + constructor ref
 LIVE	holder list add + alias retarget
 LIVE	holder list add + alias add
 RESTART	holder list add + scope to prototype
-LIVE	holder list add + lazy off
+RESTART	holder list add + lazy off
 RESTART	holder list add + lazy on
 RESTART	holder list add + depends-on add
 LIVE	holder list add + init-method bean value
 LIVE	holder list add + init-method removed
 LIVE	holder list add + inner bean value
 LIVE	holder list add + inner bean to ref
+LIVE	holder list add + drop from a list and delete the bean
+LIVE	holder list add + edit an overridden property
+LIVE	holder list add + remove a property next to an overridden one
 LIVE	holder list add + bean declared later in file
 RESTART	init holder list add + postconstruct holder list add
 RESTART	init holder list add + factory list add
@@ -424,6 +463,9 @@ RESTART	init holder list add + init-method bean value
 RESTART	init holder list add + init-method removed
 RESTART	init holder list add + inner bean value
 RESTART	init holder list add + inner bean to ref
+RESTART	init holder list add + drop from a list and delete the bean
+RESTART	init holder list add + edit an overridden property
+RESTART	init holder list add + remove a property next to an overridden one
 RESTART	init holder list add + bean declared later in file
 RESTART	postconstruct holder list add + factory list add
 RESTART	postconstruct holder list add + merged child list add
@@ -447,6 +489,9 @@ RESTART	postconstruct holder list add + init-method bean value
 RESTART	postconstruct holder list add + init-method removed
 RESTART	postconstruct holder list add + inner bean value
 RESTART	postconstruct holder list add + inner bean to ref
+RESTART	postconstruct holder list add + drop from a list and delete the bean
+RESTART	postconstruct holder list add + edit an overridden property
+RESTART	postconstruct holder list add + remove a property next to an overridden one
 RESTART	postconstruct holder list add + bean declared later in file
 RESTART	factory list add + merged child list add
 RESTART	factory list add + parent template list add
@@ -469,6 +514,9 @@ RESTART	factory list add + init-method bean value
 RESTART	factory list add + init-method removed
 RESTART	factory list add + inner bean value
 RESTART	factory list add + inner bean to ref
+RESTART	factory list add + drop from a list and delete the bean
+RESTART	factory list add + edit an overridden property
+RESTART	factory list add + remove a property next to an overridden one
 RESTART	factory list add + bean declared later in file
 RESTART	merged child list add + parent template list add
 RESTART	merged child list add + add bean
@@ -490,6 +538,9 @@ RESTART	merged child list add + init-method bean value
 RESTART	merged child list add + init-method removed
 RESTART	merged child list add + inner bean value
 RESTART	merged child list add + inner bean to ref
+RESTART	merged child list add + drop from a list and delete the bean
+RESTART	merged child list add + edit an overridden property
+RESTART	merged child list add + remove a property next to an overridden one
 RESTART	merged child list add + bean declared later in file
 RESTART	parent template list add + add bean
 RESTART	parent template list add + add holder bean
@@ -510,6 +561,9 @@ RESTART	parent template list add + init-method bean value
 RESTART	parent template list add + init-method removed
 RESTART	parent template list add + inner bean value
 RESTART	parent template list add + inner bean to ref
+RESTART	parent template list add + drop from a list and delete the bean
+RESTART	parent template list add + edit an overridden property
+RESTART	parent template list add + remove a property next to an overridden one
 RESTART	parent template list add + bean declared later in file
 RESTART	add bean + add holder bean
 RESTART	add bean + remove unused bean
@@ -529,24 +583,30 @@ RESTART	add bean + init-method bean value
 RESTART	add bean + init-method removed
 RESTART	add bean + inner bean value
 RESTART	add bean + inner bean to ref
+RESTART	add bean + drop from a list and delete the bean
+RESTART	add bean + edit an overridden property
+RESTART	add bean + remove a property next to an overridden one
 RESTART	add bean + bean declared later in file
 RESTART	add holder bean + remove unused bean
 RESTART	add holder bean + rename unused bean
 RESTART	add holder bean + class swap to subclass
-RESTART	add holder bean + class swap of service
+LIVE	add holder bean + class swap of service
 RESTART	add holder bean + class swap to sibling type
 LIVE	add holder bean + constructor value
 LIVE	add holder bean + constructor ref
 LIVE	add holder bean + alias retarget
 LIVE	add holder bean + alias add
 RESTART	add holder bean + scope to prototype
-LIVE	add holder bean + lazy off
+RESTART	add holder bean + lazy off
 RESTART	add holder bean + lazy on
 RESTART	add holder bean + depends-on add
 LIVE	add holder bean + init-method bean value
 LIVE	add holder bean + init-method removed
 LIVE	add holder bean + inner bean value
 LIVE	add holder bean + inner bean to ref
+LIVE	add holder bean + drop from a list and delete the bean
+LIVE	add holder bean + edit an overridden property
+LIVE	add holder bean + remove a property next to an overridden one
 LIVE	add holder bean + bean declared later in file
 RESTART	remove unused bean + class swap to subclass
 RESTART	remove unused bean + class swap of service
@@ -562,6 +622,9 @@ RESTART	remove unused bean + init-method bean value
 RESTART	remove unused bean + init-method removed
 RESTART	remove unused bean + inner bean value
 RESTART	remove unused bean + inner bean to ref
+RESTART	remove unused bean + drop from a list and delete the bean
+RESTART	remove unused bean + edit an overridden property
+RESTART	remove unused bean + remove a property next to an overridden one
 RESTART	remove unused bean + bean declared later in file
 RESTART	rename unused bean + class swap to subclass
 RESTART	rename unused bean + class swap of service
@@ -577,6 +640,9 @@ RESTART	rename unused bean + init-method bean value
 RESTART	rename unused bean + init-method removed
 RESTART	rename unused bean + inner bean value
 RESTART	rename unused bean + inner bean to ref
+RESTART	rename unused bean + drop from a list and delete the bean
+RESTART	rename unused bean + edit an overridden property
+RESTART	rename unused bean + remove a property next to an overridden one
 RESTART	rename unused bean + bean declared later in file
 RESTART	class swap to subclass + class swap of service
 RESTART	class swap to subclass + class swap to sibling type
@@ -592,21 +658,27 @@ RESTART	class swap to subclass + init-method bean value
 RESTART	class swap to subclass + init-method removed
 RESTART	class swap to subclass + inner bean value
 RESTART	class swap to subclass + inner bean to ref
+RESTART	class swap to subclass + drop from a list and delete the bean
+RESTART	class swap to subclass + edit an overridden property
+RESTART	class swap to subclass + remove a property next to an overridden one
 RESTART	class swap to subclass + bean declared later in file
 RESTART	class swap of service + class swap to sibling type
-RESTART	class swap of service + constructor value
-RESTART	class swap of service + constructor ref
-RESTART	class swap of service + alias retarget
-RESTART	class swap of service + alias add
+LIVE	class swap of service + constructor value
+LIVE	class swap of service + constructor ref
+LIVE	class swap of service + alias retarget
+LIVE	class swap of service + alias add
 RESTART	class swap of service + scope to prototype
 RESTART	class swap of service + lazy off
 RESTART	class swap of service + lazy on
 RESTART	class swap of service + depends-on add
-RESTART	class swap of service + init-method bean value
-RESTART	class swap of service + init-method removed
-RESTART	class swap of service + inner bean value
-RESTART	class swap of service + inner bean to ref
-RESTART	class swap of service + bean declared later in file
+LIVE	class swap of service + init-method bean value
+LIVE	class swap of service + init-method removed
+LIVE	class swap of service + inner bean value
+LIVE	class swap of service + inner bean to ref
+LIVE	class swap of service + drop from a list and delete the bean
+LIVE	class swap of service + edit an overridden property
+LIVE	class swap of service + remove a property next to an overridden one
+LIVE	class swap of service + bean declared later in file
 RESTART	class swap to sibling type + constructor value
 RESTART	class swap to sibling type + constructor ref
 RESTART	class swap to sibling type + alias retarget
@@ -619,48 +691,63 @@ RESTART	class swap to sibling type + init-method bean value
 RESTART	class swap to sibling type + init-method removed
 RESTART	class swap to sibling type + inner bean value
 RESTART	class swap to sibling type + inner bean to ref
+RESTART	class swap to sibling type + drop from a list and delete the bean
+RESTART	class swap to sibling type + edit an overridden property
+RESTART	class swap to sibling type + remove a property next to an overridden one
 RESTART	class swap to sibling type + bean declared later in file
 LIVE	constructor value + constructor ref
 LIVE	constructor value + alias retarget
 LIVE	constructor value + alias add
 RESTART	constructor value + scope to prototype
-LIVE	constructor value + lazy off
+RESTART	constructor value + lazy off
 RESTART	constructor value + lazy on
 RESTART	constructor value + depends-on add
 LIVE	constructor value + init-method bean value
 LIVE	constructor value + init-method removed
 LIVE	constructor value + inner bean value
 LIVE	constructor value + inner bean to ref
+LIVE	constructor value + drop from a list and delete the bean
+LIVE	constructor value + edit an overridden property
+LIVE	constructor value + remove a property next to an overridden one
 LIVE	constructor value + bean declared later in file
 LIVE	constructor ref + alias retarget
 LIVE	constructor ref + alias add
 RESTART	constructor ref + scope to prototype
-LIVE	constructor ref + lazy off
+RESTART	constructor ref + lazy off
 RESTART	constructor ref + lazy on
 RESTART	constructor ref + depends-on add
 LIVE	constructor ref + init-method bean value
 LIVE	constructor ref + init-method removed
 LIVE	constructor ref + inner bean value
 LIVE	constructor ref + inner bean to ref
+LIVE	constructor ref + drop from a list and delete the bean
+LIVE	constructor ref + edit an overridden property
+LIVE	constructor ref + remove a property next to an overridden one
 LIVE	constructor ref + bean declared later in file
 LIVE	alias retarget + alias add
 RESTART	alias retarget + scope to prototype
-LIVE	alias retarget + lazy off
+RESTART	alias retarget + lazy off
 RESTART	alias retarget + lazy on
 RESTART	alias retarget + depends-on add
 LIVE	alias retarget + init-method bean value
 LIVE	alias retarget + init-method removed
 LIVE	alias retarget + inner bean value
 LIVE	alias retarget + inner bean to ref
+LIVE	alias retarget + drop from a list and delete the bean
+LIVE	alias retarget + edit an overridden property
+LIVE	alias retarget + remove a property next to an overridden one
 LIVE	alias retarget + bean declared later in file
 RESTART	alias add + scope to prototype
-LIVE	alias add + lazy off
+RESTART	alias add + lazy off
 RESTART	alias add + lazy on
 RESTART	alias add + depends-on add
 LIVE	alias add + init-method bean value
 LIVE	alias add + init-method removed
 LIVE	alias add + inner bean value
 LIVE	alias add + inner bean to ref
+LIVE	alias add + drop from a list and delete the bean
+LIVE	alias add + edit an overridden property
+LIVE	alias add + remove a property next to an overridden one
 LIVE	alias add + bean declared later in file
 RESTART	scope to prototype + lazy off
 RESTART	scope to prototype + lazy on
@@ -669,32 +756,62 @@ RESTART	scope to prototype + init-method bean value
 RESTART	scope to prototype + init-method removed
 RESTART	scope to prototype + inner bean value
 RESTART	scope to prototype + inner bean to ref
+RESTART	scope to prototype + drop from a list and delete the bean
+RESTART	scope to prototype + edit an overridden property
+RESTART	scope to prototype + remove a property next to an overridden one
 RESTART	scope to prototype + bean declared later in file
 RESTART	lazy off + lazy on
 RESTART	lazy off + depends-on add
-LIVE	lazy off + init-method bean value
-LIVE	lazy off + init-method removed
-LIVE	lazy off + inner bean value
-LIVE	lazy off + inner bean to ref
-LIVE	lazy off + bean declared later in file
+RESTART	lazy off + init-method bean value
+RESTART	lazy off + init-method removed
+RESTART	lazy off + inner bean value
+RESTART	lazy off + inner bean to ref
+RESTART	lazy off + drop from a list and delete the bean
+RESTART	lazy off + edit an overridden property
+RESTART	lazy off + remove a property next to an overridden one
+RESTART	lazy off + bean declared later in file
 RESTART	lazy on + depends-on add
 RESTART	lazy on + init-method bean value
 RESTART	lazy on + init-method removed
 RESTART	lazy on + inner bean value
 RESTART	lazy on + inner bean to ref
+RESTART	lazy on + drop from a list and delete the bean
+RESTART	lazy on + edit an overridden property
+RESTART	lazy on + remove a property next to an overridden one
 RESTART	lazy on + bean declared later in file
 RESTART	depends-on add + init-method bean value
 RESTART	depends-on add + init-method removed
 RESTART	depends-on add + inner bean value
 RESTART	depends-on add + inner bean to ref
+RESTART	depends-on add + drop from a list and delete the bean
+RESTART	depends-on add + edit an overridden property
+RESTART	depends-on add + remove a property next to an overridden one
 RESTART	depends-on add + bean declared later in file
 LIVE	init-method bean value + init-method removed
 LIVE	init-method bean value + inner bean value
 LIVE	init-method bean value + inner bean to ref
+LIVE	init-method bean value + drop from a list and delete the bean
+LIVE	init-method bean value + edit an overridden property
+LIVE	init-method bean value + remove a property next to an overridden one
 LIVE	init-method bean value + bean declared later in file
 LIVE	init-method removed + inner bean value
 LIVE	init-method removed + inner bean to ref
+LIVE	init-method removed + drop from a list and delete the bean
+LIVE	init-method removed + edit an overridden property
+LIVE	init-method removed + remove a property next to an overridden one
 LIVE	init-method removed + bean declared later in file
 LIVE	inner bean value + inner bean to ref
+LIVE	inner bean value + drop from a list and delete the bean
+LIVE	inner bean value + edit an overridden property
+LIVE	inner bean value + remove a property next to an overridden one
 LIVE	inner bean value + bean declared later in file
+LIVE	inner bean to ref + drop from a list and delete the bean
+LIVE	inner bean to ref + edit an overridden property
+LIVE	inner bean to ref + remove a property next to an overridden one
 LIVE	inner bean to ref + bean declared later in file
+LIVE	drop from a list and delete the bean + edit an overridden property
+LIVE	drop from a list and delete the bean + remove a property next to an overridden one
+LIVE	drop from a list and delete the bean + bean declared later in file
+LIVE	edit an overridden property + remove a property next to an overridden one
+LIVE	edit an overridden property + bean declared later in file
+LIVE	remove a property next to an overridden one + bean declared later in file

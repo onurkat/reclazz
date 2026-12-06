@@ -38,6 +38,7 @@ final class XmlAliasReferences {
     private final boolean visible;
     private String bean;
     private XmlClassConsumers classChange;
+    private boolean rawDefinitions;
     private XmlAliasRepairs repairs;
 
     private XmlAliasReferences(Object factory, String alias, boolean visible) {
@@ -57,6 +58,10 @@ final class XmlAliasReferences {
 
     static void checkRemoval(Object factory, String name) throws Exception {
         var scan = new XmlAliasReferences(factory, name, true);
+        // Raw definitions: a created bean whose property this save edited keeps its cached merged
+        // definition, which still shows the old value. Every raw definition, abstract parents
+        // included, is scanned, so an inherited reference is found in its parent.
+        scan.rawDefinitions = true;
         scan.check();
         Method getType = Reflect.findMethod(factory.getClass(), "getType", String.class, boolean.class);
         require(getType != null, "non-initializing type inspection unavailable");
@@ -88,7 +93,7 @@ final class XmlAliasReferences {
                 "custom autowire candidate resolver");
         for (String name : (String[])call(factory, "getBeanDefinitionNames")) {
             bean = name;
-            Object definition = call(factory, "getMergedBeanDefinition", name);
+            Object definition = call(factory, rawDefinitions ? "getBeanDefinition" : "getMergedBeanDefinition", name);
             definition(definition, Collections.newSetFromMap(new IdentityHashMap<>()), name);
         }
         if (classChange != null) return;

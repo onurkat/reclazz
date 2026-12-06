@@ -46,6 +46,12 @@ public final class OracleBeans {
     /** A service that replaces another by class, as projects override platform beans. */
     public static class CustomService extends Service { }
 
+    /** A list of something no registry collects, as a converter's populators are. */
+    public static class DepListHolder {
+        List<Dep> deps = new ArrayList<>();
+        public void setDeps(List<Dep> deps) { this.deps = deps; }
+    }
+
     /** Holds a service by name, as facades and controllers do. */
     public static class ServiceUser {
         Service service;

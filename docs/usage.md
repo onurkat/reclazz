@@ -2745,6 +2745,13 @@ Live registration assumes no other code registers or removes Spring bean definit
 aliases during the save. Application code that cached an earlier failed lookup must
 refresh that cache or restart.
 
+Removing a `<property>` from an ordinary singleton creates the bean again from the
+saved definition, as a restart would: the removed property takes the value its class
+or constructor gives it, and holders of the bean get the new object. A bean that
+cannot be created live (a `parent=` definition, a lifecycle callback, a holder Reclazz
+cannot update, including one in a web context) keeps the old value and reports the
+restart. A property a `PropertyOverrideConfigurer` set at startup is left as it is.
+
 For an already-instantiated ordinary bean, a failed property resolution, conversion
 or setter call keeps the previous raw property in its bean definition and reports
 the failure. Other supported properties and beans can still update. A setter may
