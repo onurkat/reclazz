@@ -52,6 +52,12 @@ public final class OracleBeans {
         public void setDeps(List<Dep> deps) { this.deps = deps; }
     }
 
+    /** Holds something given as an inner bean. */
+    public static class InnerHolder {
+        Object inner;
+        public void setInner(Object inner) { this.inner = inner; }
+    }
+
     /** Holds a service by name, as facades and controllers do. */
     public static class ServiceUser {
         Service service;

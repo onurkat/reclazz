@@ -411,6 +411,39 @@ final class XmlBeanRecreator {
             require(parent==null || !oldDefinitions.containsKey(parent), "derived bean definitions require restart");
         }
         List<Link> links=links(factory,oldInstances,roots,products);
+        // Beans of a child context (a web controller holding a core facade) get the new object the
+        // same way. Spring records that dependency in the child factory; every created dependent
+        // recorded there must be one of the holders updated, or the save keeps the restart.
+        for(Object context:com.onurkat.reclazz.platform.ApplicationContextHolder.getAllContexts()) {
+            Object other=SpringReflection.getBeanFactory(context);
+            if(other==null || other==factory || !seesThrough(other,factory)) continue;
+            List<Link> childLinks=links(other,oldInstances,roots,products);
+            // Every replaced bean, by its name and its aliases: the child records a dependency
+            // under the name it resolved, which can be a core alias.
+            Set<String> names=new LinkedHashSet<>();
+            for(String name:oldInstances.keySet()) {
+                names.add(name);
+                names.addAll(Arrays.asList((String[])call(factory,"getAliases",String.class,name)));
+            }
+            for(String name:names) {
+                for(String dependent:(String[])call(other,"getDependentBeans",String.class,name)) {
+                    Object holder=SpringReflection.getExistingSingleton(other,dependent);
+                    if(holder==null) {
+                        // Only a singleton not created yet resolves the new bean by itself later; an
+                        // inner bean or a scoped object holds what it got.
+                        boolean uncreatedSingleton=Boolean.TRUE.equals(call(other,"containsBeanDefinition",String.class,dependent))
+                                && Boolean.TRUE.equals(call(call(other,"getMergedBeanDefinition",String.class,dependent),"isSingleton"));
+                        require(uncreatedSingleton,"'"+dependent+"' in a child context holds it and cannot be updated");
+                        continue;
+                    }
+                    require(!Proxy.isProxyClass(holder.getClass()) && !holder.getClass().getName().contains("$$"),
+                            "proxied holder '"+dependent+"' in a child context cannot be updated");
+                    require(childLinks.stream().anyMatch(link->link.holder==holder),
+                            "holder '"+dependent+"' in a child context could not be updated");
+                }
+            }
+            links.addAll(childLinks);
+        }
         Map<String,Class<?>> changedTypes=new LinkedHashMap<>();
         for (Replacement change:changes) {
             if (change.product()!=null || !changesClass(change.previous,change.candidate)) continue;
@@ -433,13 +466,6 @@ final class XmlBeanRecreator {
                 require(links.stream().anyMatch(link->link.holder==holder && link.list!=null && link.previous==old),
                         "list holder "+entry.getKey()+" would keep the previous "+root);
             }
-        }
-        // A bean of a child context (a web controller holding a core facade) that holds one of these
-        // would keep the old instance: Spring records that dependency in the child factory only.
-        for(Object context:com.onurkat.reclazz.platform.ApplicationContextHolder.getAllContexts()) {
-            Object other=SpringReflection.getBeanFactory(context);
-            if(other==null || other==factory || !seesThrough(other,factory)) continue;
-            checkExternalHolders(other,oldInstances);
         }
         return new Graph(roots, oldInstances, links, changedTypes, products, kept);
     }

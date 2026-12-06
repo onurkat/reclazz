@@ -41,6 +41,8 @@ final class XmlClassConsumers {
                     for (Object related:XmlAliasPublication.hierarchy(owner,contexts)) {
                         // A parent cannot see a child definition. A child can inherit the parent's binding.
                         if (related!=owner && !canSeeOwner(related,owner)) continue;
+                        // A class swap keeps refusing child-context holders: their field types are not
+                        // checked against the new class here (other recreations update them).
                         if (related!=owner) XmlBeanRecreator.checkExternalHolders(related,originals);
                         Set<String> visibleNames=new LinkedHashSet<>(names);
                         if(related!=owner) {

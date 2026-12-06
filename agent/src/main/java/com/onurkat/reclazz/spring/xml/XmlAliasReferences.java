@@ -192,8 +192,11 @@ final class XmlAliasReferences {
                 if (property.getWriteMethod() != null) referenced(property.getName());
         }
         if (classChange != null) return;
-        if (Reflect.findMethod(def.getClass(), "getResolvedFactoryMethod") != null) {
-            Method method = (Method)call(def, "getResolvedFactoryMethod");
+        // Spring keeps the resolved factory method on the merged definition only; a property edit
+        // of this save does not change it, so the merged one answers even in a raw-definition scan.
+        Object resolved = rawDefinitions && registeredName != null ? call(factory, "getMergedBeanDefinition", registeredName) : def;
+        if (Reflect.findMethod(resolved.getClass(), "getResolvedFactoryMethod") != null) {
+            Method method = (Method)call(resolved, "getResolvedFactoryMethod");
             if (method != null) executable(method, true);
             else if (registeredName != null && call(def, "getFactoryMethodName") != null
                     && Boolean.TRUE.equals(call(factory, "containsSingleton", registeredName)))

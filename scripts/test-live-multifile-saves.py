@@ -74,8 +74,17 @@ def hac(script):
     if result.get('stacktraceText'): raise AssertionError('HAC script failed: ' + result['stacktraceText'][:600])
     return str(result['executionResult'])
 
-# Groovy caches a class's MetaClass; members a reload added after the first read stay invisible to it.
-BEAN = "(GroovySystem.metaClassRegistry.removeMetaClass(de.hybris.platform.core.Registry.applicationContext.getBean('%s').getClass()) ?: de.hybris.platform.core.Registry.applicationContext.getBean('%s'))"
+BEAN = "de.hybris.platform.core.Registry.applicationContext.getBean('%s')"
+# Groovy keeps the members it first saw of a class; Spring's BeanWrapper sees what a reload added.
+def prop(bean, name):
+    return "new org.springframework.beans.BeanWrapperImpl(" + BEAN % bean + ").getPropertyValue('" + name + "')"
+
+LEDGER = "Class.forName('com.onurkat.reclazz.ui.RestartLedger', true, ClassLoader.systemClassLoader)"
+def ledger_clear(): hac(LEDGER + ".getMethod('clear').invoke(null); return 'ok'")
+def ledger_open():
+    """Restart notes still open: what the developer is told to restart for once the save settled."""
+    lines = hac("return " + LEDGER + ".getMethod('digest').invoke(null).join('\\n')").splitlines()
+    return [l.strip() for l in lines if l.startswith('  ')]
 
 def java_ack(name):
     return lambda line: ('Compiled ' + name + '.java') in line or ('New class detected' in line and name in line)
@@ -97,14 +106,14 @@ def shape_setter_value():
         '    private String replayGreeting = "unset";\n    public void setReplayGreeting(String v) { replayGreeting = v; }\n    public String getReplayGreeting() { return replayGreeting; }\n\n')
     xml = XML.read_text().replace(SERVICE_BEAN, SERVICE_BEAN[:-2] + '><property name="replayGreeting" value="hello"/></bean>', 1)
     return [(SERVICE, java, java_ack('ProbeOccErrorService')), (XML, xml, xml_ack)], \
-        "return " + BEAN % ('reclazzProbeOccErrorService', 'reclazzProbeOccErrorService') + ".replayGreeting", 'hello', []
+        "return " + prop('reclazzProbeOccErrorService', 'replayGreeting'), 'hello', []
 
 def shape_setter_ref():
     java = insert_before(SERVICE.read_text(), '    public void fail() {',
         '    private Object replayDao;\n    public void setReplayDao(Object v) { replayDao = v; }\n    public Object getReplayDao() { return replayDao; }\n\n')
     xml = XML.read_text().replace(SERVICE_BEAN, SERVICE_BEAN[:-2] + '><property name="replayDao" ref="reclazzProbeQueryDao"/></bean>', 1)
     return [(SERVICE, java, java_ack('ProbeOccErrorService')), (XML, xml, xml_ack)], \
-        "return " + BEAN % ('reclazzProbeOccErrorService', 'reclazzProbeOccErrorService') + ".replayDao.is(" + BEAN % ('reclazzProbeQueryDao', 'reclazzProbeQueryDao') + ")", 'true', []
+        "return " + prop('reclazzProbeOccErrorService', 'replayDao') + ".is(" + BEAN % 'reclazzProbeQueryDao' + ")", 'true', []
 
 NEW_POPULATOR = SRC / 'ReplayPopulator.java'
 def shape_new_populator_in_converter():
@@ -116,7 +125,7 @@ def shape_new_populator_in_converter():
                       '<property name="populators"><list><ref bean="productBasicPopulator"/><ref bean="replayPopulator"/></list></property>', 1)
     xml = insert_before(xml, '</beans>', '    <bean id="replayPopulator" class="com.onurkat.reclazztest.batch.ReplayPopulator"/>\n')
     return [(NEW_POPULATOR, java, java_ack('ReplayPopulator')), (XML, xml, xml_ack)], \
-        "return " + BEAN % ('reclazzProbeFacadeProductConverter', 'reclazzProbeFacadeProductConverter') + ".populators*.class*.simpleName.toString()", '[ProductBasicPopulator, ReplayPopulator]', []
+        "return " + BEAN % 'reclazzProbeFacadeProductConverter' + ".populators*.class*.simpleName.toString()", '[ProductBasicPopulator, ReplayPopulator]', []
 
 NEW_SUBCLASS = SRC / 'ReplayErrorService.java'
 def shape_class_swap_to_new_subclass():
@@ -124,7 +133,7 @@ def shape_class_swap_to_new_subclass():
     xml = XML.read_text().replace(SERVICE_BEAN, SERVICE_BEAN.replace('class="com.onurkat.reclazztest.batch.ProbeOccErrorService"',
                                                                       'class="com.onurkat.reclazztest.batch.ReplayErrorService"'), 1)
     return [(NEW_SUBCLASS, java, java_ack('ReplayErrorService')), (XML, xml, xml_ack)], \
-        "return " + BEAN % ('reclazzProbeOccErrorService', 'reclazzProbeOccErrorService') + ".class.simpleName", 'ReplayErrorService', []
+        "return " + BEAN % 'reclazzProbeOccErrorService' + ".class.simpleName", 'ReplayErrorService', []
 
 SHAPES = [
     ('new setter and its XML value', shape_setter_value),
@@ -144,6 +153,7 @@ def run_shape(name, build, order):
     for path, _, _ in files: originals[path] = path.read_text() if path.exists() else None
     sequence = files if order == 'forward' else list(reversed(files))
     start = len(agent_lines())
+    ledger_clear()
     try:
         for path, text, ack in sequence:
             mark = len(agent_lines())
@@ -152,10 +162,12 @@ def run_shape(name, build, order):
         settle(start)
         lines = since(start)
         actual = hac(check)
-        notes = [l for l in restart_lines(lines) if not any(k in l for k in known)]
+        notes = [n for n in ledger_open() if not any(k in n for k in known)]
         problems = []
         if actual != expected: problems.append(f'expected {expected!r}, the server has {actual!r}')
-        if notes: problems.append('restart notes: ' + ' | '.join(re.sub(r'\x1b\[[0-9;]*m', '', n).split('[Reclazz]')[-1].strip() for n in notes))
+        if notes: problems.append('open restart notes: ' + ' | '.join(notes))
+        passing = [re.sub(r'\x1b\[[0-9;]*m', '', n).split('[Reclazz]')[-1].strip() for n in restart_lines(lines)]
+        if passing and not notes: print('   note during the save, resolved by its end:', passing[0][:160])
         return problems
     finally:
         mark = len(agent_lines())
@@ -167,13 +179,9 @@ def run_shape(name, build, order):
         try: settle(mark)
         except AssertionError: pass
         # Undoing the save must bring the server back, or the next shape would read what this one left.
-        mark = len(agent_lines())
-        os.utime(XML)
-        try: settle(mark, timeout=30)
-        except AssertionError: pass
-        left = restart_lines(since(mark))
+        left = ledger_open()
         if left:
-            raise Dirty('undoing the save left restart notes: ' + ' | '.join(re.sub(r'\x1b\[[0-9;]*m', '', n).split('[Reclazz]')[-1].strip() for n in left[:3]))
+            raise Dirty('undoing the save left restart notes: ' + ' | '.join(left[:3]))
 
 class Dirty(Exception):
     pass
@@ -181,13 +189,14 @@ class Dirty(Exception):
 def precondition():
     """An unchanged save must leave no restart note: earlier edits must not be pending."""
     mark = len(agent_lines())
+    ledger_clear()
     XML.write_text(XML.read_text())
     os.utime(XML)
     settle(mark)
-    notes = restart_lines(since(mark))
+    notes = ledger_open()
     if notes:
-        sys.exit('The server already has restart notes for reclazztest-spring.xml; restart it before replaying:\n  '
-                 + '\n  '.join(re.sub(r'\x1b\[[0-9;]*m', '', n).split('[Reclazz]')[-1].strip() for n in notes[:4]))
+        sys.exit('An unchanged save of reclazztest-spring.xml leaves restart notes; restart the server before replaying:\n  '
+                 + '\n  '.join(notes[:4]))
 
 def main():
     hac('return 1')  # fail early when HAC is not reachable

@@ -40,9 +40,14 @@ class XmlRestartOracleScenarioTest {
         holder.prop("steps", new ListV(new ArrayList<>(List.of(ref("projectStep"))), true));
 
         project.add(new Bean("projectFacade", Service.class)).prop("name", lit("facade")).prop("count", lit(3));
+        project.aliases.put("facadeAlias", "projectFacade");
 
         World web = new World();
         web.add(new Bean("webController", ServiceUser.class)).prop("service", ref("projectFacade"));
+        // Through a core alias, and inside an inner bean: both recorded in the web factory only.
+        web.add(new Bean("aliasController", ServiceUser.class)).prop("service", ref("facadeAlias"));
+        Bean innerUser = new Bean(null, ServiceUser.class); innerUser.prop("service", ref("projectFacade"));
+        web.add(new Bean("innerController", InnerHolder.class)).prop("inner", new Inner(innerUser));
         web.add(new Bean("webUser", ServiceUser.class)).prop("service", ref("service"));
         web.add(new Bean("webHolder", ListHolder.class)).prop("steps", list("productStep", "projectStep"));
         web.add(new Bean("webRegistry", Registry.class));
