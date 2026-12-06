@@ -41,9 +41,8 @@ final class XmlClassConsumers {
                     for (Object related:XmlAliasPublication.hierarchy(owner,contexts)) {
                         // A parent cannot see a child definition. A child can inherit the parent's binding.
                         if (related!=owner && !canSeeOwner(related,owner)) continue;
-                        // A class swap keeps refusing child-context holders: their field types are not
-                        // checked against the new class here (other recreations update them).
-                        if (related!=owner) XmlBeanRecreator.checkExternalHolders(related,originals);
+                        // Child-context holders are updated by the recreation, whose preflight checks
+                        // their field types against the new class; their definitions are checked below.
                         Set<String> visibleNames=new LinkedHashSet<>(names);
                         if(related!=owner) {
                             for(String bound:names) visibleNames.addAll(Arrays.asList((String[])call(related,"getAliases",bound)));
@@ -116,7 +115,9 @@ final class XmlClassConsumers {
     }
 
     private Class<?> consumer(Object def,String bean) throws Exception {
-        require(local && bean!=null,"nested or cross-context consumer " + bean);
+        // A named consumer of a child context is checked with that context's own loader; the
+        // recreation updates it. A nested consumer (an inner bean) is not reached by it.
+        require(bean!=null,"nested consumer " + bean);
         require(call(def,"getFactoryMethodName")==null && call(def,"getFactoryBeanName")==null,
                 "factory-created consumer "+bean);
         String name=SpringReflection.getBeanClassName(def);
@@ -202,7 +203,13 @@ final class XmlClassConsumers {
                     if(selected==null || selected.contains("${")) return true;
                 }
                 if(!explicit.isEmpty() || Boolean.TRUE.equals(call(factory,"containsBean",selected))) {
-                    require(!names.contains(selected),"named resource injection on "+element);
+                    // Injected by name: a restart injects the new class there, which the field or
+                    // setter parameter must accept, as Spring's injection would require.
+                    if(names.contains(selected)) {
+                        Class<?> target=element instanceof Field field ? field.getType()
+                                : element instanceof Method method && method.getParameterCount()==1 ? method.getParameterTypes()[0] : null;
+                        require(target!=null && target.isAssignableFrom(nextType),"named resource injection of an incompatible type on "+element);
+                    }
                     return false;
                 }
                 return true;

@@ -52,6 +52,11 @@ public final class OracleBeans {
         public void setDeps(List<Dep> deps) { this.deps = deps; }
     }
 
+    /** Injected by name through @Resource, as SAP Commerce controllers take their facades. */
+    public static class ResourceUser {
+        @javax.annotation.Resource(name = "checkoutFacade") Service service;
+    }
+
     /** Holds something given as an inner bean. */
     public static class InnerHolder {
         Object inner;

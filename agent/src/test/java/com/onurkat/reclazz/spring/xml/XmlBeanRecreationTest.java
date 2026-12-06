@@ -411,7 +411,8 @@ class XmlBeanRecreationTest {
         }
     }
 
-    @Test void childSingletonWithDirectReferenceKeepsOriginalClass() throws Exception {
+    /** A child-context holder gets the bean of the new class, as a restart would give it. */
+    @Test void childSingletonWithDirectReferenceGetsTheNewBean() throws Exception {
         String current="<bean id='impl' class='"+First.class.getName()+"'/>";
         try (var warm=new Scope(current); var child=new GenericApplicationContext(warm.context)) {
             InterfaceHolder retained=new InterfaceHolder();
@@ -419,9 +420,12 @@ class XmlBeanRecreationTest {
             child.getBeanFactory().registerSingleton("retained",retained);
             child.refresh();
             ApplicationContextHolder.register(child);
+            Object original=warm.context.getBean("impl");
             warm.reload(current.replace(First.class.getName(),Second.class.getName()));
-            assertSame(retained.value,warm.context.getBean("impl"));
-            assertTrue(RestartLedger.digest().stream().anyMatch(s->s.contains("child context")));
+            assertInstanceOf(Second.class,warm.context.getBean("impl"));
+            assertNotSame(original,warm.context.getBean("impl"));
+            assertSame(warm.context.getBean("impl"),retained.value,"the child holder follows the swap");
+            assertTrue(RestartLedger.digest().stream().noneMatch(s->s.contains("child context")),RestartLedger.digest().toString());
         }
     }
 

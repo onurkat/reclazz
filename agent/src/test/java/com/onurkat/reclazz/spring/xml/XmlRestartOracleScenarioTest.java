@@ -41,9 +41,12 @@ class XmlRestartOracleScenarioTest {
 
         project.add(new Bean("projectFacade", Service.class)).prop("name", lit("facade")).prop("count", lit(3));
         project.aliases.put("facadeAlias", "projectFacade");
+        project.add(new Bean("checkoutFacade", Service.class)).prop("name", lit("checkout"));
 
         World web = new World();
         web.add(new Bean("webController", ServiceUser.class)).prop("service", ref("projectFacade"));
+        web.add(new Bean("checkoutController", ServiceUser.class)).prop("service", ref("checkoutFacade"));
+        web.add(new Bean("checkoutResourceController", ResourceUser.class));
         // Through a core alias, and inside an inner bean: both recorded in the web factory only.
         web.add(new Bean("aliasController", ServiceUser.class)).prop("service", ref("facadeAlias"));
         Bean innerUser = new Bean(null, ServiceUser.class); innerUser.prop("service", ref("projectFacade"));
@@ -67,6 +70,8 @@ class XmlRestartOracleScenarioTest {
         e.put("project: list on a bean with a platform parent", s -> project(s).bean("projectService").prop("steps", list("projectStep")));
         e.put("project: merged list add", s -> ((ListV) project(s).bean("projectHolder").props.get("steps")).items().add(ref("productStep")));
         e.put("project: remove a property of a bean the web context holds", s -> project(s).bean("projectFacade").props.remove("count"));
+        e.put("project: class swap of a facade the web context holds", s -> project(s).bean("checkoutFacade").cls = CustomService.class.getName());
+        e.put("project: class swap of a facade a web inner bean holds", s -> project(s).bean("projectFacade").cls = CustomService.class.getName());
         e.put("project: remove a property of a bean with a platform parent", s -> project(s).bean("projectService").props.remove("count"));
         e.put("project: add a step", s -> project(s).add(new Bean("extraStep", StepA.class)).prop("label", lit("extra")));
         e.put("project: class of a bean with a platform parent", s -> project(s).bean("projectService").cls = Service.class.getName());
