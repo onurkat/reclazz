@@ -29,14 +29,15 @@ class SpringXmlUnsupportedNoOpReloadTest {
             for (int n = 4; n <= 5; n++) {
                 save(app, xml, "rejected", "other" + n, n); probe(app, n, "other" + n);
                 long until = System.nanoTime() + Duration.ofSeconds(20).toNanos();
-                while (System.nanoTime() < until && warnings(app) < 2 * (n - 3)) Thread.sleep(25);
-                assertEquals(2 * (n - 3), warnings(app), app.tail());
-                assertEquals(n - 3, app.output().stream().filter(line ->
-                        line.contains("Restart required for: template (abstract bean")).count(), app.tail());
+                while (System.nanoTime() < until && warnings(app) < n - 3) Thread.sleep(25);
+                assertEquals(n - 3, warnings(app), app.tail());
+                // An abstract template's value edit is published for the beans that extend it.
+                assertEquals(0, app.output().stream().filter(line ->
+                        line.contains("Restart required for: template")).count(), app.tail());
                 assertEquals(n - 3, app.output().stream().filter(line ->
                         line.contains("Restart required for: resource (")
                                 && line.contains("org.springframework.beans.factory.InitializingBean")).count(), app.tail());
-                assertTrue(app.output().stream().anyMatch(v -> v.contains("2 require restart")), app.tail());
+                assertTrue(app.output().stream().anyMatch(v -> v.contains("1 require restart")), app.tail());
             }
             Files.createFile(tmp.resolve("close")); app.awaitOrFail("CLOSED=1", "original lifecycle resource must close once");
         }
@@ -52,7 +53,8 @@ class SpringXmlUnsupportedNoOpReloadTest {
     private void probe(WatchedApp app, int n, String other) throws Exception {
         Files.createFile(tmp.resolve("probe" + n)); app.awaitOrFail("PROBE" + n + "=", "unsupported probe missing");
         String line = app.latest("PROBE" + n + "=");
-        assertEquals("PROBE" + n + "=true:before:before:" + other + ":1:0:3", line.substring(line.indexOf("PROBE")), app.tail());
+        assertEquals("PROBE" + n + "=true:before:before:" + other + ":1:0:3:" + (n >= 4 ? "rejected" : "before"),
+                line.substring(line.indexOf("PROBE")), app.tail());
     }
     private static String document(String value, String other) {
         return "<beans xmlns='http://www.springframework.org/schema/beans'>"
@@ -83,10 +85,10 @@ class SpringXmlUnsupportedNoOpReloadTest {
                     for (int n = 1; n <= 5; n++) {
                         while (!Files.exists(dir.resolve("probe" + n))) Thread.sleep(25);
                         boolean intact = resource == context.getBean("resource") && other == context.getBean("other")
-                            && templateDef == factory.getBeanDefinition("template") && resourceDef == factory.getBeanDefinition("resource")
-                            && ((TypedStringValue) factory.getBeanDefinition("template").getPropertyValues().get("label")).getValue().equals("before");
+                            && resourceDef == factory.getBeanDefinition("resource");
+                        String template = ((TypedStringValue) factory.getBeanDefinition("template").getPropertyValues().get("label")).getValue();
                         // R30: a prototype edit is published for future creation; the existing prototype keeps its value.
-                        System.out.println("PROBE" + n + "=" + intact + ":" + resource.label + ":" + proto.label + ":" + other.label + ":" + Resource.initialized + ":" + Resource.destroyed + ":" + Settings.created);
+                        System.out.println("PROBE" + n + "=" + intact + ":" + resource.label + ":" + proto.label + ":" + other.label + ":" + Resource.initialized + ":" + Resource.destroyed + ":" + Settings.created + ":" + template);
                     }
                     while (!Files.exists(dir.resolve("close"))) Thread.sleep(25);
                     context.close(); System.out.println("CLOSED=" + Resource.destroyed);
