@@ -75,6 +75,14 @@ def hac(script):
     return str(result['executionResult'])
 
 BEAN = "de.hybris.platform.core.Registry.applicationContext.getBean('%s')"
+CONTEXTS = "Class.forName('com.onurkat.reclazz.platform.ApplicationContextHolder', true, ClassLoader.systemClassLoader).getMethod('getAllContexts').invoke(null)"
+# A bean of a web context (controllers), found by the context that defines it.
+def web_bean(name):
+    return "(" + CONTEXTS + ".find { it.containsBeanDefinition('" + name + "') }.getBean('" + name + "'))"
+# A field without a getter, read through reflection along the class hierarchy.
+def field(target, name):
+    return ("({ o -> def c = o.getClass(); while (c != null) { try { def f = c.getDeclaredField('" + name + "'); f.accessible = true; return f.get(o) }"
+            " catch (NoSuchFieldException e) { c = c.superclass } }; throw new NoSuchFieldException('" + name + "') }(" + target + "))")
 # Groovy keeps the members it first saw of a class; Spring's BeanWrapper sees what a reload added.
 def prop(bean, name):
     return "new org.springframework.beans.BeanWrapperImpl(" + BEAN % bean + ").getPropertyValue('" + name + "')"
@@ -91,6 +99,9 @@ def java_ack(name):
 
 def xml_ack(line):
     return 'Spring XML reclazztest-spring.xml' in line
+
+def xml_ack_for(name):
+    return lambda line: ('Spring XML ' + name) in line
 
 # ─── Shapes ───────────────────────────────────────────────────────────────────
 
@@ -135,11 +146,79 @@ def shape_class_swap_to_new_subclass():
     return [(NEW_SUBCLASS, java, java_ack('ReplayErrorService')), (XML, xml, xml_ack)], \
         "return " + BEAN % 'reclazzProbeOccErrorService' + ".class.simpleName", 'ReplayErrorService', []
 
+FACADE_SERVICE = SRC / 'ProbeFacadeProductService.java'
+def shape_property_removal_on_a_web_held_facade():
+    xml = XML.read_text()
+    removed = '        <property name="productService" ref="reclazzProbeFacadeProductService"/>\n'
+    if removed not in xml: raise AssertionError('facade productService property not found')
+    xml = xml.replace(removed, '', 1)
+    java = FACADE_SERVICE.read_text()
+    java = java[:java.rindex('}')] + '    public String replayMarker() { return "replay"; }\n}\n'
+    held = field(web_bean('facadeChainProbeController'), 'target')
+    check = ("def facade = " + BEAN % 'reclazzProbeProductFacade' + "; return [" + held + ".is(facade), "
+             + field('facade', 'productService') + ".is(" + BEAN % 'productService' + ")].toString()")
+    return [(FACADE_SERVICE, java, java_ack('ProbeFacadeProductService')), (XML, xml, xml_ack)], check, '[true, true]', []
+
+def shape_populator_removed_from_a_converter():
+    xml = XML.read_text()
+    before = '<property name="populators"><list><ref bean="productBasicPopulator"/></list></property>'
+    if before not in xml: raise AssertionError('converter populators not found')
+    xml = xml.replace(before, '<property name="populators"><list/></property>', 1)
+    return [(XML, xml, xml_ack)], "return " + BEAN % 'reclazzProbeFacadeProductConverter' + ".populators.size()", '0', []
+
+DAO = SRC / 'ProbeQueryDao.java'
+DAO_BEAN = '<bean id="reclazzProbeQueryDao" class="com.onurkat.reclazztest.batch.ProbeQueryDao">\n        <constructor-arg ref="flexibleSearchService"/>\n'
+DAO_CTOR = ('    public ProbeQueryDao(FlexibleSearchService searchService) {\n'
+            '        this.searchService = searchService;\n    }\n')
+def shape_new_constructor_argument():
+    java = DAO.read_text()
+    if DAO_CTOR not in java: raise AssertionError('DAO constructor not found')
+    java = java.replace(DAO_CTOR,
+        '    public ProbeQueryDao(FlexibleSearchService searchService) {\n        this(searchService, "unset");\n    }\n\n'
+        '    private final String replayLabel;\n'
+        '    public ProbeQueryDao(FlexibleSearchService searchService, String replayLabel) {\n'
+        '        this.searchService = searchService;\n        this.replayLabel = replayLabel;\n    }\n'
+        '    public String getReplayLabel() { return replayLabel; }\n', 1)
+    xml = XML.read_text()
+    if DAO_BEAN not in xml: raise AssertionError('DAO bean not found')
+    xml = xml.replace(DAO_BEAN, DAO_BEAN + '        <constructor-arg value="replay"/>\n', 1)
+    return [(DAO, java, java_ack('ProbeQueryDao')), (XML, xml, xml_ack)], "return " + prop('reclazzProbeQueryDao', 'replayLabel'), 'replay', []
+
+DAO_CONTROLLER = EXT / 'web/src/com/onurkat/reclazztest/controllers/DaoProbeController.java'
+def shape_new_resource_field_and_its_bean():
+    java = DAO_CONTROLLER.read_text()
+    anchor = '    @Autowired private ModelService modelService;\n'
+    if anchor not in java: raise AssertionError('controller field not found')
+    java = java.replace(anchor, anchor + '    @jakarta.annotation.Resource(name = "replayCounter") private java.util.concurrent.atomic.AtomicInteger replayCounter;\n', 1)
+    xml = insert_before(XML.read_text(), '</beans>', '    <bean id="replayCounter" class="java.util.concurrent.atomic.AtomicInteger"><constructor-arg value="42"/></bean>\n')
+    check = ("def held = " + field(web_bean('daoProbeController'), 'replayCounter') + "; return [held?.get(), held.is(" + BEAN % 'replayCounter' + ")].toString()")
+    return [(DAO_CONTROLLER, java, java_ack('DaoProbeController')), (XML, xml, xml_ack)], check, '[42, true]', []
+
+INFRA = EXT / 'resources/reclazztest-batch-infrastructure-spring.xml'
+SCANNED = SRC / 'ReplayScannedPopulator.java'
+def shape_new_scanned_populator_in_a_converter():
+    java = ('package com.onurkat.reclazztest.batch;\n\n'
+            '@org.springframework.stereotype.Component("replayScannedPopulator")\n'
+            'public class ReplayScannedPopulator implements de.hybris.platform.converters.Populator<String, com.onurkat.reclazztest.data.ReclazzProbeData> {\n'
+            '    @Override public void populate(String source, com.onurkat.reclazztest.data.ReclazzProbeData target) { target.setCode("replay-scanned"); }\n}\n')
+    xml = INFRA.read_text()
+    before = '<list><ref bean="reclazzProbePopulator"/></list>'
+    if before not in xml: raise AssertionError('probe converter list not found')
+    xml = xml.replace(before, '<list><ref bean="reclazzProbePopulator"/><ref bean="replayScannedPopulator"/></list>', 1)
+    converter = BEAN % 'reclazzProbeConverter'
+    check = ("def held = " + field(web_bean('reclazzPopulatorOccController'), 'converter') + "; return [" + converter + ".convert('x').code, held.is(" + converter + ")].toString()")
+    return [(SCANNED, java, java_ack('ReplayScannedPopulator')), (INFRA, xml, xml_ack_for(INFRA.name))], check, '[replay-scanned, true]', []
+
 SHAPES = [
     ('new setter and its XML value', shape_setter_value),
     ('new setter and its XML reference', shape_setter_ref),
     ('new populator class added to a converter', shape_new_populator_in_converter),
     ('class swap to a new subclass', shape_class_swap_to_new_subclass),
+    ('property removal on a facade a web controller holds', shape_property_removal_on_a_web_held_facade),
+    ('populator removed from a converter', shape_populator_removed_from_a_converter),
+    ('new constructor argument', shape_new_constructor_argument),
+    ('new resource field in a web controller and its bean', shape_new_resource_field_and_its_bean),
+    ('new scanned populator added to a converter', shape_new_scanned_populator_in_a_converter),
 ]
 
 # ─── Runner ───────────────────────────────────────────────────────────────────

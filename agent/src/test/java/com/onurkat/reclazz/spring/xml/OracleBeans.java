@@ -111,7 +111,10 @@ public final class OracleBeans {
     public static class CtorHolder {
         final String name;
         final Dep dep;
-        public CtorHolder(String name, Dep dep) { this.name = name; this.dep = dep; }
+        final String extra;
+        public CtorHolder(String name, Dep dep) { this(name, dep, null); }
+        public CtorHolder(String name) { this(name, null, null); }
+        public CtorHolder(String name, Dep dep, String extra) { this.name = name; this.dep = dep; this.extra = extra; }
     }
 
     public static class Composite {

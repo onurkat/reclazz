@@ -37,6 +37,15 @@ LIVE	inner bean to ref
 LIVE	drop from a list and delete the bean
 LIVE	edit an overridden property
 LIVE	remove a property next to an overridden one
+LIVE	constructor argument added
+LIVE	constructor argument removed
+LIVE	ref to a bean added in the same save
+RESTART	list element replaced by a new bean
+LIVE	dep list element replaced by a new bean
+RESTART	map value to a new bean
+LIVE	map value retarget
+RESTART	parent removed from a child
+RESTART	template list replaced
 LIVE	bean declared later in file
 LIVE	value + int value
 LIVE	value + ref retarget
@@ -76,6 +85,15 @@ LIVE	value + inner bean to ref
 LIVE	value + drop from a list and delete the bean
 LIVE	value + edit an overridden property
 LIVE	value + remove a property next to an overridden one
+LIVE	value + constructor argument added
+LIVE	value + constructor argument removed
+LIVE	value + ref to a bean added in the same save
+RESTART	value + list element replaced by a new bean
+LIVE	value + dep list element replaced by a new bean
+RESTART	value + map value to a new bean
+LIVE	value + map value retarget
+RESTART	value + parent removed from a child
+RESTART	value + template list replaced
 LIVE	value + bean declared later in file
 LIVE	int value + ref retarget
 LIVE	int value + interface ref retarget
@@ -114,6 +132,15 @@ LIVE	int value + inner bean to ref
 LIVE	int value + drop from a list and delete the bean
 LIVE	int value + edit an overridden property
 LIVE	int value + remove a property next to an overridden one
+LIVE	int value + constructor argument added
+LIVE	int value + constructor argument removed
+LIVE	int value + ref to a bean added in the same save
+RESTART	int value + list element replaced by a new bean
+LIVE	int value + dep list element replaced by a new bean
+RESTART	int value + map value to a new bean
+LIVE	int value + map value retarget
+RESTART	int value + parent removed from a child
+RESTART	int value + template list replaced
 LIVE	int value + bean declared later in file
 LIVE	ref retarget + interface ref retarget
 LIVE	ref retarget + remove value property
@@ -151,6 +178,15 @@ LIVE	ref retarget + inner bean to ref
 LIVE	ref retarget + drop from a list and delete the bean
 LIVE	ref retarget + edit an overridden property
 LIVE	ref retarget + remove a property next to an overridden one
+LIVE	ref retarget + constructor argument added
+LIVE	ref retarget + constructor argument removed
+LIVE	ref retarget + ref to a bean added in the same save
+RESTART	ref retarget + list element replaced by a new bean
+LIVE	ref retarget + dep list element replaced by a new bean
+RESTART	ref retarget + map value to a new bean
+LIVE	ref retarget + map value retarget
+RESTART	ref retarget + parent removed from a child
+RESTART	ref retarget + template list replaced
 LIVE	ref retarget + bean declared later in file
 LIVE	interface ref retarget + remove value property
 LIVE	interface ref retarget + remove ref property
@@ -187,6 +223,15 @@ LIVE	interface ref retarget + inner bean to ref
 LIVE	interface ref retarget + drop from a list and delete the bean
 LIVE	interface ref retarget + edit an overridden property
 LIVE	interface ref retarget + remove a property next to an overridden one
+LIVE	interface ref retarget + constructor argument added
+LIVE	interface ref retarget + constructor argument removed
+LIVE	interface ref retarget + ref to a bean added in the same save
+RESTART	interface ref retarget + list element replaced by a new bean
+LIVE	interface ref retarget + dep list element replaced by a new bean
+RESTART	interface ref retarget + map value to a new bean
+LIVE	interface ref retarget + map value retarget
+RESTART	interface ref retarget + parent removed from a child
+RESTART	interface ref retarget + template list replaced
 LIVE	interface ref retarget + bean declared later in file
 LIVE	remove value property + remove ref property
 LIVE	remove value property + list add
@@ -222,6 +267,15 @@ LIVE	remove value property + inner bean to ref
 LIVE	remove value property + drop from a list and delete the bean
 LIVE	remove value property + edit an overridden property
 LIVE	remove value property + remove a property next to an overridden one
+LIVE	remove value property + constructor argument added
+LIVE	remove value property + constructor argument removed
+LIVE	remove value property + ref to a bean added in the same save
+RESTART	remove value property + list element replaced by a new bean
+LIVE	remove value property + dep list element replaced by a new bean
+RESTART	remove value property + map value to a new bean
+LIVE	remove value property + map value retarget
+RESTART	remove value property + parent removed from a child
+RESTART	remove value property + template list replaced
 LIVE	remove value property + bean declared later in file
 LIVE	remove ref property + list add
 LIVE	remove ref property + list remove
@@ -256,6 +310,15 @@ LIVE	remove ref property + inner bean to ref
 LIVE	remove ref property + drop from a list and delete the bean
 LIVE	remove ref property + edit an overridden property
 LIVE	remove ref property + remove a property next to an overridden one
+LIVE	remove ref property + constructor argument added
+LIVE	remove ref property + constructor argument removed
+LIVE	remove ref property + ref to a bean added in the same save
+RESTART	remove ref property + list element replaced by a new bean
+LIVE	remove ref property + dep list element replaced by a new bean
+RESTART	remove ref property + map value to a new bean
+LIVE	remove ref property + map value retarget
+RESTART	remove ref property + parent removed from a child
+RESTART	remove ref property + template list replaced
 LIVE	remove ref property + bean declared later in file
 LIVE	list add + list remove
 LIVE	list add + list reorder
@@ -289,6 +352,15 @@ LIVE	list add + inner bean to ref
 LIVE	list add + drop from a list and delete the bean
 LIVE	list add + edit an overridden property
 LIVE	list add + remove a property next to an overridden one
+LIVE	list add + constructor argument added
+LIVE	list add + constructor argument removed
+LIVE	list add + ref to a bean added in the same save
+RESTART	list add + list element replaced by a new bean
+LIVE	list add + dep list element replaced by a new bean
+RESTART	list add + map value to a new bean
+LIVE	list add + map value retarget
+RESTART	list add + parent removed from a child
+RESTART	list add + template list replaced
 LIVE	list add + bean declared later in file
 LIVE	list remove + list reorder
 LIVE	list remove + map add
@@ -321,6 +393,15 @@ LIVE	list remove + inner bean to ref
 LIVE	list remove + drop from a list and delete the bean
 LIVE	list remove + edit an overridden property
 LIVE	list remove + remove a property next to an overridden one
+LIVE	list remove + constructor argument added
+LIVE	list remove + constructor argument removed
+LIVE	list remove + ref to a bean added in the same save
+RESTART	list remove + list element replaced by a new bean
+LIVE	list remove + dep list element replaced by a new bean
+RESTART	list remove + map value to a new bean
+LIVE	list remove + map value retarget
+RESTART	list remove + parent removed from a child
+RESTART	list remove + template list replaced
 LIVE	list remove + bean declared later in file
 LIVE	list reorder + map add
 LIVE	list reorder + map remove
@@ -352,6 +433,15 @@ LIVE	list reorder + inner bean to ref
 LIVE	list reorder + drop from a list and delete the bean
 LIVE	list reorder + edit an overridden property
 LIVE	list reorder + remove a property next to an overridden one
+LIVE	list reorder + constructor argument added
+LIVE	list reorder + constructor argument removed
+LIVE	list reorder + ref to a bean added in the same save
+RESTART	list reorder + list element replaced by a new bean
+LIVE	list reorder + dep list element replaced by a new bean
+RESTART	list reorder + map value to a new bean
+LIVE	list reorder + map value retarget
+RESTART	list reorder + parent removed from a child
+RESTART	list reorder + template list replaced
 LIVE	list reorder + bean declared later in file
 LIVE	map add + map remove
 LIVE	map add + holder list add
@@ -382,6 +472,15 @@ LIVE	map add + inner bean to ref
 LIVE	map add + drop from a list and delete the bean
 LIVE	map add + edit an overridden property
 LIVE	map add + remove a property next to an overridden one
+LIVE	map add + constructor argument added
+LIVE	map add + constructor argument removed
+LIVE	map add + ref to a bean added in the same save
+RESTART	map add + list element replaced by a new bean
+LIVE	map add + dep list element replaced by a new bean
+RESTART	map add + map value to a new bean
+LIVE	map add + map value retarget
+RESTART	map add + parent removed from a child
+RESTART	map add + template list replaced
 LIVE	map add + bean declared later in file
 LIVE	map remove + holder list add
 RESTART	map remove + init holder list add
@@ -411,6 +510,15 @@ LIVE	map remove + inner bean to ref
 LIVE	map remove + drop from a list and delete the bean
 LIVE	map remove + edit an overridden property
 LIVE	map remove + remove a property next to an overridden one
+LIVE	map remove + constructor argument added
+LIVE	map remove + constructor argument removed
+LIVE	map remove + ref to a bean added in the same save
+RESTART	map remove + list element replaced by a new bean
+LIVE	map remove + dep list element replaced by a new bean
+RESTART	map remove + map value to a new bean
+LIVE	map remove + map value retarget
+RESTART	map remove + parent removed from a child
+RESTART	map remove + template list replaced
 LIVE	map remove + bean declared later in file
 RESTART	holder list add + init holder list add
 RESTART	holder list add + postconstruct holder list add
@@ -439,6 +547,15 @@ LIVE	holder list add + inner bean to ref
 LIVE	holder list add + drop from a list and delete the bean
 LIVE	holder list add + edit an overridden property
 LIVE	holder list add + remove a property next to an overridden one
+LIVE	holder list add + constructor argument added
+LIVE	holder list add + constructor argument removed
+LIVE	holder list add + ref to a bean added in the same save
+RESTART	holder list add + list element replaced by a new bean
+LIVE	holder list add + dep list element replaced by a new bean
+RESTART	holder list add + map value to a new bean
+LIVE	holder list add + map value retarget
+RESTART	holder list add + parent removed from a child
+RESTART	holder list add + template list replaced
 LIVE	holder list add + bean declared later in file
 RESTART	init holder list add + postconstruct holder list add
 RESTART	init holder list add + factory list add
@@ -466,6 +583,15 @@ RESTART	init holder list add + inner bean to ref
 RESTART	init holder list add + drop from a list and delete the bean
 RESTART	init holder list add + edit an overridden property
 RESTART	init holder list add + remove a property next to an overridden one
+RESTART	init holder list add + constructor argument added
+RESTART	init holder list add + constructor argument removed
+RESTART	init holder list add + ref to a bean added in the same save
+RESTART	init holder list add + list element replaced by a new bean
+RESTART	init holder list add + dep list element replaced by a new bean
+RESTART	init holder list add + map value to a new bean
+RESTART	init holder list add + map value retarget
+RESTART	init holder list add + parent removed from a child
+RESTART	init holder list add + template list replaced
 RESTART	init holder list add + bean declared later in file
 RESTART	postconstruct holder list add + factory list add
 RESTART	postconstruct holder list add + merged child list add
@@ -492,6 +618,15 @@ RESTART	postconstruct holder list add + inner bean to ref
 RESTART	postconstruct holder list add + drop from a list and delete the bean
 RESTART	postconstruct holder list add + edit an overridden property
 RESTART	postconstruct holder list add + remove a property next to an overridden one
+RESTART	postconstruct holder list add + constructor argument added
+RESTART	postconstruct holder list add + constructor argument removed
+RESTART	postconstruct holder list add + ref to a bean added in the same save
+RESTART	postconstruct holder list add + list element replaced by a new bean
+RESTART	postconstruct holder list add + dep list element replaced by a new bean
+RESTART	postconstruct holder list add + map value to a new bean
+RESTART	postconstruct holder list add + map value retarget
+RESTART	postconstruct holder list add + parent removed from a child
+RESTART	postconstruct holder list add + template list replaced
 RESTART	postconstruct holder list add + bean declared later in file
 RESTART	factory list add + merged child list add
 RESTART	factory list add + parent template list add
@@ -517,6 +652,15 @@ RESTART	factory list add + inner bean to ref
 RESTART	factory list add + drop from a list and delete the bean
 RESTART	factory list add + edit an overridden property
 RESTART	factory list add + remove a property next to an overridden one
+RESTART	factory list add + constructor argument added
+RESTART	factory list add + constructor argument removed
+RESTART	factory list add + ref to a bean added in the same save
+RESTART	factory list add + list element replaced by a new bean
+RESTART	factory list add + dep list element replaced by a new bean
+RESTART	factory list add + map value to a new bean
+RESTART	factory list add + map value retarget
+RESTART	factory list add + parent removed from a child
+RESTART	factory list add + template list replaced
 RESTART	factory list add + bean declared later in file
 RESTART	merged child list add + parent template list add
 RESTART	merged child list add + add bean
@@ -541,6 +685,15 @@ RESTART	merged child list add + inner bean to ref
 RESTART	merged child list add + drop from a list and delete the bean
 RESTART	merged child list add + edit an overridden property
 RESTART	merged child list add + remove a property next to an overridden one
+RESTART	merged child list add + constructor argument added
+RESTART	merged child list add + constructor argument removed
+RESTART	merged child list add + ref to a bean added in the same save
+RESTART	merged child list add + list element replaced by a new bean
+RESTART	merged child list add + dep list element replaced by a new bean
+RESTART	merged child list add + map value to a new bean
+RESTART	merged child list add + map value retarget
+RESTART	merged child list add + parent removed from a child
+RESTART	merged child list add + template list replaced
 RESTART	merged child list add + bean declared later in file
 RESTART	parent template list add + add bean
 RESTART	parent template list add + add holder bean
@@ -564,6 +717,15 @@ RESTART	parent template list add + inner bean to ref
 RESTART	parent template list add + drop from a list and delete the bean
 RESTART	parent template list add + edit an overridden property
 RESTART	parent template list add + remove a property next to an overridden one
+RESTART	parent template list add + constructor argument added
+RESTART	parent template list add + constructor argument removed
+RESTART	parent template list add + ref to a bean added in the same save
+RESTART	parent template list add + list element replaced by a new bean
+RESTART	parent template list add + dep list element replaced by a new bean
+RESTART	parent template list add + map value to a new bean
+RESTART	parent template list add + map value retarget
+RESTART	parent template list add + parent removed from a child
+RESTART	parent template list add + template list replaced
 RESTART	parent template list add + bean declared later in file
 RESTART	add bean + add holder bean
 RESTART	add bean + remove unused bean
@@ -586,6 +748,15 @@ RESTART	add bean + inner bean to ref
 RESTART	add bean + drop from a list and delete the bean
 RESTART	add bean + edit an overridden property
 RESTART	add bean + remove a property next to an overridden one
+RESTART	add bean + constructor argument added
+RESTART	add bean + constructor argument removed
+RESTART	add bean + ref to a bean added in the same save
+RESTART	add bean + list element replaced by a new bean
+RESTART	add bean + dep list element replaced by a new bean
+RESTART	add bean + map value to a new bean
+RESTART	add bean + map value retarget
+RESTART	add bean + parent removed from a child
+RESTART	add bean + template list replaced
 RESTART	add bean + bean declared later in file
 RESTART	add holder bean + remove unused bean
 RESTART	add holder bean + rename unused bean
@@ -607,6 +778,15 @@ LIVE	add holder bean + inner bean to ref
 LIVE	add holder bean + drop from a list and delete the bean
 LIVE	add holder bean + edit an overridden property
 LIVE	add holder bean + remove a property next to an overridden one
+LIVE	add holder bean + constructor argument added
+LIVE	add holder bean + constructor argument removed
+LIVE	add holder bean + ref to a bean added in the same save
+RESTART	add holder bean + list element replaced by a new bean
+LIVE	add holder bean + dep list element replaced by a new bean
+RESTART	add holder bean + map value to a new bean
+LIVE	add holder bean + map value retarget
+RESTART	add holder bean + parent removed from a child
+RESTART	add holder bean + template list replaced
 LIVE	add holder bean + bean declared later in file
 RESTART	remove unused bean + class swap to subclass
 RESTART	remove unused bean + class swap of service
@@ -625,6 +805,15 @@ RESTART	remove unused bean + inner bean to ref
 RESTART	remove unused bean + drop from a list and delete the bean
 RESTART	remove unused bean + edit an overridden property
 RESTART	remove unused bean + remove a property next to an overridden one
+RESTART	remove unused bean + constructor argument added
+RESTART	remove unused bean + constructor argument removed
+RESTART	remove unused bean + ref to a bean added in the same save
+RESTART	remove unused bean + list element replaced by a new bean
+RESTART	remove unused bean + dep list element replaced by a new bean
+RESTART	remove unused bean + map value to a new bean
+RESTART	remove unused bean + map value retarget
+RESTART	remove unused bean + parent removed from a child
+RESTART	remove unused bean + template list replaced
 RESTART	remove unused bean + bean declared later in file
 RESTART	rename unused bean + class swap to subclass
 RESTART	rename unused bean + class swap of service
@@ -643,6 +832,15 @@ RESTART	rename unused bean + inner bean to ref
 RESTART	rename unused bean + drop from a list and delete the bean
 RESTART	rename unused bean + edit an overridden property
 RESTART	rename unused bean + remove a property next to an overridden one
+RESTART	rename unused bean + constructor argument added
+RESTART	rename unused bean + constructor argument removed
+RESTART	rename unused bean + ref to a bean added in the same save
+RESTART	rename unused bean + list element replaced by a new bean
+RESTART	rename unused bean + dep list element replaced by a new bean
+RESTART	rename unused bean + map value to a new bean
+RESTART	rename unused bean + map value retarget
+RESTART	rename unused bean + parent removed from a child
+RESTART	rename unused bean + template list replaced
 RESTART	rename unused bean + bean declared later in file
 RESTART	class swap to subclass + class swap of service
 RESTART	class swap to subclass + class swap to sibling type
@@ -661,6 +859,15 @@ RESTART	class swap to subclass + inner bean to ref
 RESTART	class swap to subclass + drop from a list and delete the bean
 RESTART	class swap to subclass + edit an overridden property
 RESTART	class swap to subclass + remove a property next to an overridden one
+RESTART	class swap to subclass + constructor argument added
+RESTART	class swap to subclass + constructor argument removed
+RESTART	class swap to subclass + ref to a bean added in the same save
+RESTART	class swap to subclass + list element replaced by a new bean
+RESTART	class swap to subclass + dep list element replaced by a new bean
+RESTART	class swap to subclass + map value to a new bean
+RESTART	class swap to subclass + map value retarget
+RESTART	class swap to subclass + parent removed from a child
+RESTART	class swap to subclass + template list replaced
 RESTART	class swap to subclass + bean declared later in file
 RESTART	class swap of service + class swap to sibling type
 LIVE	class swap of service + constructor value
@@ -678,6 +885,15 @@ LIVE	class swap of service + inner bean to ref
 LIVE	class swap of service + drop from a list and delete the bean
 LIVE	class swap of service + edit an overridden property
 LIVE	class swap of service + remove a property next to an overridden one
+LIVE	class swap of service + constructor argument added
+LIVE	class swap of service + constructor argument removed
+RESTART	class swap of service + ref to a bean added in the same save
+RESTART	class swap of service + list element replaced by a new bean
+LIVE	class swap of service + dep list element replaced by a new bean
+RESTART	class swap of service + map value to a new bean
+RESTART	class swap of service + map value retarget
+RESTART	class swap of service + parent removed from a child
+RESTART	class swap of service + template list replaced
 LIVE	class swap of service + bean declared later in file
 RESTART	class swap to sibling type + constructor value
 RESTART	class swap to sibling type + constructor ref
@@ -694,6 +910,15 @@ RESTART	class swap to sibling type + inner bean to ref
 RESTART	class swap to sibling type + drop from a list and delete the bean
 RESTART	class swap to sibling type + edit an overridden property
 RESTART	class swap to sibling type + remove a property next to an overridden one
+RESTART	class swap to sibling type + constructor argument added
+RESTART	class swap to sibling type + constructor argument removed
+RESTART	class swap to sibling type + ref to a bean added in the same save
+RESTART	class swap to sibling type + list element replaced by a new bean
+RESTART	class swap to sibling type + dep list element replaced by a new bean
+RESTART	class swap to sibling type + map value to a new bean
+RESTART	class swap to sibling type + map value retarget
+RESTART	class swap to sibling type + parent removed from a child
+RESTART	class swap to sibling type + template list replaced
 RESTART	class swap to sibling type + bean declared later in file
 LIVE	constructor value + constructor ref
 LIVE	constructor value + alias retarget
@@ -709,6 +934,15 @@ LIVE	constructor value + inner bean to ref
 LIVE	constructor value + drop from a list and delete the bean
 LIVE	constructor value + edit an overridden property
 LIVE	constructor value + remove a property next to an overridden one
+LIVE	constructor value + constructor argument added
+LIVE	constructor value + constructor argument removed
+LIVE	constructor value + ref to a bean added in the same save
+RESTART	constructor value + list element replaced by a new bean
+LIVE	constructor value + dep list element replaced by a new bean
+RESTART	constructor value + map value to a new bean
+LIVE	constructor value + map value retarget
+RESTART	constructor value + parent removed from a child
+RESTART	constructor value + template list replaced
 LIVE	constructor value + bean declared later in file
 LIVE	constructor ref + alias retarget
 LIVE	constructor ref + alias add
@@ -723,6 +957,15 @@ LIVE	constructor ref + inner bean to ref
 LIVE	constructor ref + drop from a list and delete the bean
 LIVE	constructor ref + edit an overridden property
 LIVE	constructor ref + remove a property next to an overridden one
+LIVE	constructor ref + constructor argument added
+LIVE	constructor ref + constructor argument removed
+LIVE	constructor ref + ref to a bean added in the same save
+RESTART	constructor ref + list element replaced by a new bean
+LIVE	constructor ref + dep list element replaced by a new bean
+RESTART	constructor ref + map value to a new bean
+LIVE	constructor ref + map value retarget
+RESTART	constructor ref + parent removed from a child
+RESTART	constructor ref + template list replaced
 LIVE	constructor ref + bean declared later in file
 LIVE	alias retarget + alias add
 RESTART	alias retarget + scope to prototype
@@ -736,6 +979,15 @@ LIVE	alias retarget + inner bean to ref
 LIVE	alias retarget + drop from a list and delete the bean
 LIVE	alias retarget + edit an overridden property
 LIVE	alias retarget + remove a property next to an overridden one
+LIVE	alias retarget + constructor argument added
+LIVE	alias retarget + constructor argument removed
+LIVE	alias retarget + ref to a bean added in the same save
+RESTART	alias retarget + list element replaced by a new bean
+LIVE	alias retarget + dep list element replaced by a new bean
+RESTART	alias retarget + map value to a new bean
+LIVE	alias retarget + map value retarget
+RESTART	alias retarget + parent removed from a child
+RESTART	alias retarget + template list replaced
 LIVE	alias retarget + bean declared later in file
 RESTART	alias add + scope to prototype
 RESTART	alias add + lazy off
@@ -748,6 +1000,15 @@ LIVE	alias add + inner bean to ref
 LIVE	alias add + drop from a list and delete the bean
 LIVE	alias add + edit an overridden property
 LIVE	alias add + remove a property next to an overridden one
+LIVE	alias add + constructor argument added
+LIVE	alias add + constructor argument removed
+LIVE	alias add + ref to a bean added in the same save
+RESTART	alias add + list element replaced by a new bean
+LIVE	alias add + dep list element replaced by a new bean
+RESTART	alias add + map value to a new bean
+LIVE	alias add + map value retarget
+RESTART	alias add + parent removed from a child
+RESTART	alias add + template list replaced
 LIVE	alias add + bean declared later in file
 RESTART	scope to prototype + lazy off
 RESTART	scope to prototype + lazy on
@@ -759,6 +1020,15 @@ RESTART	scope to prototype + inner bean to ref
 RESTART	scope to prototype + drop from a list and delete the bean
 RESTART	scope to prototype + edit an overridden property
 RESTART	scope to prototype + remove a property next to an overridden one
+RESTART	scope to prototype + constructor argument added
+RESTART	scope to prototype + constructor argument removed
+RESTART	scope to prototype + ref to a bean added in the same save
+RESTART	scope to prototype + list element replaced by a new bean
+RESTART	scope to prototype + dep list element replaced by a new bean
+RESTART	scope to prototype + map value to a new bean
+RESTART	scope to prototype + map value retarget
+RESTART	scope to prototype + parent removed from a child
+RESTART	scope to prototype + template list replaced
 RESTART	scope to prototype + bean declared later in file
 RESTART	lazy off + lazy on
 RESTART	lazy off + depends-on add
@@ -769,6 +1039,15 @@ RESTART	lazy off + inner bean to ref
 RESTART	lazy off + drop from a list and delete the bean
 RESTART	lazy off + edit an overridden property
 RESTART	lazy off + remove a property next to an overridden one
+RESTART	lazy off + constructor argument added
+RESTART	lazy off + constructor argument removed
+RESTART	lazy off + ref to a bean added in the same save
+RESTART	lazy off + list element replaced by a new bean
+RESTART	lazy off + dep list element replaced by a new bean
+RESTART	lazy off + map value to a new bean
+RESTART	lazy off + map value retarget
+RESTART	lazy off + parent removed from a child
+RESTART	lazy off + template list replaced
 RESTART	lazy off + bean declared later in file
 RESTART	lazy on + depends-on add
 RESTART	lazy on + init-method bean value
@@ -778,6 +1057,15 @@ RESTART	lazy on + inner bean to ref
 RESTART	lazy on + drop from a list and delete the bean
 RESTART	lazy on + edit an overridden property
 RESTART	lazy on + remove a property next to an overridden one
+RESTART	lazy on + constructor argument added
+RESTART	lazy on + constructor argument removed
+RESTART	lazy on + ref to a bean added in the same save
+RESTART	lazy on + list element replaced by a new bean
+RESTART	lazy on + dep list element replaced by a new bean
+RESTART	lazy on + map value to a new bean
+RESTART	lazy on + map value retarget
+RESTART	lazy on + parent removed from a child
+RESTART	lazy on + template list replaced
 RESTART	lazy on + bean declared later in file
 RESTART	depends-on add + init-method bean value
 RESTART	depends-on add + init-method removed
@@ -786,6 +1074,15 @@ RESTART	depends-on add + inner bean to ref
 RESTART	depends-on add + drop from a list and delete the bean
 RESTART	depends-on add + edit an overridden property
 RESTART	depends-on add + remove a property next to an overridden one
+RESTART	depends-on add + constructor argument added
+RESTART	depends-on add + constructor argument removed
+RESTART	depends-on add + ref to a bean added in the same save
+RESTART	depends-on add + list element replaced by a new bean
+RESTART	depends-on add + dep list element replaced by a new bean
+RESTART	depends-on add + map value to a new bean
+RESTART	depends-on add + map value retarget
+RESTART	depends-on add + parent removed from a child
+RESTART	depends-on add + template list replaced
 RESTART	depends-on add + bean declared later in file
 LIVE	init-method bean value + init-method removed
 LIVE	init-method bean value + inner bean value
@@ -793,25 +1090,132 @@ LIVE	init-method bean value + inner bean to ref
 LIVE	init-method bean value + drop from a list and delete the bean
 LIVE	init-method bean value + edit an overridden property
 LIVE	init-method bean value + remove a property next to an overridden one
+LIVE	init-method bean value + constructor argument added
+LIVE	init-method bean value + constructor argument removed
+LIVE	init-method bean value + ref to a bean added in the same save
+RESTART	init-method bean value + list element replaced by a new bean
+LIVE	init-method bean value + dep list element replaced by a new bean
+RESTART	init-method bean value + map value to a new bean
+LIVE	init-method bean value + map value retarget
+RESTART	init-method bean value + parent removed from a child
+RESTART	init-method bean value + template list replaced
 LIVE	init-method bean value + bean declared later in file
 LIVE	init-method removed + inner bean value
 LIVE	init-method removed + inner bean to ref
 LIVE	init-method removed + drop from a list and delete the bean
 LIVE	init-method removed + edit an overridden property
 LIVE	init-method removed + remove a property next to an overridden one
+LIVE	init-method removed + constructor argument added
+LIVE	init-method removed + constructor argument removed
+LIVE	init-method removed + ref to a bean added in the same save
+RESTART	init-method removed + list element replaced by a new bean
+LIVE	init-method removed + dep list element replaced by a new bean
+RESTART	init-method removed + map value to a new bean
+LIVE	init-method removed + map value retarget
+RESTART	init-method removed + parent removed from a child
+RESTART	init-method removed + template list replaced
 LIVE	init-method removed + bean declared later in file
 LIVE	inner bean value + inner bean to ref
 LIVE	inner bean value + drop from a list and delete the bean
 LIVE	inner bean value + edit an overridden property
 LIVE	inner bean value + remove a property next to an overridden one
+LIVE	inner bean value + constructor argument added
+LIVE	inner bean value + constructor argument removed
+LIVE	inner bean value + ref to a bean added in the same save
+RESTART	inner bean value + list element replaced by a new bean
+LIVE	inner bean value + dep list element replaced by a new bean
+RESTART	inner bean value + map value to a new bean
+LIVE	inner bean value + map value retarget
+RESTART	inner bean value + parent removed from a child
+RESTART	inner bean value + template list replaced
 LIVE	inner bean value + bean declared later in file
 LIVE	inner bean to ref + drop from a list and delete the bean
 LIVE	inner bean to ref + edit an overridden property
 LIVE	inner bean to ref + remove a property next to an overridden one
+LIVE	inner bean to ref + constructor argument added
+LIVE	inner bean to ref + constructor argument removed
+LIVE	inner bean to ref + ref to a bean added in the same save
+RESTART	inner bean to ref + list element replaced by a new bean
+LIVE	inner bean to ref + dep list element replaced by a new bean
+RESTART	inner bean to ref + map value to a new bean
+LIVE	inner bean to ref + map value retarget
+RESTART	inner bean to ref + parent removed from a child
+RESTART	inner bean to ref + template list replaced
 LIVE	inner bean to ref + bean declared later in file
 LIVE	drop from a list and delete the bean + edit an overridden property
 LIVE	drop from a list and delete the bean + remove a property next to an overridden one
+LIVE	drop from a list and delete the bean + constructor argument added
+LIVE	drop from a list and delete the bean + constructor argument removed
+LIVE	drop from a list and delete the bean + ref to a bean added in the same save
+RESTART	drop from a list and delete the bean + list element replaced by a new bean
+RESTART	drop from a list and delete the bean + map value to a new bean
+LIVE	drop from a list and delete the bean + map value retarget
+RESTART	drop from a list and delete the bean + parent removed from a child
+RESTART	drop from a list and delete the bean + template list replaced
 LIVE	drop from a list and delete the bean + bean declared later in file
 LIVE	edit an overridden property + remove a property next to an overridden one
+LIVE	edit an overridden property + constructor argument added
+LIVE	edit an overridden property + constructor argument removed
+LIVE	edit an overridden property + ref to a bean added in the same save
+RESTART	edit an overridden property + list element replaced by a new bean
+LIVE	edit an overridden property + dep list element replaced by a new bean
+RESTART	edit an overridden property + map value to a new bean
+LIVE	edit an overridden property + map value retarget
+RESTART	edit an overridden property + parent removed from a child
+RESTART	edit an overridden property + template list replaced
 LIVE	edit an overridden property + bean declared later in file
+LIVE	remove a property next to an overridden one + constructor argument added
+LIVE	remove a property next to an overridden one + constructor argument removed
+LIVE	remove a property next to an overridden one + ref to a bean added in the same save
+RESTART	remove a property next to an overridden one + list element replaced by a new bean
+LIVE	remove a property next to an overridden one + dep list element replaced by a new bean
+RESTART	remove a property next to an overridden one + map value to a new bean
+LIVE	remove a property next to an overridden one + map value retarget
+RESTART	remove a property next to an overridden one + parent removed from a child
+RESTART	remove a property next to an overridden one + template list replaced
 LIVE	remove a property next to an overridden one + bean declared later in file
+INVALID	constructor argument added + constructor argument removed
+LIVE	constructor argument added + ref to a bean added in the same save
+RESTART	constructor argument added + list element replaced by a new bean
+LIVE	constructor argument added + dep list element replaced by a new bean
+RESTART	constructor argument added + map value to a new bean
+LIVE	constructor argument added + map value retarget
+RESTART	constructor argument added + parent removed from a child
+RESTART	constructor argument added + template list replaced
+LIVE	constructor argument added + bean declared later in file
+LIVE	constructor argument removed + ref to a bean added in the same save
+RESTART	constructor argument removed + list element replaced by a new bean
+LIVE	constructor argument removed + dep list element replaced by a new bean
+RESTART	constructor argument removed + map value to a new bean
+LIVE	constructor argument removed + map value retarget
+RESTART	constructor argument removed + parent removed from a child
+RESTART	constructor argument removed + template list replaced
+LIVE	constructor argument removed + bean declared later in file
+RESTART	ref to a bean added in the same save + list element replaced by a new bean
+LIVE	ref to a bean added in the same save + dep list element replaced by a new bean
+RESTART	ref to a bean added in the same save + map value to a new bean
+LIVE	ref to a bean added in the same save + map value retarget
+RESTART	ref to a bean added in the same save + parent removed from a child
+RESTART	ref to a bean added in the same save + template list replaced
+LIVE	ref to a bean added in the same save + bean declared later in file
+RESTART	list element replaced by a new bean + dep list element replaced by a new bean
+RESTART	list element replaced by a new bean + map value to a new bean
+RESTART	list element replaced by a new bean + map value retarget
+RESTART	list element replaced by a new bean + parent removed from a child
+RESTART	list element replaced by a new bean + template list replaced
+RESTART	list element replaced by a new bean + bean declared later in file
+RESTART	dep list element replaced by a new bean + map value to a new bean
+LIVE	dep list element replaced by a new bean + map value retarget
+RESTART	dep list element replaced by a new bean + parent removed from a child
+RESTART	dep list element replaced by a new bean + template list replaced
+LIVE	dep list element replaced by a new bean + bean declared later in file
+RESTART	map value to a new bean + map value retarget
+RESTART	map value to a new bean + parent removed from a child
+RESTART	map value to a new bean + template list replaced
+RESTART	map value to a new bean + bean declared later in file
+RESTART	map value retarget + parent removed from a child
+RESTART	map value retarget + template list replaced
+LIVE	map value retarget + bean declared later in file
+RESTART	parent removed from a child + template list replaced
+RESTART	parent removed from a child + bean declared later in file
+RESTART	template list replaced + bean declared later in file

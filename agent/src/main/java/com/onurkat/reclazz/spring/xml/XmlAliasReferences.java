@@ -374,9 +374,21 @@ final class XmlAliasReferences {
         if (names != null) for (int i = 0; i < names.length; i++) injectionName(method.getParameters()[i], names[i], false);
     }
 
+    /** A reference from an injection point of a class (an annotated field, setter or constructor). */
+    static final class InjectedBy extends IllegalStateException {
+        final Class<?> declaring;
+        InjectedBy(String reason, Class<?> declaring) { super(reason); this.declaring = declaring; }
+    }
+
+    private static Class<?> declaring(AnnotatedElement site) {
+        if (site instanceof Member member) return member.getDeclaringClass();
+        if (site instanceof Parameter parameter) return parameter.getDeclaringExecutable().getDeclaringClass();
+        return null;
+    }
+
     private void injectionName(AnnotatedElement site, String name, boolean resource) throws Exception {
         if (!alias.equals(name)) return;
-        if (repairs == null) referenced(name);
+        if (repairs == null) throw new InjectedBy("name referenced by bean " + bean, declaring(site));
         else repairs.injection(bean, site, resource);
     }
 

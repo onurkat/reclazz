@@ -105,6 +105,12 @@ final class XmlSafetyClassifier {
 
             boolean exists = SpringReflection.containsBeanDefinition(liveFactory, beanName);
             if (!exists) {
+                String extender = extenderOfNewName(liveFactory, beanName);
+                if (extender != null) {
+                    out.unsafe.add(new BeanDefinitionDiff.UnsafeChange(beanName, "bean '" + extender + "' extends this name with parent= "
+                            + "and was merged over another definition of it; restart required"));
+                    continue;
+                }
                 out.added.add(new BeanDefinitionDiff.NewBean(beanName, newBd));
                 continue;
             }
@@ -342,4 +348,42 @@ final class XmlSafetyClassifier {
         return a == null ? b == null : a.equals(b);
     }
 
+
+    /**
+     * A bean, in this factory or one whose parent it is, that names {@code name} as its parent and
+     * was merged over a definition of that name from a parent factory. After a restart it is
+     * merged over the bean this save adds.
+     */
+    static String extenderOfNewName(Object factory, String name) {
+        try {
+            java.util.List<Object> factories = new java.util.ArrayList<>();
+            factories.add(factory);
+            for (Object context : com.onurkat.reclazz.platform.ApplicationContextHolder.getAllContexts()) {
+                Object other = SpringReflection.getBeanFactory(context);
+                if (other == null || other == factory) continue;
+                for (Object f = other; f != null; f = parentOf(f))
+                    if (f == factory) { factories.add(other); break; }
+            }
+            for (Object f : factories)
+                for (String candidate : SpringReflection.getBeanDefinitionNames(f)) {
+                    Object definition = SpringReflection.getBeanDefinition(f, candidate);
+                    if (definition != null && name.equals(SpringReflection.getParentName(definition))) return candidate;
+                }
+            return null;
+        } catch (RuntimeException unreadable) {
+            return "(unreadable: " + SpringReflection.rootCause(unreadable) + ")";
+        }
+    }
+
+    private static Object parentOf(Object factory) {
+        try {
+            Object parent = factory.getClass().getMethod("getParentBeanFactory").invoke(factory);
+            if (parent != null && com.onurkat.reclazz.util.Reflect.findMethod(parent.getClass(), "containsBeanDefinition", String.class) == null
+                    && com.onurkat.reclazz.util.Reflect.findMethod(parent.getClass(), "getBeanFactory") != null)
+                parent = parent.getClass().getMethod("getBeanFactory").invoke(parent);
+            return parent;
+        } catch (ReflectiveOperationException | RuntimeException unavailable) {
+            return null;
+        }
+    }
 }

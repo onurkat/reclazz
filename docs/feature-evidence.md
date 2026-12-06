@@ -6378,7 +6378,7 @@ Indirect dependencies stay context-specific, while a failing relevant context ho
 
 Loaded local XML imports outside configured roots update their owner without altering an unrelated context.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6402,7 +6402,7 @@ Loaded local XML imports outside configured roots update their owner without alt
 
 An identical imported XML save does not call its setter again.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6426,7 +6426,7 @@ An identical imported XML save does not call its setter again.
 
 A scope change to prototype is refused while preserving prior live values.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6450,7 +6450,7 @@ A scope change to prototype is refused while preserving prior live values.
 
 Repeated XML saves use native scalar/generic conversion and an overloaded String setter.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6474,7 +6474,7 @@ Repeated XML saves use native scalar/generic conversion and an overloaded String
 
 Invalid XML conversion retains the failed property value/raw metadata while a supported sibling still changes.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6498,7 +6498,7 @@ Invalid XML conversion retains the failed property value/raw metadata while a su
 
 Missing references/invalid primitives keep failed raw definitions and valid correction can be natively recreated.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6522,7 +6522,7 @@ Missing references/invalid primitives keep failed raw definitions and valid corr
 
 Existing depends-on/primary/autowire/candidate edits are named and refused before owner property mutation.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6546,7 +6546,7 @@ Existing depends-on/primary/autowire/candidate edits are named and refused befor
 
 Changed effective lazy-init metadata retains old creation state and values.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6570,7 +6570,7 @@ Changed effective lazy-init metadata retains old creation state and values.
 
 Equivalent explicit/default lazy flags permit subsequent supported properties without eager creation.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6594,7 +6594,7 @@ Equivalent explicit/default lazy flags permit subsequent supported properties wi
 
 Changed plain inner bean values use native value resolution and preserve the outer singleton.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6618,7 +6618,7 @@ Changed plain inner bean values use native value resolution and preserve the out
 
 Unchanged inner declarations do not reconstruct their cached live object.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6642,7 +6642,7 @@ Unchanged inner declarations do not reconstruct their cached live object.
 
 Inner resource/lifecycle edits are refused before updating that owner; independent beans still apply.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6666,7 +6666,7 @@ Inner resource/lifecycle edits are refused before updating that owner; independe
 
 Proven unchanged abstract/prototype/resource XML definitions stay quiet during no-op/sibling saves.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6690,7 +6690,7 @@ Proven unchanged abstract/prototype/resource XML definitions stay quiet during n
 
 Real edits to unsupported XML shapes retain original values and name restart.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6714,7 +6714,7 @@ Real edits to unsupported XML shapes retain original values and name restart.
 
 Removing an alias that a bean still names in depends-on metadata, or retargeting one used there, keeps the original lookup and reports a required restart.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6738,7 +6738,7 @@ Removing an alias that a bean still names in depends-on metadata, or retargeting
 
 Inline alias removal is applied live, as after a restart, without replacing the application reader listener.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6762,7 +6762,7 @@ Inline alias removal is applied live, as after a restart, without replacing the 
 
 Lookup-method edits preserve the native factory and require restart; restoring the original lookup allows simple properties.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6786,7 +6786,7 @@ Lookup-method edits preserve the native factory and require restart; restoring t
 
 Lifecycle/infrastructure definitions are retained in ordinary/child loaders without side-effect creation.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6810,7 +6810,7 @@ Lifecycle/infrastructure definitions are retained in ordinary/child loaders with
 
 Existing XML FactoryBean definitions are not mutated to pretend their products refreshed.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6834,7 +6834,7 @@ Existing XML FactoryBean definitions are not mutated to pretend their products r
 
 Constructor and explicit static/instance factory XML edits recreate supported products and heal held consumers.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `44322faff7540dfef33d7274871339f06d4ecabe69eef741b4b699cd018433d2`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `fbd5172dc0d33a7d877ba038e51081452c7208c081752dbc2d4e0dd98cb09b60`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6858,7 +6858,7 @@ Constructor and explicit static/instance factory XML edits recreate supported pr
 
 An identical rich XML save does not recreate products or repeat lifecycle effects.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `44322faff7540dfef33d7274871339f06d4ecabe69eef741b4b699cd018433d2`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `fbd5172dc0d33a7d877ba038e51081452c7208c081752dbc2d4e0dd98cb09b60`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6882,7 +6882,7 @@ An identical rich XML save does not recreate products or repeat lifecycle effect
 
 XML type conversion matches a freshly initialized native Spring bean.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6906,7 +6906,7 @@ XML type conversion matches a freshly initialized native Spring bean.
 
 XML mode conversion matches a freshly initialized native Spring bean.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6930,7 +6930,7 @@ XML mode conversion matches a freshly initialized native Spring bean.
 
 XML code conversion matches a freshly initialized native Spring bean.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6954,7 +6954,7 @@ XML code conversion matches a freshly initialized native Spring bean.
 
 XML amount conversion matches a freshly initialized native Spring bean.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -6978,7 +6978,7 @@ XML amount conversion matches a freshly initialized native Spring bean.
 
 XML location conversion matches a freshly initialized native Spring bean.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7002,7 +7002,7 @@ XML location conversion matches a freshly initialized native Spring bean.
 
 XML types conversion matches a freshly initialized native Spring bean.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7026,7 +7026,7 @@ XML types conversion matches a freshly initialized native Spring bean.
 
 XML modes conversion matches a freshly initialized native Spring bean.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7050,7 +7050,7 @@ XML modes conversion matches a freshly initialized native Spring bean.
 
 XML mappings conversion matches a freshly initialized native Spring bean.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7074,7 +7074,7 @@ XML mappings conversion matches a freshly initialized native Spring bean.
 
 XML selection conversion matches a freshly initialized native Spring bean.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7098,7 +7098,7 @@ XML selection conversion matches a freshly initialized native Spring bean.
 
 XML integerSelection conversion matches a freshly initialized native Spring bean.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7122,7 +7122,7 @@ XML integerSelection conversion matches a freshly initialized native Spring bean
 
 XML bigInteger conversion matches a freshly initialized native Spring bean.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7146,7 +7146,7 @@ XML bigInteger conversion matches a freshly initialized native Spring bean.
 
 XML modeSet conversion matches a freshly initialized native Spring bean.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7170,7 +7170,7 @@ XML modeSet conversion matches a freshly initialized native Spring bean.
 
 XML enumKeys conversion matches a freshly initialized native Spring bean.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7194,7 +7194,7 @@ XML enumKeys conversion matches a freshly initialized native Spring bean.
 
 Inherited generic collection type resolves against its actual containing class.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7218,7 +7218,7 @@ Inherited generic collection type resolves against its actual containing class.
 
 Inherited scalar type variable uses its resolved target rather than Object erasure.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7242,7 +7242,7 @@ Inherited scalar type variable uses its resolved target rather than Object erasu
 
 Admitted registered editor/conversion service participates in native XML binding.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7266,7 +7266,7 @@ Admitted registered editor/conversion service participates in native XML binding
 
 Unknown type converter is refused before the new route invokes it.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7290,7 +7290,7 @@ Unknown type converter is refused before the new route invokes it.
 
 Resource target/explicit resource value is refused before editor value resolution.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7314,7 +7314,7 @@ Resource target/explicit resource value is refused before editor value resolutio
 
 Absent or ambiguous physical setters do not acquire fake committed XML values.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7338,7 +7338,7 @@ Absent or ambiguous physical setters do not acquire fake committed XML values.
 
 A failing new init callback restores the prior XML definition and permits a later correction.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `44322faff7540dfef33d7274871339f06d4ecabe69eef741b4b699cd018433d2`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `fbd5172dc0d33a7d877ba038e51081452c7208c081752dbc2d4e0dd98cb09b60`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7362,7 +7362,7 @@ A failing new init callback restores the prior XML definition and permits a late
 
 Failed restoration is reported explicitly without claiming success or a retained live singleton.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `44322faff7540dfef33d7274871339f06d4ecabe69eef741b4b699cd018433d2`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `fbd5172dc0d33a7d877ba038e51081452c7208c081752dbc2d4e0dd98cb09b60`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7386,7 +7386,7 @@ Failed restoration is reported explicitly without claiming success or a retained
 
 A final direct holder prevents destruction before rich XML recreation.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `44322faff7540dfef33d7274871339f06d4ecabe69eef741b4b699cd018433d2`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `fbd5172dc0d33a7d877ba038e51081452c7208c081752dbc2d4e0dd98cb09b60`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7410,7 +7410,7 @@ A final direct holder prevents destruction before rich XML recreation.
 
 A collection holder prevents destruction before rich XML recreation.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `44322faff7540dfef33d7274871339f06d4ecabe69eef741b4b699cd018433d2`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `fbd5172dc0d33a7d877ba038e51081452c7208c081752dbc2d4e0dd98cb09b60`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7434,7 +7434,7 @@ A collection holder prevents destruction before rich XML recreation.
 
 Each owning context resolves the same placeholder using its own live factory.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `44322faff7540dfef33d7274871339f06d4ecabe69eef741b4b699cd018433d2`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `fbd5172dc0d33a7d877ba038e51081452c7208c081752dbc2d4e0dd98cb09b60`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7458,7 +7458,7 @@ Each owning context resolves the same placeholder using its own live factory.
 
 A setter that mutates then throws leaves its application effect but preserves raw XML metadata; correction can recover.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7482,7 +7482,7 @@ A setter that mutates then throws leaves its application effect but preserves ra
 
 Invalid values on an uncreated lazy XML bean remain deferred until native creation.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7506,7 +7506,7 @@ Invalid values on an uncreated lazy XML bean remain deferred until native creati
 
 Removing an XML property from a bean that can be created again live recreates it from the saved definition, as a restart would; a bean that cannot be created again keeps the old value and requires restart.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7530,7 +7530,7 @@ Removing an XML property from a bean that can be created again live recreates it
 
 Native FactoryBean refusal does not query/create the product or call factory setters during classification.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 
@@ -7554,7 +7554,7 @@ Native FactoryBean refusal does not query/create the product or call factory set
 
 Changed XML definition metadata protects both owning contexts while unrelated same-named context remains untouched.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `bfd7216800a637c51b725104e13a26d431b103d0b45252245fa9792f6a308f92`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `dca8c73cc81e9694ef7d3396c4351574b7703c878b89a679ee18b486400f6d8d`); this block (digest in JSON).
 
 **Default/opt-in:** Startup agent and actual physical resources in watched directories, or captured loaded local XML/Boot sources; documented supported singleton subset.
 

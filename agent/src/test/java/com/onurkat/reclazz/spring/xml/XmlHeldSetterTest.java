@@ -32,6 +32,20 @@ class XmlHeldSetterTest {
         public void setName(String name) { this.name = name; }
     }
 
+    public static class Injected {
+        @javax.annotation.Resource(name = "counter") Object counter;
+    }
+
+    public static class Holder {
+        final Service service;
+        public Holder(Service service) { this.service = service; }
+    }
+
+    public static class Built {
+        final String name;
+        public Built(String name) { this.name = name; }
+    }
+
     static String bean(String properties) {
         return "<bean id='service' class='" + Service.class.getName() + "'>" + properties + "</bean>";
     }
@@ -75,6 +89,117 @@ class XmlHeldSetterTest {
             StatusReporter.removeListener(listener);
         }
     }
+    /**
+     * A constructor argument added in XML before the Java change that adds that constructor is
+     * compiled: the recreation waits for the class instead of asking for a restart.
+     */
+    @Test void aConstructorArgumentForAConstructorNotCompiledYetWaitsForTheClass() throws Exception {
+        String one = "<bean id='built' class='" + Built.class.getName() + "'><constructor-arg value='a'/></bean>";
+        Path xml = save.write("built-spring.xml", one);
+        var context = save.context(xml);
+        context.getBean("built");
+        var reloader = new SpringXmlReloader(platform(context));
+        List<String> events = new ArrayList<>();
+        StatusReporter.StatusListener listener = (level, message) -> events.add(level + ":" + message);
+        StatusReporter.addListener(listener);
+        try {
+            RestartLedger.clear();
+            com.onurkat.reclazz.util.RecentJavaSaves.record(source(Built.class));
+            save.write("built-spring.xml", one.replace("</bean>", "<constructor-arg value='b'/></bean>"));
+            reloader.reloadLoaded(xml);
+            assertEquals(0, RestartLedger.size(), "a constructor on its way is not a restart: " + RestartLedger.digest());
+            assertTrue(events.stream().anyMatch(e -> e.contains("built waits for Built")), events.toString());
+            assertEquals("a", context.getBean("built", Built.class).name, "the old definition stays while it waits");
+
+            // The class is reloaded without that constructor: now it is reported.
+            events.clear();
+            com.onurkat.reclazz.util.RecentJavaSaves.reloaded(Built.class.getName());
+            reloader.classReady(Built.class.getName());
+            assertTrue(RestartLedger.digest().stream().anyMatch(line -> line.contains("bean built: bean recreation failed")),
+                    RestartLedger.digest().toString());
+        } finally {
+            StatusReporter.removeListener(listener);
+        }
+    }
+
+    /**
+     * A bean removed in XML while the Java change that drops its injection is not compiled yet:
+     * the removal waits for that class instead of asking for a restart.
+     */
+    @Test void aRemovalStillInjectedIntoAClassNotCompiledYetWaitsForTheClass() throws Exception {
+        save.annotationProcessing = true;
+        String holder = "<bean id='injected' class='" + Injected.class.getName() + "'/>";
+        String counter = "<bean id='counter' class='java.lang.StringBuilder'/>";
+        Path xml = save.write("injected-spring.xml", holder + counter);
+        var context = save.context(xml);
+        context.getBean("injected");
+        var reloader = new SpringXmlReloader(platform(context));
+        List<String> events = new ArrayList<>();
+        StatusReporter.StatusListener listener = (level, message) -> events.add(level + ":" + message);
+        StatusReporter.addListener(listener);
+        try {
+            RestartLedger.clear();
+            com.onurkat.reclazz.util.RecentJavaSaves.record(source(Injected.class));
+            save.write("injected-spring.xml", holder);
+            reloader.reloadLoaded(xml);
+            assertEquals(0, RestartLedger.size(), "a removal waiting for its Java change is not a restart: " + RestartLedger.digest());
+            assertTrue(events.stream().anyMatch(e -> e.contains("removing 'counter' waits for Injected")), events.toString());
+            assertTrue(context.containsBeanDefinition("counter"), "kept while it waits");
+
+            // The class is reloaded still injecting it: now it is reported.
+            com.onurkat.reclazz.util.RecentJavaSaves.reloaded(Injected.class.getName());
+            reloader.classReady(Injected.class.getName());
+            assertTrue(RestartLedger.digest().stream().anyMatch(line -> line.contains("bean counter: bean removed from XML")),
+                    RestartLedger.digest().toString());
+        } finally {
+            StatusReporter.removeListener(listener);
+        }
+    }
+
+    /** A recreation refused before anything was created is reported, even with a Java save of the class on its way. */
+    @Test void aRefusedRecreationIsReportedEvenWhileItsClassIsCompiling() throws Exception {
+        String child = "<bean id='child' class='" + Holder.class.getName() + "'><constructor-arg ref='service'/></bean>";
+        Path xml = save.write("refused-spring.xml", bean("<property name='name' value='a'/>") + child);
+        var context = save.context(xml);
+        context.getBean("service"); context.getBean("child");
+        var reloader = new SpringXmlReloader(platform(context));
+        RestartLedger.clear();
+        com.onurkat.reclazz.util.RecentJavaSaves.record(source(Service.class));
+        save.write("refused-spring.xml", bean("") + child);
+        reloader.reloadLoaded(xml);
+        assertTrue(RestartLedger.size() > 0, "a refusal is not a wait for a class");
+    }
+
+    /**
+     * The XML saved before the Java change is saved at all: the restart is reported, and the file
+     * is tried again when the class is reloaded later.
+     */
+    @Test void aConstructorArgumentSavedBeforeItsJavaIsTriedAgainWhenTheClassIsReloaded() throws Exception {
+        String one = "<bean id='built' class='" + Built.class.getName() + "'><constructor-arg value='a'/></bean>";
+        Path xml = save.write("later-spring.xml", one);
+        var context = save.context(xml);
+        context.getBean("built");
+        var reloader = new SpringXmlReloader(platform(context));
+        List<String> events = new ArrayList<>();
+        StatusReporter.StatusListener listener = (level, message) -> events.add(level + ":" + message);
+        StatusReporter.addListener(listener);
+        try {
+            RestartLedger.clear();
+            save.write("later-spring.xml", one.replace("</bean>", "<constructor-arg value='b'/></bean>"));
+            reloader.reloadLoaded(xml);
+            assertTrue(RestartLedger.digest().stream().anyMatch(line -> line.contains("bean built: bean recreation failed")),
+                    RestartLedger.digest().toString());
+            events.clear();
+            reloader.classReady(Built.class.getName());
+            assertTrue(events.stream().anyMatch(e -> e.contains("later-spring.xml")), "tried again: " + events);
+            events.clear();
+            reloader.classReady(Built.class.getName());
+            assertFalse(events.stream().anyMatch(e -> e.contains("later-spring.xml")), "only once per failure: " + events);
+        } finally {
+            StatusReporter.removeListener(listener);
+        }
+    }
+
     static Path source(Class<?> type) {
         return Path.of("/p/src/" + type.getName().split("\\$")[0].replace('.', '/') + ".java");
     }

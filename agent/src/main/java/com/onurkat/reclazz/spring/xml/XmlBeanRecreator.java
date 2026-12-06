@@ -15,6 +15,11 @@ final class XmlBeanRecreator {
     private static final Map<Object,List<RetiredHolder>> retiredHolders = new WeakHashMap<>();
 
     private record RetiredHolder(String name, java.lang.ref.WeakReference<Object> ref) { }
+
+    /** Creating the new beans failed and the previous definitions and instances were restored. */
+    static final class RolledBack extends IllegalStateException {
+        RolledBack(String message, Throwable cause) { super(message, cause); }
+    }
     record Replacement(String name, Object previous, Object candidate, XmlFactoryProduct product) {
         Replacement(String name,Object previous,Object candidate) { this(name,previous,candidate,null); }
     }
@@ -56,21 +61,32 @@ final class XmlBeanRecreator {
         call(candidate,"setBeanClassName",String.class,SpringReflection.getBeanClassName(candidate));
         resolvePlaceholders(factory,candidate);
         if(XmlSafetyClassifier.propertyOverrides(factory)) carryPostProcessed(old,candidate);
-        shape(old); shape(candidate);
-        boolean changedClass = changesClass(old,candidate);
+        require(Objects.equals(call(old,"getParentName"),call(candidate,"getParentName")), "parent= changed");
+        require(!changesClass(old,candidate) || (SpringReflection.getBeanClassName(old)!=null && SpringReflection.getBeanClassName(candidate)!=null),
+                "class attribute moved between the bean and its parent");
+        require(Objects.equals(call(old,"isAbstract"),call(candidate,"isAbstract")), "abstract changed");
+        // A bean that extends another with parent= is created from both: what it gets, and what it
+        // is checked against, is the merged definition. The bean's own definition is registered.
+        Object mergedOld=merged(factory,name,old), mergedCandidate=merged(factory,name,candidate);
+        shape(mergedOld); shape(mergedCandidate);
+        boolean changedClass = changesClass(mergedOld,mergedCandidate);
         if (changedClass) {
-            require(!rich(old) && !rich(candidate), "class attribute changed; custom construction or lifecycle");
-            require(values(old).equals(values(candidate)), "class attribute changed; simultaneous property edits");
+            require(!rich(mergedOld) && !rich(mergedCandidate), "class attribute changed; custom construction or lifecycle");
+            require(values(mergedOld).equals(values(mergedCandidate)), "class attribute changed; simultaneous property edits");
         }
-        require(Objects.equals(SpringReflection.getFactoryBeanName(old),SpringReflection.getFactoryBeanName(candidate)), "factory-bean changed");
+        require(Objects.equals(SpringReflection.getFactoryBeanName(mergedOld),SpringReflection.getFactoryBeanName(mergedCandidate)), "factory-bean changed");
         require(normalized(old,old).equals(normalized(candidate,old)), "metadata outside constructor/property/factory-method/init/destroy changed");
-        Class<?> previousType=productType(factory,old), nextType=productType(factory,candidate);
+        require(normalized(mergedOld,mergedOld).equals(normalized(mergedCandidate,mergedOld)), "metadata outside constructor/property/factory-method/init/destroy changed");
+        Class<?> previousType=productType(factory,mergedOld), nextType=productType(factory,mergedCandidate);
         require(changedClass || previousType==nextType, "factory product type changed");
         if (changedClass) safeType(nextType,false);
         safeType(previousType,false);
         Object instance=SpringReflection.getExistingSingleton(factory,name);
         require(instance==null || instance.getClass()==previousType, "proxy or replaced singleton instance");
-        if (!changedClass && values(old).equals(values(candidate))) return null;
+        // The bean's own definition still changes when only its merged one does not (a property it
+        // removed now comes from its parent with the same value): a later edit of the parent must
+        // see that it no longer sets it.
+        if (!changedClass && values(mergedOld).equals(values(mergedCandidate)) && values(old).equals(values(candidate))) return null;
         require((Boolean)call(factory,"isAllowBeanDefinitionOverriding"), "bean definition overriding is disabled");
         return new Replacement(name,old,candidate);
     }
@@ -105,6 +121,82 @@ final class XmlBeanRecreator {
     static boolean owns(Object definition, Path path) throws Exception {
         Object resource=call(definition,"getResource");
         return resource!=null && ((File)call(resource,"getFile")).toPath().toRealPath().equals(path.toRealPath());
+    }
+
+    /**
+     * The definition a bean is created from: its own merged over its parent chain, as Spring
+     * merges it. A definition without a parent is its own merged definition.
+     */
+    static Object merged(Object factory,String name,Object bd) throws Exception {
+        if(call(bd,"getParentName")==null) return bd;
+        return mergedChain(factory,name,bd,0);
+    }
+
+    /** Merged from the raw definitions up the parent chain, as a restart merges them. */
+    private static Object mergedChain(Object factory,String name,Object bd,int depth) throws Exception {
+        require(depth<32, "parent chain too deep");
+        ClassLoader spring=bd.getClass().getClassLoader();
+        Class<?> root=Class.forName("org.springframework.beans.factory.support.RootBeanDefinition",false,spring);
+        Class<?> definition=Class.forName("org.springframework.beans.factory.config.BeanDefinition",false,spring);
+        Class<?> abstractDefinition=Class.forName("org.springframework.beans.factory.support.AbstractBeanDefinition",false,spring);
+        require(abstractDefinition.isInstance(bd), "unexpected definition type");
+        Object merged;
+        String parent=(String)call(bd,"getParentName");
+        if(parent==null) merged=root.getConstructor().newInstance();
+        else {
+            Object owner=factory;
+            String parentName=(String)call(factory,"canonicalName",String.class,parent);
+            if(parentName.equals(name)) owner=outerFactory(factory);
+            Object parentDefinition=null;
+            for(Object f=owner;f!=null && parentDefinition==null;f=outerFactory(f)) {
+                parentName=(String)call(f,"canonicalName",String.class,parent);
+                if(Boolean.TRUE.equals(call(f,"containsBeanDefinition",String.class,parentName))) {
+                    parentDefinition=SpringReflection.getBeanDefinition(f,parentName);
+                    owner=f;
+                }
+            }
+            require(parentDefinition!=null, "parent definition '"+parent+"' not found");
+            merged=root.getConstructor(root).newInstance(mergedChain(owner,parentName,parentDefinition,depth+1));
+        }
+        abstractDefinition.getMethod("overrideFrom",definition).invoke(merged,bd);
+        if(parent!=null) call(merged,"setAbstract",boolean.class,call(bd,"isAbstract"));
+        if(!nonempty((String)call(merged,"getScope"))) call(merged,"setScope",String.class,"singleton");
+        return merged;
+    }
+
+    private static Object outerFactory(Object factory) {
+        try {
+            Object outer=call(factory,"getParentBeanFactory");
+            if(outer!=null && com.onurkat.reclazz.util.Reflect.findMethod(outer.getClass(),"containsBeanDefinition",String.class)==null
+                    && com.onurkat.reclazz.util.Reflect.findMethod(outer.getClass(),"getBeanFactory")!=null)
+                outer=call(outer,"getBeanFactory");
+            return outer;
+        } catch(Exception unavailable) {
+            return null;
+        }
+    }
+
+    /** Marks the merged definitions of a definition's parent chain stale, so Spring merges them again. */
+    private static void refreshParents(Object factory,String name,Object bd) throws Exception {
+        Object current=bd; String currentName=name;
+        for(int depth=0;depth<32 && current!=null;depth++) {
+            String parent=(String)call(current,"getParentName");
+            if(parent==null) return;
+            Object owner=null; String parentName=parent;
+            Object start=parent.equals(currentName) ? outerFactory(factory) : factory;
+            for(Object f=start;f!=null && owner==null;f=outerFactory(f)) {
+                parentName=(String)call(f,"canonicalName",String.class,parent);
+                if(Boolean.TRUE.equals(call(f,"containsBeanDefinition",String.class,parentName))) owner=f;
+            }
+            if(owner==null) return;
+            Method clear=com.onurkat.reclazz.util.Reflect.findMethod(owner.getClass(),"clearMergedBeanDefinition",String.class);
+            require(clear!=null, "merged definition cache unavailable");
+            clear.setAccessible(true);
+            clear.invoke(owner,parentName);
+            current=SpringReflection.getBeanDefinition(owner,parentName);
+            currentName=parentName;
+            factory=owner;
+        }
     }
 
     private static void shape(Object bd) throws Exception { shape(null,bd); }
@@ -316,6 +408,10 @@ final class XmlBeanRecreator {
         }
         try {
             for(var r:changes) SpringReflection.registerBeanDefinition(factory,r.name,r.candidate);
+            // Spring merges a bean over the merged definitions its parents cached when they were
+            // created, which do not show what a save since then changed on them; a restart merges
+            // the current ones.
+            for(var r:changes) refreshParents(factory,r.name,r.candidate);
             recreate(context,factory,oldInstances,links,changedTypes,products,true);
             applied = true;
         } catch(Exception failure) {
@@ -327,7 +423,7 @@ final class XmlBeanRecreator {
                 throw new IllegalStateException("XML recreation failed and restoration failed; restart required: "
                         +SpringReflection.rootCause(failure)+"; restoration: "+SpringReflection.rootCause(restoration),failure);
             }
-            throw new IllegalStateException("XML recreation failed; previous definitions restored and instances recreated (callback effects are not rolled back): "
+            throw new RolledBack("XML recreation failed; previous definitions restored and instances recreated (callback effects are not rolled back): "
                     +SpringReflection.rootCause(failure),failure);
         } finally {
             try { XmlListHolders.reattach(factory,kept); }
@@ -492,7 +588,10 @@ final class XmlBeanRecreator {
         require(visiting.add(name), "cyclic dependencies require restart");
         if(definitions.containsKey(name)) { visiting.remove(name); return; }
         Object bd=SpringReflection.getBeanDefinition(factory,name);
-        require(bd!=null, "dependent lacks a local definition: "+name); shape(factory,bd);
+        require(bd!=null, "dependent lacks a local definition: "+name);
+        // A recreated bean that extends another with parent= is checked as it is created: merged.
+        if(roots.contains(name)) bd=merged(factory,name,bd);
+        shape(factory,bd);
         boolean directConstructor=classSwap && SpringReflection.hasConstructorArgs(bd)
                 && !nonempty(SpringReflection.getFactoryBeanName(bd)) && !nonempty(SpringReflection.getFactoryMethodName(bd))
                 && !nonempty(SpringReflection.getInitMethodName(bd)) && !nonempty(SpringReflection.getDestroyMethodName(bd));

@@ -140,6 +140,16 @@ final class RestartOracle {
 
     /** Every changed file is saved in read order, core files first, as one save of several files. */
     static Outcome run(XmlAliasDiagnosticsTest save, Scenario before, Scenario after) throws Exception {
+        return run(save, before, List.of(after));
+    }
+
+    /**
+     * Saves made one after another: each step is saved over the state the previous one left, and
+     * the end must match a restart on the last step. What one save leaves behind (a definition it
+     * did not update, a dependency it recorded) shows only in the saves after it.
+     */
+    static Outcome run(XmlAliasDiagnosticsTest save, Scenario before, List<Scenario> steps) throws Exception {
+        Scenario after = steps.get(steps.size() - 1);
         Path freshDir = Files.createDirectories(save.tmp.resolve("restart-" + UUID.randomUUID()));
         GenericApplicationContext freshCore = null, freshWeb = null;
         try {
@@ -159,8 +169,12 @@ final class RestartOracle {
             RestartLedger.clear();
             List<String> events = new ArrayList<>();
             try {
-                for (int i = 0; i < core.size(); i++) events.addAll(saveIfChanged(save, core.get(i), before.core().get(i), after.core().get(i), liveCore));
-                for (int i = 0; i < web.size(); i++) events.addAll(saveIfChanged(save, web.get(i), before.web().get(i), after.web().get(i), liveCore));
+                Scenario previous = before;
+                for (Scenario step : steps) {
+                    for (int i = 0; i < core.size(); i++) events.addAll(saveIfChanged(save, core.get(i), previous.core().get(i), step.core().get(i), liveCore));
+                    for (int i = 0; i < web.size(); i++) events.addAll(saveIfChanged(save, web.get(i), previous.web().get(i), step.web().get(i), liveCore));
+                    previous = step;
+                }
             } catch (RuntimeException failure) {
                 return new Outcome(Verdict.DIVERGED, List.of("reload threw " + failure), events, RestartLedger.digest());
             }

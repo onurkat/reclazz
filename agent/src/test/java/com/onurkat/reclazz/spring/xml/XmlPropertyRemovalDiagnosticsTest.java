@@ -65,9 +65,20 @@ class XmlPropertyRemovalDiagnosticsTest {
             s.assertRecreatedWithoutTheRemovedValue();
         }
     }
-    /** A bean that cannot be created again live (here: its parent definition) keeps the value and the restart. */
-    @Test void removalFromABeanThatCannotBeCreatedAgainWarnsAndKeepsTheValue() throws Exception {
+    /** A bean that extends another with parent= is created again from both, as a restart creates it. */
+    @Test void removalFromABeanWithAParentCreatesItAgainWithWhatItInherits() throws Exception {
         try (var s = new Scope(false, true)) {
+            Settings before = s.bean();
+            s.reload(property("edited", "after"));
+            assertNotSame(before, s.bean());
+            assertEquals("after", s.bean().edited);
+            assertEquals("base", s.bean().extra, "inherited from its parent");
+            s.assertRecreatedWithoutTheRemovedValue();
+        }
+    }
+    /** A bean that cannot be created again live (here: an inner bean value) keeps the value and the restart. */
+    @Test void removalFromABeanThatCannotBeCreatedAgainWarnsAndKeepsTheValue() throws Exception {
+        try (var s = new Scope(false, false, true)) {
             Settings before = s.bean();
             s.reload(property("edited", "after"));
             assertSame(before, s.bean());
@@ -120,11 +131,13 @@ class XmlPropertyRemovalDiagnosticsTest {
         final List<String> events = new ArrayList<>();
         final Object retainedRaw;
         final Settings unrelated;
-        final boolean parent;
+        final boolean parent, inner;
         Scope(boolean lazy) throws Exception { this(lazy, false); }
-        Scope(boolean lazy, boolean parent) throws Exception {
+        Scope(boolean lazy, boolean parent) throws Exception { this(lazy, parent, false); }
+        Scope(boolean lazy, boolean parent, boolean inner) throws Exception {
             this.lazy = lazy;
             this.parent = parent;
+            this.inner = inner;
             xml = Files.createTempFile(tmp, "removal-", ".xml");
             Files.writeString(xml, document(property("retained", "old") + property("edited", "before")));
             var reader = new XmlBeanDefinitionReader(context); reader.setValidating(false);
@@ -142,7 +155,8 @@ class XmlPropertyRemovalDiagnosticsTest {
             return "<beans xmlns='http://www.springframework.org/schema/beans'>"
                     + (parent ? "<bean id='base' abstract='true' class='" + Settings.class.getName() + "'>" + property("extra", "base") + "</bean>" : "")
                     + "<bean id='settings' " + (parent ? "parent='base'" : "class='" + Settings.class.getName() + "'")
-                    + " lazy-init='" + lazy + "'>" + properties + "</bean>"
+                    + " lazy-init='" + lazy + "'>" + properties
+                    + (inner ? "<property name='extra'><bean class='java.lang.String'><constructor-arg value='inner'/></bean></property>" : "") + "</bean>"
                     + "<bean id='unrelated' class='" + Settings.class.getName() + "'>"
                     + property("retained", "untouched") + "</bean></beans>";
         }

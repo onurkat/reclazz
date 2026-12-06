@@ -450,6 +450,21 @@ public final class SpringXmlReloader {
         }
         if (changes.stream().anyMatch(change -> !change.diff.removals.isEmpty()))
             XmlBeanRemoval.apply(changes, owners.size(), gatherCandidateContexts());
+        var heldRemovals = new java.util.LinkedHashMap<String, Class<?>>();
+        for (var change : changes) heldRemovals.putAll(change.diff.heldRemovals);
+        for (var held : heldRemovals.entrySet()) {
+            if (held.getValue().getName().equals(retryingClass)) {
+                for (var change : changes) change.diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(held.getKey(),
+                        "bean removed from XML; still injected into " + held.getValue().getSimpleName() + ", restart required"));
+                continue;
+            }
+            awaitClass(xmlPath, held.getValue().getName());
+            var hold = pendingClasses.get(xmlPath);
+            hold.setter = true;
+            hold.properties.add("the removal of '" + held.getKey() + "'");
+            StatusReporter.info("Spring XML " + xmlPath.getFileName() + ": removing '" + held.getKey() + "' waits for "
+                    + held.getValue().getSimpleName() + " to be compiled");
+        }
         if (changes.stream().anyMatch(change -> !change.diff.aliases.isEmpty()))
             XmlAliasPublication.apply(xmlPath, changes, owners.size(), gatherCandidateContexts(), beanLifecycle);
         for (var change : changes) {
@@ -472,11 +487,25 @@ public final class SpringXmlReloader {
             }
             int resolved = RestartLedger.resolveWhere(xmlPath.toAbsolutePath().toString(),
                     reason -> reason.startsWith(NOT_LOADED) || reason.startsWith("not applied: references ")
-                            || declared.stream().anyMatch(reason::startsWith));
+                            || declared.stream().anyMatch(reason::startsWith) || removedSince(reason, changes));
             if (resolved > 0) StatusReporter.info("Spring XML " + xmlPath.getFileName() + ": " + resolved
                     + " earlier restart " + (resolved == 1 ? "note no longer applies" : "notes no longer apply"));
             for (var change : changes) adoptImports(xmlPath, change);
         }
+    }
+
+    /**
+     * A refused removal of a bean that no owner defines any more: a later save of the file (the
+     * retry once a Java change of the same save was compiled) removed it.
+     */
+    static boolean removedSince(String reason, List<OwnerChange> changes) {
+        String marker = ": bean removed from XML;";
+        int end = reason.indexOf(marker);
+        if (!reason.startsWith("bean ") || end < 0) return false;
+        String name = reason.substring("bean ".length(), end);
+        for (var change : changes)
+            if (SpringReflection.containsBeanDefinition(change.factory, name)) return false;
+        return true;
     }
 
     /**
@@ -536,38 +565,143 @@ public final class SpringXmlReloader {
         }
     }
 
-    /** Resolve direct references to a newly declared bean before invoking its consumer's setter. */
+    /**
+     * Registers beans of this save that an edited property, list, map or recreated definition
+     * refers to, and the new beans those refer to, before the edits resolve them. A bean is added
+     * after the new beans it refers to.
+     */
     private void addReferencedBeans(Path xmlPath, OwnerChange owner) {
+        for (var add : owner.diff.added) owner.diff.addedNames.add(add.beanName);
+        if (owner.diff.added.isEmpty()) return;
         var references = new java.util.LinkedHashSet<String>();
-        for (var edit : owner.diff.propertyChanges) {
-            Object raw = edit.newRawValue;
-            if (raw == null || !raw.getClass().getName().equals("org.springframework.beans.factory.config.RuntimeBeanReference")) continue;
-            try {
-                collectReferences(owner.factory, raw, references, java.util.Collections.newSetFromMap(
-                        new java.util.IdentityHashMap<>()), 0, new int[]{1});
-            } catch (Exception unavailable) {
-                // The normal property binder reports the unresolved reference.
+        for (var edit : owner.diff.propertyChanges) scanReferences(owner.factory, edit.newRawValue, references);
+        for (var replacement : owner.diff.recreated)
+            for (Object value : definitionValues(replacement.candidate())) scanReferences(owner.factory, value, references);
+        java.util.Map<String, BeanDefinitionDiff.NewBean> added = new java.util.LinkedHashMap<>();
+        for (var add : owner.diff.added) added.put(add.beanName, add);
+        java.util.Map<String, java.util.Set<String>> needs = new java.util.LinkedHashMap<>();
+        java.util.ArrayDeque<String> queue = new java.util.ArrayDeque<>(references);
+        while (!queue.isEmpty()) {
+            String name = queue.poll();
+            var add = added.get(name);
+            if (add == null || needs.containsKey(name)) continue;
+            var own = new java.util.LinkedHashSet<String>();
+            for (Object value : definitionValues(add.newBeanDefinition)) scanReferences(owner.factory, value, own);
+            own.retainAll(added.keySet());
+            own.remove(name);
+            needs.put(name, own);
+            queue.addAll(own);
+        }
+        java.util.Set<String> done = new java.util.HashSet<>();
+        for (boolean progress = true; progress && done.size() < needs.size();) {
+            progress = false;
+            for (var entry : needs.entrySet()) {
+                if (done.contains(entry.getKey()) || !done.containsAll(entry.getValue())) continue;
+                addBean(xmlPath, owner, added.get(entry.getKey()));
+                owner.diff.added.remove(added.get(entry.getKey()));
+                done.add(entry.getKey());
+                progress = true;
             }
         }
-        for (var it = owner.diff.added.iterator(); it.hasNext();) {
-            var added = it.next();
-            if (references.contains(added.beanName)) {
-                addBean(xmlPath, owner, added);
-                it.remove();
-            }
+        // A cycle among new beans: each is added in turn, and one that cannot be created yet is reported.
+        for (String name : needs.keySet()) {
+            if (done.contains(name)) continue;
+            addBean(xmlPath, owner, added.get(name));
+            owner.diff.added.remove(added.get(name));
         }
+    }
+
+    /** The first name up a definition's parent chain that this save adds, or null. */
+    private static String parentAddedBy(Object factory, Object definition, java.util.Set<String> added) {
+        Object current = definition;
+        for (int depth = 0; current != null && depth < 32; depth++) {
+            String parent = SpringReflection.getParentName(current);
+            if (parent == null) return null;
+            if (added.contains(parent)) return parent;
+            current = SpringReflection.getBeanDefinition(factory, parent);
+        }
+        return null;
+    }
+
+    private static void scanReferences(Object factory, Object raw, java.util.Set<String> into) {
+        if (raw == null) return;
+        try {
+            collectReferences(factory, raw, into, java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()), 0, new int[]{4096});
+        } catch (Exception unavailable) {
+            // The normal property binder reports the unresolved reference.
+        }
+    }
+
+    /** Property values and constructor arguments of a definition, unresolved. */
+    static List<Object> definitionValues(Object definition) {
+        List<Object> values = new ArrayList<>();
+        if (definition == null) return values;
+        for (Object pv : SpringReflection.getPropertyValueArray(SpringReflection.getPropertyValues(definition)))
+            values.add(SpringReflection.getPropertyValue(pv));
+        try {
+            Object arguments = definition.getClass().getMethod("getConstructorArgumentValues").invoke(definition);
+            if (arguments != null) {
+                var indexed = (java.util.Map<?, ?>) arguments.getClass().getMethod("getIndexedArgumentValues").invoke(arguments);
+                var generic = (java.util.List<?>) arguments.getClass().getMethod("getGenericArgumentValues").invoke(arguments);
+                List<Object> holders = new ArrayList<>(indexed.values());
+                holders.addAll(generic);
+                for (Object holder : holders) values.add(holder.getClass().getMethod("getValue").invoke(holder));
+            }
+        } catch (ReflectiveOperationException | RuntimeException unreadable) {
+            // Constructor arguments that cannot be read are resolved by Spring itself.
+        }
+        return values;
     }
 
     /** Owner-local resolution and lifecycle after shared raw metadata publication. */
     private int applyProperties(Object appContext, Object liveFactory, BeanDefinitionDiff diff, PropertySave save,
                                 java.util.Set<Object> changedMappings) {
         int applied = 0;
+        // A parent this save adds was not there when the recreation was checked against the
+        // parent chain; a restart would merge the bean over it.
+        for (var it = diff.recreated.iterator(); it.hasNext();) {
+            var replacement = it.next();
+            String parent = parentAddedBy(liveFactory, replacement.candidate(), diff.addedNames);
+            if (parent == null) continue;
+            it.remove();
+            diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(replacement.name(),
+                    "its parent '" + parent + "' is added in the same save; restart required"));
+        }
         try {
             applied += XmlBeanRecreator.apply(appContext, liveFactory, diff.recreated, beanLifecycle);
         } catch (Exception failure) {
-            for (var replacement : diff.recreated)
-                diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(replacement.name(),
-                        "bean recreation failed: " + com.onurkat.reclazz.ui.Failures.describe(failure)));
+            // A constructor or setter the new definition needs may come with a Java change of the
+            // same save that is not compiled yet: the recreation was rolled back, and the file is
+            // applied again when that class is reloaded.
+            // Only a creation that failed and was rolled back cleanly; a refusal or a failed
+            // restoration is reported. While one of the classes is still on its way the file waits
+            // for it, also when another one already arrived.
+            var waiting = new java.util.LinkedHashMap<String, Class<?>>();
+            if (failure instanceof XmlBeanRecreator.RolledBack) for (var replacement : diff.recreated) {
+                Object instance = SpringReflection.getExistingSingleton(liveFactory, replacement.name());
+                Class<?> pending = instance == null ? null : com.onurkat.reclazz.util.RecentJavaSaves.pendingInChain(instance.getClass());
+                if (pending != null && !pending.getName().equals(retryingClass)) waiting.put(replacement.name(), pending);
+            }
+            if (!waiting.isEmpty()) {
+                waiting.values().forEach(type -> awaitClass(save.xmlPath, type.getName()));
+                var hold = pendingClasses.get(save.xmlPath);
+                hold.setter = true;
+                for (var entry : waiting.entrySet()) {
+                    hold.properties.add(entry.getKey() + " (its new definition)");
+                    StatusReporter.info("Spring XML " + save.xmlPath.getFileName() + ": " + entry.getKey()
+                            + " waits for " + entry.getValue().getSimpleName() + " to be compiled");
+                }
+            } else {
+                for (var replacement : diff.recreated) {
+                    diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(replacement.name(),
+                            "bean recreation failed: " + com.onurkat.reclazz.ui.Failures.describe(failure)));
+                    // The constructor or setter it needs may come with a later Java save: the file is
+                    // tried again when that class is reloaded, and the note goes once it applies.
+                    Object instance = SpringReflection.getExistingSingleton(liveFactory, replacement.name());
+                    if (failure instanceof XmlBeanRecreator.RolledBack && instance != null && !instance.getClass().getName().equals(retryingClass))
+                        laterRetries.computeIfAbsent(instance.getClass().getName(), unused -> new java.util.LinkedHashSet<>()).add(save.xmlPath);
+                }
+            }
         }
         // Pair the lifecycle once per bean, not once per property. Native registries
         // must release the old registration before either the ref or type changes.

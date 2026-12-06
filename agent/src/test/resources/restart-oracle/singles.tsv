@@ -37,4 +37,13 @@ LIVE	inner bean to ref
 LIVE	drop from a list and delete the bean
 LIVE	edit an overridden property
 LIVE	remove a property next to an overridden one
+LIVE	constructor argument added
+LIVE	constructor argument removed
+LIVE	ref to a bean added in the same save
+RESTART	list element replaced by a new bean
+LIVE	dep list element replaced by a new bean
+RESTART	map value to a new bean
+LIVE	map value retarget
+RESTART	parent removed from a child
+RESTART	template list replaced
 LIVE	bean declared later in file

@@ -2747,10 +2747,13 @@ refresh that cache or restart.
 
 Removing a `<property>` from an ordinary singleton creates the bean again from the
 saved definition, as a restart would: the removed property takes the value its class
-or constructor gives it, and holders of the bean get the new object. A bean that
-cannot be created live (a `parent=` definition, a lifecycle callback, a holder Reclazz
-cannot update, including one in a web context) keeps the old value and reports the
-restart. A property a `PropertyOverrideConfigurer` set at startup is left as it is.
+or constructor gives it, and holders of the bean get the new object, including
+holders in a web context. A bean that extends another with `parent=` is created from
+both definitions, as at startup; one that repeats its parent's name (`id="x"
+parent="x"`), or whose parent the same save adds, reports the restart. A bean that cannot be created live (a lifecycle
+callback, an inner bean value, a holder Reclazz cannot update) keeps the old value and
+reports the restart. A property a `PropertyOverrideConfigurer` set at startup is left
+as it is.
 
 For an already-instantiated ordinary bean, a failed property resolution, conversion
 or setter call keeps the previous raw property in its bean definition and reports
@@ -2971,7 +2974,7 @@ destroyed by application code whose next creation failed can lose its Spring
 creation marker and appear unused. Removing a property from a definition that is
 recreated restores the value established by its class and constructor.
 
-A new bean with constructor arguments is created as at startup. New factory/lifecycle definitions require a restart. Recreated definitions cannot use nested beans or managed collections.
+A new bean with constructor arguments is created as at startup. New factory/lifecycle definitions require a restart. Recreated definitions cannot use nested (inner) beans.
 For ordinary singleton recreation, proxies, AutoCloseable, Thread, Executor, DataSource, Spring lifecycle
 interfaces and infrastructure types are excluded. Dependents must have plain
 definitions without constructor/factory/lifecycle metadata or lifecycle annotations.

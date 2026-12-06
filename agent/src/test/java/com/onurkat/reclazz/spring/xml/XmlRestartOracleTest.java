@@ -102,6 +102,15 @@ class XmlRestartOracleTest {
         e.put("drop from a list and delete the bean", w -> { listOf(w, "depList", "deps").items().remove(1); w.beans.remove("depExtra"); });
         e.put("edit an overridden property", w -> w.bean("lazyBean").prop("count", lit(3)));
         e.put("remove a property next to an overridden one", w -> w.bean("lazyBean").props.remove("name"));
+        e.put("constructor argument added", w -> w.bean("ctor").ctor.add(lit("extra")));
+        e.put("constructor argument removed", w -> w.bean("ctor").ctor.remove(1));
+        e.put("ref to a bean added in the same save", w -> { w.add(new Bean("dep3", Dep.class)).prop("id", lit("dep3")); w.bean("service").prop("dep", ref("dep3")); });
+        e.put("list element replaced by a new bean", w -> { w.add(new Bean("stepNew", StepA.class)).prop("label", lit("new")); listOf(w, "service", "steps").items().set(0, ref("stepNew")); });
+        e.put("dep list element replaced by a new bean", w -> { w.add(new Bean("depNew", Dep.class)).prop("id", lit("new")); listOf(w, "depList", "deps").items().set(1, ref("depNew")); });
+        e.put("map value to a new bean", w -> { w.add(new Bean("stepMapped", StepB.class)).prop("label", lit("m")); ((MapV) w.bean("service").props.get("table")).entries().put("a", ref("stepMapped")); });
+        e.put("map value retarget", w -> ((MapV) w.bean("service").props.get("table")).entries().put("a", ref("stepB")));
+        e.put("parent removed from a child", w -> { Bean c = w.bean("child"); c.parent = null; c.cls = ListHolder.class.getName(); c.prop("steps", list("stepB")); });
+        e.put("template list replaced", w -> w.bean("template").prop("steps", list("stepB", "stepA")));
         e.put("bean declared later in file", w -> { Bean b = w.beans.remove("dep"); w.add(b); });
         return e;
     }
@@ -156,6 +165,60 @@ class XmlRestartOracleTest {
      * Saves of three to five edits at once, drawn with fixed seeds so a failure reproduces. Only
      * silent differences fail here; the inventory of these is not kept.
      */
+    /**
+     * Each edit saved, then undone by a second save, as developers try something and take it
+     * back. The end is the file the server started with, which the server must match.
+     */
+    @Test void everyEditUndoneByTheNextSaveNeverDiffersSilently() throws Exception {
+        List<String> diverged = new ArrayList<>();
+        int index = 0;
+        for (var edit : edits().entrySet()) {
+            World changed = world();
+            try { edit.getValue().accept(changed); } catch (RuntimeException conflicting) { continue; }
+            var save = new XmlAliasDiagnosticsTest();
+            save.tmp = Files.createDirectories(tmp.resolve("undo" + index++));
+            save.annotationProcessing = true;
+            save.reset();
+            try {
+                Outcome outcome = RestartOracle.run(save, new Scenario(List.of(world()), List.of()),
+                        List.of(new Scenario(List.of(changed), List.of()), new Scenario(List.of(world()), List.of())));
+                if (outcome.verdict() == Verdict.DIVERGED) diverged.add(edit.getKey() + ", then undone -> " + outcome.describe());
+            } finally { save.close(); }
+        }
+        assertTrue(diverged.isEmpty(), diverged.size() + " silent differences from a restart:\n" + String.join("\n\n", diverged));
+    }
+
+    /**
+     * Two edits saved one after the other, drawn with fixed seeds: the second save starts from
+     * what the first left on the server.
+     */
+    @Test void editsSavedOneAfterAnotherNeverDifferSilently() throws Exception {
+        var edits = new ArrayList<>(edits().entrySet());
+        List<String> diverged = new ArrayList<>();
+        int runs = 0;
+        for (long seed = 1; seed <= 400; seed++) {
+            Random random = new Random(seed);
+            var first = edits.get(random.nextInt(edits.size()));
+            var second = edits.get(random.nextInt(edits.size()));
+            World one = world(), two = world();
+            try { first.getValue().accept(one); first.getValue().accept(two); second.getValue().accept(two); }
+            catch (RuntimeException conflicting) { continue; }
+            var save = new XmlAliasDiagnosticsTest();
+            save.tmp = Files.createDirectories(tmp.resolve("sequence" + seed));
+            save.annotationProcessing = true;
+            save.reset();
+            try {
+                Outcome outcome = RestartOracle.run(save, new Scenario(List.of(world()), List.of()),
+                        List.of(new Scenario(List.of(one), List.of()), new Scenario(List.of(two), List.of())));
+                runs++;
+                if (outcome.verdict() == Verdict.DIVERGED)
+                    diverged.add("seed " + seed + ": " + first.getKey() + ", then " + second.getKey() + " -> " + outcome.describe());
+            } finally { save.close(); }
+        }
+        System.out.println("[restart-oracle] sequences: " + runs);
+        assertTrue(diverged.isEmpty(), diverged.size() + " silent differences from a restart:\n" + String.join("\n\n", diverged));
+    }
+
     @Test void randomGroupsOfEditsSavedTogetherNeverDifferSilently() throws Exception {
         var edits = new ArrayList<>(edits().entrySet());
         List<String> diverged = new ArrayList<>();

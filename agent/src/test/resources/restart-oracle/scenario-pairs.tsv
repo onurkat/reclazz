@@ -1,24 +1,29 @@
 RESTART	project: override a platform alias
 RESTART	project: drop the service override
 LIVE	project: value on a bean with a platform parent
+LIVE	project: drop a value its parent sets the same
 LIVE	project: list on a bean with a platform parent
 RESTART	project: merged list add
 RESTART	project: remove a property of a bean the web context holds
 LIVE	project: class swap of a facade the web context holds
 RESTART	project: class swap of a facade a web inner bean holds
-RESTART	project: remove a property of a bean with a platform parent
+LIVE	project: remove a property of a bean with a platform parent
 RESTART	project: add a step
-RESTART	project: class of a bean with a platform parent
-RESTART	platform: value a project child inherits
+LIVE	project: class of a bean with a platform parent
+LIVE	platform: value a project child repeats
+RESTART	platform: list a project child inherits
 RESTART	platform: template list a project child merges
 RESTART	platform: retarget its own alias
 LIVE	web: list add of a core bean
 LIVE	web: point a user at the platform service
 RESTART	web: add a step its registry collects
 RESTART	web: shadow a core bean name
+RESTART	web: remove a property of a bean whose new parent the same save adds
+LIVE	web: remove a property of a bean with a core parent
 RESTART	web: alias over a core alias
 RESTART	project: override a platform alias + project: drop the service override
 RESTART	project: override a platform alias + project: value on a bean with a platform parent
+RESTART	project: override a platform alias + project: drop a value its parent sets the same
 RESTART	project: override a platform alias + project: list on a bean with a platform parent
 RESTART	project: override a platform alias + project: merged list add
 RESTART	project: override a platform alias + project: remove a property of a bean the web context holds
@@ -27,15 +32,19 @@ RESTART	project: override a platform alias + project: class swap of a facade a w
 RESTART	project: override a platform alias + project: remove a property of a bean with a platform parent
 RESTART	project: override a platform alias + project: add a step
 RESTART	project: override a platform alias + project: class of a bean with a platform parent
-RESTART	project: override a platform alias + platform: value a project child inherits
+RESTART	project: override a platform alias + platform: value a project child repeats
+RESTART	project: override a platform alias + platform: list a project child inherits
 RESTART	project: override a platform alias + platform: template list a project child merges
 RESTART	project: override a platform alias + platform: retarget its own alias
 RESTART	project: override a platform alias + web: list add of a core bean
 RESTART	project: override a platform alias + web: point a user at the platform service
 RESTART	project: override a platform alias + web: add a step its registry collects
 RESTART	project: override a platform alias + web: shadow a core bean name
+RESTART	project: override a platform alias + web: remove a property of a bean whose new parent the same save adds
+RESTART	project: override a platform alias + web: remove a property of a bean with a core parent
 RESTART	project: override a platform alias + web: alias over a core alias
 RESTART	project: drop the service override + project: value on a bean with a platform parent
+RESTART	project: drop the service override + project: drop a value its parent sets the same
 RESTART	project: drop the service override + project: list on a bean with a platform parent
 RESTART	project: drop the service override + project: merged list add
 RESTART	project: drop the service override + project: remove a property of a bean the web context holds
@@ -44,44 +53,73 @@ RESTART	project: drop the service override + project: class swap of a facade a w
 RESTART	project: drop the service override + project: remove a property of a bean with a platform parent
 RESTART	project: drop the service override + project: add a step
 RESTART	project: drop the service override + project: class of a bean with a platform parent
-RESTART	project: drop the service override + platform: value a project child inherits
+RESTART	project: drop the service override + platform: value a project child repeats
+RESTART	project: drop the service override + platform: list a project child inherits
 RESTART	project: drop the service override + platform: template list a project child merges
 RESTART	project: drop the service override + platform: retarget its own alias
 RESTART	project: drop the service override + web: list add of a core bean
 RESTART	project: drop the service override + web: point a user at the platform service
 RESTART	project: drop the service override + web: add a step its registry collects
 RESTART	project: drop the service override + web: shadow a core bean name
+RESTART	project: drop the service override + web: remove a property of a bean whose new parent the same save adds
+RESTART	project: drop the service override + web: remove a property of a bean with a core parent
 RESTART	project: drop the service override + web: alias over a core alias
+LIVE	project: value on a bean with a platform parent + project: drop a value its parent sets the same
 LIVE	project: value on a bean with a platform parent + project: list on a bean with a platform parent
 RESTART	project: value on a bean with a platform parent + project: merged list add
 RESTART	project: value on a bean with a platform parent + project: remove a property of a bean the web context holds
 LIVE	project: value on a bean with a platform parent + project: class swap of a facade the web context holds
 RESTART	project: value on a bean with a platform parent + project: class swap of a facade a web inner bean holds
-RESTART	project: value on a bean with a platform parent + project: remove a property of a bean with a platform parent
+LIVE	project: value on a bean with a platform parent + project: remove a property of a bean with a platform parent
 RESTART	project: value on a bean with a platform parent + project: add a step
 RESTART	project: value on a bean with a platform parent + project: class of a bean with a platform parent
-RESTART	project: value on a bean with a platform parent + platform: value a project child inherits
+LIVE	project: value on a bean with a platform parent + platform: value a project child repeats
+RESTART	project: value on a bean with a platform parent + platform: list a project child inherits
 RESTART	project: value on a bean with a platform parent + platform: template list a project child merges
 RESTART	project: value on a bean with a platform parent + platform: retarget its own alias
 LIVE	project: value on a bean with a platform parent + web: list add of a core bean
 LIVE	project: value on a bean with a platform parent + web: point a user at the platform service
 RESTART	project: value on a bean with a platform parent + web: add a step its registry collects
 RESTART	project: value on a bean with a platform parent + web: shadow a core bean name
+RESTART	project: value on a bean with a platform parent + web: remove a property of a bean whose new parent the same save adds
+LIVE	project: value on a bean with a platform parent + web: remove a property of a bean with a core parent
 RESTART	project: value on a bean with a platform parent + web: alias over a core alias
+LIVE	project: drop a value its parent sets the same + project: list on a bean with a platform parent
+RESTART	project: drop a value its parent sets the same + project: merged list add
+RESTART	project: drop a value its parent sets the same + project: remove a property of a bean the web context holds
+LIVE	project: drop a value its parent sets the same + project: class swap of a facade the web context holds
+RESTART	project: drop a value its parent sets the same + project: class swap of a facade a web inner bean holds
+LIVE	project: drop a value its parent sets the same + project: remove a property of a bean with a platform parent
+RESTART	project: drop a value its parent sets the same + project: add a step
+LIVE	project: drop a value its parent sets the same + project: class of a bean with a platform parent
+LIVE	project: drop a value its parent sets the same + platform: value a project child repeats
+RESTART	project: drop a value its parent sets the same + platform: list a project child inherits
+RESTART	project: drop a value its parent sets the same + platform: template list a project child merges
+RESTART	project: drop a value its parent sets the same + platform: retarget its own alias
+LIVE	project: drop a value its parent sets the same + web: list add of a core bean
+LIVE	project: drop a value its parent sets the same + web: point a user at the platform service
+RESTART	project: drop a value its parent sets the same + web: add a step its registry collects
+RESTART	project: drop a value its parent sets the same + web: shadow a core bean name
+RESTART	project: drop a value its parent sets the same + web: remove a property of a bean whose new parent the same save adds
+LIVE	project: drop a value its parent sets the same + web: remove a property of a bean with a core parent
+RESTART	project: drop a value its parent sets the same + web: alias over a core alias
 RESTART	project: list on a bean with a platform parent + project: merged list add
 RESTART	project: list on a bean with a platform parent + project: remove a property of a bean the web context holds
 LIVE	project: list on a bean with a platform parent + project: class swap of a facade the web context holds
 RESTART	project: list on a bean with a platform parent + project: class swap of a facade a web inner bean holds
-RESTART	project: list on a bean with a platform parent + project: remove a property of a bean with a platform parent
+LIVE	project: list on a bean with a platform parent + project: remove a property of a bean with a platform parent
 RESTART	project: list on a bean with a platform parent + project: add a step
 RESTART	project: list on a bean with a platform parent + project: class of a bean with a platform parent
-RESTART	project: list on a bean with a platform parent + platform: value a project child inherits
+LIVE	project: list on a bean with a platform parent + platform: value a project child repeats
+RESTART	project: list on a bean with a platform parent + platform: list a project child inherits
 RESTART	project: list on a bean with a platform parent + platform: template list a project child merges
 RESTART	project: list on a bean with a platform parent + platform: retarget its own alias
 LIVE	project: list on a bean with a platform parent + web: list add of a core bean
 LIVE	project: list on a bean with a platform parent + web: point a user at the platform service
 RESTART	project: list on a bean with a platform parent + web: add a step its registry collects
 RESTART	project: list on a bean with a platform parent + web: shadow a core bean name
+RESTART	project: list on a bean with a platform parent + web: remove a property of a bean whose new parent the same save adds
+LIVE	project: list on a bean with a platform parent + web: remove a property of a bean with a core parent
 RESTART	project: list on a bean with a platform parent + web: alias over a core alias
 RESTART	project: merged list add + project: remove a property of a bean the web context holds
 RESTART	project: merged list add + project: class swap of a facade the web context holds
@@ -89,102 +127,150 @@ RESTART	project: merged list add + project: class swap of a facade a web inner b
 RESTART	project: merged list add + project: remove a property of a bean with a platform parent
 RESTART	project: merged list add + project: add a step
 RESTART	project: merged list add + project: class of a bean with a platform parent
-RESTART	project: merged list add + platform: value a project child inherits
+RESTART	project: merged list add + platform: value a project child repeats
+RESTART	project: merged list add + platform: list a project child inherits
 RESTART	project: merged list add + platform: template list a project child merges
 RESTART	project: merged list add + platform: retarget its own alias
 RESTART	project: merged list add + web: list add of a core bean
 RESTART	project: merged list add + web: point a user at the platform service
 RESTART	project: merged list add + web: add a step its registry collects
 RESTART	project: merged list add + web: shadow a core bean name
+RESTART	project: merged list add + web: remove a property of a bean whose new parent the same save adds
+RESTART	project: merged list add + web: remove a property of a bean with a core parent
 RESTART	project: merged list add + web: alias over a core alias
 RESTART	project: remove a property of a bean the web context holds + project: class swap of a facade the web context holds
 RESTART	project: remove a property of a bean the web context holds + project: class swap of a facade a web inner bean holds
 RESTART	project: remove a property of a bean the web context holds + project: remove a property of a bean with a platform parent
 RESTART	project: remove a property of a bean the web context holds + project: add a step
 RESTART	project: remove a property of a bean the web context holds + project: class of a bean with a platform parent
-RESTART	project: remove a property of a bean the web context holds + platform: value a project child inherits
+RESTART	project: remove a property of a bean the web context holds + platform: value a project child repeats
+RESTART	project: remove a property of a bean the web context holds + platform: list a project child inherits
 RESTART	project: remove a property of a bean the web context holds + platform: template list a project child merges
 RESTART	project: remove a property of a bean the web context holds + platform: retarget its own alias
 RESTART	project: remove a property of a bean the web context holds + web: list add of a core bean
 RESTART	project: remove a property of a bean the web context holds + web: point a user at the platform service
 RESTART	project: remove a property of a bean the web context holds + web: add a step its registry collects
 RESTART	project: remove a property of a bean the web context holds + web: shadow a core bean name
+RESTART	project: remove a property of a bean the web context holds + web: remove a property of a bean whose new parent the same save adds
+RESTART	project: remove a property of a bean the web context holds + web: remove a property of a bean with a core parent
 RESTART	project: remove a property of a bean the web context holds + web: alias over a core alias
 RESTART	project: class swap of a facade the web context holds + project: class swap of a facade a web inner bean holds
-RESTART	project: class swap of a facade the web context holds + project: remove a property of a bean with a platform parent
+LIVE	project: class swap of a facade the web context holds + project: remove a property of a bean with a platform parent
 RESTART	project: class swap of a facade the web context holds + project: add a step
-RESTART	project: class swap of a facade the web context holds + project: class of a bean with a platform parent
-RESTART	project: class swap of a facade the web context holds + platform: value a project child inherits
+LIVE	project: class swap of a facade the web context holds + project: class of a bean with a platform parent
+LIVE	project: class swap of a facade the web context holds + platform: value a project child repeats
+RESTART	project: class swap of a facade the web context holds + platform: list a project child inherits
 RESTART	project: class swap of a facade the web context holds + platform: template list a project child merges
 RESTART	project: class swap of a facade the web context holds + platform: retarget its own alias
 LIVE	project: class swap of a facade the web context holds + web: list add of a core bean
 LIVE	project: class swap of a facade the web context holds + web: point a user at the platform service
 RESTART	project: class swap of a facade the web context holds + web: add a step its registry collects
 RESTART	project: class swap of a facade the web context holds + web: shadow a core bean name
+RESTART	project: class swap of a facade the web context holds + web: remove a property of a bean whose new parent the same save adds
+LIVE	project: class swap of a facade the web context holds + web: remove a property of a bean with a core parent
 RESTART	project: class swap of a facade the web context holds + web: alias over a core alias
 RESTART	project: class swap of a facade a web inner bean holds + project: remove a property of a bean with a platform parent
 RESTART	project: class swap of a facade a web inner bean holds + project: add a step
 RESTART	project: class swap of a facade a web inner bean holds + project: class of a bean with a platform parent
-RESTART	project: class swap of a facade a web inner bean holds + platform: value a project child inherits
+RESTART	project: class swap of a facade a web inner bean holds + platform: value a project child repeats
+RESTART	project: class swap of a facade a web inner bean holds + platform: list a project child inherits
 RESTART	project: class swap of a facade a web inner bean holds + platform: template list a project child merges
 RESTART	project: class swap of a facade a web inner bean holds + platform: retarget its own alias
 RESTART	project: class swap of a facade a web inner bean holds + web: list add of a core bean
 RESTART	project: class swap of a facade a web inner bean holds + web: point a user at the platform service
 RESTART	project: class swap of a facade a web inner bean holds + web: add a step its registry collects
 RESTART	project: class swap of a facade a web inner bean holds + web: shadow a core bean name
+RESTART	project: class swap of a facade a web inner bean holds + web: remove a property of a bean whose new parent the same save adds
+RESTART	project: class swap of a facade a web inner bean holds + web: remove a property of a bean with a core parent
 RESTART	project: class swap of a facade a web inner bean holds + web: alias over a core alias
 RESTART	project: remove a property of a bean with a platform parent + project: add a step
 RESTART	project: remove a property of a bean with a platform parent + project: class of a bean with a platform parent
-RESTART	project: remove a property of a bean with a platform parent + platform: value a project child inherits
+LIVE	project: remove a property of a bean with a platform parent + platform: value a project child repeats
+RESTART	project: remove a property of a bean with a platform parent + platform: list a project child inherits
 RESTART	project: remove a property of a bean with a platform parent + platform: template list a project child merges
 RESTART	project: remove a property of a bean with a platform parent + platform: retarget its own alias
-RESTART	project: remove a property of a bean with a platform parent + web: list add of a core bean
-RESTART	project: remove a property of a bean with a platform parent + web: point a user at the platform service
+LIVE	project: remove a property of a bean with a platform parent + web: list add of a core bean
+LIVE	project: remove a property of a bean with a platform parent + web: point a user at the platform service
 RESTART	project: remove a property of a bean with a platform parent + web: add a step its registry collects
 RESTART	project: remove a property of a bean with a platform parent + web: shadow a core bean name
+RESTART	project: remove a property of a bean with a platform parent + web: remove a property of a bean whose new parent the same save adds
+LIVE	project: remove a property of a bean with a platform parent + web: remove a property of a bean with a core parent
 RESTART	project: remove a property of a bean with a platform parent + web: alias over a core alias
 RESTART	project: add a step + project: class of a bean with a platform parent
-RESTART	project: add a step + platform: value a project child inherits
+RESTART	project: add a step + platform: value a project child repeats
+RESTART	project: add a step + platform: list a project child inherits
 RESTART	project: add a step + platform: template list a project child merges
 RESTART	project: add a step + platform: retarget its own alias
 RESTART	project: add a step + web: list add of a core bean
 RESTART	project: add a step + web: point a user at the platform service
 RESTART	project: add a step + web: add a step its registry collects
 RESTART	project: add a step + web: shadow a core bean name
+RESTART	project: add a step + web: remove a property of a bean whose new parent the same save adds
+RESTART	project: add a step + web: remove a property of a bean with a core parent
 RESTART	project: add a step + web: alias over a core alias
-RESTART	project: class of a bean with a platform parent + platform: value a project child inherits
+LIVE	project: class of a bean with a platform parent + platform: value a project child repeats
+RESTART	project: class of a bean with a platform parent + platform: list a project child inherits
 RESTART	project: class of a bean with a platform parent + platform: template list a project child merges
 RESTART	project: class of a bean with a platform parent + platform: retarget its own alias
-RESTART	project: class of a bean with a platform parent + web: list add of a core bean
-RESTART	project: class of a bean with a platform parent + web: point a user at the platform service
+LIVE	project: class of a bean with a platform parent + web: list add of a core bean
+LIVE	project: class of a bean with a platform parent + web: point a user at the platform service
 RESTART	project: class of a bean with a platform parent + web: add a step its registry collects
 RESTART	project: class of a bean with a platform parent + web: shadow a core bean name
+RESTART	project: class of a bean with a platform parent + web: remove a property of a bean whose new parent the same save adds
+LIVE	project: class of a bean with a platform parent + web: remove a property of a bean with a core parent
 RESTART	project: class of a bean with a platform parent + web: alias over a core alias
-RESTART	platform: value a project child inherits + platform: template list a project child merges
-RESTART	platform: value a project child inherits + platform: retarget its own alias
-RESTART	platform: value a project child inherits + web: list add of a core bean
-RESTART	platform: value a project child inherits + web: point a user at the platform service
-RESTART	platform: value a project child inherits + web: add a step its registry collects
-RESTART	platform: value a project child inherits + web: shadow a core bean name
-RESTART	platform: value a project child inherits + web: alias over a core alias
+RESTART	platform: value a project child repeats + platform: list a project child inherits
+RESTART	platform: value a project child repeats + platform: template list a project child merges
+RESTART	platform: value a project child repeats + platform: retarget its own alias
+LIVE	platform: value a project child repeats + web: list add of a core bean
+LIVE	platform: value a project child repeats + web: point a user at the platform service
+RESTART	platform: value a project child repeats + web: add a step its registry collects
+RESTART	platform: value a project child repeats + web: shadow a core bean name
+RESTART	platform: value a project child repeats + web: remove a property of a bean whose new parent the same save adds
+LIVE	platform: value a project child repeats + web: remove a property of a bean with a core parent
+RESTART	platform: value a project child repeats + web: alias over a core alias
+RESTART	platform: list a project child inherits + platform: template list a project child merges
+RESTART	platform: list a project child inherits + platform: retarget its own alias
+RESTART	platform: list a project child inherits + web: list add of a core bean
+RESTART	platform: list a project child inherits + web: point a user at the platform service
+RESTART	platform: list a project child inherits + web: add a step its registry collects
+RESTART	platform: list a project child inherits + web: shadow a core bean name
+RESTART	platform: list a project child inherits + web: remove a property of a bean whose new parent the same save adds
+RESTART	platform: list a project child inherits + web: remove a property of a bean with a core parent
+RESTART	platform: list a project child inherits + web: alias over a core alias
 RESTART	platform: template list a project child merges + platform: retarget its own alias
 RESTART	platform: template list a project child merges + web: list add of a core bean
 RESTART	platform: template list a project child merges + web: point a user at the platform service
 RESTART	platform: template list a project child merges + web: add a step its registry collects
 RESTART	platform: template list a project child merges + web: shadow a core bean name
+RESTART	platform: template list a project child merges + web: remove a property of a bean whose new parent the same save adds
+RESTART	platform: template list a project child merges + web: remove a property of a bean with a core parent
 RESTART	platform: template list a project child merges + web: alias over a core alias
 RESTART	platform: retarget its own alias + web: list add of a core bean
 RESTART	platform: retarget its own alias + web: point a user at the platform service
 RESTART	platform: retarget its own alias + web: add a step its registry collects
 RESTART	platform: retarget its own alias + web: shadow a core bean name
+RESTART	platform: retarget its own alias + web: remove a property of a bean whose new parent the same save adds
+RESTART	platform: retarget its own alias + web: remove a property of a bean with a core parent
 RESTART	platform: retarget its own alias + web: alias over a core alias
 LIVE	web: list add of a core bean + web: point a user at the platform service
 RESTART	web: list add of a core bean + web: add a step its registry collects
 RESTART	web: list add of a core bean + web: shadow a core bean name
+RESTART	web: list add of a core bean + web: remove a property of a bean whose new parent the same save adds
+LIVE	web: list add of a core bean + web: remove a property of a bean with a core parent
 RESTART	web: list add of a core bean + web: alias over a core alias
 RESTART	web: point a user at the platform service + web: add a step its registry collects
 RESTART	web: point a user at the platform service + web: shadow a core bean name
+RESTART	web: point a user at the platform service + web: remove a property of a bean whose new parent the same save adds
+LIVE	web: point a user at the platform service + web: remove a property of a bean with a core parent
 RESTART	web: point a user at the platform service + web: alias over a core alias
 RESTART	web: add a step its registry collects + web: shadow a core bean name
+RESTART	web: add a step its registry collects + web: remove a property of a bean whose new parent the same save adds
+RESTART	web: add a step its registry collects + web: remove a property of a bean with a core parent
 RESTART	web: add a step its registry collects + web: alias over a core alias
+RESTART	web: shadow a core bean name + web: remove a property of a bean whose new parent the same save adds
+RESTART	web: shadow a core bean name + web: remove a property of a bean with a core parent
 RESTART	web: shadow a core bean name + web: alias over a core alias
+RESTART	web: remove a property of a bean whose new parent the same save adds + web: remove a property of a bean with a core parent
+RESTART	web: remove a property of a bean whose new parent the same save adds + web: alias over a core alias
+RESTART	web: remove a property of a bean with a core parent + web: alias over a core alias

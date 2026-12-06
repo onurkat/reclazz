@@ -82,10 +82,21 @@ final class XmlBeanRemoval {
                         reason += "; restoration failed: " + SpringReflection.rootCause(rollback);
                     }
                 }
-                for (var owner : owners)
-                    owner.diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(name, "bean removed from XML; " + reason + ", restart required"));
+                // The holder's Java change of the same save drops that injection once it is compiled.
+                Class<?> pending = pendingInjection(failure);
+                for (var owner : owners) {
+                    if (pending != null) owner.diff.heldRemovals.put(name, pending);
+                    else owner.diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(name, "bean removed from XML; " + reason + ", restart required"));
+                }
             }
         }
+    }
+
+    private static Class<?> pendingInjection(Throwable failure) {
+        for (Throwable t = failure; t != null; t = t.getCause())
+            if (t instanceof XmlAliasReferences.InjectedBy injected && injected.declaring != null)
+                return com.onurkat.reclazz.util.RecentJavaSaves.pendingInChain(injected.declaring);
+        return null;
     }
 
     private static void references(Object factory, String name) throws Exception {

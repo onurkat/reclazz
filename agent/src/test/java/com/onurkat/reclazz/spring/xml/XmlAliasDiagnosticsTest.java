@@ -116,6 +116,27 @@ class XmlAliasDiagnosticsTest {
         assertSame(b, c.getBean("ctor", Constructed.class).value);
         noAliasWarning();
     }
+    /**
+     * A removal refused while another file still referred to the bean is taken back once a later
+     * save of the file removes it: the Java or XML change that dropped the reference was part of
+     * the same save and was applied after this file.
+     */
+    @Test void aRefusedRemovalIsNoLongerReportedOnceALaterSaveRemovesTheBean() throws Exception {
+        Path defs = write("defs.xml", bean("kept") + bean("gone"));
+        Path users = write("users.xml", "<bean id='user' class='" + Setter.class.getName() + "'><property name='value' ref='gone'/></bean>");
+        var c = context(defs, users);
+        c.getBean("user");
+        write("defs.xml", bean("kept"));
+        reload(defs, c);
+        assertTrue(c.containsBeanDefinition("gone"), events.toString());
+        assertTrue(RestartLedger.digest().stream().anyMatch(v -> v.contains("bean gone: bean removed from XML")), RestartLedger.digest().toString());
+        write("users.xml", "<bean id='user' class='" + Setter.class.getName() + "'><property name='value' ref='kept'/></bean>");
+        reloadKeepingLedger(users, c);
+        reloadKeepingLedger(defs, c);
+        assertFalse(c.containsBeanDefinition("gone"), events.toString());
+        assertEquals(0, RestartLedger.size(), RestartLedger.digest().toString());
+    }
+
     @Test void renamingAnUnusedAliasMatchesARestart() throws Exception {
         Path defs = write("defs.xml", bean("a")); Path file = write("aliases.xml", alias("a", "oldName"));
         var c = context(defs, file); Object held = c.getBean("oldName");

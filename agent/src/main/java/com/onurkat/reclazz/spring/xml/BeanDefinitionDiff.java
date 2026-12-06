@@ -4,6 +4,9 @@
  */
 package com.onurkat.reclazz.spring.xml;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,6 +41,10 @@ final class BeanDefinitionDiff {
     final List<PropertyChange> propertyChanges = new ArrayList<>();
     final List<UnsafeChange> unsafe = new ArrayList<>();
     final List<XmlBeanRecreator.Replacement> recreated = new ArrayList<>();
+    /** Removals refused for an injection in a class whose Java save is not compiled yet: retried when it is. */
+    final Map<String, Class<?>> heldRemovals = new LinkedHashMap<>();
+    /** Every bean this save adds, including those registered early for a reference to them. */
+    final java.util.Set<String> addedNames = new java.util.HashSet<>();
     final List<XmlDefinitionTransaction.Edit> definitionEdits = new ArrayList<>();
     final List<SapPopulatorDirectives.Edit> directiveEdits = new ArrayList<>();
 
