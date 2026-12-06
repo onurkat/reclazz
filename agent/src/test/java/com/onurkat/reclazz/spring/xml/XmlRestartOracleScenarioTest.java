@@ -30,6 +30,8 @@ class XmlRestartOracleScenarioTest {
         platform.aliases.put("service", "defaultService");
         platform.add(new Bean("platformUser", ServiceUser.class)).prop("service", ref("service"));
         Bean template = platform.add(new Bean("stepsTemplate", ListHolder.class)); template.abstractBean = true; template.prop("steps", list("productStep"));
+        Bean serviceTemplate = platform.add(new Bean("serviceTemplate", Service.class)); serviceTemplate.abstractBean = true;
+        serviceTemplate.prop("name", lit("template")).prop("step", ref("productStep"));
 
         World project = new World();
         project.add(new Bean("projectStep", StepB.class)).prop("label", lit("project"));
@@ -41,6 +43,7 @@ class XmlRestartOracleScenarioTest {
         Bean holder = project.add(new Bean("projectHolder", null)); holder.parent = "stepsTemplate";
         holder.prop("steps", new ListV(new ArrayList<>(List.of(ref("projectStep"))), true));
 
+        Bean templated = project.add(new Bean("templatedService", null)); templated.parent = "serviceTemplate"; templated.prop("count", lit(4));
         project.add(new Bean("projectFacade", Service.class)).prop("name", lit("facade")).prop("count", lit(3));
         project.aliases.put("facadeAlias", "projectFacade");
         project.add(new Bean("checkoutFacade", Service.class)).prop("name", lit("checkout"));
@@ -57,6 +60,7 @@ class XmlRestartOracleScenarioTest {
         web.add(new Bean("webHolder", ListHolder.class)).prop("steps", list("productStep", "projectStep"));
         web.add(new Bean("webRegistry", Registry.class));
         web.add(new Bean("webStep", StepA.class)).prop("label", lit("web"));
+        Bean webTemplated = web.add(new Bean("webTemplated", CustomService.class)); webTemplated.parent = "serviceTemplate";
         Bean webService = web.add(new Bean("webService", null)); webService.parent = "defaultService"; webService.prop("count", lit(2)).prop("name", lit("platform"));
         return new Scenario(new ArrayList<>(List.of(platform, project)), new ArrayList<>(List.of(web)));
     }
@@ -82,6 +86,11 @@ class XmlRestartOracleScenarioTest {
         e.put("platform: value a project child repeats", s -> platform(s).bean("defaultService").prop("name", lit("platform2")));
         e.put("platform: list a project child inherits", s -> ((ListV) platform(s).bean("defaultService").props.get("steps")).items().add(ref("projectStep")));
         e.put("platform: template list a project child merges", s -> ((ListV) platform(s).bean("stepsTemplate").props.get("steps")).items().add(ref("projectStep")));
+        e.put("platform: template value its children take", s -> platform(s).bean("serviceTemplate").prop("name", lit("template2")));
+        e.put("platform: template reference its children take", s -> platform(s).bean("serviceTemplate").prop("step", ref("projectStep")));
+        e.put("platform: template property added", s -> platform(s).bean("serviceTemplate").prop("count", lit(9)));
+        e.put("platform: template property removed", s -> platform(s).bean("serviceTemplate").props.remove("name"));
+        e.put("project: drop the value a templated bean sets", s -> project(s).bean("templatedService").props.remove("count"));
         e.put("platform: retarget its own alias", s -> platform(s).aliases.put("productStep", "projectStep"));
         e.put("web: list add of a core bean", s -> ((ListV) web(s).bean("webHolder").props.get("steps")).items().add(ref("defaultStep")));
         e.put("web: point a user at the platform service", s -> web(s).bean("webUser").prop("service", ref("defaultService")));

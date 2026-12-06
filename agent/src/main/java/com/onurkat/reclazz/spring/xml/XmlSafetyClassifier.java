@@ -62,6 +62,23 @@ final class XmlSafetyClassifier {
             if (SapConverterLists.classify(liveFactory, tempFactory, beanName, existing, newBd, out)) continue;
             if (XmlDefinitionTransaction.classifyColdPolicy(liveFactory,tempFactory,beanName,existing,newBd,xmlPath,out)) continue;
             if (XmlDefinitionTransaction.classifyPrototype(liveFactory,tempFactory,beanName,existing,newBd,xmlPath,out)) continue;
+            if (existing == null && SpringReflection.isAbstract(newBd)) {
+                // A new template is registered; nothing is created from it.
+                String reason = isNonEmpty(SpringReflection.getDestroyMethodName(newBd)) ? "new abstract template with a destroy-method"
+                        : isNonEmpty(SpringReflection.getFactoryBeanName(newBd)) || isNonEmpty(SpringReflection.getFactoryMethodName(newBd))
+                        ? "new abstract template with factory construction" : null;
+                if (reason == null) {
+                    String extender = extenderOfNewName(liveFactory, beanName);
+                    if (extender != null) reason = "bean '" + extender + "' extends this name with parent= and was merged over another definition of it";
+                }
+                if (reason != null) out.unsafe.add(new BeanDefinitionDiff.UnsafeChange(beanName, reason + "; restart required"));
+                else out.added.add(new BeanDefinitionDiff.NewBean(beanName, newBd));
+                continue;
+            }
+            if (existing != null && SpringReflection.isAbstract(existing) && SpringReflection.isAbstract(newBd)) {
+                classifyTemplate(liveFactory, tempFactory, beanName, existing, newBd, out, rawProperties);
+                continue;
+            }
             String shapeReason = unsafeShapeReason(newBd, existing == null);
             boolean recreation = existing != null && XmlBeanRecreator.handles(existing, newBd);
             if (shapeReason != null && unchangedUnsupported(liveFactory, tempFactory, beanName, existing, newBd)) continue;
@@ -258,6 +275,49 @@ final class XmlSafetyClassifier {
         return null;
     }
 
+    /**
+     * An abstract template: nothing is created from it, but the beans that extend it took its
+     * values at startup. A save that only edits or adds its property values updates them;
+     * anything else about it, or a removed property, asks for a restart.
+     */
+    private static void classifyTemplate(Object liveFactory, Object tempFactory, String beanName, Object existing, Object newBd,
+                                         BeanDefinitionDiff out, Map<Object, Object[]> rawProperties) {
+        if (unchangedUnsupported(liveFactory, tempFactory, beanName, existing, newBd)) return;
+        String reason = null;
+        try {
+            // Everything but the property values must verifiably be what it was.
+            Set<String> standard = Set.of("org.springframework.beans.factory.support.GenericBeanDefinition",
+                    "org.springframework.beans.factory.support.RootBeanDefinition",
+                    "org.springframework.beans.factory.support.ChildBeanDefinition");
+            if (!standard.contains(existing.getClass().getName()) || !standard.contains(newBd.getClass().getName())
+                    || existing.getClass().getMethod("getInstanceSupplier").invoke(existing) != null
+                    || newBd.getClass().getMethod("getInstanceSupplier").invoke(newBd) != null)
+                reason = "abstract bean (template) with custom construction";
+            else {
+                Object probe = existing.getClass().getMethod("cloneBeanDefinition").invoke(existing);
+                Class<?> mutable = Class.forName("org.springframework.beans.MutablePropertyValues", false, newBd.getClass().getClassLoader());
+                probe.getClass().getMethod("setPropertyValues", mutable).invoke(probe, newBd.getClass().getMethod("getPropertyValues").invoke(newBd));
+                XmlRawValueComparator comparator = new XmlRawValueComparator(newBd.getClass().getClassLoader());
+                Object live = XmlScannedInfrastructure.withoutRuntimeLiteMark(probe, newBd);
+                if (!comparator.verifiedStandardDefinition(live).equals(comparator.verifiedStandardDefinition(newBd)))
+                    reason = "abstract bean (template): only its property values can change live";
+            }
+        } catch (Exception | LinkageError unverified) {
+            reason = "abstract bean (template) could not be verified: " + SpringReflection.rootCause(unverified);
+        }
+        int before = out.propertyChanges.size(), unsafe = out.unsafe.size(), inherited = out.inheritedUpdates.size();
+        if (reason == null && collectPropertyChanges(liveFactory, beanName, existing, newBd, out, rawProperties))
+            reason = "abstract bean (template): a removed property changes what the beans extending it are created from";
+        // Not provably unchanged, yet no edit found: what changed cannot be applied.
+        if (reason == null && out.propertyChanges.size() == before && out.unsafe.size() == unsafe)
+            reason = "abstract bean (template): the change could not be identified";
+        if (reason != null) {
+            out.propertyChanges.subList(before, out.propertyChanges.size()).clear();
+            out.inheritedUpdates.subList(inherited, out.inheritedUpdates.size()).clear();
+            out.unsafe.add(new BeanDefinitionDiff.UnsafeChange(beanName, reason + "; restart required"));
+        }
+    }
+
     /** Collects setter edits; true when a property was removed, which a setter cannot undo. */
     private static boolean collectPropertyChanges(Object liveFactory, String beanName, Object liveBd, Object newBd,
                                                 BeanDefinitionDiff out, Map<Object, Object[]> rawProperties) {
@@ -306,12 +366,16 @@ final class XmlSafetyClassifier {
             java.util.Set<String> changed = new java.util.LinkedHashSet<>();
             for (var change : pending) changed.add(change.propertyName);
             for (String name : liveByName.keySet()) if (!newNames.contains(name)) changed.add(name);
-            String inheritor = XmlInheritedProperties.inheritor(liveFactory, beanName, changed);
+            java.util.Set<String> removed = new java.util.LinkedHashSet<>(liveByName.keySet());
+            removed.removeAll(newNames);
+            java.util.List<XmlInheritedUpdates.Update> updates = new java.util.ArrayList<>();
+            String inheritor = XmlInheritedUpdates.plan(liveFactory, beanName, pending, removed, updates);
             if (inheritor != null) {
                 out.unsafe.add(new BeanDefinitionDiff.UnsafeChange(beanName, inheritor
                         + "; restart required, bean and definition were not updated"));
                 return false;
             }
+            out.inheritedUpdates.addAll(updates);
         }
         out.propertyChanges.addAll(pending);
         // A removed property cannot be applied by a setter: do not guess the bean's default.
@@ -364,6 +428,8 @@ final class XmlSafetyClassifier {
                 for (Object f = other; f != null; f = parentOf(f))
                     if (f == factory) { factories.add(other); break; }
             }
+            String inner = XmlInheritedUpdates.innerExtender(factory, name);
+            if (inner != null) return inner;
             for (Object f : factories)
                 for (String candidate : SpringReflection.getBeanDefinitionNames(f)) {
                     Object definition = SpringReflection.getBeanDefinition(f, candidate);

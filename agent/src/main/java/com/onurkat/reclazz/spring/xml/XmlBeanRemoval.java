@@ -13,9 +13,9 @@ final class XmlBeanRemoval {
     private record Entry(SpringXmlReloader.OwnerChange owner, Object definition) { }
 
     static void apply(List<SpringXmlReloader.OwnerChange> owners, int captured, List<Object> contexts) {
-        var names = new TreeSet<String>();
-        owners.forEach(owner -> names.addAll(owner.diff.removals.keySet()));
-        for (String name : names) {
+        var sorted = new TreeSet<String>();
+        owners.forEach(owner -> sorted.addAll(owner.diff.removals.keySet()));
+        for (String name : childrenFirst(owners, sorted)) {
             var entries = new ArrayList<Entry>();
             var removed = new ArrayList<Entry>();
             var undos = new IdentityHashMap<Entry, SapPopulatorDirectives.Undo>();
@@ -92,6 +92,27 @@ final class XmlBeanRemoval {
         }
     }
 
+    /** Removed beans that extend another removed bean with parent= come before it. */
+    private static List<String> childrenFirst(List<SpringXmlReloader.OwnerChange> owners, Set<String> names) {
+        Map<String, Set<String>> children = new HashMap<>();
+        for (var owner : owners)
+            for (var entry : owner.diff.removals.entrySet()) {
+                String parent = SpringReflection.getParentName(entry.getValue());
+                if (parent != null && names.contains(parent) && !parent.equals(entry.getKey()))
+                    children.computeIfAbsent(parent, unused -> new TreeSet<>()).add(entry.getKey());
+            }
+        List<String> out = new ArrayList<>();
+        Set<String> placed = new HashSet<>();
+        for (String name : names) place(name, children, placed, out, 0);
+        return out;
+    }
+
+    private static void place(String name, Map<String, Set<String>> children, Set<String> placed, List<String> out, int depth) {
+        if (placed.contains(name) || depth > 32) return;
+        for (String child : children.getOrDefault(name, Set.of())) place(child, children, placed, out, depth + 1);
+        if (placed.add(name)) out.add(name);
+    }
+
     private static Class<?> pendingInjection(Throwable failure) {
         for (Throwable t = failure; t != null; t = t.getCause())
             if (t instanceof XmlAliasReferences.InjectedBy injected && injected.declaring != null)
@@ -105,11 +126,20 @@ final class XmlBeanRemoval {
             Object raw = call(factory, "getBeanDefinition", other);
             require(!name.equals(call(raw, "getParentName")), "parent of " + other);
         }
+        String inner = XmlInheritedUpdates.innerExtender(factory, name);
+        require(inner == null, inner);
         XmlAliasReferences.checkRemoval(factory, name);
     }
 
     private static void eligibleShape(Entry entry, String name) throws Exception {
         Object factory = entry.owner.factory;
+        // A template: nothing was created from it, and no definition may still extend it
+        // (checked with the references); the beans extending it are removed before it.
+        if (Boolean.TRUE.equals(call(entry.definition, "isAbstract"))) {
+            require(Integer.valueOf(0).equals(call(entry.definition, "getRole")) && !Boolean.TRUE.equals(call(entry.definition, "isSynthetic")),
+                    "framework template definition");
+            return;
+        }
         Object definition = call(factory, "getMergedBeanDefinition", name);
         require(Boolean.TRUE.equals(call(definition, "isSingleton")), "scope is not singleton");
         require(!Boolean.TRUE.equals(call(definition, "isAbstract")) && Integer.valueOf(0).equals(call(definition, "getRole"))

@@ -789,7 +789,7 @@ class SpringXmlReloaderTest {
     }
 
     @Test
-    void abstractBeanIsRejected() throws Exception {
+    void abstractBeanIsRegisteredWithoutCreatingIt() throws Exception {
         Path xml = writeXml("beans.xml", """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <beans xmlns="http://www.springframework.org/schema/beans">
@@ -815,8 +815,8 @@ class SpringXmlReloaderTest {
 
         reloader.reload(xml);
 
-        assertFalse(liveContext.containsBean("tpl"),
-                "abstract bean template must be rejected");
+        assertTrue(liveContext.containsBeanDefinition("tpl"), "a new template is registered for the beans extending it");
+        assertFalse(liveContext.getBeanFactory().containsSingleton("tpl"), "nothing is created from a template");
     }
 
     @Test

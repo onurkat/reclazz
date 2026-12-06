@@ -2892,8 +2892,22 @@ any ordinary bean. `AbstractService.afterPropertiesSet` only copies
 only while that is the `afterPropertiesSet` the bean actually runs: if your
 class or a class between it and `AbstractService` overrides
 `afterPropertiesSet`, the restart guard stays. A property edit on a child
-definition with `parent=` applies the same way; an edit to the abstract parent
-definition itself still needs a restart.
+definition with `parent=` applies the same way. An edit to the abstract parent
+of such a service applies too, except to `currentTenant`, which the service
+derives its tenant from.
+
+Spring merges a parent's properties into each bean that extends it with `parent=`
+when it creates that bean. A value or `ref` edited or added on the parent, an
+abstract template or a concrete bean, reaches every bean that takes the property
+from it, in the same context or a web context below it, through its setter.
+A bean that sets the property itself keeps its own value, and one created later
+is created from the new definition. A restart is still reported when the parent
+loses a property a bean takes from it, when a bean merges the parent's collection
+with its own (`merge="true"`), when a bean that takes the value has an init-method,
+`InitializingBean`, `@PostConstruct` or a proxy, when a bean nested in another
+extends the parent, when the edited collection merges with the parent's own parent,
+when a bean in another context takes a `${...}` value, when the bean is an OCC
+field-set mapping, or when anything but the template's property values changes.
 
 An XML property or implementation-class edit can replace a warmed, directly
 declared singleton `FactoryBean`. The factory must use Spring's default

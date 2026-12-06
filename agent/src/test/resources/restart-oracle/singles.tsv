@@ -46,4 +46,7 @@ RESTART	map value to a new bean
 LIVE	map value retarget
 RESTART	parent removed from a child
 RESTART	template list replaced
+LIVE	add a template and a bean extending it
+LIVE	remove a template with the bean extending it
+RESTART	template value edited
 LIVE	bean declared later in file

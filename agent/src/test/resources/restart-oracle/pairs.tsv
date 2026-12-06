@@ -46,6 +46,9 @@ RESTART	map value to a new bean
 LIVE	map value retarget
 RESTART	parent removed from a child
 RESTART	template list replaced
+LIVE	add a template and a bean extending it
+LIVE	remove a template with the bean extending it
+RESTART	template value edited
 LIVE	bean declared later in file
 LIVE	value + int value
 LIVE	value + ref retarget
@@ -94,6 +97,9 @@ RESTART	value + map value to a new bean
 LIVE	value + map value retarget
 RESTART	value + parent removed from a child
 RESTART	value + template list replaced
+LIVE	value + add a template and a bean extending it
+LIVE	value + remove a template with the bean extending it
+RESTART	value + template value edited
 LIVE	value + bean declared later in file
 LIVE	int value + ref retarget
 LIVE	int value + interface ref retarget
@@ -141,6 +147,9 @@ RESTART	int value + map value to a new bean
 LIVE	int value + map value retarget
 RESTART	int value + parent removed from a child
 RESTART	int value + template list replaced
+LIVE	int value + add a template and a bean extending it
+LIVE	int value + remove a template with the bean extending it
+RESTART	int value + template value edited
 LIVE	int value + bean declared later in file
 LIVE	ref retarget + interface ref retarget
 LIVE	ref retarget + remove value property
@@ -187,6 +196,9 @@ RESTART	ref retarget + map value to a new bean
 LIVE	ref retarget + map value retarget
 RESTART	ref retarget + parent removed from a child
 RESTART	ref retarget + template list replaced
+LIVE	ref retarget + add a template and a bean extending it
+LIVE	ref retarget + remove a template with the bean extending it
+RESTART	ref retarget + template value edited
 LIVE	ref retarget + bean declared later in file
 LIVE	interface ref retarget + remove value property
 LIVE	interface ref retarget + remove ref property
@@ -232,6 +244,9 @@ RESTART	interface ref retarget + map value to a new bean
 LIVE	interface ref retarget + map value retarget
 RESTART	interface ref retarget + parent removed from a child
 RESTART	interface ref retarget + template list replaced
+LIVE	interface ref retarget + add a template and a bean extending it
+LIVE	interface ref retarget + remove a template with the bean extending it
+RESTART	interface ref retarget + template value edited
 LIVE	interface ref retarget + bean declared later in file
 LIVE	remove value property + remove ref property
 LIVE	remove value property + list add
@@ -276,6 +291,9 @@ RESTART	remove value property + map value to a new bean
 LIVE	remove value property + map value retarget
 RESTART	remove value property + parent removed from a child
 RESTART	remove value property + template list replaced
+LIVE	remove value property + add a template and a bean extending it
+LIVE	remove value property + remove a template with the bean extending it
+RESTART	remove value property + template value edited
 LIVE	remove value property + bean declared later in file
 LIVE	remove ref property + list add
 LIVE	remove ref property + list remove
@@ -319,6 +337,9 @@ RESTART	remove ref property + map value to a new bean
 LIVE	remove ref property + map value retarget
 RESTART	remove ref property + parent removed from a child
 RESTART	remove ref property + template list replaced
+LIVE	remove ref property + add a template and a bean extending it
+LIVE	remove ref property + remove a template with the bean extending it
+RESTART	remove ref property + template value edited
 LIVE	remove ref property + bean declared later in file
 LIVE	list add + list remove
 LIVE	list add + list reorder
@@ -361,6 +382,9 @@ RESTART	list add + map value to a new bean
 LIVE	list add + map value retarget
 RESTART	list add + parent removed from a child
 RESTART	list add + template list replaced
+LIVE	list add + add a template and a bean extending it
+LIVE	list add + remove a template with the bean extending it
+RESTART	list add + template value edited
 LIVE	list add + bean declared later in file
 LIVE	list remove + list reorder
 LIVE	list remove + map add
@@ -402,6 +426,9 @@ RESTART	list remove + map value to a new bean
 LIVE	list remove + map value retarget
 RESTART	list remove + parent removed from a child
 RESTART	list remove + template list replaced
+LIVE	list remove + add a template and a bean extending it
+LIVE	list remove + remove a template with the bean extending it
+RESTART	list remove + template value edited
 LIVE	list remove + bean declared later in file
 LIVE	list reorder + map add
 LIVE	list reorder + map remove
@@ -442,6 +469,9 @@ RESTART	list reorder + map value to a new bean
 LIVE	list reorder + map value retarget
 RESTART	list reorder + parent removed from a child
 RESTART	list reorder + template list replaced
+LIVE	list reorder + add a template and a bean extending it
+LIVE	list reorder + remove a template with the bean extending it
+RESTART	list reorder + template value edited
 LIVE	list reorder + bean declared later in file
 LIVE	map add + map remove
 LIVE	map add + holder list add
@@ -481,6 +511,9 @@ RESTART	map add + map value to a new bean
 LIVE	map add + map value retarget
 RESTART	map add + parent removed from a child
 RESTART	map add + template list replaced
+LIVE	map add + add a template and a bean extending it
+LIVE	map add + remove a template with the bean extending it
+RESTART	map add + template value edited
 LIVE	map add + bean declared later in file
 LIVE	map remove + holder list add
 RESTART	map remove + init holder list add
@@ -519,6 +552,9 @@ RESTART	map remove + map value to a new bean
 LIVE	map remove + map value retarget
 RESTART	map remove + parent removed from a child
 RESTART	map remove + template list replaced
+LIVE	map remove + add a template and a bean extending it
+LIVE	map remove + remove a template with the bean extending it
+RESTART	map remove + template value edited
 LIVE	map remove + bean declared later in file
 RESTART	holder list add + init holder list add
 RESTART	holder list add + postconstruct holder list add
@@ -556,6 +592,9 @@ RESTART	holder list add + map value to a new bean
 LIVE	holder list add + map value retarget
 RESTART	holder list add + parent removed from a child
 RESTART	holder list add + template list replaced
+LIVE	holder list add + add a template and a bean extending it
+LIVE	holder list add + remove a template with the bean extending it
+RESTART	holder list add + template value edited
 LIVE	holder list add + bean declared later in file
 RESTART	init holder list add + postconstruct holder list add
 RESTART	init holder list add + factory list add
@@ -592,6 +631,9 @@ RESTART	init holder list add + map value to a new bean
 RESTART	init holder list add + map value retarget
 RESTART	init holder list add + parent removed from a child
 RESTART	init holder list add + template list replaced
+RESTART	init holder list add + add a template and a bean extending it
+RESTART	init holder list add + remove a template with the bean extending it
+RESTART	init holder list add + template value edited
 RESTART	init holder list add + bean declared later in file
 RESTART	postconstruct holder list add + factory list add
 RESTART	postconstruct holder list add + merged child list add
@@ -627,6 +669,9 @@ RESTART	postconstruct holder list add + map value to a new bean
 RESTART	postconstruct holder list add + map value retarget
 RESTART	postconstruct holder list add + parent removed from a child
 RESTART	postconstruct holder list add + template list replaced
+RESTART	postconstruct holder list add + add a template and a bean extending it
+RESTART	postconstruct holder list add + remove a template with the bean extending it
+RESTART	postconstruct holder list add + template value edited
 RESTART	postconstruct holder list add + bean declared later in file
 RESTART	factory list add + merged child list add
 RESTART	factory list add + parent template list add
@@ -661,6 +706,9 @@ RESTART	factory list add + map value to a new bean
 RESTART	factory list add + map value retarget
 RESTART	factory list add + parent removed from a child
 RESTART	factory list add + template list replaced
+RESTART	factory list add + add a template and a bean extending it
+RESTART	factory list add + remove a template with the bean extending it
+RESTART	factory list add + template value edited
 RESTART	factory list add + bean declared later in file
 RESTART	merged child list add + parent template list add
 RESTART	merged child list add + add bean
@@ -694,6 +742,9 @@ RESTART	merged child list add + map value to a new bean
 RESTART	merged child list add + map value retarget
 RESTART	merged child list add + parent removed from a child
 RESTART	merged child list add + template list replaced
+RESTART	merged child list add + add a template and a bean extending it
+LIVE	merged child list add + remove a template with the bean extending it
+RESTART	merged child list add + template value edited
 RESTART	merged child list add + bean declared later in file
 RESTART	parent template list add + add bean
 RESTART	parent template list add + add holder bean
@@ -726,6 +777,9 @@ RESTART	parent template list add + map value to a new bean
 RESTART	parent template list add + map value retarget
 RESTART	parent template list add + parent removed from a child
 RESTART	parent template list add + template list replaced
+RESTART	parent template list add + add a template and a bean extending it
+LIVE	parent template list add + remove a template with the bean extending it
+RESTART	parent template list add + template value edited
 RESTART	parent template list add + bean declared later in file
 RESTART	add bean + add holder bean
 RESTART	add bean + remove unused bean
@@ -757,6 +811,9 @@ RESTART	add bean + map value to a new bean
 RESTART	add bean + map value retarget
 RESTART	add bean + parent removed from a child
 RESTART	add bean + template list replaced
+RESTART	add bean + add a template and a bean extending it
+RESTART	add bean + remove a template with the bean extending it
+RESTART	add bean + template value edited
 RESTART	add bean + bean declared later in file
 RESTART	add holder bean + remove unused bean
 RESTART	add holder bean + rename unused bean
@@ -787,6 +844,9 @@ RESTART	add holder bean + map value to a new bean
 LIVE	add holder bean + map value retarget
 RESTART	add holder bean + parent removed from a child
 RESTART	add holder bean + template list replaced
+LIVE	add holder bean + add a template and a bean extending it
+LIVE	add holder bean + remove a template with the bean extending it
+RESTART	add holder bean + template value edited
 LIVE	add holder bean + bean declared later in file
 RESTART	remove unused bean + class swap to subclass
 RESTART	remove unused bean + class swap of service
@@ -814,6 +874,9 @@ RESTART	remove unused bean + map value to a new bean
 RESTART	remove unused bean + map value retarget
 RESTART	remove unused bean + parent removed from a child
 RESTART	remove unused bean + template list replaced
+RESTART	remove unused bean + add a template and a bean extending it
+RESTART	remove unused bean + remove a template with the bean extending it
+RESTART	remove unused bean + template value edited
 RESTART	remove unused bean + bean declared later in file
 RESTART	rename unused bean + class swap to subclass
 RESTART	rename unused bean + class swap of service
@@ -841,6 +904,9 @@ RESTART	rename unused bean + map value to a new bean
 RESTART	rename unused bean + map value retarget
 RESTART	rename unused bean + parent removed from a child
 RESTART	rename unused bean + template list replaced
+RESTART	rename unused bean + add a template and a bean extending it
+RESTART	rename unused bean + remove a template with the bean extending it
+RESTART	rename unused bean + template value edited
 RESTART	rename unused bean + bean declared later in file
 RESTART	class swap to subclass + class swap of service
 RESTART	class swap to subclass + class swap to sibling type
@@ -868,6 +934,9 @@ RESTART	class swap to subclass + map value to a new bean
 RESTART	class swap to subclass + map value retarget
 RESTART	class swap to subclass + parent removed from a child
 RESTART	class swap to subclass + template list replaced
+RESTART	class swap to subclass + add a template and a bean extending it
+RESTART	class swap to subclass + remove a template with the bean extending it
+RESTART	class swap to subclass + template value edited
 RESTART	class swap to subclass + bean declared later in file
 RESTART	class swap of service + class swap to sibling type
 LIVE	class swap of service + constructor value
@@ -894,6 +963,9 @@ RESTART	class swap of service + map value to a new bean
 RESTART	class swap of service + map value retarget
 RESTART	class swap of service + parent removed from a child
 RESTART	class swap of service + template list replaced
+LIVE	class swap of service + add a template and a bean extending it
+LIVE	class swap of service + remove a template with the bean extending it
+RESTART	class swap of service + template value edited
 LIVE	class swap of service + bean declared later in file
 RESTART	class swap to sibling type + constructor value
 RESTART	class swap to sibling type + constructor ref
@@ -919,6 +991,9 @@ RESTART	class swap to sibling type + map value to a new bean
 RESTART	class swap to sibling type + map value retarget
 RESTART	class swap to sibling type + parent removed from a child
 RESTART	class swap to sibling type + template list replaced
+RESTART	class swap to sibling type + add a template and a bean extending it
+RESTART	class swap to sibling type + remove a template with the bean extending it
+RESTART	class swap to sibling type + template value edited
 RESTART	class swap to sibling type + bean declared later in file
 LIVE	constructor value + constructor ref
 LIVE	constructor value + alias retarget
@@ -943,6 +1018,9 @@ RESTART	constructor value + map value to a new bean
 LIVE	constructor value + map value retarget
 RESTART	constructor value + parent removed from a child
 RESTART	constructor value + template list replaced
+LIVE	constructor value + add a template and a bean extending it
+LIVE	constructor value + remove a template with the bean extending it
+RESTART	constructor value + template value edited
 LIVE	constructor value + bean declared later in file
 LIVE	constructor ref + alias retarget
 LIVE	constructor ref + alias add
@@ -966,6 +1044,9 @@ RESTART	constructor ref + map value to a new bean
 LIVE	constructor ref + map value retarget
 RESTART	constructor ref + parent removed from a child
 RESTART	constructor ref + template list replaced
+LIVE	constructor ref + add a template and a bean extending it
+LIVE	constructor ref + remove a template with the bean extending it
+RESTART	constructor ref + template value edited
 LIVE	constructor ref + bean declared later in file
 LIVE	alias retarget + alias add
 RESTART	alias retarget + scope to prototype
@@ -988,6 +1069,9 @@ RESTART	alias retarget + map value to a new bean
 LIVE	alias retarget + map value retarget
 RESTART	alias retarget + parent removed from a child
 RESTART	alias retarget + template list replaced
+LIVE	alias retarget + add a template and a bean extending it
+LIVE	alias retarget + remove a template with the bean extending it
+RESTART	alias retarget + template value edited
 LIVE	alias retarget + bean declared later in file
 RESTART	alias add + scope to prototype
 RESTART	alias add + lazy off
@@ -1009,6 +1093,9 @@ RESTART	alias add + map value to a new bean
 LIVE	alias add + map value retarget
 RESTART	alias add + parent removed from a child
 RESTART	alias add + template list replaced
+LIVE	alias add + add a template and a bean extending it
+LIVE	alias add + remove a template with the bean extending it
+RESTART	alias add + template value edited
 LIVE	alias add + bean declared later in file
 RESTART	scope to prototype + lazy off
 RESTART	scope to prototype + lazy on
@@ -1029,6 +1116,9 @@ RESTART	scope to prototype + map value to a new bean
 RESTART	scope to prototype + map value retarget
 RESTART	scope to prototype + parent removed from a child
 RESTART	scope to prototype + template list replaced
+RESTART	scope to prototype + add a template and a bean extending it
+RESTART	scope to prototype + remove a template with the bean extending it
+RESTART	scope to prototype + template value edited
 RESTART	scope to prototype + bean declared later in file
 RESTART	lazy off + lazy on
 RESTART	lazy off + depends-on add
@@ -1048,6 +1138,9 @@ RESTART	lazy off + map value to a new bean
 RESTART	lazy off + map value retarget
 RESTART	lazy off + parent removed from a child
 RESTART	lazy off + template list replaced
+RESTART	lazy off + add a template and a bean extending it
+RESTART	lazy off + remove a template with the bean extending it
+RESTART	lazy off + template value edited
 RESTART	lazy off + bean declared later in file
 RESTART	lazy on + depends-on add
 RESTART	lazy on + init-method bean value
@@ -1066,6 +1159,9 @@ RESTART	lazy on + map value to a new bean
 RESTART	lazy on + map value retarget
 RESTART	lazy on + parent removed from a child
 RESTART	lazy on + template list replaced
+RESTART	lazy on + add a template and a bean extending it
+RESTART	lazy on + remove a template with the bean extending it
+RESTART	lazy on + template value edited
 RESTART	lazy on + bean declared later in file
 RESTART	depends-on add + init-method bean value
 RESTART	depends-on add + init-method removed
@@ -1083,6 +1179,9 @@ RESTART	depends-on add + map value to a new bean
 RESTART	depends-on add + map value retarget
 RESTART	depends-on add + parent removed from a child
 RESTART	depends-on add + template list replaced
+RESTART	depends-on add + add a template and a bean extending it
+RESTART	depends-on add + remove a template with the bean extending it
+RESTART	depends-on add + template value edited
 RESTART	depends-on add + bean declared later in file
 LIVE	init-method bean value + init-method removed
 LIVE	init-method bean value + inner bean value
@@ -1099,6 +1198,9 @@ RESTART	init-method bean value + map value to a new bean
 LIVE	init-method bean value + map value retarget
 RESTART	init-method bean value + parent removed from a child
 RESTART	init-method bean value + template list replaced
+LIVE	init-method bean value + add a template and a bean extending it
+LIVE	init-method bean value + remove a template with the bean extending it
+RESTART	init-method bean value + template value edited
 LIVE	init-method bean value + bean declared later in file
 LIVE	init-method removed + inner bean value
 LIVE	init-method removed + inner bean to ref
@@ -1114,6 +1216,9 @@ RESTART	init-method removed + map value to a new bean
 LIVE	init-method removed + map value retarget
 RESTART	init-method removed + parent removed from a child
 RESTART	init-method removed + template list replaced
+LIVE	init-method removed + add a template and a bean extending it
+LIVE	init-method removed + remove a template with the bean extending it
+RESTART	init-method removed + template value edited
 LIVE	init-method removed + bean declared later in file
 LIVE	inner bean value + inner bean to ref
 LIVE	inner bean value + drop from a list and delete the bean
@@ -1128,6 +1233,9 @@ RESTART	inner bean value + map value to a new bean
 LIVE	inner bean value + map value retarget
 RESTART	inner bean value + parent removed from a child
 RESTART	inner bean value + template list replaced
+LIVE	inner bean value + add a template and a bean extending it
+LIVE	inner bean value + remove a template with the bean extending it
+RESTART	inner bean value + template value edited
 LIVE	inner bean value + bean declared later in file
 LIVE	inner bean to ref + drop from a list and delete the bean
 LIVE	inner bean to ref + edit an overridden property
@@ -1141,6 +1249,9 @@ RESTART	inner bean to ref + map value to a new bean
 LIVE	inner bean to ref + map value retarget
 RESTART	inner bean to ref + parent removed from a child
 RESTART	inner bean to ref + template list replaced
+LIVE	inner bean to ref + add a template and a bean extending it
+LIVE	inner bean to ref + remove a template with the bean extending it
+RESTART	inner bean to ref + template value edited
 LIVE	inner bean to ref + bean declared later in file
 LIVE	drop from a list and delete the bean + edit an overridden property
 LIVE	drop from a list and delete the bean + remove a property next to an overridden one
@@ -1152,6 +1263,9 @@ RESTART	drop from a list and delete the bean + map value to a new bean
 LIVE	drop from a list and delete the bean + map value retarget
 RESTART	drop from a list and delete the bean + parent removed from a child
 RESTART	drop from a list and delete the bean + template list replaced
+LIVE	drop from a list and delete the bean + add a template and a bean extending it
+LIVE	drop from a list and delete the bean + remove a template with the bean extending it
+RESTART	drop from a list and delete the bean + template value edited
 LIVE	drop from a list and delete the bean + bean declared later in file
 LIVE	edit an overridden property + remove a property next to an overridden one
 LIVE	edit an overridden property + constructor argument added
@@ -1163,6 +1277,9 @@ RESTART	edit an overridden property + map value to a new bean
 LIVE	edit an overridden property + map value retarget
 RESTART	edit an overridden property + parent removed from a child
 RESTART	edit an overridden property + template list replaced
+LIVE	edit an overridden property + add a template and a bean extending it
+LIVE	edit an overridden property + remove a template with the bean extending it
+RESTART	edit an overridden property + template value edited
 LIVE	edit an overridden property + bean declared later in file
 LIVE	remove a property next to an overridden one + constructor argument added
 LIVE	remove a property next to an overridden one + constructor argument removed
@@ -1173,6 +1290,9 @@ RESTART	remove a property next to an overridden one + map value to a new bean
 LIVE	remove a property next to an overridden one + map value retarget
 RESTART	remove a property next to an overridden one + parent removed from a child
 RESTART	remove a property next to an overridden one + template list replaced
+LIVE	remove a property next to an overridden one + add a template and a bean extending it
+LIVE	remove a property next to an overridden one + remove a template with the bean extending it
+RESTART	remove a property next to an overridden one + template value edited
 LIVE	remove a property next to an overridden one + bean declared later in file
 INVALID	constructor argument added + constructor argument removed
 LIVE	constructor argument added + ref to a bean added in the same save
@@ -1182,6 +1302,9 @@ RESTART	constructor argument added + map value to a new bean
 LIVE	constructor argument added + map value retarget
 RESTART	constructor argument added + parent removed from a child
 RESTART	constructor argument added + template list replaced
+LIVE	constructor argument added + add a template and a bean extending it
+LIVE	constructor argument added + remove a template with the bean extending it
+RESTART	constructor argument added + template value edited
 LIVE	constructor argument added + bean declared later in file
 LIVE	constructor argument removed + ref to a bean added in the same save
 RESTART	constructor argument removed + list element replaced by a new bean
@@ -1190,6 +1313,9 @@ RESTART	constructor argument removed + map value to a new bean
 LIVE	constructor argument removed + map value retarget
 RESTART	constructor argument removed + parent removed from a child
 RESTART	constructor argument removed + template list replaced
+LIVE	constructor argument removed + add a template and a bean extending it
+LIVE	constructor argument removed + remove a template with the bean extending it
+RESTART	constructor argument removed + template value edited
 LIVE	constructor argument removed + bean declared later in file
 RESTART	ref to a bean added in the same save + list element replaced by a new bean
 LIVE	ref to a bean added in the same save + dep list element replaced by a new bean
@@ -1197,25 +1323,51 @@ RESTART	ref to a bean added in the same save + map value to a new bean
 LIVE	ref to a bean added in the same save + map value retarget
 RESTART	ref to a bean added in the same save + parent removed from a child
 RESTART	ref to a bean added in the same save + template list replaced
+LIVE	ref to a bean added in the same save + add a template and a bean extending it
+LIVE	ref to a bean added in the same save + remove a template with the bean extending it
+RESTART	ref to a bean added in the same save + template value edited
 LIVE	ref to a bean added in the same save + bean declared later in file
 RESTART	list element replaced by a new bean + dep list element replaced by a new bean
 RESTART	list element replaced by a new bean + map value to a new bean
 RESTART	list element replaced by a new bean + map value retarget
 RESTART	list element replaced by a new bean + parent removed from a child
 RESTART	list element replaced by a new bean + template list replaced
+RESTART	list element replaced by a new bean + add a template and a bean extending it
+RESTART	list element replaced by a new bean + remove a template with the bean extending it
+RESTART	list element replaced by a new bean + template value edited
 RESTART	list element replaced by a new bean + bean declared later in file
 RESTART	dep list element replaced by a new bean + map value to a new bean
 LIVE	dep list element replaced by a new bean + map value retarget
 RESTART	dep list element replaced by a new bean + parent removed from a child
 RESTART	dep list element replaced by a new bean + template list replaced
+LIVE	dep list element replaced by a new bean + add a template and a bean extending it
+LIVE	dep list element replaced by a new bean + remove a template with the bean extending it
+RESTART	dep list element replaced by a new bean + template value edited
 LIVE	dep list element replaced by a new bean + bean declared later in file
 RESTART	map value to a new bean + map value retarget
 RESTART	map value to a new bean + parent removed from a child
 RESTART	map value to a new bean + template list replaced
+RESTART	map value to a new bean + add a template and a bean extending it
+RESTART	map value to a new bean + remove a template with the bean extending it
+RESTART	map value to a new bean + template value edited
 RESTART	map value to a new bean + bean declared later in file
 RESTART	map value retarget + parent removed from a child
 RESTART	map value retarget + template list replaced
+LIVE	map value retarget + add a template and a bean extending it
+LIVE	map value retarget + remove a template with the bean extending it
+RESTART	map value retarget + template value edited
 LIVE	map value retarget + bean declared later in file
 RESTART	parent removed from a child + template list replaced
+RESTART	parent removed from a child + add a template and a bean extending it
+LIVE	parent removed from a child + remove a template with the bean extending it
+RESTART	parent removed from a child + template value edited
 RESTART	parent removed from a child + bean declared later in file
+RESTART	template list replaced + add a template and a bean extending it
+LIVE	template list replaced + remove a template with the bean extending it
+RESTART	template list replaced + template value edited
 RESTART	template list replaced + bean declared later in file
+LIVE	add a template and a bean extending it + remove a template with the bean extending it
+RESTART	add a template and a bean extending it + template value edited
+LIVE	add a template and a bean extending it + bean declared later in file
+LIVE	remove a template with the bean extending it + bean declared later in file
+RESTART	template value edited + bean declared later in file

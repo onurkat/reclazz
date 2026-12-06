@@ -45,6 +45,8 @@ final class BeanDefinitionDiff {
     final Map<String, Class<?>> heldRemovals = new LinkedHashMap<>();
     /** Every bean this save adds, including those registered early for a reference to them. */
     final java.util.Set<String> addedNames = new java.util.HashSet<>();
+    /** Beans that extend an edited bean with parent= and take an edited property from it. */
+    final List<XmlInheritedUpdates.Update> inheritedUpdates = new ArrayList<>();
     final List<XmlDefinitionTransaction.Edit> definitionEdits = new ArrayList<>();
     final List<SapPopulatorDirectives.Edit> directiveEdits = new ArrayList<>();
 

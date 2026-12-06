@@ -11,8 +11,13 @@ LIVE	project: remove a property of a bean with a platform parent
 RESTART	project: add a step
 LIVE	project: class of a bean with a platform parent
 LIVE	platform: value a project child repeats
-RESTART	platform: list a project child inherits
+LIVE	platform: list a project child inherits
 RESTART	platform: template list a project child merges
+LIVE	platform: template value its children take
+LIVE	platform: template reference its children take
+LIVE	platform: template property added
+RESTART	platform: template property removed
+LIVE	project: drop the value a templated bean sets
 RESTART	platform: retarget its own alias
 LIVE	web: list add of a core bean
 LIVE	web: point a user at the platform service

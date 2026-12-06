@@ -417,6 +417,9 @@ public final class SpringXmlReloader {
                         change.diff.propertyChanges.removeAll(edits.stream().map(SapHotFolderMappings.Edit::change).toList());
                     }
                     change.applied += applyProperties(change.context, change.factory, change.diff, save, change.changedMappings);
+                    // After the parent's definition is published: the beans extending it take the value.
+                    if (!change.diff.inheritedUpdates.isEmpty())
+                        change.applied += XmlInheritedUpdates.apply(inheritedToApply(change), beanLifecycle, change.diff);
                 }
             } finally {
                 save.settle(changes);
@@ -432,7 +435,7 @@ public final class SpringXmlReloader {
         // New consumers may create changed lazy beans: publish their metadata first.
         for (var change : changes) {
             change.activate();
-            for (BeanDefinitionDiff.NewBean add : change.diff.added) {
+            for (BeanDefinitionDiff.NewBean add : parentsFirst(change.diff.added)) {
                 addBean(xmlPath, change, add);
             }
             for (SapPopulatorDirectives.Edit directive : change.diff.directiveEdits) {
@@ -587,6 +590,8 @@ public final class SpringXmlReloader {
             if (add == null || needs.containsKey(name)) continue;
             var own = new java.util.LinkedHashSet<String>();
             for (Object value : definitionValues(add.newBeanDefinition)) scanReferences(owner.factory, value, own);
+            String parent = SpringReflection.getParentName(add.newBeanDefinition);
+            if (parent != null) own.add(parent);
             own.retainAll(added.keySet());
             own.remove(name);
             needs.put(name, own);
@@ -609,6 +614,50 @@ public final class SpringXmlReloader {
             addBean(xmlPath, owner, added.get(name));
             owner.diff.added.remove(added.get(name));
         }
+    }
+
+    /**
+     * Inherited updates whose parent edit applied. A child this same save edits or creates again
+     * in the same factory gets what its own new definition says: its own value, or a merge of
+     * the published parent.
+     */
+    private static List<XmlInheritedUpdates.Update> inheritedToApply(OwnerChange change) {
+        var failedParents = new java.util.HashSet<String>();
+        for (var unsafe : change.diff.unsafe) failedParents.add(unsafe.beanName);
+        var touched = new java.util.HashSet<String>();
+        for (var edit : change.diff.propertyChanges) touched.add(edit.beanName + "." + edit.propertyName);
+        for (var replacement : change.diff.recreated) touched.add(replacement.name());
+        List<XmlInheritedUpdates.Update> out = new ArrayList<>();
+        for (var update : change.diff.inheritedUpdates) {
+            if (failedParents.stream().anyMatch(name -> name.equals(update.parent()) || name.startsWith(update.parent() + "."))) {
+                change.diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(update.child() + "." + update.property(),
+                        "inherited from " + update.parent() + ", whose edit did not apply; restart required"));
+                continue;
+            }
+            if (update.factory() == change.factory && (touched.contains(update.child())
+                    || touched.contains(update.child() + "." + update.property()))) continue;
+            out.add(update);
+        }
+        return out;
+    }
+
+    /** New beans in file order, except that a bean extending another new one with parent= comes after it. */
+    static List<BeanDefinitionDiff.NewBean> parentsFirst(List<BeanDefinitionDiff.NewBean> added) {
+        java.util.Map<String, BeanDefinitionDiff.NewBean> byName = new java.util.LinkedHashMap<>();
+        for (var add : added) byName.put(add.beanName, add);
+        List<BeanDefinitionDiff.NewBean> out = new ArrayList<>();
+        java.util.Set<String> placed = new java.util.HashSet<>();
+        for (var add : added) place(add, byName, placed, out, 0);
+        return out;
+    }
+
+    private static void place(BeanDefinitionDiff.NewBean add, java.util.Map<String, BeanDefinitionDiff.NewBean> byName,
+                              java.util.Set<String> placed, List<BeanDefinitionDiff.NewBean> out, int depth) {
+        if (placed.contains(add.beanName) || depth > 32) return;
+        String parent = SpringReflection.getParentName(add.newBeanDefinition);
+        if (parent != null && byName.containsKey(parent) && !parent.equals(add.beanName))
+            place(byName.get(parent), byName, placed, out, depth + 1);
+        if (placed.add(add.beanName)) out.add(add);
     }
 
     /** The first name up a definition's parent chain that this save adds, or null. */
@@ -1006,6 +1055,11 @@ public final class SpringXmlReloader {
     private void applyNewBean(Object appContext, Object liveFactory,
                                BeanDefinitionDiff.NewBean add) throws Exception {
         SpringReflection.registerBeanDefinition(liveFactory, add.beanName, add.newBeanDefinition);
+        // A template: nothing is created from it; the beans that extend it are created from both.
+        if (SpringReflection.isAbstract(add.newBeanDefinition)) {
+            StatusReporter.success("Spring bean template added: " + add.beanName);
+            return;
+        }
         Runnable directive = null;
         var pending = beanLifecycle.before(appContext, add.beanName, null);
         Object created = null;

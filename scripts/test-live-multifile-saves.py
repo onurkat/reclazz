@@ -209,6 +209,18 @@ def shape_new_scanned_populator_in_a_converter():
     check = ("def held = " + field(web_bean('reclazzPopulatorOccController'), 'converter') + "; return [" + converter + ".convert('x').code, held.is(" + converter + ")].toString()")
     return [(SCANNED, java, java_ack('ReplayScannedPopulator')), (INFRA, xml, xml_ack_for(INFRA.name))], check, '[replay-scanned, true]', []
 
+PROBE = SRC / 'XmlProbe.java'
+TEMPLATE = ('    <bean id="replayTemplate" abstract="true" class="com.onurkat.reclazztest.batch.XmlProbe"><property name="value" value="t1"/></bean>\n'
+            '    <bean id="replayTemplated" parent="replayTemplate"/>\n')
+def shape_template_value_its_child_takes():
+    with_template = insert_before(XML.read_text(), '</beans>', TEMPLATE)
+    edited = with_template.replace('<property name="value" value="t1"/>', '<property name="value" value="t2"/>', 1)
+    java = PROBE.read_text()
+    java = java[:java.rindex('}')] + '    public String replayMarker() { return "replay"; }\n}\n'
+    setup = [(XML, with_template, xml_ack)]
+    return [(PROBE, java, java_ack('XmlProbe')), (XML, edited, xml_ack)], \
+        "return " + prop('replayTemplated', 'value'), 't2', [], setup
+
 SHAPES = [
     ('new setter and its XML value', shape_setter_value),
     ('new setter and its XML reference', shape_setter_ref),
@@ -219,6 +231,7 @@ SHAPES = [
     ('new constructor argument', shape_new_constructor_argument),
     ('new resource field in a web controller and its bean', shape_new_resource_field_and_its_bean),
     ('new scanned populator added to a converter', shape_new_scanned_populator_in_a_converter),
+    ('template value its child takes, after a save that added them', shape_template_value_its_child_takes),
 ]
 
 # ─── Runner ───────────────────────────────────────────────────────────────────
@@ -228,12 +241,24 @@ def restart_lines(lines):
 
 def run_shape(name, build, order):
     originals = {}
-    files, check, expected, known = build()
-    for path, _, _ in files: originals[path] = path.read_text() if path.exists() else None
+    built = build()
+    files, check, expected, known = built[:4]
+    # A save made before the one replayed, applied in its own order and required to stay live.
+    setup = built[4] if len(built) > 4 else []
+    for path, _, _ in setup + files:
+        if path not in originals: originals[path] = path.read_text() if path.exists() else None
     sequence = files if order == 'forward' else list(reversed(files))
-    start = len(agent_lines())
     ledger_clear()
     try:
+        if setup:
+            mark = len(agent_lines())
+            for path, text, ack in setup:
+                step = len(agent_lines())
+                path.write_text(text)
+                wait(lambda: any(ack(l) for l in since(step)), 90, 'the agent to handle ' + path.name)
+            settle(mark)
+            if ledger_open(): return ['the save before it left restart notes: ' + ' | '.join(ledger_open())]
+        start = len(agent_lines())
         for path, text, ack in sequence:
             mark = len(agent_lines())
             path.write_text(text)
@@ -250,7 +275,10 @@ def run_shape(name, build, order):
         return problems
     finally:
         mark = len(agent_lines())
-        for path, _, _ in reversed(sequence):
+        # Undone in the reverse of the order saved, so each order also replays its undo.
+        undo = [path for path, _, _ in reversed(sequence)]
+        undo += [path for path in originals if path not in undo]
+        for path in undo:
             original = originals[path]
             if original is None:
                 if path.exists(): path.unlink()

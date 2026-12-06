@@ -11,8 +11,13 @@ LIVE	project: remove a property of a bean with a platform parent
 RESTART	project: add a step
 LIVE	project: class of a bean with a platform parent
 LIVE	platform: value a project child repeats
-RESTART	platform: list a project child inherits
+LIVE	platform: list a project child inherits
 RESTART	platform: template list a project child merges
+LIVE	platform: template value its children take
+LIVE	platform: template reference its children take
+LIVE	platform: template property added
+RESTART	platform: template property removed
+LIVE	project: drop the value a templated bean sets
 RESTART	platform: retarget its own alias
 LIVE	web: list add of a core bean
 LIVE	web: point a user at the platform service
@@ -35,6 +40,11 @@ RESTART	project: override a platform alias + project: class of a bean with a pla
 RESTART	project: override a platform alias + platform: value a project child repeats
 RESTART	project: override a platform alias + platform: list a project child inherits
 RESTART	project: override a platform alias + platform: template list a project child merges
+RESTART	project: override a platform alias + platform: template value its children take
+RESTART	project: override a platform alias + platform: template reference its children take
+RESTART	project: override a platform alias + platform: template property added
+RESTART	project: override a platform alias + platform: template property removed
+RESTART	project: override a platform alias + project: drop the value a templated bean sets
 RESTART	project: override a platform alias + platform: retarget its own alias
 RESTART	project: override a platform alias + web: list add of a core bean
 RESTART	project: override a platform alias + web: point a user at the platform service
@@ -56,6 +66,11 @@ RESTART	project: drop the service override + project: class of a bean with a pla
 RESTART	project: drop the service override + platform: value a project child repeats
 RESTART	project: drop the service override + platform: list a project child inherits
 RESTART	project: drop the service override + platform: template list a project child merges
+RESTART	project: drop the service override + platform: template value its children take
+RESTART	project: drop the service override + platform: template reference its children take
+RESTART	project: drop the service override + platform: template property added
+RESTART	project: drop the service override + platform: template property removed
+RESTART	project: drop the service override + project: drop the value a templated bean sets
 RESTART	project: drop the service override + platform: retarget its own alias
 RESTART	project: drop the service override + web: list add of a core bean
 RESTART	project: drop the service override + web: point a user at the platform service
@@ -74,8 +89,13 @@ LIVE	project: value on a bean with a platform parent + project: remove a propert
 RESTART	project: value on a bean with a platform parent + project: add a step
 RESTART	project: value on a bean with a platform parent + project: class of a bean with a platform parent
 LIVE	project: value on a bean with a platform parent + platform: value a project child repeats
-RESTART	project: value on a bean with a platform parent + platform: list a project child inherits
+LIVE	project: value on a bean with a platform parent + platform: list a project child inherits
 RESTART	project: value on a bean with a platform parent + platform: template list a project child merges
+LIVE	project: value on a bean with a platform parent + platform: template value its children take
+LIVE	project: value on a bean with a platform parent + platform: template reference its children take
+LIVE	project: value on a bean with a platform parent + platform: template property added
+RESTART	project: value on a bean with a platform parent + platform: template property removed
+LIVE	project: value on a bean with a platform parent + project: drop the value a templated bean sets
 RESTART	project: value on a bean with a platform parent + platform: retarget its own alias
 LIVE	project: value on a bean with a platform parent + web: list add of a core bean
 LIVE	project: value on a bean with a platform parent + web: point a user at the platform service
@@ -93,8 +113,13 @@ LIVE	project: drop a value its parent sets the same + project: remove a property
 RESTART	project: drop a value its parent sets the same + project: add a step
 LIVE	project: drop a value its parent sets the same + project: class of a bean with a platform parent
 LIVE	project: drop a value its parent sets the same + platform: value a project child repeats
-RESTART	project: drop a value its parent sets the same + platform: list a project child inherits
+LIVE	project: drop a value its parent sets the same + platform: list a project child inherits
 RESTART	project: drop a value its parent sets the same + platform: template list a project child merges
+LIVE	project: drop a value its parent sets the same + platform: template value its children take
+LIVE	project: drop a value its parent sets the same + platform: template reference its children take
+LIVE	project: drop a value its parent sets the same + platform: template property added
+RESTART	project: drop a value its parent sets the same + platform: template property removed
+LIVE	project: drop a value its parent sets the same + project: drop the value a templated bean sets
 RESTART	project: drop a value its parent sets the same + platform: retarget its own alias
 LIVE	project: drop a value its parent sets the same + web: list add of a core bean
 LIVE	project: drop a value its parent sets the same + web: point a user at the platform service
@@ -111,8 +136,13 @@ LIVE	project: list on a bean with a platform parent + project: remove a property
 RESTART	project: list on a bean with a platform parent + project: add a step
 RESTART	project: list on a bean with a platform parent + project: class of a bean with a platform parent
 LIVE	project: list on a bean with a platform parent + platform: value a project child repeats
-RESTART	project: list on a bean with a platform parent + platform: list a project child inherits
+LIVE	project: list on a bean with a platform parent + platform: list a project child inherits
 RESTART	project: list on a bean with a platform parent + platform: template list a project child merges
+LIVE	project: list on a bean with a platform parent + platform: template value its children take
+LIVE	project: list on a bean with a platform parent + platform: template reference its children take
+LIVE	project: list on a bean with a platform parent + platform: template property added
+RESTART	project: list on a bean with a platform parent + platform: template property removed
+LIVE	project: list on a bean with a platform parent + project: drop the value a templated bean sets
 RESTART	project: list on a bean with a platform parent + platform: retarget its own alias
 LIVE	project: list on a bean with a platform parent + web: list add of a core bean
 LIVE	project: list on a bean with a platform parent + web: point a user at the platform service
@@ -130,6 +160,11 @@ RESTART	project: merged list add + project: class of a bean with a platform pare
 RESTART	project: merged list add + platform: value a project child repeats
 RESTART	project: merged list add + platform: list a project child inherits
 RESTART	project: merged list add + platform: template list a project child merges
+RESTART	project: merged list add + platform: template value its children take
+RESTART	project: merged list add + platform: template reference its children take
+RESTART	project: merged list add + platform: template property added
+RESTART	project: merged list add + platform: template property removed
+RESTART	project: merged list add + project: drop the value a templated bean sets
 RESTART	project: merged list add + platform: retarget its own alias
 RESTART	project: merged list add + web: list add of a core bean
 RESTART	project: merged list add + web: point a user at the platform service
@@ -146,6 +181,11 @@ RESTART	project: remove a property of a bean the web context holds + project: cl
 RESTART	project: remove a property of a bean the web context holds + platform: value a project child repeats
 RESTART	project: remove a property of a bean the web context holds + platform: list a project child inherits
 RESTART	project: remove a property of a bean the web context holds + platform: template list a project child merges
+RESTART	project: remove a property of a bean the web context holds + platform: template value its children take
+RESTART	project: remove a property of a bean the web context holds + platform: template reference its children take
+RESTART	project: remove a property of a bean the web context holds + platform: template property added
+RESTART	project: remove a property of a bean the web context holds + platform: template property removed
+RESTART	project: remove a property of a bean the web context holds + project: drop the value a templated bean sets
 RESTART	project: remove a property of a bean the web context holds + platform: retarget its own alias
 RESTART	project: remove a property of a bean the web context holds + web: list add of a core bean
 RESTART	project: remove a property of a bean the web context holds + web: point a user at the platform service
@@ -159,8 +199,13 @@ LIVE	project: class swap of a facade the web context holds + project: remove a p
 RESTART	project: class swap of a facade the web context holds + project: add a step
 LIVE	project: class swap of a facade the web context holds + project: class of a bean with a platform parent
 LIVE	project: class swap of a facade the web context holds + platform: value a project child repeats
-RESTART	project: class swap of a facade the web context holds + platform: list a project child inherits
+LIVE	project: class swap of a facade the web context holds + platform: list a project child inherits
 RESTART	project: class swap of a facade the web context holds + platform: template list a project child merges
+LIVE	project: class swap of a facade the web context holds + platform: template value its children take
+LIVE	project: class swap of a facade the web context holds + platform: template reference its children take
+LIVE	project: class swap of a facade the web context holds + platform: template property added
+RESTART	project: class swap of a facade the web context holds + platform: template property removed
+LIVE	project: class swap of a facade the web context holds + project: drop the value a templated bean sets
 RESTART	project: class swap of a facade the web context holds + platform: retarget its own alias
 LIVE	project: class swap of a facade the web context holds + web: list add of a core bean
 LIVE	project: class swap of a facade the web context holds + web: point a user at the platform service
@@ -175,6 +220,11 @@ RESTART	project: class swap of a facade a web inner bean holds + project: class 
 RESTART	project: class swap of a facade a web inner bean holds + platform: value a project child repeats
 RESTART	project: class swap of a facade a web inner bean holds + platform: list a project child inherits
 RESTART	project: class swap of a facade a web inner bean holds + platform: template list a project child merges
+RESTART	project: class swap of a facade a web inner bean holds + platform: template value its children take
+RESTART	project: class swap of a facade a web inner bean holds + platform: template reference its children take
+RESTART	project: class swap of a facade a web inner bean holds + platform: template property added
+RESTART	project: class swap of a facade a web inner bean holds + platform: template property removed
+RESTART	project: class swap of a facade a web inner bean holds + project: drop the value a templated bean sets
 RESTART	project: class swap of a facade a web inner bean holds + platform: retarget its own alias
 RESTART	project: class swap of a facade a web inner bean holds + web: list add of a core bean
 RESTART	project: class swap of a facade a web inner bean holds + web: point a user at the platform service
@@ -186,8 +236,13 @@ RESTART	project: class swap of a facade a web inner bean holds + web: alias over
 RESTART	project: remove a property of a bean with a platform parent + project: add a step
 RESTART	project: remove a property of a bean with a platform parent + project: class of a bean with a platform parent
 LIVE	project: remove a property of a bean with a platform parent + platform: value a project child repeats
-RESTART	project: remove a property of a bean with a platform parent + platform: list a project child inherits
+LIVE	project: remove a property of a bean with a platform parent + platform: list a project child inherits
 RESTART	project: remove a property of a bean with a platform parent + platform: template list a project child merges
+LIVE	project: remove a property of a bean with a platform parent + platform: template value its children take
+LIVE	project: remove a property of a bean with a platform parent + platform: template reference its children take
+LIVE	project: remove a property of a bean with a platform parent + platform: template property added
+RESTART	project: remove a property of a bean with a platform parent + platform: template property removed
+LIVE	project: remove a property of a bean with a platform parent + project: drop the value a templated bean sets
 RESTART	project: remove a property of a bean with a platform parent + platform: retarget its own alias
 LIVE	project: remove a property of a bean with a platform parent + web: list add of a core bean
 LIVE	project: remove a property of a bean with a platform parent + web: point a user at the platform service
@@ -200,6 +255,11 @@ RESTART	project: add a step + project: class of a bean with a platform parent
 RESTART	project: add a step + platform: value a project child repeats
 RESTART	project: add a step + platform: list a project child inherits
 RESTART	project: add a step + platform: template list a project child merges
+RESTART	project: add a step + platform: template value its children take
+RESTART	project: add a step + platform: template reference its children take
+RESTART	project: add a step + platform: template property added
+RESTART	project: add a step + platform: template property removed
+RESTART	project: add a step + project: drop the value a templated bean sets
 RESTART	project: add a step + platform: retarget its own alias
 RESTART	project: add a step + web: list add of a core bean
 RESTART	project: add a step + web: point a user at the platform service
@@ -209,8 +269,13 @@ RESTART	project: add a step + web: remove a property of a bean whose new parent 
 RESTART	project: add a step + web: remove a property of a bean with a core parent
 RESTART	project: add a step + web: alias over a core alias
 LIVE	project: class of a bean with a platform parent + platform: value a project child repeats
-RESTART	project: class of a bean with a platform parent + platform: list a project child inherits
+LIVE	project: class of a bean with a platform parent + platform: list a project child inherits
 RESTART	project: class of a bean with a platform parent + platform: template list a project child merges
+LIVE	project: class of a bean with a platform parent + platform: template value its children take
+LIVE	project: class of a bean with a platform parent + platform: template reference its children take
+LIVE	project: class of a bean with a platform parent + platform: template property added
+RESTART	project: class of a bean with a platform parent + platform: template property removed
+LIVE	project: class of a bean with a platform parent + project: drop the value a templated bean sets
 RESTART	project: class of a bean with a platform parent + platform: retarget its own alias
 LIVE	project: class of a bean with a platform parent + web: list add of a core bean
 LIVE	project: class of a bean with a platform parent + web: point a user at the platform service
@@ -219,8 +284,13 @@ RESTART	project: class of a bean with a platform parent + web: shadow a core bea
 RESTART	project: class of a bean with a platform parent + web: remove a property of a bean whose new parent the same save adds
 LIVE	project: class of a bean with a platform parent + web: remove a property of a bean with a core parent
 RESTART	project: class of a bean with a platform parent + web: alias over a core alias
-RESTART	platform: value a project child repeats + platform: list a project child inherits
+LIVE	platform: value a project child repeats + platform: list a project child inherits
 RESTART	platform: value a project child repeats + platform: template list a project child merges
+LIVE	platform: value a project child repeats + platform: template value its children take
+LIVE	platform: value a project child repeats + platform: template reference its children take
+LIVE	platform: value a project child repeats + platform: template property added
+RESTART	platform: value a project child repeats + platform: template property removed
+LIVE	platform: value a project child repeats + project: drop the value a templated bean sets
 RESTART	platform: value a project child repeats + platform: retarget its own alias
 LIVE	platform: value a project child repeats + web: list add of a core bean
 LIVE	platform: value a project child repeats + web: point a user at the platform service
@@ -230,14 +300,24 @@ RESTART	platform: value a project child repeats + web: remove a property of a be
 LIVE	platform: value a project child repeats + web: remove a property of a bean with a core parent
 RESTART	platform: value a project child repeats + web: alias over a core alias
 RESTART	platform: list a project child inherits + platform: template list a project child merges
+LIVE	platform: list a project child inherits + platform: template value its children take
+LIVE	platform: list a project child inherits + platform: template reference its children take
+LIVE	platform: list a project child inherits + platform: template property added
+RESTART	platform: list a project child inherits + platform: template property removed
+LIVE	platform: list a project child inherits + project: drop the value a templated bean sets
 RESTART	platform: list a project child inherits + platform: retarget its own alias
-RESTART	platform: list a project child inherits + web: list add of a core bean
-RESTART	platform: list a project child inherits + web: point a user at the platform service
+LIVE	platform: list a project child inherits + web: list add of a core bean
+LIVE	platform: list a project child inherits + web: point a user at the platform service
 RESTART	platform: list a project child inherits + web: add a step its registry collects
 RESTART	platform: list a project child inherits + web: shadow a core bean name
 RESTART	platform: list a project child inherits + web: remove a property of a bean whose new parent the same save adds
-RESTART	platform: list a project child inherits + web: remove a property of a bean with a core parent
+LIVE	platform: list a project child inherits + web: remove a property of a bean with a core parent
 RESTART	platform: list a project child inherits + web: alias over a core alias
+RESTART	platform: template list a project child merges + platform: template value its children take
+RESTART	platform: template list a project child merges + platform: template reference its children take
+RESTART	platform: template list a project child merges + platform: template property added
+RESTART	platform: template list a project child merges + platform: template property removed
+RESTART	platform: template list a project child merges + project: drop the value a templated bean sets
 RESTART	platform: template list a project child merges + platform: retarget its own alias
 RESTART	platform: template list a project child merges + web: list add of a core bean
 RESTART	platform: template list a project child merges + web: point a user at the platform service
@@ -246,6 +326,56 @@ RESTART	platform: template list a project child merges + web: shadow a core bean
 RESTART	platform: template list a project child merges + web: remove a property of a bean whose new parent the same save adds
 RESTART	platform: template list a project child merges + web: remove a property of a bean with a core parent
 RESTART	platform: template list a project child merges + web: alias over a core alias
+LIVE	platform: template value its children take + platform: template reference its children take
+LIVE	platform: template value its children take + platform: template property added
+RESTART	platform: template value its children take + platform: template property removed
+LIVE	platform: template value its children take + project: drop the value a templated bean sets
+RESTART	platform: template value its children take + platform: retarget its own alias
+LIVE	platform: template value its children take + web: list add of a core bean
+LIVE	platform: template value its children take + web: point a user at the platform service
+RESTART	platform: template value its children take + web: add a step its registry collects
+RESTART	platform: template value its children take + web: shadow a core bean name
+RESTART	platform: template value its children take + web: remove a property of a bean whose new parent the same save adds
+LIVE	platform: template value its children take + web: remove a property of a bean with a core parent
+RESTART	platform: template value its children take + web: alias over a core alias
+LIVE	platform: template reference its children take + platform: template property added
+RESTART	platform: template reference its children take + platform: template property removed
+LIVE	platform: template reference its children take + project: drop the value a templated bean sets
+RESTART	platform: template reference its children take + platform: retarget its own alias
+LIVE	platform: template reference its children take + web: list add of a core bean
+LIVE	platform: template reference its children take + web: point a user at the platform service
+RESTART	platform: template reference its children take + web: add a step its registry collects
+RESTART	platform: template reference its children take + web: shadow a core bean name
+RESTART	platform: template reference its children take + web: remove a property of a bean whose new parent the same save adds
+LIVE	platform: template reference its children take + web: remove a property of a bean with a core parent
+RESTART	platform: template reference its children take + web: alias over a core alias
+RESTART	platform: template property added + platform: template property removed
+LIVE	platform: template property added + project: drop the value a templated bean sets
+RESTART	platform: template property added + platform: retarget its own alias
+LIVE	platform: template property added + web: list add of a core bean
+LIVE	platform: template property added + web: point a user at the platform service
+RESTART	platform: template property added + web: add a step its registry collects
+RESTART	platform: template property added + web: shadow a core bean name
+RESTART	platform: template property added + web: remove a property of a bean whose new parent the same save adds
+LIVE	platform: template property added + web: remove a property of a bean with a core parent
+RESTART	platform: template property added + web: alias over a core alias
+RESTART	platform: template property removed + project: drop the value a templated bean sets
+RESTART	platform: template property removed + platform: retarget its own alias
+RESTART	platform: template property removed + web: list add of a core bean
+RESTART	platform: template property removed + web: point a user at the platform service
+RESTART	platform: template property removed + web: add a step its registry collects
+RESTART	platform: template property removed + web: shadow a core bean name
+RESTART	platform: template property removed + web: remove a property of a bean whose new parent the same save adds
+RESTART	platform: template property removed + web: remove a property of a bean with a core parent
+RESTART	platform: template property removed + web: alias over a core alias
+RESTART	project: drop the value a templated bean sets + platform: retarget its own alias
+LIVE	project: drop the value a templated bean sets + web: list add of a core bean
+LIVE	project: drop the value a templated bean sets + web: point a user at the platform service
+RESTART	project: drop the value a templated bean sets + web: add a step its registry collects
+RESTART	project: drop the value a templated bean sets + web: shadow a core bean name
+RESTART	project: drop the value a templated bean sets + web: remove a property of a bean whose new parent the same save adds
+LIVE	project: drop the value a templated bean sets + web: remove a property of a bean with a core parent
+RESTART	project: drop the value a templated bean sets + web: alias over a core alias
 RESTART	platform: retarget its own alias + web: list add of a core bean
 RESTART	platform: retarget its own alias + web: point a user at the platform service
 RESTART	platform: retarget its own alias + web: add a step its registry collects

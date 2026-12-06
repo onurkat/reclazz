@@ -111,6 +111,12 @@ class XmlRestartOracleTest {
         e.put("map value retarget", w -> ((MapV) w.bean("service").props.get("table")).entries().put("a", ref("stepB")));
         e.put("parent removed from a child", w -> { Bean c = w.bean("child"); c.parent = null; c.cls = ListHolder.class.getName(); c.prop("steps", list("stepB")); });
         e.put("template list replaced", w -> w.bean("template").prop("steps", list("stepB", "stepA")));
+        e.put("add a template and a bean extending it", w -> {
+            Bean t = w.add(new Bean("newTemplate", Service.class)); t.abstractBean = true; t.prop("name", lit("tpl")).prop("dep", ref("dep"));
+            Bean c = w.add(new Bean("newTemplated", null)); c.parent = "newTemplate"; c.prop("count", lit(3));
+        });
+        e.put("remove a template with the bean extending it", w -> { w.beans.remove("child"); w.beans.remove("template"); });
+        e.put("template value edited", w -> w.bean("template").prop("steps", list("stepB")));
         e.put("bean declared later in file", w -> { Bean b = w.beans.remove("dep"); w.add(b); });
         return e;
     }

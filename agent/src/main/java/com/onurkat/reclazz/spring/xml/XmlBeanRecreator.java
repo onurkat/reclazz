@@ -177,7 +177,7 @@ final class XmlBeanRecreator {
     }
 
     /** Marks the merged definitions of a definition's parent chain stale, so Spring merges them again. */
-    private static void refreshParents(Object factory,String name,Object bd) throws Exception {
+    static void refreshParents(Object factory,String name,Object bd) throws Exception {
         Object current=bd; String currentName=name;
         for(int depth=0;depth<32 && current!=null;depth++) {
             String parent=(String)call(current,"getParentName");

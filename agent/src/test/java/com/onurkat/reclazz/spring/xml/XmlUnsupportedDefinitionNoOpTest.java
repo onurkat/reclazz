@@ -74,7 +74,16 @@ class XmlUnsupportedDefinitionNoOpTest {
             assertSame(raw, s.raw()); assertEquals("after", s.other.label); assertEquals(created, Settings.created); s.noWarning();
         }
     }
-    @ParameterizedTest @ValueSource(strings = {"abstract", "prototype", "lifecycle"})
+    /** A template's value edit is published; the beans extending it are covered by XmlInheritedUpdatesTest. */
+    @Test void changedAbstractTemplateValueIsPublishedQuietly() throws Exception {
+        try (var s = new Scope("abstract")) {
+            int created = Settings.created;
+            s.reload(s.special("edited"), "after"); s.noWarning();
+            assertEquals("edited", ((TypedStringValue) s.raw().getPropertyValues().get("label")).getValue());
+            assertEquals("after", s.other.label); assertEquals(created, Settings.created);
+        }
+    }
+    @ParameterizedTest @ValueSource(strings = {"prototype", "lifecycle"})
     void changedUnsupportedStillWarnsAndPreservesRawAndLiveState(String kind) throws Exception {
         try (var s = new Scope(kind)) {
             Object raw = s.raw(); int created = Settings.created;
@@ -87,7 +96,14 @@ class XmlUnsupportedDefinitionNoOpTest {
             }
         }
     }
-    @ParameterizedTest @ValueSource(strings = {"abstract", "prototype", "lifecycle"})
+    /** A new template is registered; nothing is created from it (XmlInheritedUpdatesTest covers its beans). */
+    @Test void newlyAddedAbstractTemplateIsRegistered() throws Exception {
+        try (var s = new Scope("abstract")) {
+            s.reload(s.special("before") + s.special("before").replace("id='special'", "id='added'"), "after");
+            assertTrue(s.context.containsBeanDefinition("added")); s.noWarning();
+        }
+    }
+    @ParameterizedTest @ValueSource(strings = {"prototype", "lifecycle"})
     void newlyAddedUnsupportedDefinitionStillWarns(String kind) throws Exception {
         try (var s = new Scope(kind)) {
             s.reload(s.special("before") + s.special("before").replace("id='special'", "id='added'"), "after");
