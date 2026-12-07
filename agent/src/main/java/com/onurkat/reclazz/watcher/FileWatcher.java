@@ -134,6 +134,8 @@ public class FileWatcher {
     static long missingGraceMs = 30_000;
     private static final int MAX_DEDUP_ENTRIES = 5000;
     private final Map<Path, Long> lastModifiedMap = new ConcurrentHashMap<>();
+    /** The file's modification time when its last event was dispatched (0 for a deletion). */
+    private final Map<Path, Long> dispatchedMtimes = new ConcurrentHashMap<>();
     /**
      * What the watcher remembers about one watched file.
      *
@@ -603,6 +605,7 @@ public class FileWatcher {
                 hotFiles.keySet().removeIf(file -> removed.contains(file.getParent()));
                 fileStates.keySet().removeIf(file -> removed.contains(file.getParent()));
                 lastModifiedMap.keySet().removeIf(file -> removed.contains(file.getParent()));
+                dispatchedMtimes.keySet().removeIf(file -> removed.contains(file.getParent()));
                 lostDirectories.keySet().removeIf(path -> !target.containsKey(path.toAbsolutePath().normalize()));
                 Map<Path, WatchedDirectory> owners = new HashMap<>();
                 desired.values().forEach(owner -> owners.put(owner.directory(), owner));
@@ -1618,13 +1621,18 @@ public class FileWatcher {
         boolean versionedSource = kind == ChangeKind.JAVA_SOURCE || kind == ChangeKind.BACKOFFICE_CONFIG;
         Long lastMod = lastModifiedMap.get(pending.path);
         long now = System.currentTimeMillis();
-        if (lastMod != null && (now - lastMod) < 100) {
+        // A second event for the same write within 100ms is a duplicate. A write since then is
+        // not: delivery is synchronous, and a reload that had nothing to do can return within
+        // that window, so a save that followed it would be lost.
+        long mtimeNow = pending.type == ChangeEvent.Type.DELETED ? 0L : lastModifiedMillis(pending.path);
+        Long dispatchedMtime = dispatchedMtimes.get(pending.path);
+        if (lastMod != null && (now - lastMod) < 100 && dispatchedMtime != null && dispatchedMtime == mtimeNow) {
             return null;
         }
         lastModifiedMap.put(pending.path, now);
+        dispatchedMtimes.put(pending.path, mtimeNow);
         if (pending.type != ChangeEvent.Type.DELETED) {
-            long mtime = lastModifiedMillis(pending.path);
-            if (mtime > 0) stateOf(pending.path).seenMtime = mtime;
+            if (mtimeNow > 0) stateOf(pending.path).seenMtime = mtimeNow;
         } else {
             // Seen no longer; the hash stays, so a file recreated with the
             // same bytes is still known to be what the JVM already holds.
@@ -1899,6 +1907,7 @@ public class FileWatcher {
             long aggressiveCutoff = System.currentTimeMillis() - 10_000;
             lastModifiedMap.entrySet().removeIf(e -> e.getValue() < aggressiveCutoff);
         }
+        dispatchedMtimes.keySet().retainAll(lastModifiedMap.keySet());
     }
 
     /**
