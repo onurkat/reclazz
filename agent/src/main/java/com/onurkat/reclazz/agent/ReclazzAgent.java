@@ -920,21 +920,21 @@ public class ReclazzAgent {
             // An older drain cannot see these callers before the XML handler admits the run.
             watcher.onFileChanges(events -> {
                 int classFiles = 0;
-                for (ChangeEvent event : codegenFirst(events)) {
+                List<ChangeEvent> ordered = codegenFirst(events);
+                boolean compiling = config.isAutoCompile() && compilerHolder.get() != null;
+                List<ChangeEvent> javaSaves = compiling ? ordered.stream()
+                        .filter(e -> e.getPath().getFileName().toString().endsWith(".java")).toList() : List.of();
+                boolean javaSavesQueued = false;
+                for (ChangeEvent event : ordered) {
                     String fn = event.getPath().getFileName().toString();
                     if (fn.endsWith(".java") && event.getType() != ChangeEvent.Type.DELETED)
                         com.onurkat.reclazz.util.RecentJavaSaves.record(event.getPath());
-                    if (fn.endsWith(".java") && config.isAutoCompile() && compilerHolder.get() != null) {
-                        sourceQueue.submitAutomatic(event.getPath().toString(), "Handling " + fn, () -> {
-                            if (!platformContext.shouldWatch(event.getModuleName())) return;
-                            synchronized (pendingJavaChanges) {
-                                javaChangeGeneration++;
-                                speculativeJava.remove(event.getPath());
-                                if (event.getType() == ChangeEvent.Type.DELETED) pendingJavaChanges.remove(event.getPath());
-                                else pendingJavaChanges.put(event.getPath(), event);
-                            }
-                            sourceQueue.submitAutomatic("java-source-batch", "Compiling saved Java sources", compileSources);
-                        });
+                    if (fn.endsWith(".java") && compiling) {
+                        if (!javaSavesQueued) {
+                            queueJavaSaves(javaSaves, sourceQueue::submitAutomatic,
+                                    save -> platformContext.shouldWatch(save.getModuleName()), compileSources);
+                            javaSavesQueued = true;
+                        }
                         continue;
                     }
                     if (fn.endsWith(".class") && event.getType() != ChangeEvent.Type.DELETED) {
@@ -1973,6 +1973,36 @@ public class ReclazzAgent {
             return events;
         return events.stream().sorted(java.util.Comparator.comparing(e -> ChangeKind.of(e.getPath()) != ChangeKind.CODEGEN_XML)).toList();
     }
+
+    private static final java.util.concurrent.atomic.AtomicLong javaSaveBursts = new java.util.concurrent.atomic.AtomicLong();
+
+    /**
+     * One watcher burst of Java saves is registered by one queue task and then compiled. A task
+     * per file let the reload thread start the compile while the burst's last files were still
+     * being queued, so a single save compiled in two parts and the second part was judged alone.
+     */
+    static void queueJavaSaves(List<ChangeEvent> saves, AutomaticSubmitter queue,
+                               java.util.function.Predicate<ChangeEvent> watched, Runnable compile) {
+        if (saves.isEmpty()) return;
+        String names = saves.size() == 1 ? saves.get(0).getPath().getFileName().toString()
+                : Plural.of(saves.size(), "Java file");
+        queue.submit("java-saves#" + javaSaveBursts.incrementAndGet(), "Handling " + names, () -> {
+            List<ChangeEvent> admitted = saves.stream().filter(watched).toList();
+            if (admitted.isEmpty()) return;
+            synchronized (pendingJavaChanges) {
+                for (ChangeEvent event : admitted) {
+                    javaChangeGeneration++;
+                    speculativeJava.remove(event.getPath());
+                    if (event.getType() == ChangeEvent.Type.DELETED) pendingJavaChanges.remove(event.getPath());
+                    else pendingJavaChanges.put(event.getPath(), event);
+                }
+            }
+            queue.submit("java-source-batch", "Compiling saved Java sources", compile);
+        });
+    }
+
+    @FunctionalInterface
+    interface AutomaticSubmitter { void submit(String key, String what, Runnable work); }
 
     /** Decide after any in-flight compile has retained its failed sources on the same queue. */
     static void retryHeldSourcesAfterCodegen(ReloadQueue queue, Runnable compile) {
