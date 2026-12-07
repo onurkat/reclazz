@@ -487,8 +487,11 @@ public final class WatchedApp implements AutoCloseable {
                 }
                 for (Path entry : entries) Files.deleteIfExists(entry);
                 return;
-            } catch (IOException failure) {
-                if (attempt == 9) throw new java.io.UncheckedIOException("Could not remove child temp " + childTemp, failure);
+            } catch (IOException | java.io.UncheckedIOException thrown) {
+                // On Windows the agent's cleanup helper JVM deletes its bootstrap folder in here for up to 5 s after the child
+                // exits; a folder pending deletion refuses access, and Files.walk reports that unchecked.
+                IOException failure = thrown instanceof java.io.UncheckedIOException unchecked ? unchecked.getCause() : (IOException) thrown;
+                if (attempt == 99) throw new java.io.UncheckedIOException("Could not remove child temp " + childTemp, failure);
                 try { Thread.sleep(100); }
                 catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
