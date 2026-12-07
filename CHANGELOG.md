@@ -6,47 +6,52 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-## [1.15.1] - 2026-12-03
+## [1.16.0] - 2026-12-07
 
-### New
+### Now applies without a restart (SAP Commerce and Spring XML)
 
-- **Disconnect an AI assistant.** The Connect AI assistant dialog (Settings → Tools → Reclazz) now has a Disconnect button for an assistant connected to the Reclazz MCP server. The first click shows the file as it will be, Remove entry then deletes only the Reclazz entry after a backup, and other MCP servers and comments stay as they were. The setup wizard removes an entry it finds in the project's own file; a global entry is removed from Settings, since other projects may use it.
+- **Edit a value on a parent bean or an abstract template.** Change or add a `value` or `ref` on a bean that others extend with `parent=`, and every bean that inherits it gets the new value, in its own context and in the web contexts below it. A bean that sets the property itself keeps its own value. Removing a parent's property, collections merged with the parent's, and beans whose startup depends on the value still ask for a restart and say why.
+- **Add and remove abstract templates.** A new template is registered as at startup and the beans that extend it are created after it. Removing a template together with the beans that extend it applies too.
+- **Replace an SAP Commerce platform bean with an alias.** Adding `<alias name="projectService" alias="service"/>` with a bean that extends the platform one (`parent="defaultService"`) moves the name to your bean on save, and the platform maps and lists that hold that name, such as a populator map, get your bean too, exactly as after a restart. Removing the line gives the platform bean back.
+- **Change the class of a core bean that web controllers use.** Controllers in a web context, including ones that take it with `@Resource(name=...)`, get the new bean when their field or setter accepts its class. When a core bean is created again for any reason, web-context beans that hold it get the new one instead of silently keeping the old object.
+- **Remove a `<property>` from a bean.** The bean is created again from the saved file, as a restart would build it, and everything that holds it gets the new object. Before, the old value stayed and every later save repeated the restart note.
+- **Add an OCC field-set mapping.** A new `FieldSetLevelMapping` (for example `BASIC` fields for a new WsDTO) is picked up and the field-set cache cleared, so `fields=BASIC` returns what it would after a restart.
+- **New beans with constructor arguments,** such as a DAO declared with `<constructor-arg value="Product"/>`.
+- **Remove a bean that was already created** when nothing still holds it: no bean depends on it or took it by type, and no registry collected it at startup.
+- **Converter and populator edits.** A `populators` list written with `merge="true"` gets its parent's populators followed by its own. List directives written with `parent="modifyPopulatorList"` or `parent="listMergeDirective"` apply, a new `listMergeDirective` is added to its list, and deleting a directive takes its populator back out. Changing a populator's class keeps its converter, and the new populator takes the old one's place. Taking a populator out of a list and deleting its bean in the same save applies too.
+- **A new event listener written with `parent="abstractEventListener"`,** including its own fields and service properties.
+- **A recreated bean held in a plain list keeps its place** in that list.
+- **A new setter and its XML value saved together.** When the XML is handled before the Java class finishes compiling, the value now waits for the class and is applied when it reloads, instead of failing with "no physical setter". A value saved before its Java setter exists is tried again once the class is reloaded with it.
+- **A bean whose `parent` is in another file** no longer forces a restart when you add a bean or remove an unrelated one in the same file.
 
-### SAP Commerce setup without the wizard
+### Fewer restart notes, and the right ones
 
-- **Set up SAP Commerce from a terminal in one command.** `java -jar reclazz-agent.jar install /path/to/hybris --auto-compile --ant` does what Install Java Agent does, without IntelliJ IDEA: it copies the jar to `~/.reclazz/agent/reclazz-agent.jar`, appends the Java agent to both start options in the properties file the server reads last (honoring `HYBRIS_OPT_CONFIG_DIR`) with a backup, adds the JDK 24 flag when the server needs it, runs `ant server` and checks `wrapper.conf`. `check` lists what still keeps the Java agent out of the next start, with the fix for each, and `uninstall` removes it. It writes the same managed block as the plugin, so IntelliJ IDEA manages the result.
-- **Let Reclazz manage a Java agent line you wrote by hand.** Settings now shows "Java agent added by hand in local.properties" instead of calling it missing, and **Let Reclazz Manage It** moves the line into the managed block: it removes only the `-javaagent` option, keeps the other options on the line and backs the file up first.
-- **Install Java Agent on Windows writes the Java agent path with forward slashes.** It wrote backslashes, and in a properties file a backslash starts an escape: `\reclazz-agent.jar` read as a carriage return followed by `eclazz-agent.jar`, so the server could not find the jar.
-- **One numbered manual setup.** The guide now walks through every step the Install Java Agent button does: a fixed jar path, the properties file the server reads last (including the optional config directory, where a line in the wrong file was silently ignored), appending the agent to both start options, `ant server` with a check of `wrapper.conf`, the console lines to expect, and the first reload.
-- **A stable download link for the Java agent.** Each GitHub release now also carries the agent as `reclazz-agent.jar`, so https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar always downloads the latest agent under the name the server's properties expect. No renaming, and the same command updates it.
-- **Replacing an SAP Commerce platform bean applies without a restart.** Adding `<alias name="projectService" alias="service"/>` with a new bean that extends the platform one (`parent="defaultService"`) now moves the name to your bean on save, and the platform maps and lists that name it (such as a populator map) get your bean too, exactly as after a restart. Removing the line gives the platform bean back the same way.
-- **A bean whose `parent` is in another file no longer forces a restart.** Saving a file with such a bean (`parent="abstractPopulatingConverter"`) asked for a restart when you added a bean or removed an unrelated one.
-- **Adding a bean no longer reports a restart it does not need.** Every bean added in a Spring XML save was listed as needing a restart, so AI assistants restarted the server after adding a populator or a service. The note now appears only when something running could have received the bean at startup, and names it.
-- **A new bean with constructor arguments applies without a restart**, such as a DAO declared with `<constructor-arg value="Product"/>`.
-- **Removing a bean that was already created applies without a restart** when nothing still holds it: no bean depends on it or took it by type, and no registry collected it at startup. A job, populator or service you added and removed again goes away live.
-- **A new event listener written with `parent="abstractEventListener"` applies live**, including its own fields and service properties. Only listeners with no fields and the two platform services were accepted.
-- **A converter's `populators` list written with `merge="true"` applies live.** The running converter gets its parent's populators followed by its own, as at startup.
-- **Deleting a `modifyPopulatorList` or `listMergeDirective` takes its populator back out of the list**, as a restart without it would, when no other directive changes that list.
-- **A recreated bean held in a plain list keeps its place.** When a bean is recreated (for example its class changes), a mutable list that holds it gets the new instance at the same position instead of asking for a restart.
-- **Saving a Spring XML file that no running context loaded no longer adds its beans to an arbitrary context.** Its beans were added to the first context found, which a restart would not do. The save now says the file is not loaded and how to load it: import it from a loaded file and save again, which then applies live.
-- **A file added with `<import>` is watched from then on.** Its beans applied with the save that added the import, but its own later saves were ignored.
+- **Adding a bean no longer reports a restart it does not need.** Every added bean used to be listed for a restart, so AI assistants restarted the server after adding a populator or a service. The note now appears only when something running could have received the bean at startup, and names it.
 - **Fixing a file clears its old restart notes.** When a save of a Spring XML file applies completely, what earlier saves of that file left for a restart is no longer listed.
-- **SAP Commerce list directives written with `parent=` apply live.** Editing a `parent="modifyPopulatorList"` or `parent="listMergeDirective"` directive asked for a restart; only directives declared with `class=` were recognized.
-- **Removing a `<property>` from an XML bean applies without a restart.** The bean is created again from the saved file, as a restart would build it, and its holders get the new object. Before, the old value stayed and every later save of the file repeated the restart note. A bean that cannot be created again live keeps the restart.
-- **Taking a populator out of a converter's list and deleting its bean in the same save applies live.** It asked for a restart because Spring still listed the converter as a user of the deleted bean.
-- **A converter list edit no longer fails on a converter whose `populators` is a reference to a list bean.** It asked for a restart with a `NoSuchMethodException` since this release's child-converter check.
-- **An XML value saved before the Java setter it needs applies once the class is reloaded with it.** The value was reported for a restart and not tried again.
-- **Changing the class of a core bean that web controllers hold applies without a restart**, including controllers that take it with `@Resource(name=...)`, when their field or setter accepts the new class.
-- **Beans in a web context that hold a recreated core bean get the new one.** A web controller holding a core facade kept the previous instance silently; now it is updated like holders in the core context, including when it refers to the facade by a core alias. A holder that cannot be updated (a proxied controller, an inner bean) keeps the restart.
-- **Properties a `PropertyOverrideConfigurer` sets at startup are left to it.** Editing or recreating such a bean replaced the override with the XML value.
-- **Editing a property that another bean inherits through `parent=` asks for a restart instead of updating only the parent.** A bean extending it in another file or a web context kept the value it got at startup, while the save reported success.
-- **Editing a property of a bean with a `@PostConstruct` method asks for a restart instead of applying half of it.** The new value was set, but the method had computed its state from the old one and did not run again, so the bean behaved differently from a restart. Such beans are now treated like `InitializingBean` beans.
-- **A new setter and its XML value saved together apply without a restart.** When the XML was handled before the Java class finished compiling, the value failed with "no physical setter" and asked for a restart. The XML now waits for that class and is applied when it is reloaded. A property name with no setter and no Java save behind it is still reported at once.
-- **More XML edits that a restart would apply differently now ask for one instead of applying silently.** Editing a `configurablePopulatorModification` or a `mapMergeDirective`, or pointing an alias it uses at another bean, changed only the directive and not the map it filled at startup; editing the configurable populator itself dropped what modifications had added. Editing a converter's list when a parent converter's `modifyPopulatorList` also applies to it, or when another converter inherits the list with `parent=`, left the inherited part stale. Adding a bean that a registry collects through an inherited startup method (OCC's field mappers), an AOP advisor or an `@Aspect` gave no restart note although running beans never saw it.
-- **Changing a populator's class keeps its converter.** Saving a populator with a new `class` asked for a restart when a converter held it, because the converter would have been recreated and lost the populators that `modifyPopulatorList` directives added at startup. The converter now stays, and the new populator takes the old one's place in its list.
-- **A new OCC field-set mapping applies without a restart.** Adding a `FieldSetLevelMapping` bean (for example `BASIC` fields for a new WsDTO) asked for a restart, because SAP Commerce's field-set helper reads the mappings once at startup. The helper's level table is now rebuilt from all mappings and the OCC field-set cache cleared, so `fields=BASIC` returns what it would after a restart.
-- **A new `listMergeDirective` applies to its list.** Adding one failed with an internal error and asked for a restart. It is now added to the list as at startup, unless another directive changes the same list.
-- **The Gradle plugin is on Maven Central too.** It was published to the Gradle Plugin Portal only, so Maven Central and the sites that index it, such as mvnrepository, kept showing an older version. Each release now puts the same plugin on both, with its name and description.
+- **A Spring XML file that no running context loaded is left alone.** Its beans were added to whichever context came first, which a restart would not do. The save now says the file is not loaded and how to load it: import it from a loaded file and save again, which then applies live. A file added with `<import>` is watched from then on.
+- **Edits a restart would apply differently now ask for one instead of applying half.** This covers SAP Commerce startup modifications (`configurablePopulatorModification`, `mapMergeDirective`, a converter list another converter inherits), registries filled at startup (OCC field mappers, AOP advisors, `@Aspect`), properties a `PropertyOverrideConfigurer` sets, and property edits on beans with a `@PostConstruct` method.
+
+### SAP Commerce setup
+
+- **Set up SAP Commerce from a terminal in one command.** `java -jar reclazz-agent.jar install /path/to/hybris --auto-compile --ant` does what **Install Java Agent** does, without IntelliJ IDEA: it copies the jar to `~/.reclazz/agent/reclazz-agent.jar`, adds the Java agent to both start options in the properties file the server reads last (honoring `HYBRIS_OPT_CONFIG_DIR`) with a backup, runs `ant server` and checks `wrapper.conf`. `check` lists what still keeps the agent out of the next start, and `uninstall` removes it.
+- **Let Reclazz manage a Java agent line you wrote by hand.** Settings shows "Java agent added by hand in local.properties" instead of calling it missing, and **Let Reclazz Manage It** moves the line into the managed block, keeping your other options and backing the file up first.
+- **A stable download link for the Java agent.** Each release also carries `reclazz-agent.jar`, so https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar always downloads the latest agent under the name the server's properties expect.
+- **One numbered manual setup guide** that walks through every step the **Install Java Agent** button does, including the console lines to expect and the first reload.
+
+### IntelliJ IDEA
+
+- **Disconnect an AI assistant.** The Connect AI assistant dialog (**Settings → Tools → Reclazz**) and the setup wizard now have a **Disconnect** button for an assistant connected to the Reclazz MCP server. It shows the file as it will be first, removes only the Reclazz entry after a backup, and leaves other MCP servers and comments as they were.
+- The setup wizard no longer needs to scroll on a 1440x900 screen after an assistant is connected.
+
+### Fixed
+
+- **A quick second save of the same file is no longer lost.** A save that came right after a reload with nothing to do could be dropped without a message, so the server kept the earlier content.
+- **A save of several Java files compiles as one.** It could compile in two parts, and the second part was checked on its own, which added a second, misleading restart note.
+- **Install Java Agent on Windows writes the Java agent path with forward slashes.** A backslash starts an escape in a properties file, so `\reclazz-agent.jar` was read as a line break followed by `eclazz-agent.jar` and the server could not find the jar.
+
+### Also on Maven Central
+
+- **The Gradle plugin is published to Maven Central too,** next to the Gradle Plugin Portal, so Maven Central and the sites that index it, such as mvnrepository, show the current version.
 
 ## [1.15.0] - 2026-12-02
 

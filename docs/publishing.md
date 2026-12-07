@@ -452,7 +452,7 @@ version as the plugin:
   the same files the Gradle Plugin Portal serves, under the same coordinates.
   Gradle users still resolve it from the Portal; the Central copy keeps
   Central and the indexes that read only Central (such as mvnrepository)
-  current. Before 1.15.1 it was on the Portal only, so those indexes showed
+  current. Before 1.16.0 it was on the Portal only, so those indexes showed
   whatever version they last happened to crawl there.
 
 The agent, the starter and the Gradle plugin each publish the main jar alongside
