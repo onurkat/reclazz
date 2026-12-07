@@ -47,7 +47,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 - **A quick second save of the same file is no longer lost.** A save that came right after a reload with nothing to do could be dropped without a message, so the server kept the earlier content.
 - **A save of several Java files compiles as one.** It could compile in two parts, and the second part was checked on its own, which added a second, misleading restart note.
-- **Install Java Agent on Windows writes the Java agent path with forward slashes.** A backslash starts an escape in a properties file, so `\reclazz-agent.jar` was read as a line break followed by `eclazz-agent.jar` and the server could not find the jar.
+- **Install Java Agent on Windows writes the Java agent path with forward slashes.** A backslash starts an escape in a properties file, so `\reclazz-agent.jar` was read as a carriage return followed by `eclazz-agent.jar` and the server could not find the jar.
 
 ### Also on Maven Central
 
