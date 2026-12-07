@@ -115,8 +115,13 @@ public class UiClient {
                         check(Files.isRegularFile(Path.of("/tmp/fixture/.mcp.json")), "project connection missing");
                         capture("assistant-connected");
                         String resized = act("wizardResize");
+                        // X11 applies a window resize asynchronously and the size is saved on close; a close
+                        // before the window manager settled saved the earlier width.
+                        awaitSettled("wizardViewport", geometry -> geometry.startsWith(resized + " "));
                         await("wizardClick:Close", "clicked"::equals);
                         await("wizardCount", "0"::equals);
+                        String saved = act("wizardSavedSize");
+                        check(saved.equals(resized), "closing saved " + saved + ", not the resized " + resized);
                         await("wizardOpenAgain", "invoked"::equals);
                         await("wizardViewport", geometry -> geometry.startsWith(resized + " "));
                         await("wizardClick:Close", "clicked"::equals);
@@ -374,6 +379,20 @@ public class UiClient {
             Thread.sleep(250);
         }
         throw new AssertionError("timeout for " + query + ": " + result);
+    }
+
+    /** The condition must hold for a full second of polls, not just once. */
+    static String awaitSettled(String query, Predicate<String> condition) throws Exception {
+        long end = System.nanoTime() + timeout.toNanos();
+        String result = "";
+        int held = 0;
+        while (System.nanoTime() < end) {
+            result = act(query);
+            held = condition.test(result) ? held + 1 : 0;
+            if (held >= 5) return result;
+            Thread.sleep(250);
+        }
+        throw new AssertionError("timeout for settled " + query + ": " + result);
     }
 
     static void build(String expected) throws Exception {

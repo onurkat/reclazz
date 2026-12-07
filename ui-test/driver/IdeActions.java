@@ -108,6 +108,12 @@ public final class IdeActions {
                 action.actionPerformed(com.intellij.openapi.actionSystem.AnActionEvent.createFromAnAction(action, null, "MainMenu", data));
                 return "invoked";
             }
+            if (command.equals("wizardSavedSize")) {
+                // What the closed wizard stored, read the way DialogWrapper reads it on the next open.
+                var size = com.intellij.openapi.util.WindowStateService.getInstance(project).getSize("Reclazz.SetupWizard");
+                if (size == null) size = com.intellij.openapi.util.WindowStateService.getInstance().getSize("Reclazz.SetupWizard");
+                return size == null ? "none" : size.width + "x" + size.height;
+            }
             if (dialogs.size() != 1) return "count=" + dialogs.size();
             var dialog = dialogs.get(0);
             var parts = new ArrayList<Component>();
