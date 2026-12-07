@@ -15,6 +15,25 @@ final class XmlBeanRemoval {
     static void apply(List<SpringXmlReloader.OwnerChange> owners, int captured, List<Object> contexts) {
         var sorted = new TreeSet<String>();
         owners.forEach(owner -> sorted.addAll(owner.diff.removals.keySet()));
+        // Aliases this save stops declaring: removed after the beans, so they do not hold a bean
+        // deleted with them (the SAP Commerce alias and default bean pair of one service).
+        Set<String> released = new HashSet<>();
+        for (var owner : owners)
+            owner.diff.aliases.forEach((alias, change) -> { if (change.removed() && change.target() == null) released.add(alias); });
+        RELEASED.set(released);
+        try { removeAll(owners, captured, contexts, sorted); }
+        finally { RELEASED.remove(); }
+    }
+
+    /** Aliases of the bean other than the ones this save stops declaring. */
+    private static int keptAliases(Object factory, String name) throws Exception {
+        int kept = 0;
+        for (String alias : (String[]) call(factory, "getAliases", name)) if (!RELEASED.get().contains(alias)) kept++;
+        return kept;
+    }
+    private static final ThreadLocal<Set<String>> RELEASED = ThreadLocal.withInitial(Set::of);
+
+    private static void removeAll(List<SpringXmlReloader.OwnerChange> owners, int captured, List<Object> contexts, Set<String> sorted) {
         for (String name : childrenFirst(owners, sorted)) {
             var entries = new ArrayList<Entry>();
             var removed = new ArrayList<Entry>();
@@ -92,14 +111,25 @@ final class XmlBeanRemoval {
         }
     }
 
-    /** Removed beans that extend another removed bean with parent= come before it. */
-    private static List<String> childrenFirst(List<SpringXmlReloader.OwnerChange> owners, Set<String> names) {
+    /**
+     * Removed beans that extend another removed bean with parent=, or refer to one (a converter and
+     * the populator deleted with it), come before it: the bean that uses it is gone by the time
+     * the one it used is checked for references.
+     */
+    static List<String> childrenFirst(List<SpringXmlReloader.OwnerChange> owners, Set<String> names) {
         Map<String, Set<String>> children = new HashMap<>();
         for (var owner : owners)
             for (var entry : owner.diff.removals.entrySet()) {
                 String parent = SpringReflection.getParentName(entry.getValue());
                 if (parent != null && names.contains(parent) && !parent.equals(entry.getKey()))
                     children.computeIfAbsent(parent, unused -> new TreeSet<>()).add(entry.getKey());
+                for (String used : names) {
+                    if (used.equals(entry.getKey())) continue;
+                    boolean refers;
+                    try { refers = names(owner.factory, entry.getValue(), used); }
+                    catch (Exception | LinkageError unreadable) { refers = false; }
+                    if (refers) children.computeIfAbsent(used, unused -> new TreeSet<>()).add(entry.getKey());
+                }
             }
         List<String> out = new ArrayList<>();
         Set<String> placed = new HashSet<>();
@@ -121,7 +151,7 @@ final class XmlBeanRemoval {
     }
 
     private static void references(Object factory, String name) throws Exception {
-        require(((String[])call(factory, "getAliases", name)).length == 0, "name has aliases");
+        require(keptAliases(factory, name) == 0, "name has aliases");
         for (String other : (String[])call(factory, "getBeanDefinitionNames")) {
             Object raw = call(factory, "getBeanDefinition", other);
             require(!name.equals(call(raw, "getParentName")), "parent of " + other);
@@ -159,10 +189,20 @@ final class XmlBeanRemoval {
             require(!Class.forName(role, false, loader).isAssignableFrom(type), "infrastructure or lifecycle role");
         }
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass())
-            for (var method : c.getDeclaredMethods()) for (var annotation : method.getDeclaredAnnotations())
-                require(!Set.of("javax.annotation.PostConstruct", "javax.annotation.PreDestroy", "jakarta.annotation.PostConstruct",
-                        "jakarta.annotation.PreDestroy").contains(annotation.annotationType().getName()), "lifecycle annotation");
+            for (var method : c.getDeclaredMethods()) {
+                if (CONTAINED_INITIALIZERS.contains(c.getName() + "#" + method.getName())) continue;
+                for (var annotation : method.getDeclaredAnnotations())
+                    require(!Set.of("javax.annotation.PostConstruct", "javax.annotation.PreDestroy", "jakarta.annotation.PostConstruct",
+                            "jakarta.annotation.PreDestroy").contains(annotation.annotationType().getName()), "lifecycle annotation");
+            }
     }
+
+    /**
+     * Startup methods that only rearrange the bean's own state, so removing the bean leaves nothing
+     * behind: SAP Commerce's converter drops duplicate entries from its own populators list.
+     */
+    private static final Set<String> CONTAINED_INITIALIZERS = Set.of(
+            "de.hybris.platform.converters.impl.AbstractPopulatingConverter#removePopulatorsDuplicates");
 
     /** {@code full} runs the consumer scans; under the lock only what can change meanwhile is checked again. */
     private static void requireUnused(Entry entry, String name, boolean full) throws Exception {
@@ -178,7 +218,7 @@ final class XmlBeanRemoval {
         else require(!Boolean.TRUE.equals(call(factory, "containsSingleton", name)) && !XmlDefinitionTransaction.created(factory, name),
                 "bean has been created or is being created");
         require(((String[])call(factory, "getDependentBeans", name)).length == 0
-                && ((String[])call(factory, "getAliases", name)).length == 0, "bean has dependents or aliases");
+                && keptAliases(factory, name) == 0, "bean has dependents or aliases");
     }
 
     /**
@@ -305,7 +345,7 @@ final class XmlBeanRemoval {
         require(receiver == null, "created bean may still be held: " + receiver);
         for (Object processor : (List<?>) call(factory, "getBeanPostProcessors")) {
             Class<?> processorType = processor.getClass();
-            if (processorType.getName().startsWith("org.springframework.")) continue;
+            if (processorType.getName().startsWith("org.springframework.") || PASS_THROUGH_PROCESSORS.contains(processorType.getName())) continue;
             for (Class<?> c = processorType; c != null && c.getClassLoader() != null; c = c.getSuperclass())
                 for (String constant : StartupLookups.classConstants(c)) {
                     Class<?> named;
@@ -317,6 +357,13 @@ final class XmlBeanRemoval {
                 }
         }
     }
+
+    /**
+     * Post-processors that name a bean type but keep no bean: SAP Commerce's directive processor
+     * edits a converter's populators at startup and holds only the bean factory.
+     */
+    private static final Set<String> PASS_THROUGH_PROCESSORS = Set.of(
+            "de.hybris.platform.converters.impl.ModifyPopulatorListBeanPostProcessor");
 
     /** The directive undo prepared by the last full check on this thread, applied under the lock. */
     private static final ThreadLocal<SapPopulatorDirectives.Undo> UNDO = new ThreadLocal<>();

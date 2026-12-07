@@ -26,6 +26,8 @@ public interface PremiumContext {
     default Runnable beginCodegenSourceHold() { return () -> { }; }
     /** A final codegen run has admitted bytecode and completed its persistence step. */
     default void generatedOutputAccepted() { }
+    /** Queue follow-up work on the reload thread, coalesced by key like any automatic reload. */
+    default void submitAutomatic(String key, String what, Runnable work) { work.run(); }
     default com.onurkat.reclazz.config.ScopeFence scopeFence() { return null; }
     PlatformContext platform();
     AgentConfig config();

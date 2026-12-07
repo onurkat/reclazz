@@ -96,20 +96,23 @@ public class ImpexAutoImporter {
     }
 
     /** The caller passes the REMOVE policy from the same snapshot that admitted this import. */
-    public void importFile(Path impexFile, HybrisContext context, boolean allowRemove) {
+    /** What an import did: every line imported, lines refused or failed, or nothing attempted. */
+    public enum Outcome { IMPORTED, FAILED, SKIPPED }
+
+    public Outcome importFile(Path impexFile, HybrisContext context, boolean allowRemove) {
         Thread caller = Thread.currentThread();
         ClassLoader originalLoader = caller.getContextClassLoader();
         boolean nativeScope = false;
         try {
             if (!Files.exists(impexFile)) {
                 StatusReporter.warn("ImpEx file not found: " + impexFile);
-                return;
+                return Outcome.SKIPPED;
             }
 
             long fileSize = Files.size(impexFile);
             if (fileSize > MAX_IMPEX_SIZE) {
                 StatusReporter.error("ImpEx file too large (" + (fileSize / (1024 * 1024)) + " MB, max 50 MB): " + impexFile.getFileName());
-                return;
+                return Outcome.SKIPPED;
             }
 
             String content;
@@ -125,12 +128,12 @@ public class ImpexAutoImporter {
                         + " is not UTF-8, and auto-import reads UTF-8 because it hands the"
                         + " content to the platform re-encoded. Save the file as UTF-8, or"
                         + " import it from HAC, which reads the encoding you choose there.");
-                return;
+                return Outcome.SKIPPED;
             }
 
             if (content.isBlank()) {
                 StatusReporter.info("ImpEx file is empty, skipping: " + impexFile.getFileName());
-                return;
+                return Outcome.SKIPPED;
             }
 
             // Auto-import runs against the live database on save, with no
@@ -144,7 +147,7 @@ public class ImpexAutoImporter {
                         + " has a REMOVE or unresolved macro header at line " + removeLine
                         + ". Auto-import will not delete data. Import it from HAC, or "
                         + "pass impexAllowRemove=true to the agent if you mean it.");
-                return;
+                return Outcome.SKIPPED;
             }
             if (removeLine > 0) {
                 StatusReporter.warn("ImpEx " + impexFile.getFileName()
@@ -176,7 +179,7 @@ public class ImpexAutoImporter {
             }
             if (appContext == null || importService == null) {
                 StatusReporter.warn("ImportService not reachable in any live Spring context, ImpEx import skipped.");
-                return;
+                return Outcome.SKIPPED;
             }
 
             // The watcher thread has no tenant, activate the master tenant
@@ -188,7 +191,7 @@ public class ImpexAutoImporter {
             nativeScope = true;
             if (!PlatformTenant.ensureActive(hybrisCl)) {
                 StatusReporter.warn("ImpEx not imported: platform tenant unavailable; save again to retry.");
-                return;
+                return Outcome.SKIPPED;
             }
 
             // Create ImpExResource from the file content
@@ -241,16 +244,20 @@ public class ImpexAutoImporter {
                         + " in " + impexFile.getFileName()
                         + ". The lines themselves are not printed here, because an ImpEx "
                         + "carries data about people; HAC shows them under ImpEx Import.");
+                return Outcome.FAILED;
             } else {
                 ConstraintEngineReloader.after(constraintState, result, impexFile.getFileName().toString());
                 StatusReporter.success("ImpEx imported: " + impexFile.getFileName());
+                return Outcome.IMPORTED;
             }
 
         } catch (ClassNotFoundException e) {
             StatusReporter.warn("Hybris import classes not available. " +
                     "ImpEx auto-import requires running server.");
+            return Outcome.SKIPPED;
         } catch (Exception e) {
             StatusReporter.error("Failed to import ImpEx " + impexFile.getFileName() + ": " + Failures.describe(e));
+            return Outcome.FAILED;
         } finally {
             if (nativeScope) caller.setContextClassLoader(originalLoader);
         }

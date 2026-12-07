@@ -66,13 +66,20 @@ public final class SapPremiumModuleFactory implements PremiumModuleFactory {
                                 throw new IllegalStateException("Generated class roots are not available to the platform");
                         },
                         () -> context.holdGeneratedClasses(hybris.getGeneratedClassDirs().values().stream()
-                                .flatMap(List::stream).toList()), context::generatedOutputAccepted);
+                                .flatMap(List::stream).toList()), () -> {
+                            context.generatedOutputAccepted();
+                            itemsAccepted = true;
+                        });
                 if (context.scopeFence() != null) codegen.setScopeFence(context.scopeFence());
                 codegen.setSourceHold(context::beginCodegenSourceHold);
                 codegen.setWatchedExtensions(platform::shouldWatch);
                 codegen.setHacConfigLoader(loader);
                 codegen.setLiveOptions(config::liveOptions);
             } else codegen = null;
+            if (codegen != null) {
+                generatingItems = codegen::generatingItems;
+                codegen.setItemsIdle(() -> importAfterCodegen(importer));
+            }
             java.util.Map<Capability, PlatformChangeHandler> handlers = new java.util.EnumMap<>(Capability.class);
             // This dispatch also existed for non-SAP contexts; preserve it.
             handlers.put(Capability.BACKOFFICE_RELOAD, change -> {
@@ -462,17 +469,82 @@ public final class SapPremiumModuleFactory implements PremiumModuleFactory {
             }
         }
 
+        /** Whether an items.xml save is being generated; null when this module has no code generation. */
+        private java.util.function.BooleanSupplier generatingItems;
+        /** Set when a generation is accepted; read and cleared when its items.xml run ends. */
+        private volatile boolean itemsAccepted;
+        /**
+         * ImpEx files to import once the running items.xml generation ends, with their content: null
+         * for a file that waited for it, the digest for one whose rows failed before it.
+         */
+        private final java.util.Map<Path, String> impexAfterCodegen = new java.util.LinkedHashMap<>();
+
         private void handleImpexChange(ChangeEvent event,
                                               ImpexAutoImporter impexImporter) {
             var options = context.config().liveOptions();
             if (!options.autoImpex()) return;
-            if (event.getType() == ChangeEvent.Type.DELETED || !java.nio.file.Files.exists(event.getPath())) {
-                StatusReporter.detail("ImpEx file deleted: " + event.getPath().getFileName() + "; nothing to import");
+            Path file = event.getPath();
+            // This save supersedes whatever an earlier one left to import.
+            synchronized (impexAfterCodegen) { impexAfterCodegen.remove(file); }
+            if (event.getType() == ChangeEvent.Type.DELETED || !java.nio.file.Files.exists(file)) {
+                StatusReporter.detail("ImpEx file deleted: " + file.getFileName() + "; nothing to import");
                 return;
             }
-            StatusReporter.info("ImpEx file changed: " + event.getPath().getFileName());
-            impexImporter.importFile(event.getPath(),
+            StatusReporter.info("ImpEx file changed: " + file.getFileName());
+            var codegen = generatingItems;
+            // Saved with an items.xml whose types are still being generated: its rows may need them.
+            if (codegen != null && codegen.getAsBoolean()) {
+                synchronized (impexAfterCodegen) { impexAfterCodegen.put(file, null); }
+                StatusReporter.info("Waiting for SAP code generation before importing " + file.getFileName());
+                // The generation may have ended between the check and the entry: then nothing else drains it.
+                if (!codegen.getAsBoolean()) importAfterCodegen(impexImporter);
+                return;
+            }
+            var outcome = impexImporter.importFile(file,
                     ((HybrisPlatformContext) platformContext).getHybrisContext(), options.impexAllowRemove());
+            // Rows refused before the items.xml that defines their type is applied: tried once more after it.
+            if (outcome == ImpexAutoImporter.Outcome.FAILED && codegen != null) {
+                String content = impexDigest(file);
+                if (content != null) synchronized (impexAfterCodegen) { impexAfterCodegen.put(file, content); }
+            }
+        }
+
+        /**
+         * When an items.xml generation ends: import what waited for it and, if the generation was
+         * accepted, once more what failed before it. The queued work takes the entries when it runs,
+         * so a coalesced or held submission loses none.
+         */
+        private void importAfterCodegen(ImpexAutoImporter impexImporter) {
+            context.submitAutomatic("impex-after-codegen", "Importing ImpEx after SAP code generation", () -> {
+                boolean accepted = itemsAccepted;
+                itemsAccepted = false;
+                java.util.Map<Path, String> due = new java.util.LinkedHashMap<>();
+                synchronized (impexAfterCodegen) {
+                    var entries = impexAfterCodegen.entrySet().iterator();
+                    while (entries.hasNext()) {
+                        var entry = entries.next();
+                        if (entry.getValue() == null || accepted) { due.put(entry.getKey(), entry.getValue()); entries.remove(); }
+                    }
+                }
+                var options = context.config().liveOptions();
+                if (!options.autoImpex()) return;
+                for (var entry : due.entrySet()) {
+                    Path file = entry.getKey();
+                    if (!java.nio.file.Files.exists(file)) continue;
+                    // A failed file saved again since was imported by that save.
+                    if (entry.getValue() != null && !entry.getValue().equals(impexDigest(file))) continue;
+                    StatusReporter.info(entry.getValue() == null ? "Importing " + file.getFileName() + " after SAP code generation"
+                            : "Importing " + file.getFileName() + " again after SAP code generation");
+                    impexImporter.importFile(file, ((HybrisPlatformContext) platformContext).getHybrisContext(),
+                            options.impexAllowRemove());
+                }
+            });
+        }
+
+        private static String impexDigest(Path file) {
+            try { return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(java.nio.file.Files.readAllBytes(file))); }
+            catch (Exception unreadable) { return null; }
         }
 
         /**

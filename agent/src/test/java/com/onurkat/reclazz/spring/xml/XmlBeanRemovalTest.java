@@ -92,6 +92,75 @@ class XmlBeanRemovalTest {
         assertTrue(RestartLedger.digest().stream().noneMatch(v -> v.contains("unused")), RestartLedger.digest().toString());
     }
 
+    /**
+     * A converter and the populator only it used, deleted in one save, as when an added converter
+     * is reverted. The converter's initialization is a check, so nothing is left to undo, and the
+     * populator is checked after the converter that refers to it is gone, whichever name sorts first.
+     */
+    @ParameterizedTest @ValueSource(strings={"aPopulator:zConverter","zPopulator:aConverter"})
+    void aCreatedConverterAndThePopulatorOnlyItUsedAreRemovedTogether(String names) throws Exception {
+        String populator=names.split(":")[0], converter=names.split(":")[1];
+        // SAP Commerce's directive processor is registered in every converter's context.
+        Path xml=save.write("beans.xml","<bean class='"+de.hybris.platform.converters.impl.ModifyPopulatorListBeanPostProcessor.class.getName()+"'/>"
+                +"<bean id='"+populator+"' class='"+Unused.class.getName()+"'/>"
+                +"<bean id='"+converter+"' class='"+de.hybris.platform.converters.impl.AbstractPopulatingConverter.class.getName()+"'>"
+                +"<property name='targetClass' value='"+Unused.class.getName()+"'/>"
+                +"<property name='populators'><list><ref bean='"+populator+"'/></list></property></bean>");
+        var c=save.context(xml); var factory=c.getDefaultListableBeanFactory();
+        assertNotNull(factory.getSingleton(converter)); assertNotNull(factory.getSingleton(populator));
+        save.write("beans.xml",""); save.reload(xml,c);
+        for (String name : java.util.List.of(converter, populator)) {
+            assertFalse(c.containsBeanDefinition(name), save.events.toString());
+            assertFalse(factory.containsSingleton(name), save.events.toString());
+        }
+        assertTrue(RestartLedger.digest().stream().noneMatch(v -> v.contains(converter) || v.contains(populator)), RestartLedger.digest().toString());
+    }
+
+    /** A processor of the project's own that names the converter contract may hold converters. */
+    public static class ConverterRegistry implements BeanPostProcessor {
+        final java.util.List<Object> seen = new java.util.ArrayList<>();
+        @Override public Object postProcessAfterInitialization(Object bean, String name) {
+            if (bean instanceof de.hybris.platform.converters.PopulatorList<?, ?>) seen.add(bean);
+            return bean;
+        }
+    }
+    @Test void aConverterThatAProjectProcessorMayHoldKeepsTheRestart() throws Exception {
+        Path xml=save.write("beans.xml","<bean class='"+ConverterRegistry.class.getName()+"'/>"
+                +"<bean id='converter' class='"+de.hybris.platform.converters.impl.AbstractPopulatingConverter.class.getName()+"'>"
+                +"<property name='targetClass' value='"+Unused.class.getName()+"'/></bean>");
+        var c=save.context(xml); var factory=c.getDefaultListableBeanFactory();
+        Object singleton=factory.getSingleton("converter");
+        save.write("beans.xml","<bean class='"+ConverterRegistry.class.getName()+"'/>"); save.reload(xml,c);
+        assertSame(singleton,factory.getSingleton("converter"), save.events.toString());
+        assertTrue(RestartLedger.digest().stream().anyMatch(v -> v.contains("converter") && v.contains("ConverterRegistry")), RestartLedger.digest().toString());
+    }
+
+    /** The SAP Commerce pair of one service, an alias and the default bean it names, deleted in one save. */
+    @Test void aCreatedBeanAndTheAliasThatNamesItAreRemovedTogether() throws Exception {
+        Path xml=save.write("beans.xml","<bean id='defaultUnused' class='"+Unused.class.getName()+"'/><alias name='defaultUnused' alias='unused'/>");
+        var c=save.context(xml); var factory=c.getDefaultListableBeanFactory();
+        assertSame(factory.getSingleton("defaultUnused"), c.getBean("unused"));
+        save.write("beans.xml",""); save.reload(xml,c);
+        assertFalse(c.containsBeanDefinition("defaultUnused"), save.events.toString());
+        assertFalse(factory.containsSingleton("defaultUnused"));
+        assertFalse(factory.isAlias("unused"), save.events.toString());
+        assertThrows(NoSuchBeanDefinitionException.class, () -> c.getBean("unused"));
+        assertEquals(java.util.List.of("Nothing from this session needs a restart."), RestartLedger.digest(), save.events.toString());
+    }
+
+    public static class OwnInitialization implements InitializingBean {
+        @Override public void afterPropertiesSet() { }
+    }
+    /** An initialization Reclazz does not know may have registered something; its removal keeps the restart. */
+    @Test void aCreatedBeanWithItsOwnInitializationKeepsTheRestart() throws Exception {
+        Path xml=save.write("beans.xml",bean(OwnInitialization.class,""));
+        var c=save.context(xml); var factory=c.getDefaultListableBeanFactory();
+        Object singleton=factory.getSingleton("unused");
+        save.write("beans.xml",""); save.reload(xml,c);
+        assertSame(singleton,factory.getSingleton("unused"), save.events.toString());
+        assertTrue(RestartLedger.digest().stream().anyMatch(v -> v.contains("unused") && v.contains("lifecycle role")), RestartLedger.digest().toString());
+    }
+
     public static class Registry implements org.springframework.context.ApplicationContextAware {
         java.util.Map<String, Unused> entries;
         @Override public void setApplicationContext(org.springframework.context.ApplicationContext context) { entries = context.getBeansOfType(Unused.class); }

@@ -252,4 +252,19 @@ class DtoFastBuildTest {
         assertEquals(1, Files.readAllLines(platform.resolve("captures")).size());
         assertNextBeansSaveIsFast();
     }
+
+    /**
+     * A DTO class removed from beans.xml takes the full native build, which leaves its generated
+     * class in place: it is reported for a clean build and restart, not left loaded without a word.
+     */
+    @Test void aDtoClassTheNewGenerationNoLongerProducesIsReportedWhileItsClassStays() throws Exception {
+        Path bootstrap = platform.resolve("bootstrap");
+        Files.createDirectories(bootstrap.resolve("modelclasses/com/example/data"));
+        Files.write(bootstrap.resolve("modelclasses/com/example/data/RemovedData.class"), new byte[]{1});
+        Set<Path> before = Set.of(Path.of("com/example/data/RemovedData.java"), Path.of("com/example/data/KeptData.java"),
+                Path.of("com/example/data/AlreadyCleanedData.java"));
+        Set<Path> after = Set.of(Path.of("com/example/data/KeptData.java"));
+        assertEquals(List.of("com.example.data.RemovedData"), DtoFastBuild.staleTypes(bootstrap, before, after));
+        assertEquals(List.of(), DtoFastBuild.staleTypes(bootstrap, after, after));
+    }
 }

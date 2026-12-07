@@ -29,6 +29,8 @@ final class DtoFastBuild {
         Path bootstrap = platform.resolve("bootstrap");
         var removedTypes = new java.util.TreeSet<String>();
         var removedProperties = new java.util.TreeSet<String>();
+        // Adding or removing a DTO class changes the build inputs, so it always takes the full build.
+        final Known before = known;
         try {
             var result = GeneratedBuildTransaction.run(platform, () -> {
                 if (known == null) throw new IOException(missing);
@@ -49,6 +51,7 @@ final class DtoFastBuild {
                 }
                 try {
                     known = captureBaseline(platform, 0, () -> true);
+                    removedTypes.addAll(staleTypes(bootstrap, before, known));
                 } catch (IOException | RuntimeException failure) {
                     missing = "baseline unavailable: " + Failures.describe(failure);
                     StatusReporter.detail("Codegen " + missing);
@@ -94,6 +97,27 @@ final class DtoFastBuild {
             worker.setDaemon(true);
             worker.start();
         });
+    }
+
+    /**
+     * DTO classes the previous generation had and this one no longer produces, whose compiled class
+     * the native build left in place: they stay loaded and on disk until a clean build and restart.
+     */
+    static java.util.List<String> staleTypes(Path bootstrap, Known before, Known after) {
+        if (before == null || after == null) return java.util.List.of();
+        return staleTypes(bootstrap, before.dtos().keySet(), after.dtos().keySet());
+    }
+
+    static java.util.List<String> staleTypes(Path bootstrap, Set<Path> before, Set<Path> after) {
+        var stale = new java.util.TreeSet<String>();
+        for (Path old : before) {
+            if (after.contains(old)) continue;
+            String source = old.toString().replace(old.getFileSystem().getSeparator(), "/");
+            String binary = source.substring(0, source.length() - ".java".length());
+            if (Files.isRegularFile(bootstrap.resolve("modelclasses").resolve(binary + ".class")))
+                stale.add(binary.replace('/', '.'));
+        }
+        return java.util.List.copyOf(stale);
     }
 
     private Known captureBaseline(Path platform, long deadline, BooleanSupplier current) throws IOException {

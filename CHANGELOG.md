@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **An ImpEx saved with the items.xml that defines its type is imported.** Saved while that items.xml was being generated, or before it, its rows named a type that did not exist yet and the import failed with nothing trying it again. It now waits for the generation, or is imported once more when the generation is accepted.
+- **Removing a converter, or a service and its alias, applies without a restart.** Deleting a converter together with the populator only it used, or a default bean together with the alias that names it, asked for a restart; both now go live in either order of the beans in the file.
+- **Removing a DTO class from beans.xml is reported again.** Its generated class stayed loaded and on disk without a word; the save now says to clean the generated output and restart, as documented.
+- **A Spring XML file waiting for a class it references no longer tells you to save it again.** It is applied by itself once the class is compiled.
+
 ## [1.16.0] - 2026-12-07
 
 ### Now applies without a restart (SAP Commerce and Spring XML)

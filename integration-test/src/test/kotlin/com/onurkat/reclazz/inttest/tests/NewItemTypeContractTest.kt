@@ -36,6 +36,12 @@ fun main() {
     check(!modelUserReceipt(seq(failed,detail,changed,compiled,timed),0));checks++
     check(!modelUserReceipt(seq(changed,user,compiled,timed),0));checks++
     check(runCatching{modelUserReceipt(seq(changed,compiled,failed,timed,user),0)}.isFailure);checks++
+    // The DAO and ImpEx row saved before the type fail first and are tried again after codegen.
+    val daoFailed=AgentEvent("ERROR","  ReplayAddedTypeDao.java:3: package com.onurkat.reclazztest.model does not exist","",1)
+    val rowsFailed=AgentEvent("ERROR","ImpEx import had errors: 1 line could not be resolved in replay-added-type.impex.","",1)
+    check(modelUserReceipt(seq(rowsFailed,failed,daoFailed,detail,changed,compiled,timed,user),0));checks++
+    check(runCatching{modelUserReceipt(seq(changed,compiled,rowsFailed,timed,user),0)}.isFailure);checks++
+    check(runCatching{modelUserReceipt(seq(AgentEvent("ERROR","ImpEx import had errors in other.impex","",1),changed,compiled,timed,user),0)}.isFailure);checks++
     val xml=NewItemTypeLiveTest::class.java.classLoader.getResourceAsStream("templates/batch/resources/reclazztest-items.xml")!!.use{it.readBytes().toString(Charsets.UTF_8)}
     val edited=addNewItemType(xml);check(edited.replace(edited.substring(xml.indexOf("    </itemtypes>"),edited.indexOf("    </itemtypes>")),"")==xml);checks++
     check(runCatching{addNewItemType(edited)}.isFailure);checks++

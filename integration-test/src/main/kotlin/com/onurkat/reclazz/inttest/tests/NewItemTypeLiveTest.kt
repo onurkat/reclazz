@@ -54,6 +54,28 @@ public final class ReplayAddedTypeUser {
 }
 """
 
+/** A DAO for the new type, its bean in spring.xml and an ImpEx row of the type: saved with items.xml in one change. */
+internal const val TYPE_DAO = """package com.onurkat.reclazztest.batch;
+
+import com.onurkat.reclazztest.model.ReclazzAddedTypeProbeModel;
+
+public class ReplayAddedTypeDao {
+    private de.hybris.platform.servicelayer.search.FlexibleSearchService flexibleSearchService;
+    public void setFlexibleSearchService(de.hybris.platform.servicelayer.search.FlexibleSearchService service) { flexibleSearchService = service; }
+    public int count() {
+        return flexibleSearchService.search("SELECT {pk} FROM {" + ReclazzAddedTypeProbeModel._TYPECODE + "}").getTotalCount();
+    }
+}
+"""
+internal const val TYPE_DAO_BEAN = """    <bean id="replayAddedTypeDao" class="com.onurkat.reclazztest.batch.ReplayAddedTypeDao">
+        <property name="flexibleSearchService" ref="flexibleSearchService"/>
+    </bean>
+"""
+internal const val TYPE_ROWS = "INSERT_UPDATE ReclazzAddedTypeProbe;nonce[unique=true];value\n;replay-impex;from-impex\n"
+internal const val TYPE_DAO_CALL = """def ctx=de.hybris.platform.core.Registry.applicationContext
+def rows=ctx.getBean('flexibleSearchService').search("SELECT {pk} FROM {ReclazzAddedTypeProbe} WHERE {nonce}='replay-impex'").result
+return ctx.getBean('replayAddedTypeDao').count()+'|'+(rows ? ctx.getBean('modelService').getAttributeValue(rows[0],'value') : 'none')"""
+
 internal const val MODEL_USER_CALL = """def loader=de.hybris.platform.core.Registry.applicationContext.classLoader
 def user=Class.forName('com.onurkat.reclazztest.batch.ReplayAddedTypeUser',true,loader)
 def model=Class.forName('com.onurkat.reclazztest.model.ReclazzAddedTypeProbeModel',false,loader)
@@ -70,7 +92,11 @@ internal fun modelUserReceipt(events:List<AgentEvent>, after:Long):Boolean {
     val changed=seen.firstOrNull{it.level=="INFO" && it.message=="Items XML changed: reclazztest-items.xml [reclazztest]"} ?: return false
     val compiled=seen.firstOrNull{it.sequence>changed.sequence && it.level=="OK" && it.message.startsWith("Codegen regen+compile done for reclazztest, model classes ready (")} ?: return false
     check(seen.none{it.sequence>compiled.sequence && it.level=="ERROR"}) {"Error after codegen: ${seen.filter{it.sequence>compiled.sequence && it.level=="ERROR"}}"}
-    check(seen.none{it.level=="ERROR" && !it.message.startsWith("Compilation failed") && !it.message.contains("ReplayAddedTypeUser") && !it.message.contains("ReclazzAddedTypeProbeModel")}) {
+    // Before codegen, what the save brings ahead of the type may fail: its Java does not compile yet,
+    // and its ImpEx row names a type that does not exist yet. Both are tried again after codegen.
+    check(seen.none{it.level=="ERROR" && !it.message.startsWith("Compilation failed") && !it.message.contains("ReplayAddedTypeUser")
+            && !it.message.contains("ReplayAddedTypeDao") && !it.message.contains("ReclazzAddedTypeProbeModel")
+            && !it.message.contains("replay-added-type.impex")}) {
         "Unexpected error: ${seen.filter{it.level=="ERROR"}}"}
     val schema=seen.any{it.sequence>compiled.sequence && it.level=="OK" && it.message.startsWith("items.xml changed, ran Update Running System (schema only); the new attributes and enum values are live. No restart, no HAC click.")}
     val user=seen.any{it.sequence>compiled.sequence && it.level=="COMPILE" && it.message.startsWith("Compiled ReplayAddedTypeUser.java")}
@@ -125,26 +151,49 @@ class NewItemTypeLiveTest(private val c:TestConfig, private val a:AgentEventClie
             while(!newTypeReceipt(agentClient.getEvents(),mark)){left();Thread.sleep(50)}
         } else {
             check(order=="java-first" || order=="items-first") {"Unknown Java order $order"}
+            // The whole change: items.xml, Java using its model, a DAO and its spring.xml bean, and an ImpEx row of
+            // the type. items-first writes them in that order; java-first in the reverse, so the ImpEx row and the
+            // bean arrive before the type and the classes they need.
             val java=Path.of(config.extPath,"src/com/onurkat/reclazztest/batch/ReplayAddedTypeUser.java")
-            check(!Files.exists(java)) {"Model user source already present"}
+            val dao=Path.of(config.extPath,"src/com/onurkat/reclazztest/batch/ReplayAddedTypeDao.java")
+            val spring=Path.of(config.extPath,"resources/reclazztest-spring.xml")
+            val impex=Path.of(config.extPath,"resources/impex/replay-added-type.impex")
+            for(added in listOf(java,dao,impex)) check(!Files.exists(added)) {"Replay source already present: $added"}
+            val springBefore=Files.readAllBytes(spring)
+            val springText=springBefore.toString(Charsets.UTF_8)
+            check(springText.countSubstring("</beans>")==1 && "replayAddedTypeDao" !in springText) {"Foreign spring.xml baseline"}
+            val steps=listOf<Triple<Path,ByteArray,(String)->Boolean>>(
+                Triple(path,items) {m->m=="Items XML changed: reclazztest-items.xml [reclazztest]"},
+                Triple(java,MODEL_USER.toByteArray()) {m->m.contains("ReplayAddedTypeUser")},
+                Triple(dao,TYPE_DAO.toByteArray()) {m->m.contains("ReplayAddedTypeDao")},
+                Triple(spring,springText.replace("</beans>",TYPE_DAO_BEAN+"</beans>").toByteArray()) {m->m.contains("reclazztest-spring.xml")},
+                Triple(impex,TYPE_ROWS.toByteArray()) {m->m.contains("replay-added-type.impex")})
             try {
-                if(order=="java-first") {
-                    check(writeChanged(java,MODEL_USER.toByteArray()))
-                    while(agentClient.getEvents().none{it.sequence>mark && it.message.contains("ReplayAddedTypeUser")}){left();Thread.sleep(50)}
-                    check(writeChanged(path,items))
-                } else {
-                    check(writeChanged(path,items))
-                    while(agentClient.getEvents().none{it.sequence>mark && it.message=="Items XML changed: reclazztest-items.xml [reclazztest]"}){left();Thread.sleep(50)}
-                    check(writeChanged(java,MODEL_USER.toByteArray()))
+                for((file,bytes,reacted) in if(order=="items-first") steps else steps.reversed()) {
+                    val step=agentClient.cursor()
+                    check(writeChanged(file,bytes))
+                    while(agentClient.getEvents().none{it.sequence>step && reacted(it.message)}){left();Thread.sleep(50)}
                 }
                 while(!modelUserReceipt(agentClient.getEvents(),mark)){left();Thread.sleep(50)}
                 // The running JVM calls it, and it links to the model class the platform loaded.
                 val home=Path.of(System.getenv("RECLAZZ_TEST_HYBRIS_HOME") ?: error("RECLAZZ_TEST_HYBRIS_HOME required"))
-                val answer=com.onurkat.reclazz.inttest.http.HacClient(config.baseUrl,home).groovy(MODEL_USER_CALL)
+                val hac=com.onurkat.reclazz.inttest.http.HacClient(config.baseUrl,home)
+                val answer=hac.groovy(MODEL_USER_CALL)
                 check(answer=="ReclazzAddedTypeProbe:value|true") {"Model user in the running JVM: $answer"}
-                println("    Java using the generated model, saved $order, compiled after codegen and called in the JVM: $answer")
+                // The bean and the row, whatever order they came in: none of the change may be left behind.
+                var rows=""
+                while(true) {
+                    rows=runCatching{hac.groovy(TYPE_DAO_CALL)}.getOrElse{"unavailable: ${it.message}"}
+                    if(rows=="1|from-impex") break
+                    if(TimeUnit.NANOSECONDS.toMillis(deadline-System.nanoTime())<5_000) error("DAO bean and ImpEx row of the new type: $rows")
+                    Thread.sleep(500)
+                }
+                val restarts=agentClient.getEvents().filter{it.sequence>mark && (it.message.contains("Restart required") || it.message.contains("restart required"))}
+                check(restarts.isEmpty()) {"Restart notes for the change: $restarts"}
+                println("    Items, Java using the model, DAO bean and ImpEx row, saved $order: $answer; $rows")
             } finally {
-                Files.deleteIfExists(java)
+                Files.deleteIfExists(java); Files.deleteIfExists(dao); Files.deleteIfExists(impex)
+                Files.write(spring,springBefore)
             }
         }
         requireNewType(json(httpVerifier.get("$endpoint/items/new-type/facts",emptyMap(),left())),start)

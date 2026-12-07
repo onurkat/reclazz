@@ -36,7 +36,7 @@ class ImpexDeletedEventTest {
         var constructor=assembly.getDeclaredConstructor(PremiumContext.class);constructor.setAccessible(true);
         var method=assembly.getDeclaredMethod("handleImpexChange",ChangeEvent.class,ImpexAutoImporter.class);method.setAccessible(true);
         int[] calls={0};
-        var importer=new ImpexAutoImporter(){@Override public void importFile(Path file,HybrisContext owner,boolean allowRemove){assertEquals(path,file);policies.add(allowRemove);calls[0]++;}};
+        var importer=new ImpexAutoImporter(){@Override public Outcome importFile(Path file,HybrisContext owner,boolean allowRemove){assertEquals(path,file);policies.add(allowRemove);calls[0]++;return Outcome.IMPORTED;}};
         method.invoke(constructor.newInstance(context),new ChangeEvent(path,type,"example","resources"),importer);
         return calls[0];
     }

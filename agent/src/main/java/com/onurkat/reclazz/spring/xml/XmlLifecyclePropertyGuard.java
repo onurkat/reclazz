@@ -34,10 +34,12 @@ final class XmlLifecyclePropertyGuard {
     /**
      * Owners of an afterPropertiesSet that only derives state from injected values and
      * does not need to run again when a property changes. SAP Commerce's AbstractService
-     * copies currentTenant into tenant, nothing else.
+     * copies currentTenant into tenant, nothing else; its AbstractConverter, the base of every
+     * converter, only checks that targetClass is set or createTarget is overridden.
      */
     private static final java.util.Set<String> IDEMPOTENT_INITIALIZERS = java.util.Set.of(
-            "de.hybris.platform.servicelayer.internal.service.AbstractService");
+            "de.hybris.platform.servicelayer.internal.service.AbstractService",
+            "de.hybris.platform.converters.impl.AbstractConverter");
 
     /** True when the most-derived afterPropertiesSet of {@code type} is declared by a known owner. */
     static boolean idempotentInitialization(Class<?> type) {

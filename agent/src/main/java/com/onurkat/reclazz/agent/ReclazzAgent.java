@@ -1170,6 +1170,10 @@ public class ReclazzAgent {
                         Runnable retry = heldSourceRetry;
                         if (retry != null) sourceGate.accepted(retry);
                     }
+                    @Override public void submitAutomatic(String key, String what, Runnable work) {
+                        ReloadQueue queue = reloadQueue;
+                        if (queue == null) work.run(); else queue.submitAutomatic(key, what, work);
+                    }
                     @Override public boolean requestRunningSystemUpdate() {
                         return modules.request(Capability.RUNNING_SYSTEM_UPDATE).granted();
                     }

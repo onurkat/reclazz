@@ -93,9 +93,9 @@ public final class SpringXmlReloader {
     private synchronized void reportWait(Path path, PendingXml hold) {
         if (pendingClasses.get(path) != hold) return;
         String reason = hold.properties.isEmpty()
-                ? "references " + String.join(", ", hold.names) + " that is not compiled yet; save again after building"
+                ? "references " + String.join(", ", hold.names) + " that is not compiled yet; it is applied when that class is compiled"
                 : "sets " + String.join(", ", hold.properties) + ", which " + String.join(", ", hold.names)
-                        + " does not have yet; check the property name, or save again after building";
+                        + " does not have yet; check the property name, otherwise it is applied when that class is compiled with it";
         StatusReporter.warn(path.getFileName() + " " + reason);
         // Still waiting for a setter its Java save should have brought: it stays listed until applied.
         if (hold.setter) RestartLedger.note(path.getFileName().toString(), "not applied: " + reason, path.toAbsolutePath().toString());

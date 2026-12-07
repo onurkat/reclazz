@@ -111,6 +111,49 @@ class CodegenSaveDuringRunTest {
             ((java.util.concurrent.ExecutorService) field(reloader, "executor")).shutdownNow();
         }
     }
+    /** Data saved with an items.xml waits while it generates, and learns when the run ends, failed or not. */
+    @Test void anItemsRunReportsItsEndWhetherItFailsOrSucceeds() throws Exception {
+        Path platform = tempDir.resolve("bin/platform"), ext = tempDir.resolve("bin/custom/demo");
+        Files.createDirectories(platform.resolve("apache-ant/bin"));
+        Files.createDirectories(ext.resolve("resources"));
+        Path xml = ext.resolve("resources/demo-items.xml");
+        Files.writeString(xml, "<items>v1</items>\n");
+        Files.writeString(platform.resolve("setantenv.sh"), "export PATH=\"$PWD/apache-ant/bin:$PATH\"\n");
+        Path ant = platform.resolve("apache-ant/bin/ant");
+        Files.writeString(ant, """
+                #!/bin/sh
+                while [ ! -f go ]; do sleep 0.05; done
+                rm go
+                echo run >> runs
+                if [ ! -f fixed ]; then echo BUILD FAILED; exit 1; fi
+                echo BUILD SUCCESSFUL
+                """);
+        if (!ant.toFile().setExecutable(true)) throw new IllegalStateException("cannot make fixture executable");
+        HybrisContext context = new HybrisContext(tempDir);
+        context.getExtensions().put("demo", new ExtensionInfo("demo", ext, List.of(), true, false, true));
+        var reloader = new CodegenReloader(context);
+        var ended = new java.util.concurrent.atomic.AtomicInteger();
+        reloader.setItemsIdle(ended::incrementAndGet);
+        try {
+            assertFalse(reloader.generatingItems());
+            reloader.handle(new ChangeEvent(xml, ChangeEvent.Type.MODIFIED, "demo", "resources"));
+            assertTrue(reloader.generatingItems());
+            Files.createFile(platform.resolve("go"));
+            await(() -> ended.get() == 1);
+            assertFalse(reloader.generatingItems());
+            Files.createFile(platform.resolve("fixed"));
+            Files.writeString(xml, "<items>v2</items>\n");
+            reloader.handle(new ChangeEvent(xml, ChangeEvent.Type.MODIFIED, "demo", "resources"));
+            assertTrue(reloader.generatingItems());
+            Files.createFile(platform.resolve("go"));
+            await(() -> ended.get() == 2 && !(Boolean) field(reloader, "running"));
+            assertFalse(reloader.generatingItems());
+            assertEquals(2, Files.readAllLines(platform.resolve("runs")).size());
+        } finally {
+            ((java.util.concurrent.ExecutorService) field(reloader, "executor")).shutdownNow();
+        }
+    }
+
     private static Object field(Object target, String name) throws Exception {
         Field f = target.getClass().getDeclaredField(name); f.setAccessible(true); return f.get(target);
     }

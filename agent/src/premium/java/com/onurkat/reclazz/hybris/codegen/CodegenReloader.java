@@ -118,6 +118,8 @@ public class CodegenReloader {
     private final ScheduledExecutorService executor;
     private final Object lock = new Object();
     private volatile boolean running = false;
+    /** An items.xml save is part of the generation running now or queued behind it. */
+    private boolean itemsInFlight;
     private com.onurkat.reclazz.config.ScopeFence scopeFence = new com.onurkat.reclazz.config.ScopeFence();
     private final java.util.Map<Path, ChangeEvent> deferredChanges = new java.util.LinkedHashMap<>();
     private final Runnable retryDeferred = this::retryDeferredChanges;
@@ -228,6 +230,7 @@ public class CodegenReloader {
                 if (permit == null) { deferredChanges.put(file, event); return; }
             }
             pendingKinds.add(kind);
+            if (kind == Kind.ITEMS) itemsInFlight = true;
             if (running) {
                 rerunPending = true;
                 if (currentOutput != null) currentOutput.failed();
@@ -254,9 +257,11 @@ public class CodegenReloader {
             });
         }
         catch (java.util.concurrent.RejectedExecutionException stopped) {
-            synchronized (lock) { running = false; }
+            boolean items;
+            synchronized (lock) { running = false; items = itemsInFlight; itemsInFlight = false; }
             admitted.close();
             releaseSources.run();
+            if (items) itemsIdle.run();
             throw stopped;
         }
     }
@@ -337,9 +342,26 @@ public class CodegenReloader {
             if (currentOutput != null) currentOutput.failed();
             StatusReporter.error("Codegen output failed: " + Failures.describe(failure));
         } finally {
-            synchronized (lock) { currentOutput=null; if (!released) running = false; }
+            boolean items;
+            synchronized (lock) {
+                currentOutput=null;
+                if (!released) running = false;
+                // The run is over, accepted or not: what waited for its items.xml may go now.
+                items = itemsInFlight && !running;
+                if (items) itemsInFlight = false;
+            }
             permit.close();
+            if (items) itemsIdle.run();
         }
+    }
+
+    private Runnable itemsIdle = () -> { };
+    /** Called, outside the lock, once a run that included an items.xml save has ended, accepted or not. */
+    public void setItemsIdle(Runnable idle) { itemsIdle = java.util.Objects.requireNonNull(idle); }
+
+    /** Whether an items.xml save is being generated now: data that needs its types waits for it. */
+    public boolean generatingItems() {
+        synchronized (lock) { return running && itemsInFlight; }
     }
 
     /** A newer XML save during persistence supersedes this run's retry notification too. */

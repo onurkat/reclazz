@@ -398,7 +398,9 @@ def wait_new_type_idle():
 
 
 def new_type_roots():
-    return {'db': SAP_HOME / 'data/hsqldb', 'config': SAP_HOME / 'config',
+    # Media files are restored with the database: a restored database hands out the same media
+    # IDs again, and a file left by an earlier attempt collides with the next ImpEx import.
+    return {'db': SAP_HOME / 'data/hsqldb', 'media': SAP_HOME / 'data/media', 'config': SAP_HOME / 'config',
             'bootstrap': PLATFORM / 'bootstrap', 'native-temp': SAP_HOME / 'temp/hybris',
             'tomcat': PLATFORM / 'tomcat', 'fixture': REPO / 'reclazztest',
             'backoffice-fixture': REPO / 'reclazztestbackoffice',

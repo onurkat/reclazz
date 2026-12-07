@@ -97,6 +97,31 @@ def ledger_open():
 def java_ack(name):
     return lambda line: ('Compiled ' + name + '.java') in line or ('New class detected' in line and name in line)
 
+def java_reacted(name):
+    """Compiled, or held by a compile failure that names it: a source saved before what it needs reacts without compiling."""
+    return lambda line: ('Compiled ' + name + '.java') in line or (name + '.java') in line or ('New class detected' in line and name in line)
+
+BEANS_XML = EXT / 'resources/reclazztest-beans.xml'
+def beans_ack(line):
+    return BEANS_XML.name in line
+
+def codegen_idle(mark):
+    """Every codegen run started since mark has finished (done or failed)."""
+    lines = since(mark)
+    started = sum(1 for l in lines if 'Regenerating ' in l and 'in the background' in l)
+    finished = sum(1 for l in lines if 'Codegen regen+compile done for' in l or 'Codegen regen FAILED' in l or 'Codegen output failed' in l)
+    return started > 0 and finished >= started
+
+def finish(mark, codegen):
+    """Waits for the agent to finish what the writes since mark started; codegen runs are waited for explicitly."""
+    if codegen:
+        wait(lambda: codegen_idle(mark), 400, 'codegen to finish')
+        settle(mark, quiet=8, timeout=400)
+        # A pending save may have queued another run after the quiet period began.
+        wait(lambda: codegen_idle(mark), 400, 'codegen to finish')
+    else:
+        settle(mark)
+
 def xml_ack(line):
     return 'Spring XML reclazztest-spring.xml' in line
 
@@ -267,6 +292,147 @@ def shape_new_impex_translator_and_its_row():
              ".getName(java.util.Locale.ENGLISH)")
     return [(TRANSLATOR, java, java_ack('ReplayTitleTranslator')), (IMPEX, impex, impex_ack)], check, 'translated-replay', []
 
+PROBE_CONVERTER = BEAN % 'reclazzProbeConverter'
+ORDER = {'current': 'forward'}
+def shape_dto_field_populator_and_converter():
+    """A new DTO property, the populator that fills it and its place in the converter: the order in which a project adds a field to an OCC/facade DTO."""
+    beans = BEANS_XML.read_text()
+    anchor = '        <property name="label" type="String"/>\n    </bean>\n\n    <bean class="com.onurkat.reclazztest.dto.ReclazzProbeWsDTO">'
+    if anchor not in beans: raise AssertionError('ReclazzProbeData bean not found')
+    beans = beans.replace(anchor, anchor.replace('<property name="label" type="String"/>\n',
+                          '<property name="label" type="String"/>\n        <property name="replayNote" type="String"/>\n', 1), 1)
+    # Each order adds its own class: an undo leaves the compiled class loaded, and the other order must not find it.
+    name = 'ReplayNotePopulator' + ORDER['current'].capitalize()
+    java = ('package com.onurkat.reclazztest.batch;\n\n'
+            'public class ' + name + ' implements de.hybris.platform.converters.Populator<String, com.onurkat.reclazztest.data.ReclazzProbeData> {\n'
+            '    @Override public void populate(String source, com.onurkat.reclazztest.data.ReclazzProbeData target) { target.setReplayNote("note-" + source); }\n}\n')
+    xml = INFRA.read_text()
+    before = '<list><ref bean="reclazzProbePopulator"/></list>'
+    if before not in xml: raise AssertionError('probe converter list not found')
+    xml = xml.replace(before, '<list><ref bean="reclazzProbePopulator"/><ref bean="replayNotePopulator"/></list>', 1)
+    xml = insert_before(xml, '</beans>', '    <bean id="replayNotePopulator" class="com.onurkat.reclazztest.batch.' + name + '"/>\n')
+    check = "return new org.springframework.beans.BeanWrapperImpl(" + PROBE_CONVERTER + ".convert('x')).getPropertyValue('replayNote')"
+    return [(BEANS_XML, beans, beans_ack), (SRC / (name + '.java'), java, java_reacted(name)), (INFRA, xml, xml_ack_for(INFRA.name))], \
+        check, 'note-x', [], [], {'codegen': True}
+
+def shape_new_dto_class_populator_and_converter():
+    """A new DTO class, the populator that fills it and a new converter producing it. Removing a DTO class
+    needs a restart (it stays loaded), so the undo may leave exactly that note; each order adds its own class."""
+    suffix = ORDER['current'].capitalize()
+    dto, populator = 'ReplayNewData' + suffix, 'ReplayNewDataPopulator' + suffix
+    beans = insert_before(BEANS_XML.read_text(), '</beans>',
+        '    <bean class="com.onurkat.reclazztest.data.' + dto + '">\n        <property name="code" type="String"/>\n    </bean>\n\n')
+    java = ('package com.onurkat.reclazztest.batch;\n\n'
+            'public class ' + populator + ' implements de.hybris.platform.converters.Populator<String, com.onurkat.reclazztest.data.' + dto + '> {\n'
+            '    @Override public void populate(String source, com.onurkat.reclazztest.data.' + dto + ' target) { target.setCode("new-" + source); }\n}\n')
+    xml = insert_before(INFRA.read_text(), '</beans>',
+        '    <bean id="replayNewDataPopulator" class="com.onurkat.reclazztest.batch.' + populator + '"/>\n'
+        '    <bean id="replayNewDataConverter" parent="abstractPopulatingConverter">\n'
+        '        <property name="targetClass" value="com.onurkat.reclazztest.data.' + dto + '"/>\n'
+        '        <property name="populators"><list><ref bean="replayNewDataPopulator"/></list></property>\n'
+        '    </bean>\n')
+    check = ("def out = " + BEAN % 'replayNewDataConverter' + ".convert('x'); return out.class.simpleName + ':' + "
+             "new org.springframework.beans.BeanWrapperImpl(out).getPropertyValue('code')")
+    return [(BEANS_XML, beans, beans_ack), (SRC / (populator + '.java'), java, java_reacted(populator)), (INFRA, xml, xml_ack_for(INFRA.name))], \
+        check, dto + ':new-x', [], [], {'codegen': True, 'undo_known': ['DTO removed']}
+
+def populator_source(name, body):
+    return ('package com.onurkat.reclazztest.batch;\n\n'
+            'public class ' + name + ' implements de.hybris.platform.converters.Populator<String, com.onurkat.reclazztest.data.ReclazzProbeData> {\n'
+            '    @Override public void populate(String source, com.onurkat.reclazztest.data.ReclazzProbeData target) { ' + body + ' }\n}\n')
+
+def shape_directive_adds_a_new_populator():
+    """A new populator added to an existing converter by a modifyPopulatorList directive, the SAP Commerce way."""
+    name = 'ReplayDirectivePopulator' + ORDER['current'].capitalize()
+    java = populator_source(name, 'target.setLabel("directive-" + source);')
+    xml = insert_before(INFRA.read_text(), '</beans>',
+        '    <bean id="replayDirectivePopulator" class="com.onurkat.reclazztest.batch.' + name + '"/>\n'
+        '    <bean id="replayDirective" parent="modifyPopulatorList">\n'
+        '        <property name="list" ref="reclazzProbeConverter"/>\n'
+        '        <property name="add" ref="replayDirectivePopulator"/>\n'
+        '    </bean>\n')
+    return [(SRC / (name + '.java'), java, java_reacted(name)), (INFRA, xml, xml_ack_for(INFRA.name))], \
+        "return " + PROBE_CONVERTER + ".convert('x').label", 'directive-x', []
+
+GREETER = ('    <bean id="replayDefaultGreeter" class="com.onurkat.reclazztest.batch.ProbeOccErrorService"/>\n'
+           '    <alias name="replayDefaultGreeter" alias="replayGreeter"/>\n')
+def shape_new_subclass_takes_a_name_over_with_an_alias():
+    """A project class that extends a default service and takes its name over with an alias."""
+    name = 'ReplayGreeter' + ORDER['current'].capitalize()
+    with_default = insert_before(XML.read_text(), '</beans>', GREETER)
+    java = 'package com.onurkat.reclazztest.batch;\n\npublic class ' + name + ' extends ProbeOccErrorService { }\n'
+    xml = insert_before(with_default, '</beans>',
+        '    <bean id="replayProjectGreeter" class="com.onurkat.reclazztest.batch.' + name + '"/>\n'
+        '    <alias name="replayProjectGreeter" alias="replayGreeter"/>\n')
+    return [(SRC / (name + '.java'), java, java_reacted(name)), (XML, xml, xml_ack)], \
+        "return " + BEAN % 'replayGreeter' + ".class.simpleName", name, [], [(XML, with_default, xml_ack)]
+
+def deleted(line): return True
+def shape_class_deleted_with_its_bean():
+    """A class and its bean deleted in one change, after a save that added them."""
+    name = 'ReplayRemovable' + ORDER['current'].capitalize()
+    path = SRC / (name + '.java')
+    java = 'package com.onurkat.reclazztest.batch;\n\npublic class ' + name + ' { public String marker() { return "removable"; } }\n'
+    with_bean = insert_before(XML.read_text(), '</beans>', '    <bean id="replayRemovable" class="com.onurkat.reclazztest.batch.' + name + '"/>\n')
+    setup = [(path, java, java_reacted(name)), (XML, with_bean, xml_ack)]
+    return [(path, None, deleted), (XML, XML.read_text(), xml_ack)], \
+        "return " + "de.hybris.platform.core.Registry.applicationContext.containsBean('replayRemovable')", 'false', [], setup
+
+def shape_dto_property_removed_with_its_populator_line():
+    """A DTO property removed, and the populator that filled it changed to fill something else."""
+    name = 'ReplayNoteSetter' + ORDER['current'].capitalize()
+    path = SRC / (name + '.java')
+    beans = BEANS_XML.read_text()
+    anchor = '        <property name="label" type="String"/>\n    </bean>\n\n    <bean class="com.onurkat.reclazztest.dto.ReclazzProbeWsDTO">'
+    if anchor not in beans: raise AssertionError('ReclazzProbeData bean not found')
+    with_note = beans.replace(anchor, anchor.replace('<property name="label" type="String"/>\n',
+                              '<property name="label" type="String"/>\n        <property name="replayNote" type="String"/>\n', 1), 1)
+    xml = INFRA.read_text().replace('<list><ref bean="reclazzProbePopulator"/></list>',
+                                    '<list><ref bean="reclazzProbePopulator"/><ref bean="replayNoteSetter"/></list>', 1)
+    xml = insert_before(xml, '</beans>', '    <bean id="replayNoteSetter" class="com.onurkat.reclazztest.batch.' + name + '"/>\n')
+    setup = [(BEANS_XML, with_note, beans_ack), (path, populator_source(name, 'target.setReplayNote("note-" + source);'), java_reacted(name)),
+             (INFRA, xml, xml_ack_for(INFRA.name))]
+    check = ("def out = " + PROBE_CONVERTER + ".convert('x'); return '' + new org.springframework.beans.BeanWrapperImpl(out).isReadableProperty('replayNote') + ':' + out.label")
+    return [(BEANS_XML, beans, beans_ack), (path, populator_source(name, 'target.setLabel("kept-" + source);'), java_reacted(name))], \
+        check, 'false:kept-x', [], setup, {'codegen': True}
+
+LOCAL = HOME / 'config/local.properties'
+def props_ack(line): return 'local.properties' in line
+
+def shape_new_value_field_and_its_key():
+    """A new configuration key and the @Value field that reads it, in one change."""
+    key = 'reclazz.replay.limit.' + ORDER['current']
+    java = insert_before(SERVICE.read_text(), '    public void fail() {',
+        '    @org.springframework.beans.factory.annotation.Value("${' + key + '}") private String replayLimit;\n'
+        '    public String getReplayLimit() { return replayLimit; }\n\n')
+    props = LOCAL.read_text()
+    props = props + ('' if props.endswith('\n') else '\n') + key + '=7\n'
+    # The undo removes the key, and a removed key needs a restart to know its fallback (documented). Known
+    # limit (board: value-note-after-member-removal): the @Value note for the field is not cleared when the
+    # field goes after it. Only these notes may stay after the undo.
+    return [(SERVICE, java, java_ack('ProbeOccErrorService')), (LOCAL, props, props_ack)], \
+        "return " + prop('reclazzProbeOccErrorService', 'replayLimit'), '7', [], [], {'undo_known': [key, 'reclazzProbeOccErrorService.replayLimit']}
+
+JOB_IMPEX = EXT / 'resources/impex/replay-job.impex'
+def shape_new_job_its_bean_and_its_impex():
+    """A new job class, its bean and the ImpEx that registers it, as a cron job is added."""
+    name = 'ReplayJob' + ORDER['current'].capitalize()
+    bean = 'replayJob' + ORDER['current'].capitalize()
+    java = ('package com.onurkat.reclazztest.batch;\n\n'
+            'import de.hybris.platform.cronjob.enums.CronJobResult;\nimport de.hybris.platform.cronjob.enums.CronJobStatus;\n'
+            'import de.hybris.platform.cronjob.model.CronJobModel;\nimport de.hybris.platform.servicelayer.cronjob.PerformResult;\n\n'
+            'public class ' + name + ' extends de.hybris.platform.servicelayer.cronjob.AbstractJobPerformable<CronJobModel> {\n'
+            '    @Override public PerformResult perform(CronJobModel cronJob) { return new PerformResult(CronJobResult.SUCCESS, CronJobStatus.FINISHED); }\n}\n')
+    xml = insert_before(XML.read_text(), '</beans>',
+        '    <bean id="' + bean + '" class="com.onurkat.reclazztest.batch.' + name + '" parent="abstractJobPerformable"/>\n')
+    impex = 'INSERT_UPDATE ServicelayerJob;code[unique=true];springId\n;' + bean + ';' + bean + '\n'
+    def impex_ack_job(line): return 'replay-job.impex' in line
+    check = ("def ctx = de.hybris.platform.core.Registry.applicationContext; "
+             "def rows = flexibleSearchService.search(\"SELECT {pk} FROM {ServicelayerJob} WHERE {code}='" + bean + "'\").result; "
+             "return '' + ctx.containsBean('" + bean + "') + ':' + (rows ? rows[0].springId : 'none')")
+    return [(SRC / (name + '.java'), java, java_reacted(name)), (XML, xml, xml_ack), (JOB_IMPEX, impex, impex_ack_job)], \
+        check, 'true:' + bean, []
+
 SHAPES = [
     ('new setter and its XML value', shape_setter_value),
     ('new setter and its XML reference', shape_setter_ref),
@@ -280,6 +446,15 @@ SHAPES = [
     ('template value its child takes, after a save that added them', shape_template_value_its_child_takes),
     ('new OCC endpoint and its field set', shape_new_occ_endpoint_and_its_field_set),
     ('new ImpEx translator and the row that uses it', shape_new_impex_translator_and_its_row),
+    ('new DTO property, the populator that fills it and the converter that runs it', shape_dto_field_populator_and_converter),
+    ('new populator added to a converter by a modifyPopulatorList directive', shape_directive_adds_a_new_populator),
+    ('new subclass that takes a service name over with an alias', shape_new_subclass_takes_a_name_over_with_an_alias),
+    ('class deleted together with its bean', shape_class_deleted_with_its_bean),
+    ('DTO property removed and its populator changed', shape_dto_property_removed_with_its_populator_line),
+    ('new configuration key and the @Value field that reads it', shape_new_value_field_and_its_key),
+    ('new job class, its bean and the ImpEx that registers it', shape_new_job_its_bean_and_its_impex),
+    # Last: its undo leaves the restart note a removed DTO class needs.
+    ('new DTO class, its populator and a new converter', shape_new_dto_class_populator_and_converter),
 ]
 
 # ─── Runner ───────────────────────────────────────────────────────────────────
@@ -289,10 +464,13 @@ def restart_lines(lines):
 
 def run_shape(name, build, order):
     originals = {}
+    ORDER['current'] = order
     built = build()
     files, check, expected, known = built[:4]
     # A save made before the one replayed, applied in its own order and required to stay live.
     setup = built[4] if len(built) > 4 else []
+    opts = built[5] if len(built) > 5 else {}
+    codegen = opts.get('codegen', False)
     for path, _, _ in setup + files:
         if path not in originals: originals[path] = path.read_text() if path.exists() else None
     sequence = files if order == 'forward' else list(reversed(files))
@@ -302,16 +480,20 @@ def run_shape(name, build, order):
             mark = len(agent_lines())
             for path, text, ack in setup:
                 step = len(agent_lines())
-                path.write_text(text)
+                write(path, text)
                 wait(lambda: any(ack(l) for l in since(step)), 90, 'the agent to handle ' + path.name)
-            settle(mark)
+            finish(mark, codegen)
             if ledger_open(): return ['the save before it left restart notes: ' + ' | '.join(ledger_open())]
         start = len(agent_lines())
         for path, text, ack in sequence:
             mark = len(agent_lines())
-            path.write_text(text)
+            write(path, text)
+            # Deleting a source logs nothing; give the watcher time to see it before the next file.
+            if text is None:
+                time.sleep(3)
+                continue
             wait(lambda: any(ack(l) for l in since(mark)), 90, 'the agent to handle ' + path.name)
-        settle(start)
+        finish(start, codegen)
         lines = since(start)
         actual = check() if callable(check) else hac(check)
         notes = [n for n in ledger_open() if not any(k in n for k in known)]
@@ -330,13 +512,36 @@ def run_shape(name, build, order):
             original = originals[path]
             if original is None:
                 if path.exists(): path.unlink()
+                # The compiled class stays behind otherwise, and the next run (or the other order)
+                # would find the class that it is meant to add.
+                for compiled in compiled_outputs(path):
+                    compiled.unlink()
             else: path.write_text(original)
-        try: settle(mark)
+        try: finish(mark, codegen)
         except AssertionError: pass
         # Undoing the save must bring the server back, or the next shape would read what this one left.
-        left = ledger_open()
+        left = [n for n in ledger_open() if not any(k in n for k in opts.get('undo_known', []))]
         if left:
             raise Dirty('undoing the save left restart notes: ' + ' | '.join(left[:3]))
+
+def write(path, text):
+    """Writes the file, or deletes it (and what was compiled from it) for None."""
+    if text is not None:
+        path.write_text(text)
+        return
+    if path.exists(): path.unlink()
+    for compiled in compiled_outputs(path): compiled.unlink()
+
+def compiled_outputs(source):
+    """Class files compiled from a source this replay created (inner classes included)."""
+    if source.suffix != '.java': return []
+    rel = source.relative_to(EXT)
+    roots = {'src': EXT / 'classes', 'web/src': EXT / 'web/webroot/WEB-INF/classes'}
+    for prefix, out in roots.items():
+        if str(rel).startswith(prefix + '/'):
+            package = Path(str(rel)[len(prefix) + 1:]).parent
+            return sorted((out / package).glob(source.stem + '.class')) + sorted((out / package).glob(source.stem + '$*.class'))
+    return []
 
 class Dirty(Exception):
     pass
