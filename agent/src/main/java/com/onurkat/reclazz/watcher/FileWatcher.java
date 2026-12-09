@@ -178,6 +178,37 @@ public class FileWatcher {
     }
 
     private final Map<Path, FileState> fileStates = new ConcurrentHashMap<>();
+    /**
+     * Files enqueued because their folder was scanned (a new or returning directory, an overflow
+     * rescan), not because a write to them was observed. An ImpEx among them is not imported:
+     * a git checkout, merge, stash or move rewrites whole folders, and importing what it brings
+     * runs rows nobody asked to run against the database.
+     */
+    private final Set<Path> discoveredFiles = ConcurrentHashMap.newKeySet();
+    /** ImpEx files not imported, reported in one line. */
+    private final Set<Path> heldImpex = new LinkedHashSet<>();
+    /** ImpEx saves whose bytes had not changed, reported in one line. */
+    private final Set<Path> unchangedImpex = new LinkedHashSet<>();
+    /** ImpEx saves waiting for the ImpEx changes around them to settle. */
+    private final Map<Path, ChangeEvent> settlingImpex = new LinkedHashMap<>();
+    private long lastImpexArrival;
+    /** The bytes each ImpEx was last reported with: one save, one line, however many events echo it. */
+    private final Map<Path, Long> reportedImpex = new ConcurrentHashMap<>();
+    /** When each ImpEx was last imported: the events echoing that save say nothing. */
+    private final Map<Path, Long> importedAt = new ConcurrentHashMap<>();
+    /** Events for an imported file this soon after the import are echoes of the save that imported it. */
+    static final long IMPEX_ECHO_MS = 3000;
+    /** Directories that appeared or came back, with when: what is written into them at once came with them. */
+    private final Map<Path, Long> newDirectories = new ConcurrentHashMap<>();
+    /** More ImpEx files than this changing together is a bulk change (checkout, merge, pull), not a save. */
+    static final int MAX_IMPEX_PER_PASS = 3;
+    /**
+     * ImpEx changes are imported after this much quiet, so a bulk change is seen whole first. Longer
+     * than the JDK's two-second polling cycle on macOS, where a checkout arrives over several polls.
+     */
+    static final long IMPEX_SETTLE_MS = 3000;
+    /** Files written into a new or returning directory this soon after it appeared came with it. */
+    static final long NEW_DIRECTORY_MS = 5000;
     private final Set<Path> constantsSources=ConcurrentHashMap.newKeySet();
     private volatile java.util.function.BooleanSupplier generatedOutputHeld=()->false;
 
@@ -575,6 +606,7 @@ public class FileWatcher {
                             var baseline = new FileState(); baseline.seenMtime = lastModifiedMillis(file);
                             baseline.baselineMtime = baseline.seenMtime;
                             if (file.getFileName().toString().endsWith(".class")) baseline.contentHash = computeContentHash(file);
+                            if (isImpexFile(file)) ImpexBaselines.record(file, ImpexBaselines.hash(file));
                             newBaselines.put(file, baseline);
                         }
                     } catch (IOException cannotRead) {
@@ -719,6 +751,7 @@ public class FileWatcher {
                     // watch never saw those changes.
                     registerRecursive(resDir, moduleName, "resources");
                     baselinePropertyFiles(resDir);
+                    baselineImpexFiles(resDir);
                     watchCount++;
                 }
             }
@@ -986,6 +1019,7 @@ public class FileWatcher {
             for (WatchedDirectory lost : new java.util.ArrayList<>(lostDirectories.values())) {
                 if (!Files.isDirectory(lost.directory())) continue;
                 try {
+                    newDirectories.put(lost.directory(), System.currentTimeMillis());
                     registerRecursive(lost.directory(), lost.moduleName(), lost.sourceRoot());
                     lostDirectories.remove(lost.directory());
                     // What arrived while nothing was watching is a change that
@@ -1114,8 +1148,11 @@ public class FileWatcher {
                     ChangeEvent.Type type = file.getFileName().toString().endsWith(".class")
                             && state != null && state.contentHash != -1L ? ChangeEvent.Type.MODIFIED
                             : inventoryChange(file, owner.baselineMillis());
-                    if (type != null) pendingEvents.put(file, new PendingEvent(now, file, type,
-                            owner.moduleName(), owner.sourceRoot()));
+                    if (type != null) {
+                        pendingEvents.put(file, new PendingEvent(now, file, type,
+                                owner.moduleName(), owner.sourceRoot()));
+                        if (isImpexFile(file)) discoveredFiles.add(file);
+                    }
                     return FileVisitResult.CONTINUE;
                 }
             });
@@ -1141,6 +1178,7 @@ public class FileWatcher {
                     if (config.isExcluded(fileName)) return FileVisitResult.CONTINUE;
                     pendingEvents.put(file, new PendingEvent(
                             now, file, ChangeEvent.Type.CREATED, moduleName, sourceRoot));
+                    if (isImpexFile(file)) discoveredFiles.add(file);
                     return FileVisitResult.CONTINUE;
                 }
             });
@@ -1190,6 +1228,7 @@ public class FileWatcher {
                         if (Files.isDirectory(changedFile)) {
                             if (kind == ENTRY_CREATE) {
                                 try {
+                                    newDirectories.put(changedFile, System.currentTimeMillis());
                                     registerRecursive(changedFile, watchedDir.moduleName, watchedDir.sourceRoot);
                                     StatusReporter.info("Now watching new directory: " + changedFile);
                                     // Race: if files landed in the new directory
@@ -1218,6 +1257,8 @@ public class FileWatcher {
                             default -> ChangeEvent.Type.MODIFIED;
                         };
 
+                        // A write to this file was observed: it is no longer only discovered.
+                        discoveredFiles.remove(changedFile);
                         pendingEvents.put(changedFile, new PendingEvent(
                                 System.currentTimeMillis(), changedFile, eventType,
                                 watchedDir.moduleName, watchedDir.sourceRoot));
@@ -1268,8 +1309,12 @@ public class FileWatcher {
                     ChangeEvent event = toChangeEvent(pending);
                     if (event != null) due.add(event);
                 }
+                // A scan the IDE asked for completes when its saves are applied: ImpEx included, no settling.
+                due = admit(due, System.currentTimeMillis(), !barriers.isEmpty());
                 deliverySucceeded = deliver(due);
                 deliveredCount = due.size();
+            } else if (!settlingImpex.isEmpty()) {
+                deliver(admit(List.of(), System.currentTimeMillis(), false));
             }
 
             synchronized (scanBarrierLock) {
@@ -1616,6 +1661,8 @@ public class FileWatcher {
 
     /** The event a due file becomes, or null when it is a repeat or its bytes did not change. */
     private ChangeEvent toChangeEvent(PendingEvent pending) {
+        // Taken before any early return, so a flag never outlives the event that set it.
+        boolean discovered = discoveredFiles.remove(pending.path);
         if(!platformContext.shouldWatch(pending.moduleName()))return null;
         ChangeKind kind = ChangeKind.of(pending.path.getFileName().toString());
         boolean versionedSource = kind == ChangeKind.JAVA_SOURCE || kind == ChangeKind.BACKOFFICE_CONFIG;
@@ -1688,6 +1735,32 @@ public class FileWatcher {
                 state.deliveredSourceMtime = mtime;
                 state.contentHash = hash;
                 if (buildTouch || duplicate) return null;
+            }
+        }
+
+        // An ImpEx runs its rows again on every import. With autoImpex on, only a file whose bytes
+        // changed since they were last read or imported is imported, and only when a write to it was
+        // observed: a touch, a copy back, an IDE or git rewrite with the same bytes, or a folder that
+        // came back are not saves. Without autoImpex nothing is imported and nothing is held.
+        if (kind == ChangeKind.IMPEX && pending.type != ChangeEvent.Type.DELETED && autoImpexOn()) {
+            long current = ImpexBaselines.hash(pending.path);
+            boolean cameWithFolder = discovered || inNewDirectory(pending.path, System.currentTimeMillis());
+            boolean reported = Long.valueOf(current).equals(reportedImpex.get(pending.path));
+            if (current != -1L && ImpexBaselines.matches(pending.path, current)) {
+                Long imported = importedAt.get(pending.path);
+                boolean echo = imported != null && System.currentTimeMillis() - imported < IMPEX_ECHO_MS;
+                if (!cameWithFolder && !reported && !echo) {
+                    reportedImpex.put(pending.path, current);
+                    synchronized (heldImpex) { unchangedImpex.add(pending.path); }
+                }
+                return null;
+            }
+            if (cameWithFolder) {
+                if (!reported) {
+                    reportedImpex.put(pending.path, current);
+                    synchronized (heldImpex) { heldImpex.add(pending.path); }
+                }
+                return null;
             }
         }
 
@@ -1852,6 +1925,94 @@ public class FileWatcher {
      * processes ~500 MB/s on modern CPUs, the overhead per dispatch
      * is in the order of 100 microseconds for a 50 KB class file.
      */
+    /** The bytes of every ImpEx under a resources root, so a rewrite with the same bytes is not imported. */
+    void baselineImpexFiles(Path dir) {
+        try (java.util.stream.Stream<Path> files = Files.walk(dir)) {
+            files.filter(FileWatcher::isImpexFile).filter(Files::isRegularFile)
+                 .forEach(f -> ImpexBaselines.record(f, ImpexBaselines.hash(f)));
+        } catch (Exception e) {
+            // Without a baseline the first rewrite of such a file is imported, as before.
+        }
+    }
+
+    /**
+     * ImpEx saves wait until no ImpEx has changed for {@link #IMPEX_SETTLE_MS}; then up to
+     * {@link #MAX_IMPEX_PER_PASS} of them are imported and more than that are held, so a checkout
+     * or pull that writes its files over several passes is still seen as one bulk change.
+     * Returns the events to deliver now. Package-private for tests.
+     */
+    List<ChangeEvent> settleImpex(List<ChangeEvent> due, long now) { return settleImpex(due, now, false); }
+
+    List<ChangeEvent> settleImpex(List<ChangeEvent> due, long now, boolean settleNow) {
+        List<ChangeEvent> out = new ArrayList<>();
+        for (ChangeEvent event : due) {
+            if (event.getType() != ChangeEvent.Type.DELETED && isImpexFile(event.getPath()) && autoImpexOn()) {
+                settlingImpex.put(event.getPath(), event);
+                lastImpexArrival = now;
+            } else out.add(event);
+        }
+        if (!settlingImpex.isEmpty() && (settleNow || now - lastImpexArrival >= IMPEX_SETTLE_MS)) {
+            if (settlingImpex.size() <= MAX_IMPEX_PER_PASS) {
+                for (ChangeEvent event : settlingImpex.values()) {
+                    ImpexBaselines.imported(event.getPath());
+                    reportedImpex.remove(event.getPath());
+                    importedAt.put(event.getPath(), System.currentTimeMillis());
+                    out.add(event);
+                }
+            } else synchronized (heldImpex) { heldImpex.addAll(settlingImpex.keySet()); }
+            settlingImpex.clear();
+        }
+        return out;
+    }
+
+    /** What of a pass is delivered now: ImpEx saves settle first, and held files are reported. Package-private for tests. */
+    List<ChangeEvent> admit(List<ChangeEvent> due, long now) { return admit(due, now, false); }
+
+    /** {@code now}: decide ImpEx saves in this pass, for a scan whose caller waits for them to be applied. */
+    List<ChangeEvent> admit(List<ChangeEvent> due, long now, boolean settleNow) {
+        List<ChangeEvent> out = settleImpex(due, now, settleNow);
+        reportHeldImpex();
+        return out;
+    }
+
+    /** The event a pending file becomes, for tests that drive {@link #admit} as the poll loop does. */
+    ChangeEvent eventFor(PendingEvent pending) { return toChangeEvent(pending); }
+
+    private boolean autoImpexOn() { return config.liveOptions().autoImpex(); }
+
+    private static boolean isImpexFile(Path file) { return file.getFileName().toString().endsWith(".impex"); }
+
+    /** Whether the file sits in a directory that appeared or came back within {@link #NEW_DIRECTORY_MS}. */
+    boolean inNewDirectory(Path file, long now) {
+        if (newDirectories.isEmpty()) return false;
+        newDirectories.values().removeIf(at -> now - at >= NEW_DIRECTORY_MS);
+        for (Path dir = file.getParent(); dir != null; dir = dir.getParent())
+            if (newDirectories.containsKey(dir)) return true;
+        return false;
+    }
+
+    /** Says once which ImpEx files were not imported this pass and why. Package-private for tests. */
+    void reportHeldImpex() {
+        List<Path> held, unchanged;
+        synchronized (heldImpex) {
+            held = new ArrayList<>(heldImpex); heldImpex.clear();
+            unchanged = new ArrayList<>(unchangedImpex); unchangedImpex.clear();
+        }
+        if (!unchanged.isEmpty()) StatusReporter.info(com.onurkat.reclazz.ui.Plural.of(unchanged.size(), "ImpEx file")
+                + " saved with the bytes it was last read or imported with, not imported: "
+                + unchanged.stream().limit(5).map(f -> f.getFileName().toString()).collect(java.util.stream.Collectors.joining(", "))
+                + (unchanged.size() > 5 ? " and " + (unchanged.size() - 5) + " more" : "")
+                + ". Change it to import it again, or import it in HAC.");
+        if (held.isEmpty()) return;
+        String names = held.stream().limit(5).map(f -> f.getFileName().toString())
+                .collect(java.util.stream.Collectors.joining(", "))
+                + (held.size() > 5 ? " and " + (held.size() - 5) + " more" : "");
+        StatusReporter.warn(com.onurkat.reclazz.ui.Plural.of(held.size(), "ImpEx file")
+                + " not imported: they changed together with a folder or many other files"
+                + " (git checkout, merge, stash, build or move), not by a save: " + names
+                + ". To import one, edit it and save it, or import it in HAC.");
+    }
+
     /**
      * Record what the configuration files say right now.
      *

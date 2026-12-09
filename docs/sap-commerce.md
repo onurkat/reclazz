@@ -503,7 +503,9 @@ Hybris-specific saves also reload without a restart: `*-items.xml` and
 `*-beans.xml` regenerate and reload their models and DTOs (`autoCompile=true`),
 changed properties and log levels reach the running server, `.impex` files import
 on save with `autoImpex=true` (a REMOVE header is refused unless
-`impexAllowRemove=true`), and interceptor
+`impexAllowRemove=true`; only a saved change to a file's bytes imports it, and ImpEx files
+that arrive with a folder from a git checkout, stash or move, or more than three at once,
+are listed in a warning instead of imported), and interceptor
 registrations and backoffice labels are restored. A new items.xml attribute still
 needs its database column: by default Reclazz prints a reminder to run
 **HAC > Update Running System** with a link based on the configured HTTPS port and HAC webroot.

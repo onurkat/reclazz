@@ -495,6 +495,7 @@ public final class SapPremiumModuleFactory implements PremiumModuleFactory {
             // Saved with an items.xml whose types are still being generated: its rows may need them.
             if (codegen != null && codegen.getAsBoolean()) {
                 synchronized (impexAfterCodegen) { impexAfterCodegen.put(file, null); }
+                com.onurkat.reclazz.watcher.ImpexBaselines.forget(file);
                 StatusReporter.info("Waiting for SAP code generation before importing " + file.getFileName());
                 // The generation may have ended between the check and the entry: then nothing else drains it.
                 if (!codegen.getAsBoolean()) importAfterCodegen(impexImporter);
@@ -502,6 +503,8 @@ public final class SapPremiumModuleFactory implements PremiumModuleFactory {
             }
             var outcome = impexImporter.importFile(file,
                     ((HybrisPlatformContext) platformContext).getHybrisContext(), options.impexAllowRemove());
+            // Not imported: saving the same bytes again, after fixing what stopped it, retries it.
+            if (outcome != ImpexAutoImporter.Outcome.IMPORTED) com.onurkat.reclazz.watcher.ImpexBaselines.forget(file);
             // Rows refused before the items.xml that defines their type is applied: tried once more after it.
             if (outcome == ImpexAutoImporter.Outcome.FAILED && codegen != null) {
                 String content = impexDigest(file);
@@ -535,8 +538,10 @@ public final class SapPremiumModuleFactory implements PremiumModuleFactory {
                     if (entry.getValue() != null && !entry.getValue().equals(impexDigest(file))) continue;
                     StatusReporter.info(entry.getValue() == null ? "Importing " + file.getFileName() + " after SAP code generation"
                             : "Importing " + file.getFileName() + " again after SAP code generation");
-                    impexImporter.importFile(file, ((HybrisPlatformContext) platformContext).getHybrisContext(),
+                    var outcome = impexImporter.importFile(file, ((HybrisPlatformContext) platformContext).getHybrisContext(),
                             options.impexAllowRemove());
+                    if (outcome == ImpexAutoImporter.Outcome.IMPORTED) com.onurkat.reclazz.watcher.ImpexBaselines.imported(file);
+                    else com.onurkat.reclazz.watcher.ImpexBaselines.forget(file);
                 }
             });
         }
