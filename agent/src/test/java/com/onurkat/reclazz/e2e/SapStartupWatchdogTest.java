@@ -83,6 +83,11 @@ class SapStartupWatchdogTest {
                 .redirectOutput(log.toFile()).start();
         try {
             if (mode.equals("attach")) {
+                // A Windows process has a PID before the launcher has loaded jvm.dll.
+                Path ready = home.resolve("ready-for-attach");
+                long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
+                while (!Files.exists(ready) && child.isAlive() && System.nanoTime() < deadline) Thread.sleep(25);
+                assertTrue(Files.exists(ready), () -> "Child did not reach Java main: " + read(log));
                 VirtualMachine vm = VirtualMachine.attach(Long.toString(child.pid()));
                 try { vm.loadAgent(jar.toString(), options); } finally { vm.detach(); }
                 Files.createFile(home.resolve("attached"));
@@ -120,6 +125,7 @@ class StartupWatchdogChild {
         waiter.setDaemon(true);
         waiter.start();
         if (args[0].equals("attach")) {
+            Files.createFile(Path.of("ready-for-attach"));
             while (!Files.exists(Path.of("attached"))) Thread.sleep(25);
         }
         if (args[0].equals("recover")) {

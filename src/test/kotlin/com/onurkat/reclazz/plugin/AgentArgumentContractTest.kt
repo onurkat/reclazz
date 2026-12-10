@@ -43,8 +43,8 @@ class AgentArgumentContractTest {
             "autoUpdateRunningSystem", "impexAllowRemove", "reloadBoundary", "structuralReload", "resetStatics", "excludeClasses")
         val derived = setOf("hybrisHome", "statusPort", "portFile", "watchDirs")
         // Detector override, server-console formatting, bytecode diagnostics, server-log lifecycle,
-        // and structured helper/owner recreation map remain expert/manual configuration.
-        val expert = setOf("platform", "wrapOutput", "transformDumpDir", "verifyTransform", "sessionLog", "refreshOwnersOnHelper", "mavenCompiler")
+        // SAP startup dump deadline and structured helper/owner recreation map remain expert/manual configuration.
+        val expert = setOf("platform", "wrapOutput", "transformDumpDir", "verifyTransform", "sessionLog", "refreshOwnersOnHelper", "mavenCompiler", "startupDumpSec")
         assertTrue((exposed intersect derived).isEmpty())
         assertTrue((exposed intersect expert).isEmpty())
         assertTrue((derived intersect expert).isEmpty())
