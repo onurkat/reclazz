@@ -88,7 +88,7 @@ name changes with every IntelliJ version. Use `~/.reclazz/agent/reclazz-agent.ja
 
   To update later, run the `curl` line again.
 
-  The same jar is on Maven Central as `com.onurkat.reclazz:reclazz-agent` (1.16.0 there until early January 2027; 1.16.1 is on the GitHub release),
+  The same jar is on Maven Central as `com.onurkat.reclazz:reclazz-agent` (1.16.0 there until early January 2027; 1.16.2 is on the GitHub release),
   and each GitHub release has a `.sha256` file to check it against. If you
   install the IntelliJ plugin later, it replaces this copy with its own matching version.
 

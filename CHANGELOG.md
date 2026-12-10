@@ -6,20 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [1.16.2] - 2026-12-10
+
 ### Added
 
-- **A thread dump when SAP Commerce does not finish starting.** If the Spring context is not ready 180 s after the agent started (setting `startupDumpSec`, 0 turns it off), the agent writes one thread dump with lock owners to `.reclazz/startup-dumps` under the SAP Commerce home and prints its path, and a second one at twice that time if startup still has not finished. Send it with a report of a startup that hangs. Nothing is written on a normal start.
+- **A thread dump when SAP Commerce does not finish starting.** If the server is not ready 180 s after start, the agent writes the threads and the locks they wait on to a file and names it in the console, so a stuck startup can be diagnosed without attaching a debugger. Set `startupDumpSec` to change the wait, or to 0 to turn it off.
+
+### Changed
+
+- **Removing many beans in one Spring XML save is up to 7 times faster.** Removing 300 beans from a large SAP Commerce project took 110 s instead of 817 s, with the same beans removed or kept.
+- **The agent starts faster on large SAP Commerce projects,** about 0.5 s less on a 35-extension project.
 
 ### Fixed
 
-- **The agent starts faster on large SAP Commerce projects.** A cleanup that read every compiled class of the watched extensions at startup now reads only those in packages SAP Commerce generates, about 0.5 s less on a 35-extension project.
-- **The IntelliJ plugin no longer uses deprecated or experimental platform APIs.** JetBrains' verifier reported up to 10 deprecated and 2 experimental API calls; one deprecated call remains on 2025.2 and later, where the platform offers no replacement that behaves the same across the supported IDE versions.
-- **An AI assistant waiting for a reload keeps its answer during large edits.** When thousands of files changed at once, the event window filled and `reclazz_await_reload` lost the outcome it was waiting for. It now keeps a bounded history of compile and reload outcomes and still answers; if even that overflows, it says so instead of timing out. The agent also keeps the byte receipts of the last 8,192 reloaded classes instead of 512, so a class reloaded early in a 3,000-file change can still be verified at the end.
-- **An interceptor without a Spring mapping no longer leaves the other classes of the same save unverified.** The warning is attributed to that interceptor alone, so `reclazz_verify` and `reclazz_await_reload` report the other classes as applied. Other warnings still mark the whole batch, as before.
-- **Removing many beans from one Spring XML save is much faster.** Each removed bean re-read the annotations of every class in the application and looked up the same reflection methods millions of times; both are now done once per save. Removing 300 beans from a large SAP Commerce project took 110 s instead of 817 s, with the same beans removed or kept.
-- **A Spring XML save is reloaded once, not twice.** The file scan and the JDK watcher both reported the same save about two seconds apart, so the file was parsed and compared twice. A save with new content, or a deliberate save of the same content, is still applied.
-- **Clearer, shorter reload output.** When every Spring context reports the same change, it is printed once with the number of contexts; contexts with different outcomes keep a line each. A newly generated class no longer gets a warning about inlined constants, an SAP-generated class is named as such instead of by an internal module name, and a bean whose refresh failed is no longer also reported as not found. Restart reasons and refusals stay visible. On the live replay of 40 multi-file saves the agent printed 20% fewer lines.
-- **A converter edited after a modifyPopulatorList directive was added and removed again applies without a restart.** The removed directive left its record behind, and the next change to the converter's populators asked for a restart.
+- **A Spring XML save is applied once, not twice.** Two watchers reported the same save about two seconds apart, so the file was compared and logged twice.
+- **A converter edited after a `modifyPopulatorList` directive was added and removed again applies without a restart.**
+- **AI assistants get an answer after large changes.** When thousands of files changed at once, such as a branch switch, `reclazz_await_reload` could lose the result it was waiting for or time out. It now answers with the class's result, and says so when it cannot.
+- **An interceptor without a Spring mapping no longer marks the other classes of the same save as unverified.**
+- **Clearer, shorter reload output.** A change that every Spring context reports the same way is printed once with the number of contexts, and three misleading messages are corrected. The same 40 multi-file saves print 20% fewer lines.
+- **The IntelliJ plugin uses current IntelliJ APIs.** JetBrains' compatibility report goes from up to 10 deprecated and 2 experimental API uses to a single deprecated call on 2025.2 and later, which has no equivalent replacement across the supported versions.
 
 ## [1.16.1] - 2026-12-10
 
