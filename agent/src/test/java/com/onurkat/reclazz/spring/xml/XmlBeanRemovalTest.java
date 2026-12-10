@@ -18,7 +18,7 @@ import org.springframework.context.support.GenericApplicationContext;
 import org.springframework.core.io.FileSystemResource;
 import static org.junit.jupiter.api.Assertions.*;
 
-class XmlBeanRemovalTest {
+public class XmlBeanRemovalTest {
     @TempDir Path tmp;
     final XmlAliasDiagnosticsTest save = new XmlAliasDiagnosticsTest();
     @BeforeEach void setup() { save.tmp=tmp; save.reset(); }
@@ -78,6 +78,154 @@ class XmlBeanRemovalTest {
         save.write("beans.xml",extra); save.reload(xml,c);
         assertSame(raw,factory.getBeanDefinition("unused")); assertSame(singleton,factory.getSingleton("unused"));
         assertTrue(RestartLedger.digest().stream().anyMatch(v -> v.contains("unused")),save.events.toString());
+    }
+
+    public static class AnnotatedKeeper {
+        @org.springframework.beans.factory.annotation.Qualifier("keep") Object dependency;
+    }
+
+    public static class LookupCounter {
+        public static final java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+
+        @net.bytebuddy.asm.Advice.OnMethodEnter
+        public static void count(@net.bytebuddy.asm.Advice.Argument(0) java.lang.reflect.AnnotatedElement element,
+                                 @net.bytebuddy.asm.Advice.Argument(1) Class<?> annotation) {
+            if (element instanceof java.lang.reflect.Field field && field.getDeclaringClass() == AnnotatedKeeper.class
+                    && annotation == org.springframework.beans.factory.annotation.Qualifier.class) {
+                calls.incrementAndGet();
+            }
+        }
+    }
+
+    @Test void bulkRemovalLooksUpTheSameDeclaredQualifierOncePerSave() throws Exception {
+        String kept = "<bean id='keeper' class='" + AnnotatedKeeper.class.getName() + "'/>";
+        String target = bean(Unused.class, "lazy-init='true'");
+        var all = new StringBuilder(kept);
+        for (int i = 0; i < 300; i++) all.append(target.replace("id='unused'", "id='target" + i + "'"));
+        Path xml = save.write("bulk.xml", all.toString());
+        var owner = save.context(xml);
+        var spring = org.springframework.core.annotation.AnnotatedElementUtils.class;
+        var instrumentation = net.bytebuddy.agent.ByteBuddyAgent.install();
+        var matcher = net.bytebuddy.matcher.ElementMatchers.named("findMergedAnnotation")
+                .and(net.bytebuddy.matcher.ElementMatchers.takesArguments(java.lang.reflect.AnnotatedElement.class, Class.class));
+        var strategy = net.bytebuddy.agent.builder.AgentBuilder.RedefinitionStrategy.RETRANSFORMATION;
+        var counter = new net.bytebuddy.agent.builder.AgentBuilder.Default()
+                .disableClassFormatChanges().with(strategy).type(net.bytebuddy.matcher.ElementMatchers.is(spring))
+                .transform((builder, type, loader, module, domain) ->
+                        builder.visit(net.bytebuddy.asm.Advice.to(LookupCounter.class).on(matcher)))
+                .installOn(instrumentation);
+        try {
+            LookupCounter.calls.set(0);
+            save.write("bulk.xml", kept);
+            save.reload(xml, owner);
+            for (int i = 0; i < 300; i++) assertFalse(owner.containsBeanDefinition("target" + i));
+            assertEquals(1, LookupCounter.calls.get(), "same field and resolving loader in a single save");
+        } finally {
+            assertTrue(counter.reset(instrumentation, strategy));
+        }
+    }
+
+    public static class ParameterKeeper {
+        @org.springframework.beans.factory.annotation.Autowired(required = false)
+        public void setDependency(Object dependency) { }
+    }
+
+    @Test void bulkRemovalReplaysQualifierAndReadsCurrentParameterNames() throws Exception {
+        String kept = "<bean id='qualified' class='" + AnnotatedKeeper.class.getName() + "'/>"
+                + "<bean id='discovered' lazy-init='true' class='" + ParameterKeeper.class.getName() + "'/>";
+        String target = bean(Unused.class, "lazy-init='true'");
+        Path xml = save.write("names.xml", kept + target.replace("id='unused'", "id='first'")
+                + target.replace("id='unused'", "id='keep'") + target);
+        var owner = save.context(xml);
+        var factory = owner.getDefaultListableBeanFactory();
+        // This factory starts returning a target name only after the first removal.
+        factory.setParameterNameDiscoverer(new org.springframework.core.ParameterNameDiscoverer() {
+            @Override public String[] getParameterNames(java.lang.reflect.Constructor<?> constructor) { return null; }
+            @Override public String[] getParameterNames(java.lang.reflect.Method method) {
+                if (method.getDeclaringClass() != ParameterKeeper.class || !method.getName().equals("setDependency")) return null;
+                return new String[]{factory.containsBeanDefinition("first") ? "initialName" : "unused"};
+            }
+        });
+        save.write("names.xml", kept);
+        save.reload(xml, owner);
+        assertFalse(owner.containsBeanDefinition("first"), save.events.toString());
+        assertTrue(owner.containsBeanDefinition("keep"), save.events.toString());
+        assertTrue(owner.containsBeanDefinition("unused"), save.events.toString());
+        var ledger = RestartLedger.digest();
+        assertTrue(ledger.stream().anyMatch(line -> line.contains("bean keep:") && line.contains("name referenced by bean qualified")), ledger.toString());
+        assertTrue(ledger.stream().anyMatch(line -> line.contains("bean unused:") && line.contains("name referenced by bean discovered")), ledger.toString());
+    }
+
+    @Test void bulkStudySelfReferenceKeepsTheDefinition() throws Exception {
+        String self = "<bean id='self' lazy-init='true' class='" + Consumer.class.getName()
+                + "'><property name='value' ref='self'/></bean>";
+        Path xml = save.write("self.xml", self);
+        var owner = save.context(xml);
+        save.write("self.xml", "");
+        save.reload(xml, owner);
+        assertTrue(owner.containsBeanDefinition("self"));
+        assertRefusedBy("self", "self");
+    }
+
+    @Test void bulkStudyNestedReferenceInAKeptDefinitionIsVisible() throws Exception {
+        String kept = "<bean id='keeper' lazy-init='true' class='" + Consumer.class.getName()
+                + "'><property name='value'><bean class='" + Consumer.class.getName()
+                + "'><property name='value' ref='unused'/></bean></property></bean>";
+        Path xml = save.write("nested.xml", kept + bean(Unused.class, "lazy-init='true'"));
+        var owner = save.context(xml);
+        save.write("nested.xml", kept);
+        save.reload(xml, owner);
+        assertTrue(owner.containsBeanDefinition("unused"));
+        assertRefusedBy("unused", "keeper");
+    }
+
+    @Test void bulkStudyRechecksReferencesAfterAnEarlierRemovalCallback() throws Exception {
+        String kept = "<bean id='keeper' lazy-init='true' class='" + Consumer.class.getName() + "'/>";
+        String target = bean(Unused.class, "lazy-init='true'");
+        Path xml = save.write("callback.xml", kept + target.replace("id='unused'", "id='first'") + target);
+        var owner = save.context(xml);
+        var factory = owner.getDefaultListableBeanFactory();
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        factory.addBeanPostProcessor(new org.springframework.beans.factory.support.MergedBeanDefinitionPostProcessor() {
+            @Override public void postProcessMergedBeanDefinition(org.springframework.beans.factory.support.RootBeanDefinition def,
+                                                                  Class<?> type, String name) {}
+            @Override public void resetBeanDefinition(String name) {
+                if ("first".equals(name)) {
+                    factory.getBeanDefinition("keeper").getPropertyValues().add("value",
+                            new org.springframework.beans.factory.config.RuntimeBeanReference("unused"));
+                    calls.incrementAndGet();
+                }
+            }
+        });
+        save.write("callback.xml", kept);
+        save.reload(xml, owner);
+        assertFalse(owner.containsBeanDefinition("first"), save.events.toString());
+        assertEquals(1, calls.get());
+        assertTrue(owner.containsBeanDefinition("unused"));
+        assertRefusedBy("unused", "keeper");
+    }
+
+    @Test void bulkStudyReferenceInOnlyTheChildFactoryKeepsParentDefinition() throws Exception {
+        Path xml = save.write("parent.xml", bean(Unused.class, "lazy-init='true'"));
+        var parent = save.context(xml);
+        var child = new GenericApplicationContext(parent);
+        save.contexts.add(child);
+        var definition = new org.springframework.beans.factory.support.RootBeanDefinition(Consumer.class);
+        definition.setLazyInit(true);
+        definition.getPropertyValues().add("value", new org.springframework.beans.factory.config.RuntimeBeanReference("unused"));
+        child.registerBeanDefinition("childKeeper", definition);
+        child.refresh();
+        ApplicationContextHolder.register(child);
+        save.write("parent.xml", "");
+        save.reload(xml, parent);
+        assertTrue(parent.containsBeanDefinition("unused"));
+        assertRefusedBy("unused", "childKeeper");
+    }
+
+    private void assertRefusedBy(String name, String referringBean) {
+        String reason = "bean " + name + ": bean removed from XML; IllegalStateException: name referenced by bean " + referringBean + ", restart required";
+        assertTrue(RestartLedger.digest().stream().anyMatch(line -> line.contains(reason)),
+                () -> RestartLedger.digest() + " " + save.events);
     }
 
     @Test void aCreatedBeanNothingHoldsIsRemovedInEveryOwner() throws Exception {

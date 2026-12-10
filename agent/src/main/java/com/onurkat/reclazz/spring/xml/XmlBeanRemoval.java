@@ -34,6 +34,7 @@ final class XmlBeanRemoval {
     private static final ThreadLocal<Set<String>> RELEASED = ThreadLocal.withInitial(Set::of);
 
     private static void removeAll(List<SpringXmlReloader.OwnerChange> owners, int captured, List<Object> contexts, Set<String> sorted) {
+        var metadata = sorted.size() > 1 ? new XmlAliasReferences.RemovalMetadata() : null;
         for (String name : childrenFirst(owners, sorted)) {
             var entries = new ArrayList<Entry>();
             var removed = new ArrayList<Entry>();
@@ -55,9 +56,9 @@ final class XmlBeanRemoval {
                             require(!Boolean.TRUE.equals(call(related, "containsLocalBean", name)), "parent name would become visible");
                             continue;
                         }
-                        references(related, name);
+                        references(related, name, metadata);
                     }
-                    references(owner.temporary, name);
+                    references(owner.temporary, name, metadata);
                     UNDO.remove();
                     requireUnused(entry, name, true);
                     if (UNDO.get() != null) undos.put(entry, UNDO.get());
@@ -151,7 +152,7 @@ final class XmlBeanRemoval {
         return null;
     }
 
-    private static void references(Object factory, String name) throws Exception {
+    private static void references(Object factory, String name, XmlAliasReferences.RemovalMetadata metadata) throws Exception {
         require(keptAliases(factory, name) == 0, "name has aliases");
         for (String other : (String[])call(factory, "getBeanDefinitionNames")) {
             Object raw = call(factory, "getBeanDefinition", other);
@@ -159,7 +160,7 @@ final class XmlBeanRemoval {
         }
         String inner = XmlInheritedUpdates.innerExtender(factory, name);
         require(inner == null, inner);
-        XmlAliasReferences.checkRemoval(factory, name);
+        XmlAliasReferences.checkRemoval(factory, name, metadata);
     }
 
     private static void eligibleShape(Entry entry, String name) throws Exception {

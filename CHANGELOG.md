@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 ### Fixed
 
 - **The agent starts faster on large SAP Commerce projects.** A cleanup that read every compiled class of the watched extensions at startup now reads only those in packages SAP Commerce generates, about 0.5 s less on a 35-extension project.
+- **Removing many beans from one Spring XML save is much faster.** Each removed bean re-read the annotations of every class in the application; they are now read once per save. Removing 300 beans from a large SAP Commerce project took 462 s instead of 817 s, with the same beans removed or kept.
 - **Clearer, shorter reload output.** When every Spring context reports the same change, it is printed once with the number of contexts; contexts with different outcomes keep a line each. A newly generated class no longer gets a warning about inlined constants, an SAP-generated class is named as such instead of by an internal module name, and a bean whose refresh failed is no longer also reported as not found. Restart reasons and refusals stay visible. On the live replay of 40 multi-file saves the agent printed 20% fewer lines.
 - **A converter edited after a modifyPopulatorList directive was added and removed again applies without a restart.** The removed directive left its record behind, and the next change to the converter's populators asked for a restart.
 

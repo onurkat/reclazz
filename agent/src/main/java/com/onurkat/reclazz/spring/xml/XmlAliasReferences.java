@@ -37,6 +37,18 @@ final class XmlAliasReferences {
     private final Set<Class<?>> inspected = new HashSet<>();
     private final boolean visible;
     private String bean;
+    private Map<Class<?>, List<InjectionCheck>> declarations;
+    private List<InjectionCheck> recording;
+
+    /** Shared only by the scanners in one removal save. Factories resolve annotations through their own loader. */
+    static final class RemovalMetadata {
+        private final Map<ClassLoader, Map<Class<?>, List<InjectionCheck>>> loaders = new IdentityHashMap<>();
+    }
+
+    @FunctionalInterface
+    private interface InjectionCheck {
+        void apply(XmlAliasReferences scan) throws Exception;
+    }
     private XmlClassConsumers classChange;
     private boolean rawDefinitions;
     private XmlAliasRepairs repairs;
@@ -57,7 +69,14 @@ final class XmlAliasReferences {
     }
 
     static void checkRemoval(Object factory, String name) throws Exception {
+        checkRemoval(factory, name, null);
+    }
+
+    static void checkRemoval(Object factory, String name, RemovalMetadata metadata) throws Exception {
         var scan = new XmlAliasReferences(factory, name, true);
+        if (metadata != null) {
+            scan.declarations = metadata.loaders.computeIfAbsent(scan.loader, ignored -> new IdentityHashMap<>());
+        }
         // Raw definitions: a created bean whose property this save edited keeps its cached merged
         // definition, which still shows the old value. Every raw definition, abstract parents
         // included, is scanned, so an inherited reference is found in its parent.
@@ -344,8 +363,30 @@ final class XmlAliasReferences {
     private void inspect(Class<?> type) throws Exception {
         if (type == null || !inspected.add(type)) return;
         if (type.getClassLoader() == null) return;
+        if (declarations == null) {
+            inspectDeclarations(type);
+        } else {
+            List<InjectionCheck> cached = declarations.get(type);
+            if (cached == null) {
+                recording = new ArrayList<>();
+                try {
+                    inspectDeclarations(type);
+                    // Publish only the complete ordered checks of a successful first visit.
+                    declarations.put(type, List.copyOf(recording));
+                } finally {
+                    recording = null;
+                }
+            } else {
+                for (InjectionCheck check : cached) check.apply(this);
+            }
+        }
+        inspect(type.getSuperclass());
+        for (Class<?> face : type.getInterfaces()) inspect(face);
+    }
+
+    private void inspectDeclarations(Class<?> type) throws Exception {
         for (Field f : type.getDeclaredFields()) {
-            if (annotations(f, f.getName())) injectionName(f, f.getName(), false);
+            if (annotations(f, f.getName())) declaredName(f, f.getName(), false);
         }
         for (Method m : type.getDeclaredMethods()) {
             String implicit = m.getName().startsWith("set") && m.getName().length() > 3
@@ -355,16 +396,19 @@ final class XmlAliasReferences {
         }
         Constructor<?>[] constructors = type.getDeclaredConstructors();
         for (var ctor : constructors) executable(ctor, annotations(ctor, "") || constructors.length == 1);
-        inspect(type.getSuperclass());
-        for (Class<?> face : type.getInterfaces()) inspect(face);
     }
 
     private void executable(Executable method, boolean nameSensitive) throws Exception {
         for (Parameter p : method.getParameters()) {
             annotations(p, p.getName());
-            if (nameSensitive && p.isNamePresent()) injectionName(p, p.getName(), false);
+            if (nameSensitive && p.isNamePresent()) declaredName(p, p.getName(), false);
         }
         if (!nameSensitive || method.getParameterCount() == 0) return;
+        if (recording != null) recording.add(scan -> scan.discoveredParameterNames(method));
+        discoveredParameterNames(method);
+    }
+
+    private void discoveredParameterNames(Executable method) throws Exception {
         Object discoverer = call(factory, "getParameterNameDiscoverer");
         if (discoverer == null) return; // This factory cannot use discovered parameter names either.
         Class<?> kind = method instanceof Constructor ? Constructor.class : Method.class;
@@ -386,6 +430,11 @@ final class XmlAliasReferences {
         return null;
     }
 
+    private void declaredName(AnnotatedElement site, String name, boolean resource) throws Exception {
+        if (recording != null) recording.add(scan -> scan.injectionName(site, name, resource));
+        injectionName(site, name, resource);
+    }
+
     private void injectionName(AnnotatedElement site, String name, boolean resource) throws Exception {
         if (!alias.equals(name)) return;
         if (repairs == null) throw new InjectedBy("name referenced by bean " + bean, declaring(site));
@@ -396,17 +445,21 @@ final class XmlAliasReferences {
         if (element.getDeclaredAnnotations().length == 0) return false;
         boolean autowired = merged(element, ANNOTATION + "Autowired") != null;
         Annotation value = merged(element, ANNOTATION + "Value");
-        if (value != null) expression(attribute(value, "value"));
+        if (value != null) {
+            String text = attribute(value, "value");
+            if (recording != null) recording.add(scan -> scan.expression(text));
+            expression(text);
+        }
         Annotation qualifier = merged(element, ANNOTATION + "Qualifier");
-        if (qualifier != null) injectionName(element, attribute(qualifier, "value"), false);
+        if (qualifier != null) declaredName(element, attribute(qualifier, "value"), false);
         for (String namespace : List.of("javax", "jakarta")) {
             Annotation resource = merged(element, namespace + ".annotation.Resource");
             if (resource != null) {
                 String name = attribute(resource, "name");
-                injectionName(element, name.isEmpty() ? implicit : name, true);
+                declaredName(element, name.isEmpty() ? implicit : name, true);
             }
             Annotation named = merged(element, namespace + ".inject.Named");
-            if (named != null) injectionName(element, attribute(named, "value"), false);
+            if (named != null) declaredName(element, attribute(named, "value"), false);
             autowired |= merged(element, namespace + ".inject.Inject") != null;
         }
         return autowired;
