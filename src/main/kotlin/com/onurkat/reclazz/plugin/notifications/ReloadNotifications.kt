@@ -51,12 +51,14 @@ object ReloadNotifications {
             .getNotificationGroup(GROUP_ID)
             .createNotification("Reclazz", content, NotificationType.INFORMATION)
             .addAction(NotificationAction.createSimple("Show file") {
-                com.intellij.openapi.vfs.LocalFileSystem.getInstance()
-                    .refreshAndFindFileByNioFile(file)
-                    ?.let { com.intellij.openapi.fileEditor.FileEditorManager
-                        .getInstance(project).openFile(it, true) }
+                showInstalledFile(project, file)
             })
             .notify(project)
+    }
+
+    internal fun showInstalledFile(project: Project, file: java.nio.file.Path) {
+        com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshAndFindFileByNioFile(file)
+            ?.let { com.intellij.openapi.fileEditor.OpenFileDescriptor(project, it).navigate(true) }
     }
 
     fun warn(project: Project, title: String, content: String) {

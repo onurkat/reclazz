@@ -7,7 +7,6 @@ package com.onurkat.reclazz.plugin.settings
 import com.intellij.json.psi.JsonElementGenerator
 import com.intellij.json.psi.JsonObject
 import com.intellij.openapi.project.Project
-import com.intellij.json.JsonLexer
 import com.intellij.json.JsonTokenSets
 import com.intellij.json.JsonElementTypes
 import com.intellij.psi.TokenType
@@ -32,14 +31,13 @@ class JsonPsiMcpEditor(private val project: Project) : JsonMcpEditor {
         fun insert(obj: JsonObject, property: String): String {
             val end=obj.textRange.endOffset-1
             val last=obj.propertyList.lastOrNull()
-            val tail=source.substring(last?.textRange?.endOffset ?: obj.textRange.startOffset+1,end)
-            val lexer=JsonLexer();lexer.start(tail)
-            var commas=0
-            while(lexer.tokenType!=null) {
-                val type=lexer.tokenType
-                if(type==JsonElementTypes.COMMA)commas++
-                else require(type==TokenType.WHITE_SPACE || JsonTokenSets.JSON_COMMENTARIES.contains(type)) { "Ambiguous JSON object tail" }
-                lexer.advance()
+            var sibling = (last ?: obj.firstChild).nextSibling
+            var commas = 0
+            while (sibling != null && sibling.textRange.startOffset < end) {
+                val type = sibling.node.elementType
+                if (type == JsonElementTypes.COMMA) commas++
+                else require(type == TokenType.WHITE_SPACE || JsonTokenSets.JSON_COMMENTARIES.contains(type)) { "Ambiguous JSON object tail" }
+                sibling = sibling.nextSibling
             }
             require(commas<=1 && (last!=null || commas==0)) { "Ambiguous JSON object tail" }
             val comma=if(last!=null && commas==0) "," else ""

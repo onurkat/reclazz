@@ -4,7 +4,7 @@
  */
 package com.onurkat.reclazz.plugin.agent
 
-import com.intellij.openapi.application.runReadAction
+import com.onurkat.reclazz.plugin.runReadAction
 import com.intellij.openapi.diagnostic.Logger
 import com.intellij.openapi.extensions.PluginId
 import com.intellij.openapi.module.ModuleManager

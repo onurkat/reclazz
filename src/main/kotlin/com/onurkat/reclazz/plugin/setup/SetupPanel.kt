@@ -21,6 +21,7 @@ import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.components.JBTextArea
 import com.intellij.ui.components.panels.VerticalLayout
 import com.intellij.util.ui.JBFont
+import com.intellij.ui.scale.JBUIScale
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import com.onurkat.reclazz.plugin.hybris.HybrisProjectDetector
@@ -378,7 +379,7 @@ internal class SetupPanel(private val project: Project, private val wizard: Bool
                 g2.color = if (open) Colors.CARD else Colors.CARD_QUIET
                 g2.fill(shape)
                 g2.color = if (open) Colors.CARD_BORDER_OPEN else Colors.CARD_BORDER
-                g2.stroke = BasicStroke(if (open) JBUI.scale(1.5f) else 1f)
+                g2.stroke = BasicStroke(if (open) JBUIScale.scale(1.5f) else 1f)
                 g2.draw(shape)
             } finally { g2.dispose() }
         }
@@ -606,17 +607,17 @@ private class Marker(private val number: Int, private val step: EvaluatedStep, p
             when {
                 step.status is StepStatus.Done -> {
                     g2.color = Colors.SUCCESS; g2.fillOval(1, 1, d, d)
-                    g2.color = Color.WHITE; g2.stroke = BasicStroke(JBUI.scale(2f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+                    g2.color = Color.WHITE; g2.stroke = BasicStroke(JBUIScale.scale(2f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
                     val s = size / 26f
                     g2.draw(Path2D.Float().apply { moveTo(8 * s, 13.5f * s); lineTo(11.5f * s, 17 * s); lineTo(18 * s, 9.5f * s) })
                 }
                 step.status is StepStatus.Skipped -> {
-                    g2.color = Colors.CARD_BORDER; g2.stroke = BasicStroke(JBUI.scale(1.5f)); g2.drawOval(1, 1, d, d)
+                    g2.color = Colors.CARD_BORDER; g2.stroke = BasicStroke(JBUIScale.scale(1.5f)); g2.drawOval(1, 1, d, d)
                     g2.color = UIUtil.getContextHelpForeground(); g2.drawLine(size / 2 - JBUI.scale(4), size / 2, size / 2 + JBUI.scale(4), size / 2)
                 }
                 open -> { g2.color = Colors.ACCENT; g2.fillOval(1, 1, d, d); number(g2, Color.WHITE) }
                 else -> {
-                    g2.color = Colors.CARD_BORDER; g2.stroke = BasicStroke(JBUI.scale(1.5f)); g2.drawOval(1, 1, d, d)
+                    g2.color = Colors.CARD_BORDER; g2.stroke = BasicStroke(JBUIScale.scale(1.5f)); g2.drawOval(1, 1, d, d)
                     number(g2, UIUtil.getContextHelpForeground())
                 }
             }

@@ -321,10 +321,7 @@ intellijPlatform {
         // checked by reintroducing the call: the build stayed green. The
         // denylist in checkInternalApiUsage is what actually catches it.
         //
-        // DEPRECATED_API_USAGES is deliberately absent: FileSaverDescriptor's
-        // deprecated constructor is called on purpose because the replacement
-        // does not exist at 2023.3, our declared sinceBuild, and the
-        // constructor is not even deprecated there or at 2024.1.
+        // The per-build report check allows the PluginPresence warning on 252 and newer.
         failureLevel = listOf(
             org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask.FailureLevel.INVALID_PLUGIN,
             org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask.FailureLevel.COMPATIBILITY_PROBLEMS,

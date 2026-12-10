@@ -6,7 +6,6 @@ package com.onurkat.reclazz.plugin.settings
 
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ModalityState
-import com.intellij.openapi.application.runReadAction
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.DialogWrapper
 import com.onurkat.reclazz.plugin.PluginPresence

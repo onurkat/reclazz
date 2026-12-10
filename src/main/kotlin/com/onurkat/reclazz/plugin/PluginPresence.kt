@@ -12,6 +12,8 @@ internal object PluginPresence {
     fun enabledDescriptor(id: String): IdeaPluginDescriptor? {
         val loader = PluginPresence::class.java.classLoader as? PluginAwareClassLoader ?: return null
         val descriptor = loader.pluginDescriptor as? IdeaPluginDescriptor ?: return null
+        // Verifier warning since 252. The platform changed this flag from marked-for-loading
+        // to class-loader presence in 263; keep the enabled semantics of the running IDE.
         return descriptor.takeIf { it.pluginId.idString == id && it.isEnabled }
     }
 }

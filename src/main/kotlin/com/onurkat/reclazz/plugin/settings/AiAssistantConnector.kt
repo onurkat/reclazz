@@ -4,7 +4,7 @@
  */
 package com.onurkat.reclazz.plugin.settings
 
-import com.intellij.openapi.application.runReadAction
+import com.onurkat.reclazz.plugin.runReadAction
 import com.intellij.openapi.project.Project
 import com.onurkat.reclazz.plugin.PluginPresence
 import com.onurkat.reclazz.plugin.agent.AgentJarLocator

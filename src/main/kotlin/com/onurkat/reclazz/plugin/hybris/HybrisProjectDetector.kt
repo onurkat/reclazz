@@ -4,7 +4,7 @@
  */
 package com.onurkat.reclazz.plugin.hybris
 
-import com.intellij.openapi.application.runReadAction
+import com.onurkat.reclazz.plugin.runReadAction
 import com.intellij.openapi.module.ModuleManager
 import com.intellij.openapi.roots.ModuleRootManager
 import com.intellij.openapi.project.Project

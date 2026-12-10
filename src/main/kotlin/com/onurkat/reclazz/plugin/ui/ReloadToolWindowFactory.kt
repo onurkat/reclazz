@@ -34,20 +34,7 @@ class ReloadToolWindowFactory : ToolWindowFactory, DumbAware {
             com.intellij.openapi.actionSystem.ActionManager.getInstance().getAction("Reclazz.PauseReload"),
             object : AnAction("Export Log") {
                 override fun actionPerformed(e: AnActionEvent) {
-                    // Deprecated from 2025.1, and it stays. The replacement,
-                    // the non-vararg FileSaverDescriptor(String, String), was
-                    // added in 2025.2 and does not exist at 2023.3, which is
-                    // our declared sinceBuild: calling it would turn a
-                    // deprecation warning into a NoSuchMethodError on the
-                    // oldest IDE we claim to support.
-                    //
-                    // Checked rather than assumed: dropping the extension
-                    // argument here compiles to exactly the same call, because
-                    // at 2023.3 the vararg constructor is the only one there
-                    // is, and the verifier reported the same deprecation
-                    // afterwards. Revisit when sinceBuild moves past 252.
-                    @Suppress("DEPRECATION")
-                    val descriptor = FileSaverDescriptor("Export Reclazz Log", "Save reload log to file", "txt")
+                    val descriptor = logExportDescriptor()
                     val dialog = FileChooserFactory.getInstance().createSaveFileDialog(descriptor, project)
                     val result = dialog.save("reclazz-reload-log.txt") ?: return
                     try {
@@ -64,4 +51,18 @@ class ReloadToolWindowFactory : ToolWindowFactory, DumbAware {
     override fun shouldBeAvailable(project: Project): Boolean {
         return ReclazzSettings.getInstance(project).state.enabled || com.onurkat.reclazz.plugin.setup.SetupWizard.isOpen(project)
     }
+}
+
+/** 251 introduced the single-extension overload. 233 and 241 only have the varargs form. */
+internal fun logExportDescriptor(type: Class<out FileSaverDescriptor> = FileSaverDescriptor::class.java): FileSaverDescriptor {
+    val string = String::class.java
+    val title = "Export Reclazz Log"
+    val description = "Save reload log to file"
+    val single = try {
+        type.getConstructor(string, string, string)
+    } catch (_: NoSuchMethodException) {
+        return type.getConstructor(string, string, Array<String>::class.java)
+            .newInstance(title, description, arrayOf("txt"))
+    }
+    return single.newInstance(title, description, "txt")
 }
