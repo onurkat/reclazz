@@ -1,5 +1,6 @@
 package com.onurkat.reclazz.hybris.interceptor;
 
+import com.onurkat.reclazz.ui.StatusReporter;
 import de.hybris.platform.servicelayer.interceptor.*;
 import de.hybris.platform.servicelayer.interceptor.impl.*;
 import org.springframework.context.support.GenericApplicationContext;
@@ -79,8 +80,20 @@ public class InterceptorRegistrySdkProbe {
             check(retry.complete(), "failed mapping must be retryable");
             check(registry.getValidateInterceptors("Product").size() == 2, "retry duplicated mappings");
             check(registry.getValidateInterceptors("Product").contains(context.getBean("target")), "retry kept old target");
-            check(!reloader.prepareInContext(String.class.getName(), context, context.getClassLoader()).complete(),
-                    "missing mapping reported success");
+            String owner = String.class.getName();
+            List<String> warnedOwners = new ArrayList<>();
+            StatusReporter.StatusListener listener = new StatusReporter.StatusListener() {
+                @Override public void onEvent(String level, String message) { }
+                @Override public void onOwnerWarning(String name, String message) { warnedOwners.add(name); }
+            };
+            StatusReporter.addListener(listener);
+            try {
+                check(!reloader.prepareInContext(owner, context, context.getClassLoader()).complete(),
+                        "missing mapping reported success");
+                check(warnedOwners.equals(List.of(owner)), "missing mapping did not identify its owner");
+            } finally {
+                StatusReporter.removeListener(listener);
+            }
             System.out.println("PASS: real SAP registry, 3 refreshes, exact-once targets, order, unrelated mapping, missing mapping, failure rollback");
         }
     }

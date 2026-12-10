@@ -57,6 +57,7 @@ public final class ReloadVerification {
         final Receipt running;
         final boolean unique;
         Boolean success;
+        String warning;
         String detail = "No reload outcome was recorded";
         Attempt(Receipt running, boolean unique) { this.running = running; this.unique = unique; }
     }
@@ -107,10 +108,21 @@ public final class ReloadVerification {
         Batch parent = active.get();
         active.set(batch);
         Thread applyingThread = Thread.currentThread();
-        StatusReporter.StatusListener listener = (level, message) -> {
-            if (Thread.currentThread() == applyingThread && (level.equals("WARN") || level.equals("ERROR"))) {
+        StatusReporter.StatusListener listener = new StatusReporter.StatusListener() {
+            @Override public void onEvent(String level, String message) {
+                if (Thread.currentThread() != applyingThread || !(level.equals("WARN") || level.equals("ERROR"))) return;
                 if (level.equals("WARN") && message != null && message == restartEquivalentNotice.get()) return;
                 if (batch.warning == null) batch.warning = shortText(level + ": " + message);
+            }
+
+            @Override public void onOwnerWarning(String owner, String message) {
+                if (Thread.currentThread() != applyingThread) return;
+                Attempt attempt = batch.attempts.get(owner);
+                if (attempt == null) {
+                    onEvent("WARN", message);
+                } else if (attempt.warning == null) {
+                    attempt.warning = shortText("WARN: " + message);
+                }
             }
         };
         StatusReporter.addListener(listener);
@@ -133,13 +145,14 @@ public final class ReloadVerification {
             Attempt attempt = entry.getValue();
             // Eviction or another attempt must never resurrect an older receipt.
             if (latest.get(entry.getKey()) != attempt.running) continue;
+            String warning = batch.warning != null ? batch.warning : attempt.warning;
             String state, detail;
             if (failure != null || Boolean.FALSE.equals(attempt.success)) {
                 state = "failed";
                 detail = failure != null ? Failures.describe(failure) : attempt.detail;
-            } else if (!attempt.unique || attempt.success == null || batch.warning != null) {
+            } else if (!attempt.unique || attempt.success == null || warning != null) {
                 state = "unverified";
-                detail = batch.warning != null ? batch.warning : !attempt.unique
+                detail = warning != null ? warning : !attempt.unique
                         ? "Class was not uniquely loaded before the batch, or input class names were ambiguous"
                         : attempt.detail;
             } else {

@@ -340,9 +340,11 @@ these string fields:
 Only **applied** is positive evidence. It means the expected input bytes matched,
 a successful reload outcome was recorded, the class was uniquely loaded before
 the attempt, and the entire batch returned, including deferred redefinition and
-framework refresh, with no verification warning/error on the applying thread.
-A warning in any member conservatively prevents success for the other members
-too. The explicit notice that removed-method callers now get NoSuchMethodError
+framework refresh. An SAP Commerce interceptor warning that no registered Spring
+mapping was found downgrades only the receipt for the exact class identified by
+the interceptor reloader. If that class is outside the batch, the warning affects
+every receipt. Other verification warnings and errors on the applying thread
+also affect every receipt, even when their text contains a class name. The explicit notice that removed-method callers now get NoSuchMethodError
 as after a restart is informational for verification; it still appears as WARN.
 A removal that keeps a previous implementation until restart remains
 `unverified`, including in a batch that also has a restart-equivalent notice.
@@ -366,7 +368,7 @@ notes are not an exact diff of the latest source. See
 - `running`: matching bytes are being applied; no completion yet.
 - `failed`: the matching attempt reported failure or the batch threw; detail says why.
 - `unverified`: matching attempt finished without sufficient evidence: absent
-  outcome, unloaded/ambiguous class, duplicate input name, or a batch warning/error.
+  outcome, unloaded/ambiguous class, duplicate input name, or a warning/error affecting this receipt.
 - `mismatch`: the latest attempt used different bytes; an older success cannot
   certify a newer edit. Inspect observedSha256 and source.
 - `not_observed`: no retained receipt in this session. This includes eviction,

@@ -13,6 +13,7 @@ import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
@@ -45,6 +46,48 @@ class ReloadVerificationTest {
         } catch (NoSuchMethodException baseline) {
             StatusReporter.warn(message);
         } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+    }
+
+    @Test void ownerWarningsInLargeBatchLeaveCleanOwnerApplied() {
+        Map<String, byte[]> inputs = new LinkedHashMap<>();
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        inputs.put("Clean", bytes("Clean", 1));
+        for (int i = 0; i < 68; i++) {
+            String name = "Interceptor" + i;
+            inputs.put(name, bytes(name, 1));
+        }
+        inputs.keySet().forEach(name -> counts.put(name, 1));
+        ReloadVerification v = new ReloadVerification(() -> counts);
+        v.apply(inputs, Map.of(), () -> {
+            for (String name : inputs.keySet()) {
+                v.outcome(name, true, "body");
+                if (!name.equals("Clean")) StatusReporter.warnForOwner(name, "Missing mapping " + name);
+            }
+            StatusReporter.warnForOwner("Interceptor2", "Repeated warning");
+        });
+        assertEquals("applied", state(v, "Clean", inputs.get("Clean")));
+        for (int i = 0; i < 68; i++) {
+            String name = "Interceptor" + i;
+            JsonNode receipt = result(v, name, inputs.get(name));
+            assertEquals("unverified", receipt.path("status").asText());
+            assertEquals("WARN: Missing mapping " + name, receipt.path("detail").asText());
+        }
+    }
+
+    @Test void unscopedErrorAndUnknownOwnerEachDowngradeEntireBatch() {
+        Map<String, byte[]> inputs = Map.of("A", bytes("A", 1), "B", bytes("B", 1));
+        for (boolean unknownOwner : List.of(false, true)) {
+            ReloadVerification v = ledger();
+            v.apply(inputs, Map.of(), () -> {
+                inputs.keySet().forEach(name -> v.outcome(name, true, "body"));
+                StatusReporter.warnForOwner("B", "Mapping unavailable");
+                if (unknownOwner) StatusReporter.warnForOwner("external.B", "Missing mapping");
+                else StatusReporter.error("Exception mentions B");
+            });
+            for (String name : inputs.keySet()) assertEquals("unverified", state(v, name, inputs.get(name)));
+            assertEquals(unknownOwner ? "WARN: Missing mapping" : "ERROR: Exception mentions B",
+                    result(v, "A", inputs.get("A")).path("detail").asText());
+        }
     }
 
     @Test void ordinaryNullWarningStillDowngrades() {

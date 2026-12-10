@@ -116,7 +116,7 @@ public class InterceptorReloader {
                     }
                 }
             }
-            if (!matched) StatusReporter.warn("No registered Spring mapping found for interceptor: " + className);
+            if (!matched) StatusReporter.warnForOwner(className, "No registered Spring mapping found for interceptor: " + className);
             return new Refresh(changes, matched, valid);
         } catch (Exception | LinkageError e) {
             String reason = "interceptor mapping capture failed: " + Failures.describe(e);

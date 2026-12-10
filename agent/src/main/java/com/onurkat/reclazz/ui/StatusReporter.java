@@ -21,6 +21,10 @@ public class StatusReporter {
      */
     public interface StatusListener {
         void onEvent(String level, String message);
+
+        default void onOwnerWarning(String owner, String message) {
+            onEvent("WARN", message);
+        }
     }
 
     private static final String RESET = "\u001B[0m";
@@ -136,6 +140,11 @@ public class StatusReporter {
         notifyListeners("WARN", message);
     }
 
+    public static void warnForOwner(String owner, String message) {
+        log(YELLOW, "WARN", message);
+        notifyListeners("WARN", message, owner);
+    }
+
     public static void error(String message) {
         log(RED, " ERR", message);
         notifyListeners("ERROR", message);
@@ -246,9 +255,14 @@ public class StatusReporter {
     }
 
     private static void notifyListeners(String level, String message) {
+        notifyListeners(level, message, null);
+    }
+
+    private static void notifyListeners(String level, String message, String owner) {
         for (StatusListener listener : listeners) {
             try {
-                listener.onEvent(level, message);
+                if (owner == null) listener.onEvent(level, message);
+                else listener.onOwnerWarning(owner, message);
             } catch (Exception ignored) {
                 // Don't let listener errors break the agent
             }
