@@ -101,6 +101,15 @@ class ConstantChangeWarningTest {
         assertEquals(List.of("MAX_RETRIES"), names);
     }
 
+    @Test
+    void firstGeneratedDefinitionHasNoOldCallersButItsNextChangeStillWarns() {
+        ConstantChangeWarning.forget();
+        byte[] first = constantHolder("FreshDto", "serialVersionUID", 1);
+        assertTrue(ConstantChangeWarning.check("FreshDto", "FreshDto", first, false, true).isEmpty());
+        assertEquals(List.of("serialVersionUID"), ConstantChangeWarning.check("FreshDto", "FreshDto",
+                constantHolder("FreshDto", "serialVersionUID", 2), false, false));
+    }
+
     /** A class the JVM holds has a cache behind it; silence there is right. */
     @Test
     void aLoadedClassWithNoBaselineSaysNothing() {

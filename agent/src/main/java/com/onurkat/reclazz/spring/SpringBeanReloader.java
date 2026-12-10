@@ -59,7 +59,13 @@ public class SpringBeanReloader {
         var handled=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object,Boolean>());
         for(Object context:contexts)try {
             Object factory=SpringBeans.getBeanFactory(context);if(factory==null||!seen.add(factory))continue;
-            for(String name:findBeanNamesByType(context,type)) {
+            String[] names;
+            try {
+                names = findBeanNamesByType(context, type);
+            } catch (ReflectiveOperationException | RuntimeException unavailable) {
+                continue;
+            }
+            for (String name : names) {
                 Object current=factory.getClass().getMethod("getSingleton",String.class).invoke(factory,name);
                 if(current==null||handled.contains(current))continue;
                 if(!SpringProxyRecreation.annotated(type)&&!SpringProxyRecreation.pending(factory,name))continue;
@@ -121,7 +127,8 @@ public class SpringBeanReloader {
             java.util.LinkedHashSet<String> refreshedNames = new java.util.LinkedHashSet<>();
             java.util.IdentityHashMap<Object, Object> replacements = new java.util.IdentityHashMap<>();
             var nativeHandled=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object,Boolean>());
-            int totalRefreshed = 0, preservedRaw = 0, kept = 0, proxyRefused = 0;
+            int totalRefreshed = 0, kept = 0;
+            boolean allOwnersEmpty = true;
             SpringMvcSingletons mvcBefore = batchDepth > 0 ? batchMvcBefore : null;
             var seenFactories = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object, Boolean>());
             int ownerIndex = 0;
@@ -133,6 +140,7 @@ public class SpringBeanReloader {
                     String[] beanNames = (reloadedClass != null)
                             ? findBeanNamesByType(appContext, reloadedClass)
                             : findBeanNamesByClass(appContext, className);
+                    if (beanNames.length > 0) allOwnersEmpty = false;
                     for (String beanName : beanNames) {
                         Object current=localFactory.getClass().getMethod("getSingleton",String.class).invoke(localFactory,beanName);
                         if (SpringConstructorSave.consume(current)) {
@@ -144,7 +152,6 @@ public class SpringBeanReloader {
                         if (raw != null && raw.preserves(appContext, beanName,
                                 localFactory.getClass().getMethod("getSingleton", String.class).invoke(localFactory, beanName))) {
                             ReloadEffects.note("raw configuration " + beanName + " preserved");
-                            preservedRaw++;
                             continue;
                         }
                         if(keepInput==null||!SingletonKeepPolicy.forBean(localFactory,beanName,reloadedClass,keepInput).keep()
@@ -152,7 +159,6 @@ public class SpringBeanReloader {
                             var proxyTransition=SpringProxyRecreation.refresh(contexts,appContext,beanName,reloadedClass,loadedClasses,preservedSingletons);
                             if(proxyTransition.handled()) {
                                 if(proxyTransition.applied()){replacements.putAll(proxyTransition.replacements());nativeHandled.addAll(proxyTransition.replacements().values());nativeProxyReceipts.addAll(proxyTransition.receipts());totalRefreshed++;}
-                                else proxyRefused++;
                                 continue; // The native transaction owns its consumers; never run a second destructive cascade.
                             }
                         }
@@ -193,13 +199,14 @@ public class SpringBeanReloader {
                         totalRefreshed++;
                     }
                 } catch (Exception | LinkageError e) {
+                    allOwnersEmpty = false;
                     StatusReporter.error("Failed to refresh Spring bean for " + className + ": owner "
                             + ownerIndex + "/" + contexts.size() + ": " + Failures.describe(e));
                 }
             }
 
             if (totalRefreshed == 0 && kept == 0) {
-                if (preservedRaw == 0 && proxyRefused == 0) StatusReporter.info("No Spring bean found for class: " + className);
+                if (allOwnersEmpty) StatusReporter.info("No Spring bean found for class: " + className);
                 return;
             }
 
@@ -298,21 +305,17 @@ public class SpringBeanReloader {
     }
 
     /** Type match with the ACTUAL reloaded Class, classloader-exact. */
-    private String[] findBeanNamesByType(Object appContext, Class<?> targetClass) {
-        try {
-            Method nonEager = Reflect.findMethod(appContext.getClass(), "getBeanNamesForType",
-                    Class.class, boolean.class, boolean.class);
-            if (nonEager != null) {
-                String[] names = (String[]) nonEager.invoke(appContext, targetClass, true, false);
-                return names != null ? names : new String[0];
-            }
-            Method getBeanNamesForType = appContext.getClass().getMethod(
-                    "getBeanNamesForType", Class.class);
-            String[] names = (String[]) getBeanNamesForType.invoke(appContext, targetClass);
+    private String[] findBeanNamesByType(Object appContext, Class<?> targetClass) throws ReflectiveOperationException {
+        Method nonEager = Reflect.findMethod(appContext.getClass(), "getBeanNamesForType",
+                Class.class, boolean.class, boolean.class);
+        if (nonEager != null) {
+            String[] names = (String[]) nonEager.invoke(appContext, targetClass, true, false);
             return names != null ? names : new String[0];
-        } catch (Exception e) {
-            return new String[0];
         }
+        Method getBeanNamesForType = appContext.getClass().getMethod(
+                "getBeanNamesForType", Class.class);
+        String[] names = (String[]) getBeanNamesForType.invoke(appContext, targetClass);
+        return names != null ? names : new String[0];
     }
 
     private String[] findBeanNamesByClass(Object appContext, String className) throws Exception {

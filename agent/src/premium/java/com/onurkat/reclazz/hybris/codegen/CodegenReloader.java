@@ -245,7 +245,7 @@ public class CodegenReloader {
         }
 
         StatusReporter.info(kind.label() + " changed: " + fileName + " [" + ext.getName() + "]");
-        StatusReporter.info("Regenerating " + kind.codegenSubject()
+        StatusReporter.detail("Regenerating " + kind.codegenSubject()
                 + " in the background");
 
         final Path targetFile = file;

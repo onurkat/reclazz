@@ -145,6 +145,30 @@ class SpringBeanReloaderHealingTest {
         assertEquals(count, after.count);
     }
 
+    @Test
+    void failedRefreshOfMatchedBeanKeepsItsFailureWithoutReportingAbsence() {
+        class FailingService { }
+        var created = new java.util.concurrent.atomic.AtomicBoolean();
+        context.registerBean("failingService", FailingService.class, () -> {
+            if (created.getAndSet(true)) throw new IllegalStateException("synthetic refresh failure");
+            return new FailingService();
+        });
+        context.getBean("failingService");
+        var messages = new java.util.ArrayList<String>();
+        com.onurkat.reclazz.ui.StatusReporter.StatusListener listener =
+                (level, message) -> messages.add(level + " " + message);
+        com.onurkat.reclazz.ui.StatusReporter.addListener(listener);
+        try {
+            reloader.refreshBean(FailingService.class.getName(), FailingService.class);
+        } finally {
+            com.onurkat.reclazz.ui.StatusReporter.removeListener(listener);
+        }
+        assertTrue(messages.stream().anyMatch(message -> message.startsWith("ERROR Failed to refresh Spring bean")
+                && message.contains("synthetic refresh failure")), messages.toString());
+        assertFalse(messages.stream().anyMatch(message -> message.contains("No Spring bean found")),
+                messages.toString());
+    }
+
     private static final class TestPlatformContext implements PlatformContext {
         private final Object ctx;
 

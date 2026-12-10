@@ -31,7 +31,10 @@ class AgentStartGuardTest {
     }
 
     @Test
-    void anErrorDuringStartUpDoesNotEscapePremain() {
+    void anErrorDuringStartUpDoesNotEscapePremain() throws ReflectiveOperationException {
+        var running = ReclazzAgent.class.getDeclaredField("running");
+        running.setAccessible(true);
+        Assumptions.assumeFalse(running.getBoolean(null), "the agent was started earlier in this JVM");
         StatusReporter.addListener(listener);
         ReclazzAgent.startProbe = () -> {
             throw new NoClassDefFoundError("com/example/MissingFromTheJar");
@@ -40,10 +43,6 @@ class AgentStartGuardTest {
         assertDoesNotThrow(() -> ReclazzAgent.premain("", null),
                 "an Error out of premain is the JVM refusing to start the application");
 
-        // Another test in this JVM may have started the agent already, in which
-        // case the guarded start is never entered and there is nothing to see.
-        Assumptions.assumeFalse(lines.stream().anyMatch(l -> l.contains("already initialised")),
-                "the agent was started earlier in this JVM");
         assertTrue(lines.stream().anyMatch(l -> l.startsWith("ERROR")
                         && l.contains("Failed to initialize Reclazz")
                         && l.contains("MissingFromTheJar")),

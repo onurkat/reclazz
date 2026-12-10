@@ -18,16 +18,23 @@ public class ChangeEvent {
     }
 
     private final byte[] bytes;
+    private final boolean firstClassDefinition;
     private final Path path;
     private final Type type;
     private final String moduleName;
     private final String sourceRoot; // "src", "web/src", "classes", "web/classes", "resources"
 
     public ChangeEvent(Path path, Type type, String moduleName, String sourceRoot) {
-        this(path, type, moduleName, sourceRoot, null);
+        this(path, type, moduleName, sourceRoot, null, false);
     }
 
-    private ChangeEvent(Path path, Type type, String moduleName, String sourceRoot, byte[] bytes) {
+    ChangeEvent(Path path, Type type, String moduleName, String sourceRoot, boolean firstClassDefinition) {
+        this(path, type, moduleName, sourceRoot, null, firstClassDefinition);
+    }
+
+    private ChangeEvent(Path path, Type type, String moduleName, String sourceRoot,
+                        byte[] bytes, boolean firstClassDefinition) {
+        this.firstClassDefinition = firstClassDefinition;
         this.bytes = bytes == null ? null : bytes.clone();
         this.path = path;
         this.type = type;
@@ -36,9 +43,11 @@ public class ChangeEvent {
     }
 
     public ChangeEvent withBytes(byte[] bytes) {
-        return new ChangeEvent(path, type, moduleName, sourceRoot, bytes);
+        return new ChangeEvent(path, type, moduleName, sourceRoot, bytes, firstClassDefinition);
     }
     public byte[] getBytes() { return bytes == null ? null : bytes.clone(); }
+
+    public boolean isFirstClassDefinition() { return firstClassDefinition; }
 
     public Path getPath() { return path; }
     public Type getType() { return type; }

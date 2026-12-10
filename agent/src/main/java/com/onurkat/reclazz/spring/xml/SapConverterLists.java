@@ -1,7 +1,7 @@
 /* Copyright 2026 Onur Kat. SPDX-License-Identifier: Apache-2.0 */
 package com.onurkat.reclazz.spring.xml;
 
-import com.onurkat.reclazz.ui.StatusReporter;
+import java.util.function.Consumer;
 import java.lang.ref.WeakReference;
 import java.util.*;
 import static com.onurkat.reclazz.spring.xml.SapPopulatorDirectives.*;
@@ -14,7 +14,7 @@ final class SapConverterLists {
 
     private SapConverterLists() { }
 
-    record Owner(Object factory, Object parsed, BeanDefinitionDiff diff, Runnable activate) { }
+    record Owner(Object factory, Object parsed, BeanDefinitionDiff diff, Runnable activate, Consumer<String> success) { }
     record Edit(String name, Object singleton, Class<?> base, Object before, Object candidate, Set<String> refs,
                 String refusal) { }
 
@@ -316,11 +316,11 @@ final class SapConverterLists {
             for (Prepared prepared : work) { prepared.owner.activate.run(); prepared.publish(); }
             for (Prepared prepared : work) {
                 counts.merge(prepared.owner.factory, 1, Integer::sum);
-                StatusReporter.success("Spring property updated: " + prepared.edit.name + ".populators");
+                prepared.owner.success.accept("Spring property updated: " + prepared.edit.name + ".populators");
             }
             for (NewMember member : staged) {
                 counts.merge(member.owner.factory, 1, Integer::sum);
-                StatusReporter.success("Spring bean added: " + member.bean.beanName);
+                member.owner.success.accept("Spring bean added: " + member.bean.beanName);
             }
         } catch (Exception | LinkageError failure) {
             List<String> rollbackFailures = new ArrayList<>();

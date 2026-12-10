@@ -30,6 +30,15 @@ class ReloadSourceTest {
     private static final String ORDER = Path.of("/src/demo/Order.java").toString();
 
     @Test
+    void classChangeReceiptNamesGeneratedOriginAndKeepsTheClassFileSubject() {
+        Path file = Path.of("models", "ExampleModel.class");
+        assertEquals("Class file changed: ExampleModel.class [SAP-generated]",
+                ReclazzAgent.classFileChangeMessage(file, "__platform_bootstrap__"));
+        assertEquals("Class file changed: ExampleModel.class [example]",
+                ReclazzAgent.classFileChangeMessage(file, "example"));
+    }
+
+    @Test
     void aTopLevelClassIsTracedToTheFileNamedAfterIt() {
         assertEquals(ORDER, ReclazzAgent.sourceOf("demo.Order", BATCH));
     }

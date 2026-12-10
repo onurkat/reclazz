@@ -32,6 +32,27 @@ class GeneratedClassWatchTest {
     @TempDir Path tmp;
 
     @Test
+    void firstClassWriteAndReplacementOfBaselinedHolderHaveDifferentHistories() throws Exception {
+        FileWatcher watcher = new FileWatcher(new com.onurkat.reclazz.platform.NoopPlatformContext(),
+                AgentConfig.parse(null));
+        try {
+            Path holder = Files.write(tmp.resolve("Existing.class"), new byte[]{1});
+            watcher.prepopulateContentHashes(tmp);
+            Files.delete(holder);
+            Files.write(holder, new byte[]{2});
+            Path fresh = Files.write(tmp.resolve("Fresh.class"), new byte[]{3});
+            ChangeEvent existing = watcher.eventFor(new FileWatcher.PendingEvent(0, holder,
+                    ChangeEvent.Type.CREATED, "example", "classes"));
+            ChangeEvent added = watcher.eventFor(new FileWatcher.PendingEvent(0, fresh,
+                    ChangeEvent.Type.MODIFIED, "example", "classes"));
+            assertFalse(existing.withBytes(new byte[]{2}).isFirstClassDefinition());
+            assertTrue(added.withBytes(new byte[]{3}).isFirstClassDefinition());
+        } finally {
+            watcher.stopWatching();
+        }
+    }
+
+    @Test
     void autoCompileStillWatchesClassesThePlatformGenerates() throws Exception {
         Path src = Files.createDirectories(tmp.resolve("ext/src"));
         Path generated = Files.createDirectories(tmp.resolve("bootstrap/modelclasses/acme/model"));

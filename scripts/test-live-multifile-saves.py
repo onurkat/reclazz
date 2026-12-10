@@ -108,7 +108,10 @@ def beans_ack(line):
 def codegen_idle(mark):
     """Every codegen run started since mark has finished (done or failed)."""
     lines = since(mark)
-    started = sum(1 for l in lines if 'Regenerating ' in l and 'in the background' in l)
+    # A queued save belongs to the run already in flight.
+    started = sum(1 for line in lines
+                  if ('[INFO] Beans XML changed: ' in line or '[INFO] Items XML changed: ' in line)
+                  and 'ant still running' not in line)
     finished = sum(1 for l in lines if 'Codegen regen+compile done for' in l or 'Codegen regen FAILED' in l or 'Codegen output failed' in l)
     return started > 0 and finished >= started
 

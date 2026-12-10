@@ -2,7 +2,6 @@
 package com.onurkat.reclazz.spring.xml;
 
 import com.onurkat.reclazz.platform.ApplicationContextHolder;
-import com.onurkat.reclazz.ui.StatusReporter;
 import java.util.*;
 
 /**
@@ -64,7 +63,8 @@ final class XmlInheritedUpdates {
     }
 
     /** Applies the planned updates of one save; failures are returned as restart reasons by child. */
-    static int apply(List<Update> updates, com.onurkat.reclazz.platform.XmlBeanLifecycle lifecycle, BeanDefinitionDiff diff) {
+    static int apply(List<Update> updates, com.onurkat.reclazz.platform.XmlBeanLifecycle lifecycle, BeanDefinitionDiff diff,
+                     java.util.function.Consumer<String> success) {
         int applied = 0;
         Set<String> refreshed = new HashSet<>(), done = new HashSet<>();
         for (Update update : updates) {
@@ -98,7 +98,7 @@ final class XmlInheritedUpdates {
                     if (pending != null) pending.complete(SpringReflection.getExistingSingleton(update.factory(), update.child()), ok);
                 }
                 applied++;
-                StatusReporter.success("Spring property updated: " + label + " (inherited from " + update.parent() + ")");
+                success.accept("Spring property updated: " + label + " (inherited from " + update.parent() + ")");
             } catch (Exception | LinkageError failure) {
                 diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(label,
                         "inherited from " + update.parent() + ", not updated: " + SpringReflection.rootCause(failure)));

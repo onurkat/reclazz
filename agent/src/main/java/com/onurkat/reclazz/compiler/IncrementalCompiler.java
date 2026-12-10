@@ -28,6 +28,22 @@ public class IncrementalCompiler {
     private final JavaCompiler compiler;
     private MavenCompilerSnapshot maven;
     private String mavenError;
+    private java.util.function.Predicate<Path> knownClassOutput = path -> true;
+    private java.util.function.Consumer<Path> publishedClassOutput = path -> { };
+
+    public void setClassOutputHistory(java.util.function.Predicate<Path> known,
+                                      java.util.function.Consumer<Path> published) {
+        knownClassOutput = known;
+        publishedClassOutput = published;
+    }
+
+    boolean firstClassOutput(Path output) {
+        return Files.notExists(output) && !knownClassOutput.test(output);
+    }
+
+    void noteClassPublication(Path output) {
+        publishedClassOutput.accept(output);
+    }
 
     public void configureMaven(com.onurkat.reclazz.config.AgentConfig config) {
         maven = config.getMavenCompiler();
@@ -383,11 +399,13 @@ public class IncrementalCompiler {
     public static class CompileResult {
         private final boolean success;
         private final Map<String, byte[]> compiledClasses;
+        private final Set<String> firstDefinitions;
         private final List<String> errors;
         private final long compileTimeMs;
 
         private CompileResult(boolean success, Map<String, byte[]> compiledClasses,
-                              List<String> errors, long compileTimeMs) {
+                              List<String> errors, long compileTimeMs, Set<String> firstDefinitions) {
+            this.firstDefinitions = Set.copyOf(firstDefinitions);
             this.success = success;
             this.compiledClasses = compiledClasses != null ? compiledClasses : Map.of();
             this.errors = errors != null ? errors : List.of();
@@ -395,15 +413,21 @@ public class IncrementalCompiler {
         }
 
         public static CompileResult success(Map<String, byte[]> compiledClasses, long compileTimeMs) {
-            return new CompileResult(true, compiledClasses, null, compileTimeMs);
+            return success(compiledClasses, compileTimeMs, Set.of());
+        }
+
+        static CompileResult success(Map<String, byte[]> compiledClasses, long compileTimeMs,
+                                     Set<String> firstDefinitions) {
+            return new CompileResult(true, compiledClasses, null, compileTimeMs, firstDefinitions);
         }
 
         public static CompileResult failure(List<String> errors) {
-            return new CompileResult(false, null, errors, 0);
+            return new CompileResult(false, null, errors, 0, Set.of());
         }
 
         public boolean isSuccess() { return success; }
         public Map<String, byte[]> getCompiledClasses() { return compiledClasses; }
+        public Set<String> getFirstDefinitions() { return firstDefinitions; }
         public List<String> getErrors() { return errors; }
         public long getCompileTimeMs() { return compileTimeMs; }
     }

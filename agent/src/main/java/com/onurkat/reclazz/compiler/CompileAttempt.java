@@ -49,6 +49,8 @@ public final class CompileAttempt {
             modules.values().forEach(sources->sources.forEach(p->savedSources.add(p.toAbsolutePath().normalize())));
             Map<Path, byte[]> files = new LinkedHashMap<>();
             Map<String, byte[]> classes = new LinkedHashMap<>();
+            Map<Path, String> publishedClasses = new HashMap<>();
+            Set<String> firstDefinitions = new HashSet<>();
             List<Output> emitted = new ArrayList<>();
             Set<String> byproducts = new LinkedHashSet<>();
             for (var output : outputs.entrySet()) {
@@ -70,7 +72,10 @@ public final class CompileAttempt {
             var proof = compiler.byproductProofFor(byproducts);
             for (Output output : emitted) {
                 if (!output.own && proof.test(output.name, output.bytes)) continue;
-                if (output.publish) files.put(output.path, output.bytes);
+                if (output.publish) {
+                    files.put(output.path, output.bytes);
+                    publishedClasses.put(output.path, output.name);
+                }
                 classes.put(output.name, output.bytes);
             }
             Path generated = compiler.generatedDirectory();
@@ -85,14 +90,19 @@ public final class CompileAttempt {
             }
             for (var file : files.entrySet()) {
                 try {
-                    AtomicWrite.bytes(file.getKey(), file.getValue());
+                    Path path = file.getKey();
+                    String className = publishedClasses.get(path);
+                    boolean first = className != null && compiler.firstClassOutput(path);
+                    AtomicWrite.bytes(path, file.getValue());
+                    if (className != null) compiler.noteClassPublication(path);
+                    if (first) firstDefinitions.add(className);
                 } catch (IOException failure) {
                     return IncrementalCompiler.CompileResult.failure(List.of("Could not publish "
                             + file.getKey() + ": " + Failures.describe(failure)
                             + ". No reload applied; earlier output replacements may remain on disk."));
                 }
             }
-            return IncrementalCompiler.CompileResult.success(classes, System.currentTimeMillis() - started);
+            return IncrementalCompiler.CompileResult.success(classes, System.currentTimeMillis() - started, firstDefinitions);
         } catch (Exception failure) {
             return IncrementalCompiler.CompileResult.failure(List.of("Compilation exception: " + Failures.describe(failure)));
         } finally {

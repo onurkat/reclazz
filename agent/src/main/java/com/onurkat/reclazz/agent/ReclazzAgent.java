@@ -43,6 +43,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.jar.JarFile;
@@ -429,7 +430,7 @@ public class ReclazzAgent {
 
     private static synchronized void initialize(String agentArgs, PremiumModules suppliedModules, boolean premain) {
         if (running) {
-            StatusReporter.warn("Reclazz agent already initialised, skipping duplicate init.");
+            StatusReporter.detail("Reclazz agent already initialised, skipping duplicate init.");
             return;
         }
         try {
@@ -827,6 +828,8 @@ public class ReclazzAgent {
 
             // Set up file watcher
             FileWatcher watcher = new FileWatcher(platformContext, config, attached);
+            if (compilerHolder.get() != null)
+                compilerHolder.get().setClassOutputHistory(watcher::hasClassDefinition, watcher::notePublishedClass);
             watcher.onPlatformChange(modules);
             watcher.onPropertyFileFound(ReclazzAgent::baselinePropertyFile);
             watcher.onPropertySnapshots(propertySnapshots);
@@ -893,7 +896,11 @@ public class ReclazzAgent {
             resumeJavaSources = () -> sourceQueue.submitAutomatic("java-source-batch", "Compiling saved Java sources", compileSources);
             heldSourceRetry = () -> retryHeldSourcesAfterCodegen(sourceQueue, compileSources);
             var compilerLifecycle = new CompilerLifecycle(reloadQueue, watcher, compilerHolder,config,platformContext,
-                    transformContext,instrumentation::getAllLoadedClasses,p -> createCompiler(p, config),ReclazzAgent::prepareCompiler,
+                    transformContext,instrumentation::getAllLoadedClasses,p -> {
+                        IncrementalCompiler next = createCompiler(p, config);
+                        next.setClassOutputHistory(watcher::hasClassDefinition, watcher::notePublishedClass);
+                        return next;
+                    },ReclazzAgent::prepareCompiler,
                     () -> { var retry=heldSourceRetry; if(retry!=null)retry.run(); }, scopeFence);
             if (statusServer != null) statusServer.setLiveConfig(new LiveConfigController(config,platformContext,compilerLifecycle::transitionRuntime));
             final ReloadQueue repairQueue=reloadQueue;
@@ -1023,7 +1030,7 @@ public class ReclazzAgent {
                 StatusReporter.info("Reclazz agent stopped.");
             }, "Reclazz-Shutdown"));
 
-            StatusReporter.info("Press Ctrl+C or stop the server to deactivate.");
+            StatusReporter.detail("Press Ctrl+C or stop the server to deactivate.");
             if (SapStartupWatchdog.enabled(premain, isHybris, config)) {
                 ReloadQueue queue = reloadQueue;
                 SapStartupWatchdog.start(config.getStartupDumpSec(), agentWorkDir(isHybris),
@@ -1769,7 +1776,7 @@ public class ReclazzAgent {
         String displayName = displayName(className);
         String source = classFile.toString();
 
-        StatusReporter.info("Class file changed: " + classFile.getFileName() + " [" + moduleName + "]");
+        StatusReporter.info(classFileChangeMessage(classFile, moduleName));
 
         // Reading the file is its own step, with its own message. The try that
         // used to start here ran to the end of the Spring orchestration, so
@@ -1808,7 +1815,7 @@ public class ReclazzAgent {
             ReloadEffects.begin(className);
 
             Class<?> owner = findLoadedClass(className);
-            if (!nativeCohortMember(className)) chaseChangedConstants(internalName, className, bytecode);
+            if (!nativeCohortMember(className)) chaseChangedConstants(internalName, className, bytecode, event.isFirstClassDefinition());
 
             // A class the JVM has never loaded is exactly the case where the
             // stock-JDK wall does not stand: everything about it is real. If
@@ -1838,7 +1845,7 @@ public class ReclazzAgent {
                     reloadResult.isSuccess() ? kindOf(reloadResult) : reloadResult.getError(), source);
 
             if (reloadResult.isSuccess()) {
-                if (nativeCohortMember(className)) chaseChangedConstants(internalName, className, bytecode);
+                if (nativeCohortMember(className)) chaseChangedConstants(internalName, className, bytecode, event.isFirstClassDefinition());
                 deferOrComplete(new FrameworkReload(className, owner, reloadResult, bytecode, wasLoaded,
                         source, startTime, true, springOrchestrator, modules, keepInput));
             } else {
@@ -1877,6 +1884,11 @@ public class ReclazzAgent {
         } finally {
             if (recordRecovery) endReloadBatch(springOrchestrator);
         }
+    }
+
+    static String classFileChangeMessage(Path classFile, String moduleName) {
+        String origin = "__platform_bootstrap__".equals(moduleName) ? "SAP-generated" : moduleName;
+        return "Class file changed: " + classFile.getFileName() + " [" + origin + "]";
     }
 
     /** The console's name for a class: the outer class, with inner classes folded in. */
@@ -1961,9 +1973,9 @@ public class ReclazzAgent {
      * thread; this call returns before it starts looking.
      */
     private static void chaseChangedConstants(String internalName, String className,
-                                              byte[] bytecode) {
+                                              byte[] bytecode, boolean firstDefinition) {
         List<String> changed = ConstantChangeWarning.check(
-                internalName, className, bytecode, alreadyLoaded(className));
+                internalName, className, bytecode, alreadyLoaded(className), firstDefinition);
         if (changed.isEmpty()) return;
 
         PlatformContext platform = platformContext;
@@ -2101,7 +2113,7 @@ public class ReclazzAgent {
                 Runnable reload = () -> {
                     Map<String,String> refusals = compiledSaveRefusals.get();
                     recordCompiledRefusals(refusals, sources);
-                    if (!prepared.isEmpty()) applyCompiledClasses(prepared, sources, reloader, springOrchestrator, modules, refusedCount);
+                    if (!prepared.isEmpty()) applyCompiledClasses(prepared, sources, result.getFirstDefinitions(), reloader, springOrchestrator, modules, refusedCount);
                     publishRepositorySave();
                 };
                 ReloadVerification v = verification;
@@ -2372,6 +2384,7 @@ public class ReclazzAgent {
     }
 
     private static void applyCompiledClasses(Map<String, byte[]> compiledClasses, Map<String, String> sources,
+                                             Set<String> firstDefinitions,
                                              ClassReloader reloader,
                                              SpringReloadOrchestrator springOrchestrator,
                                              PremiumModules modules, int refusedCount) {
@@ -2403,7 +2416,7 @@ public class ReclazzAgent {
             try {
                 owner = findLoadedClass(className);
                 wasLoaded = owner != null;
-                if (!nativeCohortMember(className)) chaseChangedConstants(internalName, className, bytecode);
+                if (!nativeCohortMember(className)) chaseChangedConstants(internalName, className, bytecode, firstDefinitions.contains(className));
                 if (!wasLoaded) {
                     var registration = springOrchestrator.registerNewBeanClass(className, bytecode);
                     if (registration.isHandled()) {
@@ -2441,7 +2454,7 @@ public class ReclazzAgent {
                     sources.get(className));
 
             if (reloadResult.isSuccess()) {
-                if (nativeCohortMember(className)) chaseChangedConstants(internalName, className, bytecode);
+                if (nativeCohortMember(className)) chaseChangedConstants(internalName, className, bytecode, firstDefinitions.contains(className));
                 successCount++;
                 FrameworkReload work = new FrameworkReload(className, owner, reloadResult, bytecode, wasLoaded,
                         sources.get(className), startTime, compiledClasses.size() == 1, springOrchestrator, modules, keepInput);

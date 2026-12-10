@@ -15,6 +15,7 @@ import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import com.onurkat.reclazz.ui.RestartLedger;
 import com.onurkat.reclazz.util.Reflect;
@@ -305,6 +306,9 @@ public final class SpringXmlReloader {
         applyToOwners(xmlPath, changes, owningContexts, candidates);
     }
 
+    private enum Action { PROPERTY, ADD_BEAN, CONVERTER, INHERITED }
+    private record Success(Action action, String message) { }
+
     static final class OwnerChange {
         final Object temporary, context, factory;
         final String label;
@@ -314,6 +318,7 @@ public final class SpringXmlReloader {
         final java.util.Set<Object> changedMappings = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         java.util.Map<String, SapXmlEventListeners.Admission> listeners = java.util.Map.of();
         int applied;
+        final List<Success> successes = new ArrayList<>();
         SapHotFolderMappings.Prepared hotFolder;
         SpringIntegrationEndpoints.Outcome endpoints = SpringIntegrationEndpoints.Outcome.NONE;
         boolean securityHandled;
@@ -322,10 +327,34 @@ public final class SpringXmlReloader {
             this.temporary = temporary; this.context = context; this.factory = factory;
             this.label = label; this.observed = observed; this.tenantLoader = tenantLoader;
         }
+        void success(Action action, String message) {
+            if (label.isEmpty()) StatusReporter.success(message);
+            else successes.add(new Success(action, message));
+        }
+        void flushSuccesses(String context) {
+            for (Success receipt : successes) StatusReporter.success(receipt.message() + context);
+            successes.clear();
+        }
+        boolean receiptsCoverAppliedChanges() {
+            return applied == successes.size() && !securityHandled && endpoints.swapped() == 0
+                    && diff.heldRemovals.isEmpty() && diff.aliases.isEmpty()
+                    && diff.selections.isEmpty() && diff.lazyPolicies.isEmpty()
+                    && diff.removals.isEmpty() && diff.definitionEdits.isEmpty()
+                    && diff.directiveEdits.isEmpty() && diff.recreated.isEmpty();
+        }
         void activate() { if (tenantLoader != null) PlatformTenant.ensureActive(tenantLoader); }
     }
 
     private void applyToOwners(Path xmlPath, List<OwnerChange> changes, List<Object> owners, List<Object> candidates) {
+        try {
+            applyChanges(xmlPath, changes, owners, candidates);
+        } finally {
+            // Keep receipts from owners that completed if another owner threw before its summary.
+            for (OwnerChange change : changes) change.flushSuccesses(change.label);
+        }
+    }
+
+    private void applyChanges(Path xmlPath, List<OwnerChange> changes, List<Object> owners, List<Object> candidates) {
         // Integration endpoints are swapped first, before the raw baseline is captured,
         // so the generic classifier compares against the swapped definitions and sees
         // only what is left.
@@ -369,7 +398,7 @@ public final class SpringXmlReloader {
             XmlLazyPolicy.apply(changes, owners.size(), gatherCandidateContexts());
         var definitionOwners=changes.stream().map(change->new XmlDefinitionTransaction.Owner(change.context,change.factory,change.temporary,change.diff,change.observed)).toList();
         var converterOwners = changes.stream().filter(owner -> !owner.securityHandled)
-                .map(owner -> new SapConverterLists.Owner(owner.factory, owner.temporary, owner.diff, owner::activate)).toList();
+                .map(owner -> new SapConverterLists.Owner(owner.factory, owner.temporary, owner.diff, owner::activate, message -> owner.success(Action.CONVERTER, message))).toList();
         var converterCounts = SapConverterLists.apply(converterOwners, converterOwners.size() == owners.size());
         for (var owner : changes) owner.applied += converterCounts.getOrDefault(owner.factory, 0);
         var definitionCounts=XmlDefinitionTransaction.apply(definitionOwners,gatherCandidateContexts());
@@ -416,10 +445,10 @@ public final class SpringXmlReloader {
                         // setter path must not repeat this owner-local transaction.
                         change.diff.propertyChanges.removeAll(edits.stream().map(SapHotFolderMappings.Edit::change).toList());
                     }
-                    change.applied += applyProperties(change.context, change.factory, change.diff, save, change.changedMappings);
+                    change.applied += applyProperties(change, save);
                     // After the parent's definition is published: the beans extending it take the value.
                     if (!change.diff.inheritedUpdates.isEmpty())
-                        change.applied += XmlInheritedUpdates.apply(inheritedToApply(change), beanLifecycle, change.diff);
+                        change.applied += XmlInheritedUpdates.apply(inheritedToApply(change), beanLifecycle, change.diff, message -> change.success(Action.INHERITED, message));
                 }
             } finally {
                 save.settle(changes);
@@ -470,11 +499,7 @@ public final class SpringXmlReloader {
         }
         if (changes.stream().anyMatch(change -> !change.diff.aliases.isEmpty()))
             XmlAliasPublication.apply(xmlPath, changes, owners.size(), gatherCandidateContexts(), beanLifecycle);
-        for (var change : changes) {
-            if (!change.diff.hasChanges() && change.applied == 0) StatusReporter.info("Spring XML " + xmlPath.getFileName() + change.label
-                    + ", parsed OK, no live-applicable changes detected");
-            else reportWithLabel(xmlPath, change.applied, change.diff, change.label);
-        }
+        reportOwners(xmlPath, changes, owners.size());
         if (changes.size() == owners.size() && changes.stream().allMatch(change -> change.diff.unsafe.isEmpty())) {
             // Every owner now matches this file, so what earlier saves of it left for a restart is applied.
             // Only notes about what the file now declares: its beans and aliases, which every owner
@@ -558,7 +583,7 @@ public final class SpringXmlReloader {
             var listener = change.listeners.get(add.beanName);
             if (listener != null && listener.definition() == add.newBeanDefinition)
                 SapXmlEventListeners.create(add.beanName, listener, beanLifecycle);
-            else applyNewBean(change.context, change.factory, add);
+            else applyNewBean(change, add);
             if (change.observed) com.onurkat.reclazz.platform.SapProcessDefinitions.registered(xmlPath, change.context, add.beanName);
             change.applied++;
         } catch (Exception e) {
@@ -703,8 +728,11 @@ public final class SpringXmlReloader {
     }
 
     /** Owner-local resolution and lifecycle after shared raw metadata publication. */
-    private int applyProperties(Object appContext, Object liveFactory, BeanDefinitionDiff diff, PropertySave save,
-                                java.util.Set<Object> changedMappings) {
+    private int applyProperties(OwnerChange owner, PropertySave save) {
+        Object appContext = owner.context;
+        Object liveFactory = owner.factory;
+        BeanDefinitionDiff diff = owner.diff;
+        var changedMappings = owner.changedMappings;
         int applied = 0;
         // A parent this save adds was not there when the recreation was checked against the
         // parent chain; a restart would merge the bean over it.
@@ -787,7 +815,7 @@ public final class SpringXmlReloader {
             try {
                 for (var change : byBean.get(name)) {
                     try {
-                        applyPropertyChange(liveFactory, change, save);
+                        applyPropertyChange(owner, change, save);
                         Object singleton = SpringReflection.getExistingSingleton(liveFactory, change.beanName);
                         if (SapFieldSetRefresher.isMapping(singleton)) changedMappings.add(singleton);
                         applied++;
@@ -880,7 +908,50 @@ public final class SpringXmlReloader {
             diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange("OCC field mappings", failure));
     }
 
-    private void reportWithLabel(Path xmlPath, int applied, BeanDefinitionDiff diff, String ctxLabel) {
+    private record Refusal(String bean, String reason) { }
+
+    private static List<Refusal> refusals(BeanDefinitionDiff diff) {
+        return diff.unsafe.stream().map(issue -> new Refusal(issue.beanName, issue.reason)).toList();
+    }
+
+    private static <T> Map<T, Long> frequencies(List<T> entries) {
+        return entries.stream().collect(java.util.stream.Collectors.groupingBy(
+                java.util.function.Function.identity(), java.util.stream.Collectors.counting()));
+    }
+
+    private static void reportOwners(Path xmlPath, List<OwnerChange> changes, int ownerCount) {
+        if (changes.isEmpty()) return;
+        OwnerChange first = changes.get(0);
+        var expectedSuccesses = frequencies(first.successes);
+        var expectedRefusals = frequencies(refusals(first.diff));
+        boolean common = ownerCount > 1 && changes.size() == ownerCount && changes.stream().allMatch(owner ->
+                owner.receiptsCoverAppliedChanges() && frequencies(owner.successes).equals(expectedSuccesses)
+                        && owner.diff.hasChanges() == first.diff.hasChanges()
+                        && frequencies(refusals(owner.diff)).equals(expectedRefusals));
+        for (OwnerChange owner : changes) {
+            String label = common ? " [all " + ownerCount + " contexts]" : owner.label;
+            boolean showReceipt = !common || owner == first;
+            if (showReceipt) {
+                owner.flushSuccesses(label);
+                if (!owner.diff.hasChanges() && owner.applied == 0) {
+                    StatusReporter.info("Spring XML " + xmlPath.getFileName() + label
+                            + ", parsed OK, no live-applicable changes detected");
+                } else reportSummary(xmlPath, owner.applied, owner.diff, label);
+            } else {
+                owner.successes.clear();
+            }
+            for (var issue : owner.diff.unsafe) {
+                RestartLedger.note(xmlPath.getFileName().toString(), "bean " + issue.beanName + ": " + issue.reason,
+                        xmlPath.toAbsolutePath().toString());
+                if (showReceipt) {
+                    StatusReporter.warn("Restart required for" + label + ": " + issue.beanName
+                            + " (" + issue.reason + ")");
+                }
+            }
+        }
+    }
+
+    private static void reportSummary(Path xmlPath, int applied, BeanDefinitionDiff diff, String ctxLabel) {
         String fileName = xmlPath.getFileName().toString();
         StringBuilder summary = new StringBuilder()
                 .append("Spring XML ").append(fileName).append(ctxLabel).append(" reloaded: ")
@@ -890,17 +961,13 @@ public final class SpringXmlReloader {
         }
         StatusReporter.info(summary.toString());
 
-        for (BeanDefinitionDiff.UnsafeChange unsafe : diff.unsafe) {
-            RestartLedger.note(fileName, "bean " + unsafe.beanName + ": " + unsafe.reason, xmlPath.toAbsolutePath().toString());
-            StatusReporter.warn("Restart required for" + ctxLabel + ": " + unsafe.beanName
-                    + " (" + unsafe.reason + ")");
-        }
     }
 
     // ─── Property mutation ────────────────────────────────────────────────────
 
-    private void applyPropertyChange(Object liveFactory, BeanDefinitionDiff.PropertyChange change, PropertySave save)
+    private void applyPropertyChange(OwnerChange owner, BeanDefinitionDiff.PropertyChange change, PropertySave save)
             throws Exception {
+        Object liveFactory = owner.factory;
         save.requirePublished(liveFactory, change);
         Object singleton = SpringReflection.getExistingSingleton(liveFactory, change.beanName);
         if (singleton == null) {
@@ -919,7 +986,7 @@ public final class SpringXmlReloader {
         // Settle restores failed raw edits; application setter side effects
         // and native instances created during resolution are not rolled back.
         save.succeeded(liveFactory, change);
-        StatusReporter.success("Spring property updated: "
+        owner.success(Action.PROPERTY, "Spring property updated: "
                 + change.beanName + "." + change.propertyName);
     }
 
@@ -1052,8 +1119,9 @@ public final class SpringXmlReloader {
 
     // ─── New bean registration ────────────────────────────────────────────────
 
-    private void applyNewBean(Object appContext, Object liveFactory,
-                               BeanDefinitionDiff.NewBean add) throws Exception {
+    private void applyNewBean(OwnerChange owner, BeanDefinitionDiff.NewBean add) throws Exception {
+        Object appContext = owner.context;
+        Object liveFactory = owner.factory;
         SpringReflection.registerBeanDefinition(liveFactory, add.beanName, add.newBeanDefinition);
         // A template: nothing is created from it; the beans that extend it are created from both.
         if (SpringReflection.isAbstract(add.newBeanDefinition)) {
@@ -1079,7 +1147,7 @@ public final class SpringXmlReloader {
         } finally {
             pending.complete(created, created != null);
         }
-        StatusReporter.success("Spring bean added: " + add.beanName);
+        owner.success(Action.ADD_BEAN, "Spring bean added: " + add.beanName);
         // Only a created singleton that takes this type by injection holds what it got before
         // the bean existed; with none, the context already matches a restart.
         // A new SAP Commerce OCC field-set mapping: the default helper collected the mappings

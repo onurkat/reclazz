@@ -37,6 +37,19 @@ class CompileAttemptTest {
         return new IncrementalCompiler(new ClasspathResolver(context).resolve(), context);
     }
 
+    @Test void publicationDistinguishesNewOutputFromPreviouslyCompiledOrReplacedOutput() throws Exception {
+        IncrementalCompiler compiler = compiler();
+        Set<Path> history = new HashSet<>();
+        compiler.setClassOutputHistory(history::contains, history::add);
+        Path file = source("core", "src", "Limits", "public static final int VALUE = 1;");
+        Path output = module("core").resolve("classes/example/Limits.class");
+        assertEquals(Set.of("example.Limits"), compiler.compile(file, "core").getFirstDefinitions());
+        assertTrue(history.contains(output));
+        Files.delete(output);
+        assertTrue(compiler.compile(file, "core").getFirstDefinitions().isEmpty());
+        assertTrue(Files.isRegularFile(output));
+    }
+
     @Test void platformGeneratedByproductIsNotWrittenIntoExtension() throws Exception {
         Path generated = tmp.resolve("bin/platform/bootstrap/gensrc/example/Dto.java");
         Files.createDirectories(generated.getParent());

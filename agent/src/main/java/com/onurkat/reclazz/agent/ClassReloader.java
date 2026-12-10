@@ -270,7 +270,7 @@ public class ClassReloader {
      */
     private ReloadResult handleNewClass(String className, byte[] bytecode) {
         StatusReporter.info("New class detected: " + className);
-        StatusReporter.info("New classes will be available when first referenced at runtime.");
+        StatusReporter.detail("New classes will be available when first referenced at runtime.");
         // New classes don't need redefinition - they'll be loaded fresh when first used.
         // The compiled .class file is already in the correct output directory.
         return ReloadResult.success(false, false);

@@ -53,6 +53,51 @@ class SpringXmlReloaderTest {
 
     // ─── Property value mutation ──────────────────────────────────────────────
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
+    void XMLReceiptsCompareTheBeansThatChangedAcrossOwners(boolean sameChanges) throws Exception {
+        String beans = """
+                <beans xmlns="http://www.springframework.org/schema/beans">
+                  <bean id="first" class="%s"><property name="message" value="%%s"/></bean>
+                  <bean id="second" class="%s"><property name="message" value="%%s"/></bean>
+                </beans>
+                """.formatted(TestBean.class.getName(), TestBean.class.getName());
+        Path xml = writeXml("owners.xml", beans.formatted("old", "new"));
+        loadIntoLiveContext(xml);
+        liveContext.refresh();
+        try (var second = new GenericApplicationContext()) {
+            if (!sameChanges) Files.writeString(xml, beans.formatted("new", "old"));
+            var reader = new XmlBeanDefinitionReader(second);
+            reader.setValidating(false);
+            reader.loadBeanDefinitions(new FileSystemResource(xml.toFile()));
+            second.refresh();
+            com.onurkat.reclazz.platform.ApplicationContextHolder.register(second);
+
+            var messages = new java.util.ArrayList<String>();
+            com.onurkat.reclazz.ui.StatusReporter.StatusListener listener = (level, message) -> messages.add(message);
+            Files.writeString(xml, beans.formatted("new", "new"));
+            com.onurkat.reclazz.ui.StatusReporter.addListener(listener);
+            try {
+                reloader.reload(xml);
+            } finally {
+                com.onurkat.reclazz.ui.StatusReporter.removeListener(listener);
+                com.onurkat.reclazz.platform.ApplicationContextHolder.clear();
+            }
+            for (var context : List.of(liveContext, second))
+                for (String name : List.of("first", "second"))
+                    assertEquals("new", context.getBean(name, TestBean.class).getMessage());
+            var receipts = messages.stream().filter(line -> line.startsWith("Spring property updated:")).toList();
+            if (sameChanges) assertEquals(List.of("Spring property updated: first.message [all 2 contexts]"), receipts);
+            else {
+                assertEquals(2, receipts.size(), receipts.toString());
+                assertTrue(receipts.stream().anyMatch(line -> line.contains("first.message [context ")), receipts.toString());
+                assertTrue(receipts.stream().anyMatch(line -> line.contains("second.message [context ")), receipts.toString());
+            }
+            assertEquals(sameChanges ? 1 : 2, messages.stream()
+                    .filter(line -> line.contains("owners.xml") && line.contains("1 change applied")).count());
+        }
+    }
+
     @Test
     void stringPropertyChangeIsAppliedToLiveSingleton() throws Exception {
         Path xml = writeXml("beans.xml", """
@@ -173,6 +218,41 @@ class SpringXmlReloaderTest {
     }
 
     // ─── Unsafe-change rejection ──────────────────────────────────────────────
+
+    @Test
+    void mergedRestartWarningRecordsEachAffectedOwnerOnce() throws Exception {
+        String beans = "<beans xmlns=\"http://www.springframework.org/schema/beans\">"
+                + "<bean id=\"target\" class=\"%s\"><property name=\"%s\" value=\"%s\"/></bean></beans>";
+        Path xml = writeXml("refused-owners.xml", beans.formatted(TestBean.class.getName(), "message", "original"));
+        loadIntoLiveContext(xml);
+        liveContext.refresh();
+        var warnings = new java.util.ArrayList<String>();
+        com.onurkat.reclazz.ui.StatusReporter.StatusListener listener = (level, message) -> {
+            if (message.startsWith("Restart required for")) warnings.add(message);
+        };
+        try (var second = new GenericApplicationContext()) {
+            var reader = new XmlBeanDefinitionReader(second);
+            reader.setValidating(false);
+            reader.loadBeanDefinitions(new FileSystemResource(xml.toFile()));
+            second.refresh();
+            com.onurkat.reclazz.platform.ApplicationContextHolder.register(second);
+            com.onurkat.reclazz.ui.RestartLedger.clear();
+            com.onurkat.reclazz.ui.StatusReporter.addListener(listener);
+            Files.writeString(xml, beans.formatted(Collaborator.class.getName(), "name", "renamed"));
+            reloader.reload(xml);
+            assertEquals(1, warnings.size(), warnings.toString());
+            assertTrue(warnings.get(0).contains("[all 2 contexts]: target"), warnings.toString());
+            var reasons = com.onurkat.reclazz.ui.RestartLedger.digest().stream()
+                    .filter(line -> line.contains("bean target:")).toList();
+            assertEquals(1, reasons.size(), reasons.toString());
+            assertTrue(reasons.get(0).contains("2 times"), reasons.toString());
+        } finally {
+            com.onurkat.reclazz.ui.StatusReporter.removeListener(listener);
+            com.onurkat.reclazz.platform.ApplicationContextHolder.clear();
+            com.onurkat.reclazz.ui.RestartLedger.clear();
+            liveContext.close();
+        }
+    }
 
     @Test
     void classChangeIsRejectedLiveContextUntouched() throws Exception {

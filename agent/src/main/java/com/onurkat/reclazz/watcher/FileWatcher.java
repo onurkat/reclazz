@@ -166,7 +166,8 @@ public class FileWatcher {
      */
     private static final class FileState {
         /** CRC32 of the bytes last dispatched or baselined, or -1 for none. */
-        long contentHash = -1L;
+        volatile long contentHash = -1L;
+        volatile boolean compilerPublished;
         long lastClassWrite;
         volatile long heldClassHash = -1L;
         /** Source/config disk version already delivered; independent of inventory/scan sightings. */
@@ -233,6 +234,16 @@ public class FileWatcher {
         CRC32 crc = new CRC32();
         crc.update(captured.getBytes());
         state.heldClassHash = crc.getValue();
+    }
+
+    /** Also covers ordinary compiler outputs when only their Java sources are watched. */
+    public boolean hasClassDefinition(Path path) {
+        FileState state = fileStates.get(path);
+        return state != null && (state.contentHash != -1L || state.compilerPublished);
+    }
+
+    public void notePublishedClass(Path path) {
+        stateOf(path).compilerPublished = true;
     }
 
     private FileState stateOf(Path file) {
@@ -1772,6 +1783,7 @@ public class FileWatcher {
             state.contentHash = current;
         }
 
+        boolean firstClassDefinition = false;
         // Content-hash dedupe for .class files. A no-op build
         // (Hybris's ant build that rewrites identical bytecode from
         // templates) fires hundreds of ENTRY_MODIFY events for
@@ -1792,6 +1804,7 @@ public class FileWatcher {
                 if (retry || state.heldClassHash != newHash) state.heldClassHash = -1L;
                 state.lastClassWrite = mtime;
                 long prevHash = state.contentHash;
+                firstClassDefinition = prevHash == -1L && !state.compilerPublished;
                 state.contentHash = newHash;
                 long baselineMtime = state.baselineMtime;
                 state.baselineMtime = 0;
@@ -1814,7 +1827,7 @@ public class FileWatcher {
 
         return new ChangeEvent(
                 pending.path, pending.type,
-                pending.moduleName, pending.sourceRoot);
+                pending.moduleName, pending.sourceRoot, firstClassDefinition);
     }
 
     /**
