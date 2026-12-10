@@ -125,6 +125,78 @@ public class XmlBeanRemovalTest {
         }
     }
 
+    public static class FirstDefinition extends org.springframework.beans.factory.support.GenericBeanDefinition { }
+    public static class SecondDefinition extends org.springframework.beans.factory.support.GenericBeanDefinition { }
+
+    public static class ParentResolutionCounter {
+        public static final java.util.Map<Class<?>, Integer> calls = new ConcurrentHashMap<>();
+
+        @net.bytebuddy.asm.Advice.OnMethodEnter
+        public static void count(@net.bytebuddy.asm.Advice.Argument(0) Class<?> receiver,
+                                 @net.bytebuddy.asm.Advice.Argument(1) String method) {
+            if (method.equals("getParentName") && (receiver == FirstDefinition.class || receiver == SecondDefinition.class))
+                calls.merge(receiver, 1, Integer::sum);
+        }
+    }
+
+    @Test void bulkRemovalResolvesParentGetterOncePerConcreteClassAndSave() throws Exception {
+        String target = bean(Unused.class, "lazy-init='true'");
+        String remaining = target.replace("id='unused'", "id='third'") + target;
+        String initial = target.replace("id='unused'", "id='first'") + target.replace("id='unused'", "id='second'") + remaining;
+        Path xml = save.write("parents.xml", initial);
+        var owner = save.context(xml);
+        var factory = owner.getDefaultListableBeanFactory();
+        for (int i = 0; i < 8; i++) {
+            var raw = i % 2 == 0 ? new FirstDefinition() : new SecondDefinition();
+            raw.setBeanClass(Unused.class);
+            raw.setLazyInit(true);
+            factory.registerBeanDefinition("outside" + i, raw);
+        }
+        var instrumentation = net.bytebuddy.agent.ByteBuddyAgent.install();
+        var strategy = net.bytebuddy.agent.builder.AgentBuilder.RedefinitionStrategy.RETRANSFORMATION;
+        var counter = new net.bytebuddy.agent.builder.AgentBuilder.Default()
+                .disableClassFormatChanges().with(strategy)
+                .type(net.bytebuddy.matcher.ElementMatchers.is(com.onurkat.reclazz.util.Reflect.class))
+                .transform((builder, type, loader, module, domain) -> builder.visit(
+                        net.bytebuddy.asm.Advice.to(ParentResolutionCounter.class).on(net.bytebuddy.matcher.ElementMatchers.named("findMethod"))))
+                .installOn(instrumentation);
+        try {
+            ParentResolutionCounter.calls.clear();
+            for (String body : java.util.List.of(remaining, "")) {
+                save.write("parents.xml", body);
+                save.reload(xml, owner);
+                int saves = body.isEmpty() ? 2 : 1;
+                assertEquals(saves, ParentResolutionCounter.calls.get(FirstDefinition.class));
+                assertEquals(saves, ParentResolutionCounter.calls.get(SecondDefinition.class));
+                assertFalse(factory.containsBeanDefinition("first"));
+                assertEquals(!body.isEmpty(), factory.containsBeanDefinition("third"));
+            }
+        } finally {
+            assertTrue(counter.reset(instrumentation, strategy));
+        }
+    }
+
+    @Test void bulkRemovalReadsChangedParentAfterEarlierRemovalCallback() throws Exception {
+        String kept = "<bean id='keeper' lazy-init='true' class='" + Consumer.class.getName() + "'/>";
+        String target = bean(Unused.class, "lazy-init='true'");
+        Path xml = save.write("new-parent.xml", kept + target.replace("id='unused'", "id='first'") + target);
+        var owner = save.context(xml);
+        var factory = owner.getDefaultListableBeanFactory();
+        factory.addBeanPostProcessor(new org.springframework.beans.factory.support.MergedBeanDefinitionPostProcessor() {
+            @Override public void postProcessMergedBeanDefinition(org.springframework.beans.factory.support.RootBeanDefinition def,
+                                                                  Class<?> type, String name) { }
+            @Override public void resetBeanDefinition(String name) {
+                if ("first".equals(name)) factory.getBeanDefinition("keeper").setParentName("unused");
+            }
+        });
+        save.write("new-parent.xml", kept);
+        save.reload(xml, owner);
+        assertFalse(owner.containsBeanDefinition("first"), save.events.toString());
+        assertTrue(owner.containsBeanDefinition("unused"));
+        assertTrue(RestartLedger.digest().stream().anyMatch(line -> line.contains("bean unused:")
+                && line.contains("IllegalStateException: parent of keeper")), RestartLedger.digest().toString());
+    }
+
     public static class ParameterKeeper {
         @org.springframework.beans.factory.annotation.Autowired(required = false)
         public void setDependency(Object dependency) { }

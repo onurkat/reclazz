@@ -5,6 +5,7 @@ import static com.onurkat.reclazz.spring.xml.XmlAliasPublication.call;
 import static com.onurkat.reclazz.spring.xml.XmlAliasPublication.require;
 import com.onurkat.reclazz.ui.StatusReporter;
 import com.onurkat.reclazz.util.Reflect;
+import java.lang.reflect.Method;
 import java.util.*;
 
 /** Removes only unused, file-owned singleton definitions across the observed owner set. */
@@ -33,7 +34,28 @@ final class XmlBeanRemoval {
     }
     private static final ThreadLocal<Set<String>> RELEASED = ThreadLocal.withInitial(Set::of);
 
+    /** The methods are stable for each concrete class. Their return values must be read again for each removal. */
+    private static final class ParentAccess {
+        private final Map<Class<?>, Optional<Method>> definitions = new IdentityHashMap<>();
+        private final Map<Class<?>, Optional<Method>> parents = new IdentityHashMap<>();
+
+        Object definition(Object factory, String name) throws ReflectiveOperationException {
+            Method getter = definitions.computeIfAbsent(factory.getClass(), type ->
+                    Optional.ofNullable(Reflect.findMethod(type, "getBeanDefinition", String.class)))
+                    .orElseThrow(() -> new NoSuchMethodException("getBeanDefinition"));
+            return getter.invoke(factory, name);
+        }
+
+        Object parent(Object definition) throws ReflectiveOperationException {
+            Method getter = parents.computeIfAbsent(definition.getClass(), type ->
+                    Optional.ofNullable(Reflect.findMethod(type, "getParentName")))
+                    .orElseThrow(() -> new NoSuchMethodException("getParentName"));
+            return getter.invoke(definition);
+        }
+    }
+
     private static void removeAll(List<SpringXmlReloader.OwnerChange> owners, int captured, List<Object> contexts, Set<String> sorted) {
+        var parentAccess = new ParentAccess();
         var metadata = sorted.size() > 1 ? new XmlAliasReferences.RemovalMetadata() : null;
         for (String name : childrenFirst(owners, sorted)) {
             var entries = new ArrayList<Entry>();
@@ -56,9 +78,9 @@ final class XmlBeanRemoval {
                             require(!Boolean.TRUE.equals(call(related, "containsLocalBean", name)), "parent name would become visible");
                             continue;
                         }
-                        references(related, name, metadata);
+                        references(related, name, metadata, parentAccess);
                     }
-                    references(owner.temporary, name, metadata);
+                    references(owner.temporary, name, metadata, parentAccess);
                     UNDO.remove();
                     requireUnused(entry, name, true);
                     if (UNDO.get() != null) undos.put(entry, UNDO.get());
@@ -152,11 +174,12 @@ final class XmlBeanRemoval {
         return null;
     }
 
-    private static void references(Object factory, String name, XmlAliasReferences.RemovalMetadata metadata) throws Exception {
+    private static void references(Object factory, String name, XmlAliasReferences.RemovalMetadata metadata,
+                                   ParentAccess parentAccess) throws Exception {
         require(keptAliases(factory, name) == 0, "name has aliases");
         for (String other : (String[])call(factory, "getBeanDefinitionNames")) {
-            Object raw = call(factory, "getBeanDefinition", other);
-            require(!name.equals(call(raw, "getParentName")), "parent of " + other);
+            Object raw = parentAccess.definition(factory, other);
+            require(!name.equals(parentAccess.parent(raw)), "parent of " + other);
         }
         String inner = XmlInheritedUpdates.innerExtender(factory, name);
         require(inner == null, inner);
