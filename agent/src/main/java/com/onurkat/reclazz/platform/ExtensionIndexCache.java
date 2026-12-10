@@ -12,6 +12,10 @@ import java.nio.file.attribute.FileTime;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.*;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -50,6 +54,44 @@ final class ExtensionIndexCache {
             return MessageDigest.getInstance("SHA-256");
         } catch (NoSuchAlgorithmException impossible) {
             throw new AssertionError(impossible);
+        }
+    }
+
+    /** Each top-level SAP module group can be indexed and invalidated independently. */
+    Map<String, Path> indexGroups(Path root, NameReader names) {
+        if (!root.getFileSystem().supportedFileAttributeViews().contains("unix")) return null;
+        List<Path> groups = new ArrayList<>();
+        try (DirectoryStream<Path> entries = Files.newDirectoryStream(root)) {
+            if (Files.isSymbolicLink(root)) return null;
+            for (Path entry : entries) {
+                BasicFileAttributes attrs = Files.readAttributes(entry, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+                if (attrs.isSymbolicLink() || entry.getFileName().toString().equals("extensioninfo.xml")) return null;
+                if (attrs.isDirectory()) groups.add(entry);
+            }
+        } catch (IOException | RuntimeException incomplete) {
+            return null;
+        }
+        if (groups.size() < 2) return index(root, names);
+        ExecutorService workers = Executors.newFixedThreadPool(Math.min(4, groups.size()));
+        try {
+            List<Future<Map<String, Path>>> results = new ArrayList<>();
+            for (Path group : groups) results.add(workers.submit(() -> index(group, names)));
+            Map<String, Path> found = new HashMap<>();
+            boolean complete = true;
+            // Merge in directory encounter order, including the last definition of duplicate names.
+            for (Future<Map<String, Path>> result : results) {
+                Map<String, Path> part = result.get();
+                if (part == null) complete = false;
+                else found.putAll(part);
+            }
+            return complete ? found : null;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (ExecutionException unavailable) {
+            return null;
+        } finally {
+            workers.shutdownNow();
         }
     }
 

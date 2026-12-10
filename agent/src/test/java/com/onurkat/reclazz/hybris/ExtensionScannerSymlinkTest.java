@@ -123,6 +123,44 @@ class ExtensionScannerSymlinkTest {
         assertNotNull(extensions.get("otherext"),
                 "custom-dir scan must follow symlinks too");
     }
+    @Test
+    @org.junit.jupiter.api.parallel.ResourceLock(org.junit.jupiter.api.parallel.Resources.SYSTEM_PROPERTIES)
+    void groupedModuleScanPreservesExplicitThenCustomThenRequiredModulesAndRoots() throws Exception {
+        Path modules = platformHome.getParent().resolve("modules");
+        Path explicit = tmp.resolve("explicit");
+        Path transitive = modules.resolve("first/deprecated/deep");
+        Path loose = customDir.resolve("loose");
+        writeExtension(modules.resolve("second/shadow"), "active");
+        writeExtension(transitive, "dependency");
+        writeExtension(loose, "loose");
+        writeExtension(explicit, "active");
+        Files.writeString(explicit.resolve("extensioninfo.xml"), """
+                <extensioninfo><extension name="active" classprefix="Active">
+                    <requires-extension name="dependency"/><coremodule packageroot="com.example"/><webmodule/>
+                </extension></extensioninfo>
+                """);
+        Files.writeString(configDir.resolve("localextensions.xml"),
+                "<hybrisconfig><extension name='active' dir='" + explicit + "'/></hybrisconfig>");
+        Files.writeString(platformHome.resolve("build.number"), "fixture");
+        String originalHome = System.getProperty("user.home");
+        try {
+            System.setProperty("user.home", tmp.toString());
+            for (int scan = 0; scan < 2; scan++) {
+                var extensions = new ExtensionScanner(platformHome, configDir).scanExtensions();
+                assertEquals(java.util.List.of("active", "loose", "dependency"), java.util.List.copyOf(extensions.keySet()));
+                assertEquals(java.util.List.of(explicit, loose, transitive),
+                        extensions.values().stream().map(ExtensionInfo::getPath).toList());
+                assertEquals(java.util.List.of("dependency"), extensions.get("active").getRequiredExtensions());
+                assertEquals(explicit.resolve("src/com/example/constants/ActiveConstants.java"),
+                        extensions.get("active").constantsSource().orElseThrow());
+                assertTrue(extensions.get("active").hasWebModule());
+                assertFalse(extensions.get("dependency").isCustom());
+            }
+        } finally {
+            System.setProperty("user.home", originalHome);
+        }
+    }
+
     @Test void constantsSourceRequiresExplicitPrefixAndCorePackage() throws Exception {
         Path ext=customDir.resolve("example");Files.createDirectories(ext);
         Files.writeString(ext.resolve("extensioninfo.xml"),"<extensioninfo><extension name='example' classprefix='Example'><coremodule packageroot='com.example'/></extension></extensioninfo>");

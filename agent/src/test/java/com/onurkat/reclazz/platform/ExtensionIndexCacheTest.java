@@ -80,6 +80,27 @@ class ExtensionIndexCacheTest {
         assertEquals(expected, warm());
     }
 
+    @Test void moduleGroupsKeepDiscoveryOrderAndReparseOnlyTheChangedGroup() throws Exception {
+        Path root = modules();
+        for (String group : java.util.List.of("first", "second", "third", "fourth")) {
+            manifest(group + "/regular", group);
+            manifest(group + "/deep/duplicate", "duplicate");
+        }
+        var expected = cache(1, 1).index(root, Files::readString);
+        var grouped = cache(1, 1);
+        assertEquals(expected, grouped.indexGroups(root, Files::readString));
+        Path added = manifest("second/deep/new", "new");
+        java.util.Set<Path> parsed = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        var changed = grouped.indexGroups(root, file -> {
+            parsed.add(file);
+            return Files.readString(file);
+        });
+        assertEquals(added.getParent(), changed.get("new"));
+        assertEquals(expected.get("duplicate"), changed.get("duplicate"));
+        assertTrue(parsed.contains(added));
+        assertTrue(parsed.stream().allMatch(file -> file.startsWith(root.resolve("second"))));
+    }
+
     @Test void symlinkedRootsUseTheExistingLinkFollowingScan() throws Exception {
         Path original = manifest("one", "alpha").getParent();
         cache(1, 1).index(modules(), Files::readString);

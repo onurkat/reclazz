@@ -51,7 +51,7 @@ public class ExtensionScanner {
         }
     }
 
-    private DocumentBuilder newDocumentBuilder() {
+    private synchronized DocumentBuilder newDocumentBuilder() {
         try {
             return xmlFactory.newDocumentBuilder();
         } catch (Exception e) {
@@ -200,7 +200,9 @@ public class ExtensionScanner {
      */
     private void scanExtensionDirectory(Path root, Map<String, Path> index, ExtensionIndexCache cache) {
         if (cache != null) {
-            Map<String, Path> available = cache.index(root, this::extractExtensionName);
+            Map<String, Path> available = root.equals(platformHome.getParent().resolve("modules"))
+                    ? cache.indexGroups(root, this::extractExtensionName)
+                    : cache.index(root, this::extractExtensionName);
             if (available != null) {
                 index.putAll(available);
                 return;
