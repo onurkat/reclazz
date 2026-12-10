@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- **The agent starts faster on large SAP Commerce projects.** A cleanup that read every compiled class of the watched extensions at startup now reads only those in packages SAP Commerce generates, about 0.5 s less on a 35-extension project.
 - **A converter edited after a modifyPopulatorList directive was added and removed again applies without a restart.** The removed directive left its record behind, and the next change to the converter's populators asked for a restart.
 
 ## [1.16.1] - 2026-12-10

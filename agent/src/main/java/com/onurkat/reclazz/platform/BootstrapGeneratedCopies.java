@@ -7,9 +7,13 @@ package com.onurkat.reclazz.platform;
 import com.onurkat.reclazz.ui.StatusReporter;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.tree.ClassNode;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.*;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.function.Predicate;
 
 /** Proven bootstrap outputs must not shadow platform models in an extension. */
 public final class BootstrapGeneratedCopies {
@@ -44,7 +48,34 @@ public final class BootstrapGeneratedCopies {
         }
     }
 
+    @FunctionalInterface
+    interface ClassBytes {
+        byte[] read(Path file) throws IOException;
+    }
+
     public static int remove(Path platform, Collection<ExtensionInfo> extensions) {
+        return remove(platform, extensions, Files::readAllBytes);
+    }
+
+    private static Predicate<Path> generatedPackages(Path platform) {
+        Path root = platform.resolve("bootstrap/gensrc");
+        var packages = new HashMap<Path, Boolean>();
+        try {
+            Path realRoot = root.toRealPath();
+            try (var dirs = Files.find(realRoot, Integer.MAX_VALUE, (path, attrs) -> attrs.isDirectory())) {
+                dirs.forEach(path -> packages.put(realRoot.relativize(path), true));
+            }
+        } catch (IOException | UncheckedIOException | SecurityException unavailable) {
+            // The per-package lookup also covers directories a partial walk missed.
+        }
+        // The walk does not follow directory links. A generated package can resolve through one;
+        // the bytecode check still verifies the resolved source stays inside the generated tree.
+        return pkg -> packages.computeIfAbsent(pkg, key -> Files.isDirectory(root.resolve(key)));
+    }
+
+    static int remove(Path platform, Collection<ExtensionInfo> extensions, ClassBytes bytes) {
+        if (platform == null || extensions.isEmpty()) return 0;
+        Predicate<Path> generated = generatedPackages(platform);
         int removed = 0;
         for (ExtensionInfo extension : extensions) {
             Path classes = extension.getPath().resolve("classes");
@@ -54,12 +85,13 @@ public final class BootstrapGeneratedCopies {
                     for (Path file : walk.filter(p -> p.toString().endsWith(".class") && !Files.isSymbolicLink(p)
                             && Files.isRegularFile(p)).toList()) {
                         try {
-                            byte[] before = Files.readAllBytes(file);
+                            if (!generated.test(classes.relativize(file.getParent()))) continue;
+                            byte[] before = bytes.read(file);
                             ClassNode node = metadata(before);
                             if (!classes.relativize(file).equals(Path.of(node.name + ".class"))
                                     || !isPlatformGenerated(before, platform, extension.getPath())) continue;
                             // Preserve replacements observed while proving ownership.
-                            if (!java.util.Arrays.equals(before, Files.readAllBytes(file))) continue;
+                            if (!java.util.Arrays.equals(before, bytes.read(file))) continue;
                             Files.delete(file);
                             removed++;
                             StatusReporter.detail("Removed bootstrap-generated extension copy: " + file);
