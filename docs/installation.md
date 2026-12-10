@@ -37,6 +37,8 @@ Finish with [your first reload](#your-first-reload).
 
 ## Versions and requirements
 
+> **Maven Central:** 1.16.1 is on GitHub, the Gradle Plugin Portal and JetBrains Marketplace, but not yet on Maven Central, which has 1.16.0 until early January 2027. With Gradle, Maven or the Spring Boot starter, use 1.16.0 until then (the Gradle plugin downloads the agent from Maven Central), or point `agentJar` at the `reclazz-agent-1.16.1.jar` from the GitHub release.
+
 - The Java agent and MCP server target **Java 17+**. JDK 17/21 are the baseline test
   lanes; [the client matrix](client-matrix.md) records narrower OS/framework
   coverage. This is not a guarantee for every later JDK or framework version.

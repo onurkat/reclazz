@@ -17,6 +17,8 @@ Spring-native half: it tells you whether that worked and surfaces the status.
 
 ## Add it
 
+> **Maven Central:** 1.16.1 is on GitHub, the Gradle Plugin Portal and JetBrains Marketplace, but not yet on Maven Central, which has 1.16.0 until early January 2027. With Gradle, Maven or the Spring Boot starter, use 1.16.0 until then (the Gradle plugin downloads the agent from Maven Central), or point `agentJar` at the `reclazz-agent-1.16.1.jar` from the GitHub release.
+
 ```kotlin
 dependencies {
     developmentOnly("com.onurkat.reclazz:reclazz-spring-boot-starter:1.16.1")

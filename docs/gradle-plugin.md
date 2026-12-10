@@ -19,6 +19,8 @@ The plugin id is `com.onurkat.reclazz`.
 
 ## Apply it
 
+> **Maven Central:** 1.16.1 is on GitHub, the Gradle Plugin Portal and JetBrains Marketplace, but not yet on Maven Central, which has 1.16.0 until early January 2027. With Gradle, Maven or the Spring Boot starter, use 1.16.0 until then (the Gradle plugin downloads the agent from Maven Central), or point `agentJar` at the `reclazz-agent-1.16.1.jar` from the GitHub release.
+
 These examples use source version **1.16.1**. For Gradle, choose a version available in both the Gradle Plugin Portal (plugin) and Maven Central (Java agent), or use matching local builds.
 
 Apply the plugin to your existing Spring Boot project:

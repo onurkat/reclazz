@@ -5,6 +5,8 @@ For a Spring Boot development run, start with the opt-in profile below. It uses
 not an application dependency. The longer dependency-plugin alternative remains
 below. Return to [installation](installation.md) for other launch methods.
 
+> **Maven Central:** 1.16.1 is on GitHub, the Gradle Plugin Portal and JetBrains Marketplace, but not yet on Maven Central, which has 1.16.0 until early January 2027. With Gradle, Maven or the Spring Boot starter, use 1.16.0 until then (the Gradle plugin downloads the agent from Maven Central), or point `agentJar` at the `reclazz-agent-1.16.1.jar` from the GitHub release.
+
 Examples use Reclazz source version **1.16.1**. Use matching artifacts available
 in your chosen repository or [build them locally](#local-builds); the source
 version alone does not certify Maven Central availability. This recipe targets
