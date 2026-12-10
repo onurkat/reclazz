@@ -62,6 +62,56 @@ class SapValueRebinderTest {
         return owner;
     }
 
+    public static class Late {
+        @Value("${sample}") int number;
+    }
+
+    @Test void anAddedValueRetriesOnThePropertySaveAndRemovingTheMemberClearsItsNote() throws Exception {
+        var owner=new AnnotationConfigApplicationContext();
+        try (owner) {
+            var configurer=new RootBeanDefinition(PropertyPlaceholderConfigurer.class);
+            var props=new Properties();
+            props.setProperty("other","1");
+            owner.getBeanFactory().registerSingleton("hybrisProperties",props);
+            configurer.getPropertyValues().add("properties",new RuntimeBeanReference("hybrisProperties"));
+            owner.registerBeanDefinition("corePropertyPlaceholderConfigurer",configurer);
+            var bean=new Late();
+            // Its creation has completed. No injection metadata for this new field was registered at startup.
+            owner.registerBeanDefinition("late",new RootBeanDefinition(Late.class));
+            owner.getBeanFactory().registerSingleton("late",bean);
+            owner.refresh();
+            var platform=(com.onurkat.reclazz.platform.PlatformContext)java.lang.reflect.Proxy.newProxyInstance(
+                    getClass().getClassLoader(),new Class<?>[]{com.onurkat.reclazz.platform.PlatformContext.class},
+                    (p,m,a)-> switch (m.getName()) {
+                        case "getPlatformId" -> com.onurkat.reclazz.platform.PlatformContext.Platform.HYBRIS;
+                        case "getAllApplicationContexts" -> List.of(owner);
+                        default -> throw new UnsupportedOperationException(m.getName());
+                    });
+            byte[] present;
+            try(var in=Late.class.getResourceAsStream("SapValueRebinderTest$Late.class")) { present=in.readAllBytes(); }
+            var noField=new org.objectweb.asm.tree.ClassNode();
+            new org.objectweb.asm.ClassReader(present).accept(noField,0);
+            noField.fields.removeIf(f->f.name.equals("number"));
+            var writer=new org.objectweb.asm.ClassWriter(0);
+            noField.accept(writer);
+            var old=writer.toByteArray();
+            AddedInjectionPoints.refresh(platform,Late.class,new com.onurkat.reclazz.transform.KeepBaseline.Input(
+                    com.onurkat.reclazz.transform.KeepBaseline.fingerprint(old),present));
+            assertEquals(0,bean.number);
+            assertTrue(RestartLedger.reasonsFor("late.number").stream().anyMatch(s->s.contains("sample")));
+            rebinder.apply(file,List.of(owner),Map.of("sample","13"),Set.of("sample"),Set.of());
+            assertEquals(13,bean.number);
+            assertTrue(RestartLedger.reasonsFor("late.number").isEmpty());
+            rebinder.apply(file,List.of(owner),Map.of(),Set.of(),Set.of("sample"));
+            assertFalse(RestartLedger.reasonsFor("late.number").isEmpty());
+            AddedInjectionPoints.refresh(platform,Late.class,new com.onurkat.reclazz.transform.KeepBaseline.Input(
+                    com.onurkat.reclazz.transform.KeepBaseline.fingerprint(present),old));
+            assertTrue(RestartLedger.reasonsFor("late.number").isEmpty());
+        } finally {
+            for (String reason:RestartLedger.reasonsFor("late.number")) RestartLedger.resolve("late.number",reason);
+        }
+    }
+
     @Test void acceptedNativeValueConvertsTheFieldAndInvokesOnlyTheAffectedSetter() {
         try (var owner=context("corePropertyPlaceholderConfigurer")) {
             var bean=owner.getBean(Sample.class);

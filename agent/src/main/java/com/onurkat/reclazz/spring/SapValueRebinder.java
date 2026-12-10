@@ -82,21 +82,32 @@ public final class SapValueRebinder {
         }
 
         void inspect(String name, Object bean) throws Exception {
+            inspect(name,bean,false);
+            if (!proxy(bean)) return;
+            Object target=SpringProxyReferences.target(bean);
+            if (target!=null && target!=bean) inspect(name,target,true);
+        }
+
+        void inspect(String name, Object bean, boolean addedOnly) throws Exception {
             Class<?> type=bean.getClass();
             Object definition=call(factory,"getMergedBeanDefinition",name);
-            if (call(definition,"getFactoryMethodName")!=null) {
+            if (!addedOnly && call(definition,"getFactoryMethodName")!=null) {
                 Object method=call(definition,"getResolvedFactoryMethod");
                 if (method instanceof Method factoryMethod) parameters(name,bean,factoryMethod,"factory parameter");
-            } else {
+            } else if (!addedOnly) {
                 for (var constructor:type.getDeclaredConstructors()) parameters(name,bean,constructor,"constructor parameter");
             }
             for (Class<?> c=type; c!=null && c!=Object.class; c=c.getSuperclass()) {
                 for (Field field:c.getDeclaredFields()) {
+                    if (addedOnly && !AddedInjectionPoints.managed(definition,field)) continue;
+                    if (!addedOnly && proxy(bean) && AddedInjectionPoints.managed(definition,field)) continue;
                     Annotation value=field.getAnnotation(annotation);
                     if (value!=null) target(name,bean,definition,field,value,null);
                 }
                 for (Method method:c.getDeclaredMethods()) {
                     if (method.isSynthetic() || method.isBridge()) continue;
+                    if (addedOnly && !AddedInjectionPoints.managed(definition,method)) continue;
+                    if (!addedOnly && proxy(bean) && AddedInjectionPoints.managed(definition,method)) continue;
                     Annotation value=method.getAnnotation(annotation);
                     if (value!=null) target(name,bean,definition,method,value,null);
                     else if (method.getParameterCount()==1 && method.getParameters()[0].isAnnotationPresent(annotation)) {
@@ -105,6 +116,10 @@ public final class SapValueRebinder {
                     }
                 }
             }
+        }
+
+        private boolean proxy(Object bean) {
+            return Proxy.isProxyClass(bean.getClass()) || bean.getClass().getName().contains("$$");
         }
 
         void parameters(String name,Object bean,Executable executable,String reason) throws Exception {
@@ -135,7 +150,7 @@ public final class SapValueRebinder {
                 if (nativeValue == null || nativeValue.contains("${") || nativeValue.contains("#{")) {
                     hold(subject,"native Config value missing or requires expression evaluation"); return;
                 }
-                if (!Boolean.TRUE.equals(call(definition,"isExternallyManagedConfigMember",member))) {
+                if (!Boolean.TRUE.equals(call(definition,"isExternallyManagedConfigMember",member)) && !AddedInjectionPoints.managed(definition,member)) {
                     hold(subject,"member was not a Spring injection point at startup"); return;
                 }
                 if (Proxy.isProxyClass(bean.getClass()) || bean.getClass().getName().contains("$$")) {
@@ -146,6 +161,7 @@ public final class SapValueRebinder {
                     if (reason!=null) {hold(subject,reason); return;}
                     pending.remove(retry);
                     RestartLedger.resolve(subject,RETRY);
+                    RestartLedger.resolveWhere(subject, reasonText -> reasonText.startsWith("added injection point requires restart:"));
                     StatusReporter.success("SAP Commerce @Value updated: "+subject+" (key "+key+")");
                 } catch (Exception failure) {
                     pending.add(retry);
@@ -201,7 +217,7 @@ public final class SapValueRebinder {
 
     private static boolean scalar(Class<?> type) {return type.isPrimitive() || SCALARS.contains(type);}
 
-    private static boolean standardResolvers(Object factory) throws Exception {
+    static boolean standardResolvers(Object factory) throws Exception {
         Object raw=Reflect.readField(factory,"embeddedValueResolvers");
         if (!(raw instanceof Collection<?> resolvers) || resolvers.isEmpty()) return false;
         boolean nativeSource=false;

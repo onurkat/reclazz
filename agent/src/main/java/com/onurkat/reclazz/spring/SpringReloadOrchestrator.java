@@ -163,6 +163,10 @@ public class SpringReloadOrchestrator {
         addedBeanReloader.nativeHierarchy(type, admitted);
     }
 
+    public void refreshAddedInjectionPoints(Class<?> type, KeepBaseline.Input input) {
+        AddedInjectionPoints.refresh(platformContext, type, input);
+    }
+
     public void onHelperReloaded(String className, Class<?> type) {
         onHelperReloaded(className, type, false, false, false, java.util.Set.of(), null);
     }

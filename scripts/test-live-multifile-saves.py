@@ -407,11 +407,10 @@ def shape_new_value_field_and_its_key():
         '    public String getReplayLimit() { return replayLimit; }\n\n')
     props = LOCAL.read_text()
     props = props + ('' if props.endswith('\n') else '\n') + key + '=7\n'
-    # The undo removes the key, and a removed key needs a restart to know its fallback (documented). Known
-    # limit (board: value-note-after-member-removal): the @Value note for the field is not cleared when the
-    # field goes after it. Only these notes may stay after the undo.
+    # The undo removes the key, and a removed key needs a restart to know its fallback (documented); the note
+    # of the field itself is cleared when the field goes. Only the key's note may stay after the undo.
     return [(SERVICE, java, java_ack('ProbeOccErrorService')), (LOCAL, props, props_ack)], \
-        "return " + prop('reclazzProbeOccErrorService', 'replayLimit'), '7', [], [], {'undo_known': [key, 'reclazzProbeOccErrorService.replayLimit']}
+        "return " + prop('reclazzProbeOccErrorService', 'replayLimit'), '7', [], [], {'undo_known': [key]}
 
 JOB_IMPEX = EXT / 'resources/impex/replay-job.impex'
 def shape_new_job_its_bean_and_its_impex():

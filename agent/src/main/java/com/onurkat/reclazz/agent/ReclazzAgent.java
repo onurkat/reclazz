@@ -2265,6 +2265,7 @@ public class ReclazzAgent {
                 work.spring.onHelperReloaded(work.className, type, work.result.isStructuralReload(),
                         work.result.isAnnotationsChanged(), work.result.isMethodsAdded(),
                         work.result.getAddedMethodSigs(), work.result.getNewBytecode());
+                work.spring.refreshAddedInjectionPoints(type, work.keepInput);
             }
             }
             } finally { work.spring.setPreviousOperationDescriptors(null); }
