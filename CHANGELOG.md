@@ -6,15 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [1.16.1] - 2026-12-10
+
+**If you turned autoImpex on, update now.** From 1.10.0 to 1.16.0 a git checkout, stash, branch switch or folder move could import every ImpEx file in the affected folders again, including files nobody had edited. Check development data from `INSERT` rows and from types without a unique key (prices, addresses, stock levels) for duplicates, or reinitialize the development database. `REMOVE` lines were never run unless you had also set `impexAllowRemove=true`.
+
 ### Fixed
 
-- **The agent finds SAP Commerce extensions faster at startup.** On macOS and Linux it indexes the platform module groups in parallel and reuses the index of each unchanged group, which took about 2 s off the agent's startup step on a 35-extension project.
-- **With autoImpex on, an ImpEx file is imported only when you save a change to it.** A file whose bytes did not change (a touch, an IDE or git rewrite with the same content) was imported again, and a folder that came back with a git checkout, stash or move had every ImpEx in it imported, including files nobody had edited, so their rows ran against the database again. Now only a saved change imports; files that arrive with a folder, or more than three ImpEx files changing within a few seconds of each other, are listed in one warning and not imported. An import starts about three seconds after the save, so a checkout that writes its files over several seconds is seen whole first. A file whose import failed is imported again when you save it, even unchanged.
-- **Adding an injection point to an XML-declared Spring singleton updates the running object.** Existing holders see the resolved field or simple setter value. A missing dependency or unsupported assignment leaves the object intact and reports the affected member.
-- **An ImpEx saved with the items.xml that defines its type is imported.** Saved while that items.xml was being generated, or before it, its rows named a type that did not exist yet and the import failed with nothing trying it again. It now waits for the generation, or is imported once more when the generation is accepted.
-- **Removing a converter, or a service and its alias, applies without a restart.** Deleting a converter together with the populator only it used, or a default bean together with the alias that names it, asked for a restart; both now go live in either order of the beans in the file.
-- **Removing a DTO class from beans.xml is reported again.** Its generated class stayed loaded and on disk without a word; the save now says to clean the generated output and restart, as documented.
-- **A Spring XML file waiting for a class it references no longer tells you to save it again.** It is applied by itself once the class is compiled.
+- **With autoImpex on, only a saved change imports an ImpEx file.** Files that arrive with a folder from a git checkout, stash or move, or more than three ImpEx files changing within a few seconds, are listed in one warning and not imported. Saving a file without changing it no longer imports it again, except right after a failed import, so a retry still works. An import now starts about three seconds after the save.
+- **An ImpEx saved together with the items.xml that defines its type is imported.** It waits for the code generation, or is imported once more when the generation is accepted, instead of failing on a type that did not exist yet.
+- **XML-declared Spring beans get the fields and setters their class gains.** An `@Value`, `@Autowired`, `@Inject` or `@Resource` member added to the class of a bean declared in Spring XML is filled on the running object, the way a restart would fill it, instead of staying null. A value that cannot be resolved leaves the object unchanged and names the member in a restart note.
+- **Removing a converter, or a service together with its alias, applies without a restart,** in either order of the beans in the file.
+- **Removing a DTO class from beans.xml is reported again,** with the instruction to clean the generated output and restart.
+- **A Spring XML file waiting for a class it references applies itself** once the class is compiled, instead of asking you to save it again.
+- **The agent starts faster on large SAP Commerce projects.** Extension discovery is indexed in parallel and cached per module group, about 2 s less on a 35-extension project.
 
 ## [1.16.0] - 2026-12-07
 

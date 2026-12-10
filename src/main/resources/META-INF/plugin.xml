@@ -113,6 +113,17 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>1.16.1</h3>
+        <p><b>If you turned autoImpex on, update now.</b> From 1.10.0 to 1.16.0 a git checkout, stash, branch switch or folder move could import every ImpEx file in the affected folders again, including files nobody had edited. Check development data from <code>INSERT</code> rows and from types without a unique key (prices, addresses, stock levels) for duplicates, or reinitialize the development database. <code>REMOVE</code> lines were never run unless you had also set <code>impexAllowRemove=true</code>.</p>
+        <ul>
+            <li><b>With autoImpex on, only a saved change imports an ImpEx file.</b> Files that arrive with a folder from a git checkout, stash or move, or more than three ImpEx files changing within a few seconds, are listed in one warning and not imported. Saving a file without changing it no longer imports it again, except right after a failed import, so a retry still works. An import now starts about three seconds after the save.</li>
+            <li><b>An ImpEx saved together with the items.xml that defines its type is imported.</b> It waits for the code generation, or is imported once more when the generation is accepted.</li>
+            <li><b>XML-declared Spring beans get the fields and setters their class gains.</b> An <code>@Value</code>, <code>@Autowired</code>, <code>@Inject</code> or <code>@Resource</code> member added to the class of a bean declared in Spring XML is filled on the running object instead of staying null. A value that cannot be resolved leaves the object unchanged and names the member in a restart note.</li>
+            <li><b>Removing a converter, or a service together with its alias, applies without a restart,</b> in either order of the beans in the file.</li>
+            <li><b>Removing a DTO class from beans.xml is reported again,</b> with the instruction to clean the generated output and restart.</li>
+            <li><b>A Spring XML file waiting for a class it references applies itself</b> once the class is compiled.</li>
+            <li><b>The agent starts faster on large SAP Commerce projects,</b> about 2 s less on a 35-extension project.</li>
+        </ul>
         <h3>1.16.0</h3>
         <p><b>Now applies without a restart (SAP Commerce and Spring XML)</b></p>
         <ul>
