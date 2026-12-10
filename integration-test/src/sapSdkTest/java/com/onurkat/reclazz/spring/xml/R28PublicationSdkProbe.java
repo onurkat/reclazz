@@ -24,7 +24,10 @@ public class R28PublicationSdkProbe {
                 +(modify?"<property name='list' ref='converter'/>":"<property name='listPropertyDescriptor' value='populators'/>")+"<property name='add' ref='Q'/></bean></beans>";
     }
     static GenericApplicationContext context(Path file,boolean observe)throws Exception {
-        var ctx=new GenericApplicationContext();var reader=new XmlBeanDefinitionReader(ctx);reader.setValidating(false);var resource=new FileSystemResource(file);reader.loadBeanDefinitions(resource);SpringXmlResources.record(reader,resource);
+        return context(file, observe, new GenericApplicationContext());
+    }
+    static GenericApplicationContext context(Path file, boolean observe, GenericApplicationContext ctx) throws Exception {
+        var reader=new XmlBeanDefinitionReader(ctx);reader.setValidating(false);var resource=new FileSystemResource(file);reader.loadBeanDefinitions(resource);SpringXmlResources.record(reader,resource);
         var merge=new ListMergeDirectiveBeanPostProcessor();merge.setBeanFactory(ctx.getBeanFactory());if((Object)merge instanceof org.springframework.beans.factory.InitializingBean callback)callback.afterPropertiesSet();
         var modify=new ModifyPopulatorListBeanPostProcessor();modify.setBeanFactory(ctx.getBeanFactory());try{modify.getClass().getMethod("initialize").invoke(modify);}catch(NoSuchMethodException absent){}
         ctx.getBeanFactory().addBeanPostProcessor(merge);ctx.getBeanFactory().addBeanPostProcessor(modify);ctx.refresh();if(observe)ApplicationContextHolder.register(ctx);return ctx;

@@ -12,6 +12,18 @@ public final class SapDirectiveHistory {
     record Target(String name, boolean direct) { }
     private static final Map<Object, Map<Target, History>> factories = new WeakHashMap<>();
     private static final Map<Object, String> modifyNames = new WeakHashMap<>();
+    private record Addition(Object factory, String name) { }
+    private static final ThreadLocal<Addition> liveAddition = new ThreadLocal<>();
+
+    static AutoCloseable adding(Object factory, String name) {
+        Addition previous = liveAddition.get();
+        liveAddition.set(new Addition(factory, name));
+        return () -> {
+            if (previous == null) liveAddition.remove();
+            else liveAddition.set(previous);
+        };
+    }
+
     private record Pending(History history, String name, List<?> list) { }
     static final class History {
         final WeakReference<Object> owner;
@@ -19,6 +31,7 @@ public final class SapDirectiveHistory {
         final List<String> order = new ArrayList<>();
         List<WeakReference<Object>> base;
         List<WeakReference<Object>> last;
+        boolean startup;
         boolean incomplete;
         boolean invalid;
         History(Object owner, String kind, List<?> list) {
@@ -83,19 +96,25 @@ public final class SapDirectiveHistory {
 
     private static Pending begin(Object factory, Object owner, Target target, String kind, String name, List<?> list) {
         if (factory == null || owner == null || list.getClass() != ArrayList.class) return null;
-        History record;
-        synchronized (SapDirectiveHistory.class) {
-            record = factories.computeIfAbsent(factory, ignored -> new HashMap<>())
-                    .computeIfAbsent(target, ignored -> new History(owner, kind, list));
-        }
-        synchronized (record) {
-            if (record.incomplete || record.owner.get() != owner || !record.kind.equals(kind)
-                    || record.order.contains(name) || !record.matches(list)) {
-                record.invalid = true;
-                return null;
+        Addition addition = liveAddition.get();
+        boolean startup = addition == null || addition.factory() != factory || !Objects.equals(name, addition.name());
+        while (true) {
+            History record;
+            synchronized (SapDirectiveHistory.class) {
+                record = factories.computeIfAbsent(factory, ignored -> new HashMap<>())
+                        .computeIfAbsent(target, ignored -> new History(owner, kind, list));
             }
-            record.incomplete = true;
-            return new Pending(record, name, list);
+            synchronized (record) {
+                if (get(factory, target) != record) continue;
+                if (startup) record.startup = true;
+                if (record.incomplete || record.owner.get() != owner || !record.kind.equals(kind)
+                        || record.order.contains(name) || !record.matches(list)) {
+                    record.invalid = true;
+                    return null;
+                }
+                record.incomplete = true;
+                return new Pending(record, name, list);
+            }
         }
     }
 
@@ -115,6 +134,50 @@ public final class SapDirectiveHistory {
     static synchronized History get(Object factory, Target target) {
         Map<Target, History> records = factories.get(factory);
         return records == null ? null : records.get(target);
+    }
+
+    /** Optional cleanup. An uncertain target keeps its capture and the next edit's restart guard. */
+    record Removal(Object factory, Target target, History history, String name) {
+        void committed() {
+            try {
+                Object owner = SpringReflection.getExistingSingleton(factory, target.name());
+                if (owner == null || owner != history.owner.get()) return;
+                List<?> live = populators(owner);
+                Object definition = call(factory, "getMergedBeanDefinition", target.name());
+                Object raw = rawValue(definition, "populators");
+                if (!(raw instanceof List<?> declared) || declared.size() != live.size()) return;
+                for (int i = 0; i < declared.size(); i++) {
+                    Object ref = declared.get(i);
+                    if (!localReference(ref)) return;
+                    String bean = (String) call(factory, "canonicalName", call(ref, "getBeanName"));
+                    Object item = SpringReflection.getExistingSingleton(factory, bean);
+                    if (item == null || item != live.get(i)) return;
+                }
+                synchronized (history) {
+                    if (history.startup || history.invalid || history.incomplete || !history.order.equals(List.of(name))) return;
+                    synchronized (SapDirectiveHistory.class) {
+                        var records = factories.get(factory);
+                        if (records != null) records.remove(target, history);
+                    }
+                }
+            } catch (Exception | LinkageError unavailable) {
+                // A missing declaration or an unavailable singleton leaves the guard in place.
+            }
+        }
+    }
+
+    static Removal removal(Object factory, String name, Object definition, Object directive, List<?> before) {
+        try {
+            Target target = SapSharedDirectives.target(factory, definition, directive);
+            if (target.direct()) return null;
+            History history = get(factory, target);
+            if (history != null) synchronized (history) {
+                if (!history.startup && history.matches(before)) return new Removal(factory, target, history, name);
+            }
+        } catch (Exception | LinkageError unavailable) {
+            // Removal of the directive itself retains its existing eligibility checks.
+        }
+        return null;
     }
 
     static void publishedBase(History history, List<?> base, List<?> live) {

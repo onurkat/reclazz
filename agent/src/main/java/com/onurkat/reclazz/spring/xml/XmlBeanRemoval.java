@@ -76,6 +76,7 @@ final class XmlBeanRemoval {
                                 "definition remained registered");
                     });
                 }
+                undone.forEach(SapPopulatorDirectives.Undo::committed);
                 owners.forEach(o -> o.applied++);
                 StatusReporter.info(undos.isEmpty() ? "Spring XML removed unused singleton '" + name + "'"
                         : "Spring XML removed list directive '" + name + "' and took its addition out of the list");

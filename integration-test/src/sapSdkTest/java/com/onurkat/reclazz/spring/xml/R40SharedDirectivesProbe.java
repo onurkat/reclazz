@@ -9,6 +9,9 @@ import de.hybris.platform.spring.config.ListMergeDirective;
 import java.lang.instrument.Instrumentation;
 import java.nio.file.*;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.context.support.GenericApplicationContext;
 import static com.onurkat.reclazz.spring.xml.R28PublicationSdkProbe.*;
 
 public final class R40SharedDirectivesProbe {
@@ -124,9 +127,94 @@ public final class R40SharedDirectivesProbe {
         } finally { ApplicationContextHolder.clear(); RestartLedger.clear(); }
     }
 
+    private static void save(Path path, GenericApplicationContext ctx,
+                             String xml) throws Exception {
+        Files.writeString(path, xml);
+        RestartLedger.clear();
+        reloader(ctx).reloadLoaded(path);
+    }
+
+    private enum UndoCase { LIVE, STARTUP, CHANGED_BEFORE_ADD, CHANGED_BEFORE_UNDO }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void directiveUndo(Path root, UndoCase mode) throws Exception {
+        Files.createDirectories(root);
+        Path file = root.resolve("converter.xml");
+        String plain = converterXml(true, 0, -1, "B");
+        String withDirective = converterXml(true, 1, -1, "B");
+        boolean startup = mode == UndoCase.STARTUP;
+        boolean external = mode == UndoCase.CHANGED_BEFORE_ADD || mode == UndoCase.CHANGED_BEFORE_UNDO;
+        Files.writeString(file, startup ? withDirective : plain);
+        try (var ctx = context(file, true)) {
+            var converter = (AbstractPopulatingConverter) ctx.getBean("converter");
+            if (mode == UndoCase.CHANGED_BEFORE_ADD) converter.getPopulators().add(ctx.getBean("X"));
+            if (!startup) save(file, ctx, withDirective);
+            String applied = mode == UndoCase.CHANGED_BEFORE_ADD ? "AXB" : "AB";
+            check(output(ctx).equals(applied), "native directive appended B: " + output(ctx));
+            if (mode == UndoCase.CHANGED_BEFORE_UNDO) {
+                converter.getPopulators().add(ctx.getBean("X"));
+            }
+            save(file, ctx, plain);
+            check(!ctx.containsBeanDefinition("d0"), "directive removed: " + RestartLedger.digest());
+            String restored = external ? "AX" : "A";
+            check(output(ctx).equals(restored), "undo preserves unrelated elements");
+            save(file, ctx, plain.replace("<ref bean='A'/>", "<ref bean='C'/>"));
+            if (startup || external) {
+                check(output(ctx).equals(restored), "refused edit preserves converter");
+                check(RestartLedger.digest().stream().anyMatch(note -> note.contains("captured directives are missing")),
+                        "missing directive named: " + RestartLedger.digest());
+            } else {
+                check(output(ctx).equals("C") && RestartLedger.size() == 0,
+                        "converter edit after live add and undo: " + output(ctx) + " " + RestartLedger.digest());
+            }
+        } finally { ApplicationContextHolder.clear(); RestartLedger.clear(); }
+    }
+
+    private static class RemovalFactory extends DefaultListableBeanFactory {
+        final AtomicInteger removals;
+        RemovalFactory(AtomicInteger removals) { this.removals = removals; }
+        @Override public void removeBeanDefinition(String name) {
+            if (name.equals("d0") && removals.incrementAndGet() == 2) {
+                throw new IllegalStateException("injected second-owner removal failure");
+            }
+            super.removeBeanDefinition(name);
+        }
+    }
+
+    private static void failedRemoval(Path root) throws Exception {
+        Files.createDirectories(root);
+        Path file = root.resolve("converter.xml");
+        String plain = converterXml(true, 0, -1, "B");
+        String withDirective = converterXml(true, 1, -1, "B");
+        Files.writeString(file, plain);
+        var calls = new AtomicInteger();
+        var key = new SapDirectiveHistory.Target("converter", false);
+        try (var first = context(file, true, new GenericApplicationContext(new RemovalFactory(calls)));
+             var second = context(file, true, new GenericApplicationContext(new RemovalFactory(calls)))) {
+            save(file, first, withDirective);
+            var a = SapDirectiveHistory.get(first.getBeanFactory(), key);
+            var b = SapDirectiveHistory.get(second.getBeanFactory(), key);
+            check(a != null && b != null && output(first).equals("AB") && output(second).equals("AB"),
+                    "both owners captured the live directive");
+            save(file, first, plain);
+            check(calls.get() == 2 && RestartLedger.digest().stream().anyMatch(s -> s.contains("second-owner removal failure")),
+                    "second owner refused removal: " + RestartLedger.digest());
+            check(first.containsBeanDefinition("d0") && second.containsBeanDefinition("d0")
+                    && output(first).equals("AB") && output(second).equals("AB"), "both owners restored");
+            check(a == SapDirectiveHistory.get(first.getBeanFactory(), key)
+                    && b == SapDirectiveHistory.get(second.getBeanFactory(), key), "original captures survive rollback");
+            save(file, first, withDirective.replace("<ref bean='A'/>", "<ref bean='C'/>"));
+            check(output(first).equals("AB") && output(second).equals("AB") && RestartLedger.digest().stream().anyMatch(note -> note.contains("directive does not belong")),
+                    "edit following rollback retains the baseline refusal: " + RestartLedger.digest());
+        } finally { ApplicationContextHolder.clear(); RestartLedger.clear(); }
+    }
+
     public static void main(String[] args) throws Exception {
         boolean late = args[1].equals("late");
-        if (args.length > 2 && args[2].equals("converter-replay")) {
+        if (args.length > 2 && args[2].equals("directive-undo")) {
+            failedRemoval(Path.of(args[0]).resolve("rollback"));
+            for (UndoCase mode : UndoCase.values()) directiveUndo(Path.of(args[0]).resolve(mode.name()), mode);
+        } else if (args.length > 2 && args[2].equals("converter-replay")) {
             for (boolean modify : List.of(false, true)) for (int count : List.of(1, 2))
                 converterEdit(Path.of(args[0]).resolve(modify+"-"+count), modify, count, late);
         } else {

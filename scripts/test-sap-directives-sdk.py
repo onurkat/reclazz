@@ -9,7 +9,7 @@ import tempfile
 parser = argparse.ArgumentParser()
 parser.add_argument('hybris_home', type=Path)
 parser.add_argument('--disable-guard', action='store_true', help='negative control: restart assertions must fail')
-parser.add_argument('--scenario', choices=['all', 'existing', 'modify-target', 'merge', 'boundaries', 'shared-order', 'publish-no-empty', 'snapshot-mutation', 'shared-replay', 'converter-list', 'converter-replay', 'oracle'], default='all')
+parser.add_argument('--scenario', choices=['all', 'existing', 'modify-target', 'merge', 'boundaries', 'shared-order', 'publish-no-empty', 'snapshot-mutation', 'shared-replay', 'converter-list', 'converter-replay', 'directive-undo', 'oracle'], default='all')
 parser.add_argument('--update-oracle-baseline', action='store_true', help='rewrite the SAP restart oracle baseline')
 args = parser.parse_args()
 repo = Path(__file__).resolve().parents[1]
@@ -36,7 +36,7 @@ def run(command):
 with tempfile.TemporaryDirectory(prefix='reclazz-directives-sdk-') as temporary:
     out = Path(temporary)
     sources = [str(source), str(source.with_name("R28DirectiveSdkProbe.java")), str(source.with_name("R28PublicationSdkProbe.java"))]
-    if args.scenario in ('shared-replay', 'converter-replay', 'oracle', 'all'):
+    if args.scenario in ('shared-replay', 'converter-replay', 'directive-undo', 'oracle', 'all'):
         # The packaged transformer uses the agent's relocated ASM, as in a live SAP JVM.
         properties = (repo / 'gradle.properties').read_text().splitlines()
         version = next(line.partition('=')[2].strip() for line in properties if line.startswith('pluginVersion='))
@@ -78,13 +78,14 @@ with tempfile.TemporaryDirectory(prefix='reclazz-directives-sdk-') as temporary:
              *(['update'] if args.update_oracle_baseline else [])])
         if args.scenario == 'oracle':
             scenarios = []
-    if args.scenario in ('shared-replay', 'converter-replay'):
+    if args.scenario in ('shared-replay', 'converter-replay', 'directive-undo'):
         probe = 'com.onurkat.reclazz.spring.xml.R40SharedDirectivesProbe'
         manifest = out / 'MANIFEST.MF'
         manifest.write_text('Premain-Class: ' + probe + '\n')
         observer = out / 'observer.jar'
         run(['jar', 'cfm', str(observer), str(manifest), '-C', str(out), probe.replace('.', '/') + '.class'])
-        run(java + [probe, str(out / 'late'), 'late', args.scenario])
+        if args.scenario != 'directive-undo':
+            run(java + [probe, str(out / 'late'), 'late', args.scenario])
         run([java[0], '-javaagent:' + str(observer), *java[1:], probe, str(out / 'startup'), 'startup', args.scenario])
         scenarios = []
     for scenario in scenarios:

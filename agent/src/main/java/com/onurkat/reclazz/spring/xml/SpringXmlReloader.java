@@ -1063,7 +1063,7 @@ public final class SpringXmlReloader {
         Runnable directive = null;
         var pending = beanLifecycle.before(appContext, add.beanName, null);
         Object created = null;
-        try {
+        try (var addition = SapDirectiveHistory.adding(liveFactory, add.beanName)) {
             // A new SAP Commerce list merge directive must be indexed before it is created.
             if (SapListMergeDirectives.isNew(liveFactory, add.beanName))
                 directive = SapListMergeDirectives.prepareNew(liveFactory, add.beanName);

@@ -73,9 +73,10 @@ final class SapPopulatorDirectives {
     }
 
     /** Takes a removed directive's addition back out of its list; restore puts the list back. */
-    record Undo(TargetSnapshot snapshot, List<Object> desired) {
+    record Undo(TargetSnapshot snapshot, List<Object> desired, SapDirectiveHistory.Removal capture) {
         void apply() throws Exception { snapshot.verify(); snapshot.publish(desired); }
         void restore() throws Exception { snapshot.restore(); }
+        void committed() { if (capture != null) capture.committed(); }
     }
 
     /**
@@ -103,8 +104,9 @@ final class SapPopulatorDirectives {
             snapshot = SapListMergeDirectives.undoSnapshot(factory, name, definition, directive);
         }
         List<Object> desired = snapshot.copy();
+        var capture = SapDirectiveHistory.removal(factory, name, definition, directive, desired);
         desired.remove(uniqueAddition(desired, call(directive, "getAdd")));
-        return new Undo(snapshot, desired);
+        return new Undo(snapshot, desired, capture);
     }
 
     /**

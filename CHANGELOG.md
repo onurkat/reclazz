@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A converter edited after a modifyPopulatorList directive was added and removed again applies without a restart.** The removed directive left its record behind, and the next change to the converter's populators asked for a restart.
+
 ## [1.16.1] - 2026-12-10
 
 **If you turned autoImpex on, update now.** From 1.10.0 to 1.16.0 a git checkout, stash, branch switch or folder move could import every ImpEx file in the affected folders again, including files nobody had edited. Check development data from `INSERT` rows and from types without a unique key (prices, addresses, stock levels) for duplicates, or reinitialize the development database. `REMOVE` lines were never run unless you had also set `impexAllowRemove=true`.

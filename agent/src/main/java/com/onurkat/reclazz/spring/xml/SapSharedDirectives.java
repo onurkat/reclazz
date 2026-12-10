@@ -13,7 +13,7 @@ final class SapSharedDirectives {
     record Group(SapDirectiveHistory.History history, SapDirectiveHistory.Target key,
                          Object owner, List<String> names) { }
 
-    private static SapDirectiveHistory.Target target(Object factory, Object definition, Object live) throws Exception {
+    static SapDirectiveHistory.Target target(Object factory, Object definition, Object live) throws Exception {
         String bean;
         boolean direct = false;
         if (MODIFY.equals(live.getClass().getName())) {
