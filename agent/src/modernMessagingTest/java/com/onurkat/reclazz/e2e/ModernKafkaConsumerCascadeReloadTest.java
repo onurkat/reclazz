@@ -10,7 +10,9 @@ class ModernKafkaConsumerCascadeReloadTest extends KafkaConsumerCascadeContract 
      }
  }
  static class Env implements Backend {
-final EmbeddedKafkaBroker broker=new org.springframework.kafka.test.EmbeddedKafkaZKBroker(1,false,1);
+        // Topic creation waits for the controller as well as the freshly started broker.
+        final EmbeddedKafkaBroker broker = new org.springframework.kafka.test.EmbeddedKafkaZKBroker(1, false, 1)
+                .adminTimeout(60);
         final DefaultKafkaProducerFactory<Integer,String> factory;final KafkaTemplate<Integer,String> producer;
         Env(){this(false);}
         Env(boolean transactions){

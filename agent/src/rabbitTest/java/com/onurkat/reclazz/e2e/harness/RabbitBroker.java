@@ -24,7 +24,8 @@ public final class RabbitBroker implements AutoCloseable {
     private final String password = UUID.randomUUID().toString();
     private CachingConnectionFactory connectionFactory;
     private int port;
-    private boolean created;
+    private static final int REMOVE_TIMEOUT_SECONDS = 60;
+    private volatile boolean created;
     private final Thread cleanup = new Thread(this::removeQuietly, "reclazz-test-rabbit-cleanup");
 
     public static RabbitBroker start() throws Exception {
@@ -70,13 +71,27 @@ public final class RabbitBroker implements AutoCloseable {
     @Override public void close() throws Exception {
         try { if (connectionFactory != null) connectionFactory.destroy(); }
         finally {
-            if (created) { command(20, "docker", "rm", "--force", "--volumes", name); created = false; }
-            Runtime.getRuntime().removeShutdownHook(cleanup);
+            if (created) {
+                try {
+                    removeContainer();
+                } catch (DockerTimeout timeout) {
+                    // Leave our shutdown hook registered to retry only this container.
+                    System.err.println("Rabbit test cleanup timed out for " + name + ", retrying at JVM shutdown");
+                }
+            }
+            if (!created) Runtime.getRuntime().removeShutdownHook(cleanup);
         }
     }
+    private void removeContainer() throws Exception {
+        command(REMOVE_TIMEOUT_SECONDS, "docker", "rm", "--force", "--volumes", name);
+        created = false;
+    }
     private void removeQuietly() {
-        if (created) try { command(20, "docker", "rm", "--force", "--volumes", name); }
+        if (created) try { removeContainer(); }
         catch (Exception failure) { System.err.println("Rabbit test cleanup failed for " + name + ": " + failure); }
+    }
+    private static final class DockerTimeout extends IllegalStateException {
+        DockerTimeout(String operation) { super("Rabbit test Docker command timed out: " + operation); }
     }
     private static String command(int seconds, String... args) throws Exception {
         Path output = Files.createTempFile("reclazz-rabbit-command-", ".log");
@@ -85,7 +100,7 @@ public final class RabbitBroker implements AutoCloseable {
             process = new ProcessBuilder(args).redirectErrorStream(true).redirectOutput(output.toFile()).start();
             if (!process.waitFor(seconds, TimeUnit.SECONDS)) {
                 process.destroyForcibly(); process.waitFor(5, TimeUnit.SECONDS);
-                throw new IllegalStateException("Rabbit test Docker command timed out: " + args[1]);
+                throw new DockerTimeout(args[1]);
             }
             String text = Files.readString(output);
             if (process.exitValue() != 0) throw new IllegalStateException("Rabbit test requires Docker and the local image " + IMAGE + " (tagged from " + IMAGE_DIGEST + " by the rabbitTest setup); " + args[1] + " failed: " + text);
