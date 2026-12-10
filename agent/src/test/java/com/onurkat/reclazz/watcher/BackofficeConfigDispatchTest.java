@@ -79,7 +79,7 @@ class BackofficeConfigDispatchTest {
     }
 
     @Test void otherXmlUnaffected() throws Exception {
-        Path file = config("sample-spring.xml", "<beans/>");
+        Path file = config("sample-items.xml", "<items/>");
         dispatch(file, ChangeEvent.Type.MODIFIED);
         dispatch(file, ChangeEvent.Type.MODIFIED);
         assertEquals(2, events.size(), "this rule must not suppress another XML family");

@@ -136,6 +136,7 @@ public class FileWatcher {
     private final Map<Path, Long> lastModifiedMap = new ConcurrentHashMap<>();
     /** The file's modification time when its last event was dispatched (0 for a deletion). */
     private final Map<Path, Long> dispatchedMtimes = new ConcurrentHashMap<>();
+
     /**
      * What the watcher remembers about one watched file.
      *
@@ -1676,7 +1677,11 @@ public class FileWatcher {
         boolean discovered = discoveredFiles.remove(pending.path);
         if(!platformContext.shouldWatch(pending.moduleName()))return null;
         ChangeKind kind = ChangeKind.of(pending.path.getFileName().toString());
-        boolean versionedSource = kind == ChangeKind.JAVA_SOURCE || kind == ChangeKind.BACKOFFICE_CONFIG;
+        Path path = pending.path();
+        boolean springXml = path.getFileName().toString().endsWith(".xml")
+                && ChangeKind.of(path) == ChangeKind.SPRING_XML
+                && (!"webroot".equals(pending.sourceRoot()) || SpringXmlResources.isLoaded(path));
+        boolean versionedSource = springXml || kind == ChangeKind.JAVA_SOURCE || kind == ChangeKind.BACKOFFICE_CONFIG;
         Long lastMod = lastModifiedMap.get(pending.path);
         long now = System.currentTimeMillis();
         // A second event for the same write within 100ms is a duplicate. A write since then is
@@ -1684,7 +1689,8 @@ public class FileWatcher {
         // that window, so a save that followed it would be lost.
         long mtimeNow = pending.type == ChangeEvent.Type.DELETED ? 0L : lastModifiedMillis(pending.path);
         Long dispatchedMtime = dispatchedMtimes.get(pending.path);
-        if (lastMod != null && (now - lastMod) < 100 && dispatchedMtime != null && dispatchedMtime == mtimeNow) {
+        if ((!springXml || pending.type == ChangeEvent.Type.DELETED)
+                && lastMod != null && (now - lastMod) < 100 && dispatchedMtime != null && dispatchedMtime == mtimeNow) {
             return null;
         }
         lastModifiedMap.put(pending.path, now);
@@ -1697,7 +1703,7 @@ public class FileWatcher {
             FileState state = fileStates.get(pending.path);
             if (state != null) {
                 state.seenMtime = 0;
-                if (versionedSource) {
+                if (versionedSource || path.getFileName().toString().endsWith(".xml")) {
                     state.deliveredSourceMtime = 0;
                     state.contentHash = -1L;
                     state.baselineMtime=0;
@@ -1705,8 +1711,32 @@ public class FileWatcher {
             }
         }
 
+        // The hot scan can deliver a source or XML save before the JDK poll
+        // reports the same write. Repeating it can recompile Java or apply XML twice. A deliberate resave (new mtime)
+        // remains a retry even with identical bytes; changed same-mtime bytes
+        // also remain visible. Inventory sightings are not delivery evidence.
+        if (pending.type != ChangeEvent.Type.DELETED && versionedSource
+                && (springXml || !"webroot".equals(pending.sourceRoot()))) {
+            long mtime = mtimeNow;
+            long hash = computeContentHash(pending.path);
+            if (mtime > 0 && hash != -1L) {
+                FileState state = stateOf(pending.path);
+                boolean racedBaseline=state.baselineMtime!=0 && state.baselineMtime==mtime;
+                boolean buildTouch=kind==ChangeKind.JAVA_SOURCE
+                        && constantsSources.contains(pending.path.toAbsolutePath().normalize())
+                        && state.contentHash==hash && !racedBaseline && generatedOutputHeld.getAsBoolean();
+                boolean duplicate = !racedBaseline && state.deliveredSourceMtime == mtime && state.contentHash == hash;
+                state.baselineMtime=0;
+                state.deliveredSourceMtime = mtime;
+                state.contentHash = hash;
+                if (buildTouch || duplicate) return null;
+            } else if (springXml) {
+                // An unreadable intermediate save is not evidence that the old version is still installed.
+                stateOf(path).deliveredSourceMtime = 0;
+            }
+        }
+
         if ("webroot".equals(pending.sourceRoot())) {
-            Path path = pending.path();
             evictWebResource(path);
             if (isDeploymentDescriptor(path)) {
                 String reason = "web.xml is read only when its web application starts";
@@ -1725,28 +1755,6 @@ public class FileWatcher {
             if (configurationMtimes.containsKey(path))
                 return new ChangeEvent(path, pending.type(), pending.moduleName(), "resources");
             return null;
-        }
-
-        // The hot scan can deliver a source/config save before the JDK poll
-        // reports the same write. Repeating it recompiles Java or resets the
-        // Backoffice configuration again. A deliberate resave (new mtime)
-        // remains a retry even with identical bytes; changed same-mtime bytes
-        // also remain visible. Inventory sightings are not delivery evidence.
-        if (pending.type != ChangeEvent.Type.DELETED && versionedSource) {
-            long mtime = lastModifiedMillis(pending.path);
-            long hash = computeContentHash(pending.path);
-            if (mtime > 0 && hash != -1L) {
-                FileState state = stateOf(pending.path);
-                boolean racedBaseline=state.baselineMtime!=0 && state.baselineMtime==mtime;
-                boolean buildTouch=kind==ChangeKind.JAVA_SOURCE
-                        && constantsSources.contains(pending.path.toAbsolutePath().normalize())
-                        && state.contentHash==hash && !racedBaseline && generatedOutputHeld.getAsBoolean();
-                boolean duplicate = !racedBaseline && state.deliveredSourceMtime == mtime && state.contentHash == hash;
-                state.baselineMtime=0;
-                state.deliveredSourceMtime = mtime;
-                state.contentHash = hash;
-                if (buildTouch || duplicate) return null;
-            }
         }
 
         // An ImpEx runs its rows again on every import. With autoImpex on, only a file whose bytes
