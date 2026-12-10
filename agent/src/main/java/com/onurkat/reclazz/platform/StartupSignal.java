@@ -56,6 +56,11 @@ public final class StartupSignal {
         READY.countDown();
     }
 
+    /** Wait for the refresh signal without the file watcher's settling delay. */
+    public static boolean awaitSignal(long nanos) throws InterruptedException {
+        return READY.await(nanos, TimeUnit.NANOSECONDS);
+    }
+
     /** Whether the signal has already arrived. */
     public static boolean isReady() {
         return READY.getCount() == 0;

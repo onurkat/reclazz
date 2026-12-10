@@ -31,7 +31,7 @@ public class AgentConfig {
             "hybrisHome", "watchExtensions", "autoCompile", "autoImpex",
             "impexAllowRemove", "autoUpdateRunningSystem", "autoSolrReindex",
             "debounceMs", "verbose", "statusPort", "portFile", "wrapOutput",
-            "excludePatterns", "excludeClasses", "startupDelaySec",
+            "excludePatterns", "excludeClasses", "startupDelaySec", "startupDumpSec",
             "structuralReload", "transformDumpDir", "verifyTransform",
             "platform", "watchDirs", "mavenCompiler", "jpaRefresh", "sessionLog", "reloadBoundary",
             "refreshOwnersOnHelper", "resetStatics", "backofficeConfigReset"
@@ -175,6 +175,7 @@ public class AgentConfig {
     private final List<java.util.regex.Pattern> compiledExcludeClasses = new ArrayList<>();
     private List<Pattern> compiledExcludePatterns = new ArrayList<>();
     private int startupDelaySec = 30;
+    private int startupDumpSec = 180;
     private boolean structuralReload = true;
     private boolean resetStatics = false;
     private Path transformDumpDir;
@@ -348,6 +349,14 @@ public class AgentConfig {
             }
         }
 
+        if (params.containsKey("startupDumpSec")) {
+            try {
+                config.startupDumpSec = Math.max(0, Integer.parseInt(params.get("startupDumpSec")));
+            } catch (NumberFormatException e) {
+                StatusReporter.warn("Invalid startupDumpSec value, using default: 180");
+            }
+        }
+
         if (params.containsKey("startupDelaySec")) {
             try {
                 config.startupDelaySec = Integer.parseInt(params.get("startupDelaySec"));
@@ -513,6 +522,7 @@ public class AgentConfig {
     public Path getPortFile() { return portFile; }
     public Path getSessionLog() { return sessionLog; }
     public List<String> getExcludePatterns() { return Collections.unmodifiableList(excludePatterns); }
+    public int getStartupDumpSec() { return startupDumpSec; }
     public int getStartupDelaySec() { return startupDelaySec; }
     public boolean isStructuralReload() { return structuralReload; }
     public boolean isResetStatics() { return resetStatics; }

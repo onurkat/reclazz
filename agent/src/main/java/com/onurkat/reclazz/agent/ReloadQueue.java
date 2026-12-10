@@ -18,8 +18,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.concurrent.Executor;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
 import java.util.function.Consumer;
 
@@ -215,7 +216,9 @@ public final class ReloadQueue {
     private final Sleeper sleeper;
     private final LinkedHashMap<Path, ChangeEvent> pendingClassFiles = new LinkedHashMap<>();
     private volatile boolean running = true;
-    private ExecutorService ownedExecutor;
+    private ThreadPoolExecutor ownedExecutor;
+
+    int queuedTaskCount() { return ownedExecutor.getQueue().size(); }
     private ReloadVerification verification;
 
     void setVerification(ReloadVerification verification) { this.verification = verification; }
@@ -233,7 +236,7 @@ public final class ReloadQueue {
 
     public static ReloadQueue start(Handler handler, Bracket bracket, Consumer<Runnable> classBoundary,
                                     SavePreparer preparer) {
-        ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
+        ThreadPoolExecutor executor = new ThreadPoolExecutor(1, 1, 0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(), r -> {
             Thread t = new Thread(r, "Reclazz-Reloader");
             t.setDaemon(true);
             return t;

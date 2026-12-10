@@ -306,6 +306,7 @@ Arguments are passed as a comma-separated string after the `=` sign:
 | `autoImpex` | `false` | Auto-import changed `.impex` files |
 | `debounceMs` | `500` | Collection window for rapid file writes. The default uses a 30 ms quiet window for Java source edits compiled by the agent. Source saves farther apart than that window may compile separately. Class files and mixed outputs retain the normal window. Setting this option explicitly uses that fixed window for every batch. In IntelliJ, select **Use a fixed delay** next to **Wait after edits** to override the adaptive default. Reinstall the managed SAP Commerce agent line and rebuild the wrapper configuration to update an existing installation. |
 | `startupDelaySec` | `30` | Longest wait after Java agent startup before watching files. A Spring application starts watching about 2 s after its context is ready, sooner than this limit |
+| `startupDumpSec` | `180` | During SAP Commerce JVM startup, capture thread and lock diagnostics in `.reclazz/startup-dumps` if Spring has not signalled readiness after this many seconds. A second snapshot is taken at twice the interval. Set this or `startupDelaySec` to zero to disable it. |
 | `verbose` | `false` | Enable verbose logging in the console, including each framework step's own line after a reload (the reload line carries the summary either way) |
 | `statusPort` | `0` | TCP port for plugin communication (0 = auto-assign) |
 | `portFile` | (none) | Path where Java agent writes its actual port after binding |

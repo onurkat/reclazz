@@ -38,14 +38,16 @@ class ReloadsAreSerialisedTest {
         Path queue = AgentSources.root().resolve("com/onurkat/reclazz/agent/ReloadQueue.java");
 
         String creation = Files.readAllLines(queue).stream()
-                .filter(line -> line.contains("ExecutorService executor = Executors."))
+                .filter(line -> line.contains("ExecutorService executor = Executors.")
+                        || line.contains("ThreadPoolExecutor executor = new ThreadPoolExecutor("))
                 .findFirst()
                 .orElse(null);
 
         assertNotNull(creation,
                 "the reload executor is not created where this test knows to look; if it moved, "
                         + "move this with it rather than deleting it");
-        assertTrue(creation.contains("newSingleThreadExecutor"),
+        // A ThreadPoolExecutor is used where the queue length is read; core and maximum must both stay 1.
+        assertTrue(creation.contains("newSingleThreadExecutor") || creation.contains("new ThreadPoolExecutor(1, 1,"),
                 () -> "reload batches are no longer serialised, and every reloader downstream "
                         + "assumes they are: " + creation.trim());
     }

@@ -347,7 +347,7 @@ public class ReclazzAgent {
         attached = true;
         StatusReporter.banner();
         StatusReporter.info("Agent attached to running JVM (agentmain)");
-        initialize(agentArgs);
+        initialize(agentArgs, null, false);
     }
 
     /**
@@ -419,11 +419,15 @@ public class ReclazzAgent {
     static volatile Runnable startProbe;
 
     private static void initialize(String agentArgs) {
-        initialize(agentArgs, null);
+        initialize(agentArgs, null, true);
     }
 
     /** Explicit optional-module injection; normal entry points assemble the shipped module. */
-    private static synchronized void initialize(String agentArgs, PremiumModules suppliedModules) {
+    private static void initialize(String agentArgs, PremiumModules suppliedModules) {
+        initialize(agentArgs, suppliedModules, false);
+    }
+
+    private static synchronized void initialize(String agentArgs, PremiumModules suppliedModules, boolean premain) {
         if (running) {
             StatusReporter.warn("Reclazz agent already initialised, skipping duplicate init.");
             return;
@@ -1020,6 +1024,11 @@ public class ReclazzAgent {
             }, "Reclazz-Shutdown"));
 
             StatusReporter.info("Press Ctrl+C or stop the server to deactivate.");
+            if (SapStartupWatchdog.enabled(premain, isHybris, config)) {
+                ReloadQueue queue = reloadQueue;
+                SapStartupWatchdog.start(config.getStartupDumpSec(), agentWorkDir(isHybris),
+                        () -> "watcher=" + watcher.health().state() + " reloadQueueSize=" + queue.queuedTaskCount());
+            }
 
         } catch (Throwable e) {
             // Throwable, not Exception. Whatever escapes premain ends the JVM
@@ -1053,6 +1062,13 @@ public class ReclazzAgent {
         }
     }
 
+    private static Path agentWorkDir(boolean isHybris) {
+        if (isHybris && platformContext instanceof HybrisPlatformContext sap) {
+            return sap.getHybrisContext().getHybrisHome().resolve(".reclazz");
+        }
+        return Path.of(System.getProperty("user.dir"), ".reclazz");
+    }
+
     /**
      * Start the status server the IDE connects to. Without an explicit
      * {@code portFile=} or {@code statusPort=}, the port file goes where the
@@ -1063,13 +1079,7 @@ public class ReclazzAgent {
         java.nio.file.Path effectivePortFile = config.getPortFile();
         int effectivePort = config.getStatusPort();
         if (effectivePortFile == null) {
-            java.nio.file.Path defaultDir;
-            if (isHybris && platformContext instanceof HybrisPlatformContext) {
-                defaultDir = ((HybrisPlatformContext) platformContext)
-                        .getHybrisContext().getHybrisHome().resolve(".reclazz");
-            } else {
-                defaultDir = java.nio.file.Paths.get(System.getProperty("user.dir"), ".reclazz");
-            }
+            java.nio.file.Path defaultDir = agentWorkDir(isHybris);
             try {
                 java.nio.file.Files.createDirectories(defaultDir);
                 effectivePortFile = defaultDir.resolve("agent.port");

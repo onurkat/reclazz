@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- **A thread dump when SAP Commerce does not finish starting.** If the Spring context is not ready 180 s after the agent started (setting `startupDumpSec`, 0 turns it off), the agent writes one thread dump with lock owners to `.reclazz/startup-dumps` under the SAP Commerce home and prints its path, and a second one at twice that time if startup still has not finished. Send it with a report of a startup that hangs. Nothing is written on a normal start.
+
 ### Fixed
 
 - **The agent starts faster on large SAP Commerce projects.** A cleanup that read every compiled class of the watched extensions at startup now reads only those in packages SAP Commerce generates, about 0.5 s less on a 35-extension project.
