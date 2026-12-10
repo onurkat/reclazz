@@ -176,6 +176,121 @@ public class XmlBeanRemovalTest {
         }
     }
 
+    public static class NestedRemovalFactory extends DefaultListableBeanFactory {
+        Runnable onFirst;
+        @Override public void removeBeanDefinition(String name) {
+            super.removeBeanDefinition(name);
+            if ("outer1".equals(name) && onFirst != null) {
+                Runnable action = onFirst;
+                onFirst = null;
+                action.run();
+            }
+        }
+    }
+
+    public static class AccessorCounter {
+        public static int raw, receiver;
+        @net.bytebuddy.asm.Advice.OnMethodEnter(inline = false)
+        public static void count(@net.bytebuddy.asm.Advice.Argument(0) Class<?> type,
+                                 @net.bytebuddy.asm.Advice.Argument(1) String name) {
+            if (type == FirstDefinition.class && name.equals("getDependsOn")
+                    && onStack(XmlAliasReferences.class, "definition")) raw++;
+            if (type == NestedRemovalFactory.class && name.equals("getSingleton")
+                    && onStack(XmlAddedBeanConsumers.class, "receiver")) receiver++;
+        }
+
+        public static boolean onStack(Class<?> type, String method) {
+            return StackWalker.getInstance().walk(frames -> frames.anyMatch(frame ->
+                    frame.getClassName().equals(type.getName()) && frame.getMethodName().equals(method)));
+        }
+    }
+
+    private String targets(String prefix) {
+        var xml = new StringBuilder();
+        for (int i = 0; i < 4; i++)
+            xml.append(bean(Unused.class, "").replace("id='unused'", "id='" + prefix + i + "'"));
+        return xml.toString();
+    }
+
+    @Test void bulkRemovalDiscoversRawAndReceiverMethodsOnceInEachNestedAndFreshSave() throws Exception {
+        var factory = new NestedRemovalFactory();
+        var owner = new GenericApplicationContext(factory);
+        save.contexts.add(owner);
+        Path outer = save.write("outer.xml", targets("outer"));
+        Path nested = save.write("nested.xml", targets("nested"));
+        Path fresh = save.write("fresh.xml", targets("fresh"));
+        for (Path file : java.util.List.of(outer, nested, fresh)) load(owner, file);
+        for (int i = 0; i < 3; i++) {
+            var keeper = new FirstDefinition();
+            keeper.setBeanClass(Consumer.class);
+            factory.registerBeanDefinition("keeper" + i, keeper);
+        }
+        owner.refresh();
+        for (String name : java.util.List.of("outer.xml", "nested.xml", "fresh.xml")) save.write(name, "");
+        var instrumentation = net.bytebuddy.agent.ByteBuddyAgent.install();
+        var strategy = net.bytebuddy.agent.builder.AgentBuilder.RedefinitionStrategy.RETRANSFORMATION;
+        var counter = new net.bytebuddy.agent.builder.AgentBuilder.Default()
+                .disableClassFormatChanges().with(strategy)
+                .type(net.bytebuddy.matcher.ElementMatchers.is(com.onurkat.reclazz.util.Reflect.class))
+                .transform((builder, type, loader, module, domain) -> builder.visit(
+                        net.bytebuddy.asm.Advice.to(AccessorCounter.class).on(net.bytebuddy.matcher.ElementMatchers.named("findMethod"))))
+                .installOn(instrumentation);
+        try {
+            AccessorCounter.raw = AccessorCounter.receiver = 0;
+            factory.onFirst = () -> save.reload(nested, owner);
+            save.reload(outer, owner);
+            assertNull(factory.onFirst, "first removal must have called the nested save");
+            assertAll(() -> assertEquals(2, AccessorCounter.raw, "outer and nested raw scans"),
+                      () -> assertEquals(2, AccessorCounter.receiver, "outer and nested receiver scans"));
+            save.reload(fresh, owner);
+            assertAll(() -> assertEquals(3, AccessorCounter.raw, "fresh raw scan"),
+                      () -> assertEquals(3, AccessorCounter.receiver, "fresh receiver scan"));
+            for (String prefix : java.util.List.of("outer", "nested", "fresh"))
+                for (int i = 0; i < 4; i++) assertFalse(factory.containsBeanDefinition(prefix + i), prefix + i);
+        } finally {
+            assertTrue(counter.reset(instrumentation, strategy));
+        }
+    }
+
+    public interface DefaultAccessor {
+        default String label(String value) { return value; }
+    }
+    public static class PrivateAccessor {
+        private int reads;
+        private int label() { return ++reads; }
+    }
+    public static class BothAccessors extends PrivateAccessor implements DefaultAccessor { }
+    public static class LoaderAccessor {
+        public Object owner() { return this; }
+    }
+    private static Object isolatedAccessor() throws Exception {
+        String name = LoaderAccessor.class.getName();
+        try (var stream = LoaderAccessor.class.getResourceAsStream("/" + name.replace('.', '/') + ".class")) {
+            byte[] bytes = java.util.Objects.requireNonNull(stream).readAllBytes();
+            return new ClassLoader(LoaderAccessor.class.getClassLoader()) {
+                Class<?> copy() { return defineClass(name, bytes, 0, bytes.length); }
+            }.copy().getConstructor().newInstance();
+        }
+    }
+
+    @Test void removalAccessorInvokesCurrentObjectsAndSeparatesSignaturesAndLoaders() throws Exception {
+        var methods = new XmlAliasPublication.RemovalMethods();
+        var first = new BothAccessors();
+        var second = new BothAccessors();
+        assertEquals(1, XmlAliasPublication.invoke(methods, first, "label"));
+        assertEquals(2, XmlAliasPublication.invoke(methods, first, "label"));
+        assertEquals(1, XmlAliasPublication.invoke(methods, second, "label"));
+        assertEquals("today", XmlAliasPublication.invoke(methods, first, "label", "today"));
+        for (int i = 0; i < 2; i++)
+            assertEquals("label", assertThrows(NoSuchMethodException.class,
+                    () -> XmlAliasPublication.invoke(methods, first, "label", "x", "y")).getMessage());
+        Object left = isolatedAccessor(), right = isolatedAccessor();
+        assertEquals(left.getClass().getName(), right.getClass().getName());
+        assertNotSame(left.getClass(), right.getClass());
+        assertSame(left, XmlAliasPublication.invoke(methods, left, "owner"));
+        assertSame(right, XmlAliasPublication.invoke(methods, right, "owner"));
+    }
+
     @Test void bulkRemovalReadsChangedParentAfterEarlierRemovalCallback() throws Exception {
         String kept = "<bean id='keeper' lazy-init='true' class='" + Consumer.class.getName() + "'/>";
         String target = bean(Unused.class, "lazy-init='true'");

@@ -42,6 +42,7 @@ final class XmlAliasReferences {
 
     /** Shared only by the scanners in one removal save. Factories resolve annotations through their own loader. */
     static final class RemovalMetadata {
+        final XmlAliasPublication.RemovalMethods methods = new XmlAliasPublication.RemovalMethods();
         private final Map<ClassLoader, Map<Class<?>, List<InjectionCheck>>> loaders = new IdentityHashMap<>();
     }
 
@@ -51,6 +52,7 @@ final class XmlAliasReferences {
     }
     private XmlClassConsumers classChange;
     private boolean rawDefinitions;
+    private XmlAliasPublication.RemovalMethods rawMethods;
     private XmlAliasRepairs repairs;
 
     private XmlAliasReferences(Object factory, String alias, boolean visible) {
@@ -75,6 +77,7 @@ final class XmlAliasReferences {
     static void checkRemoval(Object factory, String name, RemovalMetadata metadata) throws Exception {
         var scan = new XmlAliasReferences(factory, name, true);
         if (metadata != null) {
+            scan.rawMethods = metadata.methods;
             scan.declarations = metadata.loaders.computeIfAbsent(scan.loader, ignored -> new IdentityHashMap<>());
         }
         // Raw definitions: a created bean whose property this save edited keeps its cached merged
@@ -110,11 +113,12 @@ final class XmlAliasReferences {
     private void check() throws Exception {
         if (classChange == null) require(standardResolver(factory),
                 "custom autowire candidate resolver");
-        for (String name : (String[])call(factory, "getBeanDefinitionNames")) {
+        for (String name : (String[])rawCall(factory, "getBeanDefinitionNames")) {
             bean = name;
-            Object definition = call(factory, rawDefinitions ? "getBeanDefinition" : "getMergedBeanDefinition", name);
+            Object definition = rawCall(factory, rawDefinitions ? "getBeanDefinition" : "getMergedBeanDefinition", name);
             definition(definition, Collections.newSetFromMap(new IdentityHashMap<>()), name);
         }
+        rawMethods = null;
         if (classChange != null) return;
         for (String name : (String[])call(factory, "getSingletonNames")) {
             bean = name;
@@ -138,40 +142,44 @@ final class XmlAliasReferences {
         inspect(type);
     }
 
+    private Object rawCall(Object object, String name, String... arguments) throws ReflectiveOperationException {
+        return XmlAliasPublication.invoke(rawMethods, object, name, arguments);
+    }
+
     private void definition(Object def, Set<Object> seen, String registeredName) throws Exception {
         String consumer = registeredName == null ? bean : registeredName;
-        referenced(call(def, "getFactoryBeanName"));
-        String[] depends = (String[])call(def, "getDependsOn");
+        referenced(rawCall(def, "getFactoryBeanName"));
+        String[] depends = (String[])rawCall(def, "getDependsOn");
         if (depends != null) for (String dependency : depends) referenced(dependency);
-        Object props = call(def, "getPropertyValues");
-        for (Object entry : (Object[])call(props, "getPropertyValues")) {
-            Object raw = call(entry, "getValue");
+        Object props = rawCall(def, "getPropertyValues");
+        for (Object entry : (Object[])rawCall(props, "getPropertyValues")) {
+            Object raw = rawCall(entry, "getValue");
             if (classChange != null && classChange.matchesReference(raw,alias)) {
                 classChange.checkNamedConsumer(def,registeredName,consumer);
-                classChange.setter(def,consumer,(String)call(entry,"getName"));
+                classChange.setter(def,consumer,(String)rawCall(entry,"getName"));
             } else if (classChange != null && classChange.listElementReference(raw,alias)) {
                 // A list element (a converter's populator): a restart builds the list with the new
                 // bean, and the setter's element type must take it.
                 classChange.checkNamedConsumer(def,registeredName,consumer);
-                classChange.listSetter(def,consumer,(String)call(entry,"getName"));
+                classChange.listSetter(def,consumer,(String)rawCall(entry,"getName"));
                 for (Object item : (Collection<?>) raw) if (!classChange.matchesReference(item,alias)) value(item, seen);
             } else if (registeredName != null && objectReference(raw)) {
-                repairs.property(bean, (String)call(entry,"getName"), raw);
+                repairs.property(bean, (String)rawCall(entry,"getName"), raw);
             } else if (registeredName != null && collectionReference(raw)) {
                 // A map value or list element naming the alias, as SAP Commerce populator maps do.
-                repairs.collection(bean, (String)call(entry,"getName"), raw);
+                repairs.collection(bean, (String)rawCall(entry,"getName"), raw);
                 if (raw instanceof Map<?, ?> map) for (var item : map.entrySet()) {
                     value(item.getKey(), seen);
                     if (!objectReference(item.getValue())) value(item.getValue(), seen);
                 } else for (Object item : (Collection<?>) raw) if (!objectReference(item)) value(item, seen);
             } else value(raw,seen);
         }
-        Object args = call(def, "getConstructorArgumentValues");
-        var indexed = (Map<?,?>)call(args,"getIndexedArgumentValues");
-        var generic = (Collection<?>)call(args,"getGenericArgumentValues");
+        Object args = rawCall(def, "getConstructorArgumentValues");
+        var indexed = (Map<?,?>)rawCall(args,"getIndexedArgumentValues");
+        var generic = (Collection<?>)rawCall(args,"getGenericArgumentValues");
         int count = indexed.size() + generic.size();
         for (var arg : indexed.entrySet()) {
-            Object raw = call(arg.getValue(),"getValue");
+            Object raw = rawCall(arg.getValue(),"getValue");
             if (classChange != null && classChange.matchesReference(raw,alias)) {
                 classChange.checkNamedConsumer(def,registeredName,consumer);
                 classChange.constructor(def,consumer,(Integer)arg.getKey(),count);
@@ -180,7 +188,7 @@ final class XmlAliasReferences {
             } else value(raw,seen);
         }
         for (Object holder : generic) {
-            Object raw = call(holder,"getValue");
+            Object raw = rawCall(holder,"getValue");
             if (classChange != null && classChange.matchesReference(raw,alias)) {
                 classChange.checkNamedConsumer(def,registeredName,consumer);
                 classChange.constructor(def,consumer,count==1?0:-1,count);
@@ -189,43 +197,43 @@ final class XmlAliasReferences {
             } else value(raw,seen);
         }
         if (classChange != null) classChange.autowiring(def,registeredName,consumer,count);
-        Object overrides = call(def, "getMethodOverrides");
-        for (Object override : (Set<?>)call(overrides, "getOverrides")) {
-            if (is(override, SUPPORT + "LookupOverride")) referenced(call(override, "getBeanName"));
-            else if (is(override, SUPPORT + "ReplaceOverride")) referenced(call(override, "getMethodReplacerBeanName"));
+        Object overrides = rawCall(def, "getMethodOverrides");
+        for (Object override : (Set<?>)rawCall(overrides, "getOverrides")) {
+            if (is(override, SUPPORT + "LookupOverride")) referenced(rawCall(override, "getBeanName"));
+            else if (is(override, SUPPORT + "ReplaceOverride")) referenced(rawCall(override, "getMethodReplacerBeanName"));
             else throw new IllegalStateException("unknown method override on " + bean);
         }
-        if (Integer.valueOf(1).equals(call(def, "getResolvedAutowireMode"))) {
+        if (Integer.valueOf(1).equals(rawCall(def, "getResolvedAutowireMode"))) {
             Class<?> type;
             if (registeredName != null) {
                 Method getType = Reflect.findMethod(factory.getClass(), "getType", String.class, boolean.class);
                 require(getType != null, "bean type inspection unavailable");
                 type = (Class<?>)getType.invoke(factory, registeredName, false);
                 require(type != null, "by-name property type unavailable for " + bean);
-            } else if (call(def, "getFactoryMethodName") != null) {
+            } else if (rawCall(def, "getFactoryMethodName") != null) {
                 throw new IllegalStateException("nested by-name factory product type unavailable for " + bean);
-            } else if (Boolean.TRUE.equals(call(def, "hasBeanClass"))) type = (Class<?>)call(def, "getBeanClass");
-            else type = Class.forName((String)call(def, "getBeanClassName"), false,
-                    (ClassLoader)call(factory, "getBeanClassLoader"));
+            } else if (Boolean.TRUE.equals(rawCall(def, "hasBeanClass"))) type = (Class<?>)rawCall(def, "getBeanClass");
+            else type = Class.forName((String)rawCall(def, "getBeanClassName"), false,
+                    (ClassLoader)rawCall(factory, "getBeanClassLoader"));
             for (var property : Introspector.getBeanInfo(type).getPropertyDescriptors())
                 if (property.getWriteMethod() != null) referenced(property.getName());
         }
         if (classChange != null) return;
         // Spring keeps the resolved factory method on the merged definition only; a property edit
         // of this save does not change it, so the merged one answers even in a raw-definition scan.
-        Object resolved = rawDefinitions && registeredName != null ? call(factory, "getMergedBeanDefinition", registeredName) : def;
+        Object resolved = rawDefinitions && registeredName != null ? rawCall(factory, "getMergedBeanDefinition", registeredName) : def;
         if (Reflect.findMethod(resolved.getClass(), "getResolvedFactoryMethod") != null) {
-            Method method = (Method)call(resolved, "getResolvedFactoryMethod");
+            Method method = (Method)rawCall(resolved, "getResolvedFactoryMethod");
             if (method != null) executable(method, true);
-            else if (registeredName != null && call(def, "getFactoryMethodName") != null
-                    && Boolean.TRUE.equals(call(factory, "containsSingleton", registeredName)))
+            else if (registeredName != null && rawCall(def, "getFactoryMethodName") != null
+                    && Boolean.TRUE.equals(rawCall(factory, "containsSingleton", registeredName)))
                 throw new IllegalStateException("factory method metadata unavailable for " + bean);
         }
     }
 
     private boolean objectReference(Object raw) throws Exception {
         return repairs != null && raw != null && is(raw, "org.springframework.beans.factory.config.RuntimeBeanReference")
-                && alias.equals(call(raw, "getBeanName")) && !Boolean.TRUE.equals(call(raw, "isToParent"));
+                && alias.equals(rawCall(raw, "getBeanName")) && !Boolean.TRUE.equals(rawCall(raw, "isToParent"));
     }
 
     /** A Spring-managed map, list or set with a direct reference to the alias among its top-level values. */
@@ -246,16 +254,16 @@ final class XmlAliasReferences {
         else if (repairs != null && is(v, config + "RuntimeBeanNameReference")) return;
         else if (is(v, config + "RuntimeBeanReference") || is(v, config + "RuntimeBeanNameReference")) {
             if (classChange != null) classChange.referenceType(v,bean);
-            Object name = call(v, "getBeanName");
+            Object name = rawCall(v, "getBeanName");
             if (name instanceof String s) {
                 expression(s);
-                String resolved = (String)call(factory, "resolveEmbeddedValue", s);
+                String resolved = (String)rawCall(factory, "resolveEmbeddedValue", s);
                 require(resolved != null, "unresolved reference on " + bean);
                 expression(resolved);
                 referenced(resolved.startsWith("&") ? resolved.substring(1) : resolved);
             }
-        } else if (is(v, config + "TypedStringValue")) value(call(v, "getValue"), seen);
-        else if (is(v, config + "BeanDefinitionHolder")) value(call(v, "getBeanDefinition"), seen);
+        } else if (is(v, config + "TypedStringValue")) value(rawCall(v, "getValue"), seen);
+        else if (is(v, config + "BeanDefinitionHolder")) value(rawCall(v, "getBeanDefinition"), seen);
         else if (is(v, config + "BeanDefinition")) definition(v, seen, null);
         else if (v instanceof Map<?, ?> map) {
             for (var entry : map.entrySet()) { value(entry.getKey(), seen); value(entry.getValue(), seen); }
@@ -294,17 +302,17 @@ final class XmlAliasReferences {
     private void inspectPart(Object part) throws Exception {
         switch (part.getClass().getName()) {
             case "org.springframework.expression.common.CompositeStringExpression" -> {
-                for (Object segment : (Object[]) call(part, "getExpressions")) inspectPart(segment);
+                for (Object segment : (Object[]) rawCall(part, "getExpressions")) inspectPart(segment);
             }
             case "org.springframework.expression.common.LiteralExpression" -> { }
-            case "org.springframework.expression.spel.standard.SpelExpression" -> inspectNode(call(part, "getAST"), true);
+            case "org.springframework.expression.spel.standard.SpelExpression" -> inspectNode(rawCall(part, "getAST"), true);
             default -> throw new IllegalStateException("unknown bean expression on " + bean);
         }
     }
 
     private void inspectNode(Object node, boolean atRoot) throws Exception {
         String kind = node.getClass().getSimpleName();
-        int count = (int) call(node, "getChildCount");
+        int count = (int) rawCall(node, "getChildCount");
         if (kind.equals("CompoundExpression") && count == 4 && integrationProperty(node)) {
             referenced("integrationGlobalProperties");
             referenced("beanFactory");
@@ -317,7 +325,7 @@ final class XmlAliasReferences {
                         || alias.equals(literal) || ("&" + alias).equals(literal) || contextName(literal);
             }
             case "PropertyOrFieldReference" -> {
-                String name = (String) call(node, "getName");
+                String name = (String) rawCall(node, "getName");
                 yield contextName(name) || atRoot && alias.equals(name);
             }
             case "VariableReference" -> {
@@ -325,7 +333,7 @@ final class XmlAliasReferences {
                 yield !(name instanceof String variable) || contextName(variable)
                         || variable.equals("root") || atRoot && variable.equals("this");
             }
-            case "MethodReference" -> LOOKUPS.contains(call(node, "getName"));
+            case "MethodReference" -> LOOKUPS.contains(rawCall(node, "getName"));
             case "Indexer" -> atRoot;
             default -> false;
         };
@@ -338,20 +346,20 @@ final class XmlAliasReferences {
         }
     }
 
-    private static boolean integrationProperty(Object chain) throws Exception {
+    private boolean integrationProperty(Object chain) throws Exception {
         Method child = chain.getClass().getMethod("getChild", int.class);
         Object type = child.invoke(chain, 0);
         if (!type.getClass().getSimpleName().equals("TypeReference")
-                || !INTEGRATION_CONTEXT.equals(call(type, "toStringAST"))) return false;
+                || !INTEGRATION_CONTEXT.equals(rawCall(type, "toStringAST"))) return false;
         Object factoryLookup = child.invoke(chain, 1);
         Object properties = child.invoke(chain, 2);
         Object read = child.invoke(chain, 3);
         if (!factoryLookup.getClass().getSimpleName().equals("MethodReference")
-                || !"getIntegrationProperties(beanFactory)".equals(call(factoryLookup, "toStringAST"))
+                || !"getIntegrationProperties(beanFactory)".equals(rawCall(factoryLookup, "toStringAST"))
                 || !properties.getClass().getSimpleName().equals("MethodReference")
-                || !"toProperties()".equals(call(properties, "toStringAST"))
+                || !"toProperties()".equals(rawCall(properties, "toStringAST"))
                 || !read.getClass().getSimpleName().equals("MethodReference")
-                || !"getProperty".equals(call(read, "getName")) || (int) call(read, "getChildCount") != 1) return false;
+                || !"getProperty".equals(rawCall(read, "getName")) || (int) rawCall(read, "getChildCount") != 1) return false;
         Object key = read.getClass().getMethod("getChild", int.class).invoke(read, 0);
         return key.getClass().getSimpleName().equals("StringLiteral");
     }

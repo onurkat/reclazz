@@ -7,6 +7,7 @@ package com.onurkat.reclazz.spring.xml;
 import com.onurkat.reclazz.platform.SpringXmlAliases;
 import com.onurkat.reclazz.ui.StatusReporter;
 import com.onurkat.reclazz.util.Reflect;
+import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.*;
 
@@ -282,10 +283,33 @@ final class XmlAliasPublication {
         return (boolean) call(object, method, name);
     }
 
-    static Object call(Object object, String method, String... args) throws ReflectiveOperationException {
-        Class<?>[] types = new Class<?>[args.length];
+    /** All arguments to these Spring accessors have the exact parameter type String. */
+    static final class RemovalMethods {
+        private record Signature(String name, int strings) { }
+        private final Map<Class<?>, Map<Signature, Optional<Method>>> byClass = new IdentityHashMap<>();
+
+        Method lookup(Class<?> type, String name, int strings) {
+            var signatures = byClass.computeIfAbsent(type, ignored -> new HashMap<>());
+            return signatures.computeIfAbsent(new Signature(name, strings),
+                    key -> Optional.ofNullable(resolve(type, key.name(), key.strings()))).orElse(null);
+        }
+
+        void clear() { byClass.clear(); }
+    }
+
+    private static Method resolve(Class<?> type, String name, int strings) {
+        Class<?>[] types = new Class<?>[strings];
         Arrays.fill(types, String.class);
-        var target = Reflect.findMethod(object.getClass(), method, types);
+        return Reflect.findMethod(type, name, types);
+    }
+
+    static Object call(Object object, String method, String... args) throws ReflectiveOperationException {
+        return invoke(null, object, method, args);
+    }
+
+    static Object invoke(RemovalMethods methods, Object object, String method, String... args) throws ReflectiveOperationException {
+        Method target = methods == null ? resolve(object.getClass(), method, args.length)
+                : methods.lookup(object.getClass(), method, args.length);
         if (target == null) throw new NoSuchMethodException(method);
         return target.invoke(object, (Object[])args);
     }

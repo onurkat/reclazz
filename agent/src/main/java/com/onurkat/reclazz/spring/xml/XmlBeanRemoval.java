@@ -55,8 +55,17 @@ final class XmlBeanRemoval {
     }
 
     private static void removeAll(List<SpringXmlReloader.OwnerChange> owners, int captured, List<Object> contexts, Set<String> sorted) {
-        var parentAccess = new ParentAccess();
         var metadata = sorted.size() > 1 ? new XmlAliasReferences.RemovalMetadata() : null;
+        try {
+            removeNames(owners, captured, contexts, sorted, metadata);
+        } finally {
+            if (metadata != null) metadata.methods.clear();
+        }
+    }
+
+    private static void removeNames(List<SpringXmlReloader.OwnerChange> owners, int captured, List<Object> contexts,
+                                    Set<String> sorted, XmlAliasReferences.RemovalMetadata metadata) {
+        var parentAccess = new ParentAccess();
         for (String name : childrenFirst(owners, sorted)) {
             var entries = new ArrayList<Entry>();
             var removed = new ArrayList<Entry>();
@@ -82,7 +91,7 @@ final class XmlBeanRemoval {
                     }
                     references(owner.temporary, name, metadata, parentAccess);
                     UNDO.remove();
-                    requireUnused(entry, name, true);
+                    requireUnused(entry, name, true, metadata);
                     if (UNDO.get() != null) undos.put(entry, UNDO.get());
                     UNDO.remove();
                     entries.add(entry);
@@ -90,7 +99,7 @@ final class XmlBeanRemoval {
                 for (Entry entry : entries) {
                     entry.owner.activate();
                     fenced(entry.owner.factory, () -> {
-                        requireUnused(entry, name, false);
+                        requireUnused(entry, name, false, null);
                         var undo = undos.get(entry);
                         if (undo != null) { undo.apply(); undone.add(undo); }
                         removed.add(entry);
@@ -230,14 +239,14 @@ final class XmlBeanRemoval {
             "de.hybris.platform.converters.impl.AbstractPopulatingConverter#removePopulatorsDuplicates");
 
     /** {@code full} runs the consumer scans; under the lock only what can change meanwhile is checked again. */
-    private static void requireUnused(Entry entry, String name, boolean full) throws Exception {
+    private static void requireUnused(Entry entry, String name, boolean full, XmlAliasReferences.RemovalMetadata metadata) throws Exception {
         Object factory = entry.owner.factory;
         pruneStaleDependents(factory, name, SpringReflection.getExistingSingleton(factory, name));
         require(SpringReflection.getBeanDefinition(factory, name) == entry.definition, "definition changed during the save");
         require(!Boolean.TRUE.equals(call(factory, "isCurrentlyInCreation", name)), "bean is being created");
         Object instance = SpringReflection.getExistingSingleton(factory, name);
         if (instance != null) {
-            if (full) requireForgotten(factory, name, instance);
+            if (full) requireForgotten(factory, name, instance, metadata);
             else require(((String[]) call(factory, "getDependentBeans", name)).length == 0, "bean gained dependents during the save");
         }
         else require(!Boolean.TRUE.equals(call(factory, "containsSingleton", name)) && !XmlDefinitionTransaction.created(factory, name),
@@ -346,7 +355,7 @@ final class XmlBeanRemoval {
      * registration or an aware callback could each keep the old object, so any of them keeps the
      * restart. Code that looked the bean up by name and cached it is not detected.
      */
-    private static void requireForgotten(Object factory, String name, Object instance) throws Exception {
+    private static void requireForgotten(Object factory, String name, Object instance, XmlAliasReferences.RemovalMetadata metadata) throws Exception {
         require(((String[]) call(factory, "getDependentBeans", name)).length == 0, "bean has dependents");
         Class<?> type = instance.getClass();
         // A list directive's only effect is on its list: take its addition back out, as a
@@ -366,7 +375,7 @@ final class XmlBeanRemoval {
                 for (var annotation : method.getDeclaredAnnotations())
                     require(!registering(annotation.annotationType()), "method annotation @" + annotation.annotationType().getSimpleName());
         }
-        String receiver = XmlAddedBeanConsumers.receiver(factory, name, instance);
+        String receiver = XmlAddedBeanConsumers.receiver(factory, name, instance, holder -> false, metadata == null ? null : metadata.methods);
         require(receiver == null, "created bean may still be held: " + receiver);
         for (Object processor : (List<?>) call(factory, "getBeanPostProcessors")) {
             Class<?> processorType = processor.getClass();

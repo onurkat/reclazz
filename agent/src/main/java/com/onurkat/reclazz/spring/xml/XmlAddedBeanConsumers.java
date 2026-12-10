@@ -1,7 +1,6 @@
 /* Copyright 2026 Onur Kat. SPDX-License-Identifier: Apache-2.0 */
 package com.onurkat.reclazz.spring.xml;
 
-import static com.onurkat.reclazz.spring.xml.XmlAliasPublication.call;
 import java.lang.reflect.*;
 import java.util.*;
 
@@ -30,7 +29,24 @@ final class XmlAddedBeanConsumers {
             "javax.annotation.Resource", "jakarta.annotation.Resource");
 
     /** The factory and added bean name the generic fallback asks about, during one {@link #receiver} call. */
-    private static final ThreadLocal<Object[]> SCOPE = new ThreadLocal<>();
+    private static final class Scope {
+        final Object factory;
+        final String beanName;
+        final XmlAliasPublication.RemovalMethods methods;
+        String holder;
+
+        Scope(Object factory, String beanName, XmlAliasPublication.RemovalMethods methods) {
+            this.factory = factory;
+            this.beanName = beanName;
+            this.methods = methods;
+        }
+    }
+
+    private static final ThreadLocal<Scope> SCOPE = new ThreadLocal<>();
+
+    private static Object call(Object object, String name, String... arguments) throws ReflectiveOperationException {
+        return XmlAliasPublication.invoke(SCOPE.get().methods, object, name, arguments);
+    }
 
     /** A short description of what could have received the bean, or null when nothing could. */
     static String receiver(Object factory, String beanName, Object created) {
@@ -39,7 +55,14 @@ final class XmlAddedBeanConsumers {
 
     /** As {@link #receiver(Object, String, Object)}, skipping created holders the caller already refreshed. */
     static String receiver(Object factory, String beanName, Object created, java.util.function.Predicate<Object> refreshed) {
-        SCOPE.set(new Object[]{factory, beanName, null});
+        return receiver(factory, beanName, created, refreshed, null);
+    }
+
+    static String receiver(Object factory, String beanName, Object created, java.util.function.Predicate<Object> refreshed,
+                           XmlAliasPublication.RemovalMethods methods) {
+        Scope previous = SCOPE.get();
+        var scope = new Scope(factory, beanName, methods);
+        SCOPE.set(scope);
         try {
             Class<?> added = targetClass(created, factory.getClass().getClassLoader());
             for (Class<?> c = added; c != null; c = c.getSuperclass()) {
@@ -64,7 +87,7 @@ final class XmlAddedBeanConsumers {
                     if (related == factory && name.equals(beanName)) continue;
                     Object instance = call(related, "getSingleton", name);
                     if (instance == null || refreshed.test(instance)) continue;
-                    SCOPE.get()[2] = name;
+                    scope.holder = name;
                     String site = site(related, name, instance, added, beanName);
                     if (site == null && Boolean.TRUE.equals(call(related, "containsBeanDefinition", name))) {
                         String init = SpringReflection.getInitMethodName(call(related, "getMergedBeanDefinition", name));
@@ -81,7 +104,7 @@ final class XmlAddedBeanConsumers {
                     String className = SpringReflection.getBeanClassName(definition);
                     Class<?> type = className == null ? null : load(className, (ClassLoader) call(related, "getBeanClassLoader"));
                     if (type == null) continue;
-                    SCOPE.get()[2] = name;
+                    scope.holder = name;
                     String site = annotatedSite(related, type, added, beanName, spring);
                     if (site != null) return "'" + name + "' " + site;
                 }
@@ -90,7 +113,8 @@ final class XmlAddedBeanConsumers {
         } catch (Exception | LinkageError unreadable) {
             return "its consumers could not be inspected: " + SpringReflection.rootCause(unreadable);
         } finally {
-            SCOPE.remove();
+            if (previous == null) SCOPE.remove();
+            else SCOPE.set(previous);
         }
     }
 
@@ -262,30 +286,30 @@ final class XmlAddedBeanConsumers {
      */
     private static boolean affects(Type site, String siteName, AnnotatedElement element, Class<?> added, ClassLoader spring) {
         if (!accepts(site, added, spring)) return false;
-        Object[] scope = SCOPE.get();
+        Scope scope = SCOPE.get();
         Class<?> raw = raw(site);
         if (scope == null || raw == null || raw.isArray() || Collection.class.isAssignableFrom(raw) || Map.class.isAssignableFrom(raw)
                 || raw.getName().startsWith("java.util.Optional") || raw.getName().endsWith("Provider") || raw.getName().endsWith("ObjectFactory"))
             return true;
         try {
-            String beanName = (String) scope[1];
+            String beanName = scope.beanName;
             if (beanName.equals(siteName) || beanName.equals(qualifier(element))) return true;
-            Object definition = call(scope[0], "getMergedBeanDefinition", beanName);
+            Object definition = call(scope.factory, "getMergedBeanDefinition", beanName);
             if (Boolean.TRUE.equals(call(definition, "isPrimary"))) return true;
             // Spring first takes candidates whose generics match (strict); only without one does it
             // fall back to beans whose generics cannot be resolved. Count in the pool the bean joins.
             Class<?> resolvable = Class.forName("org.springframework.core.ResolvableType", false, spring);
             Object siteType = resolvable.getMethod("forType", Type.class).invoke(null, site);
-            Method byType = scope[0].getClass().getMethod("getBeanNamesForType", resolvable, boolean.class, boolean.class);
-            Method byClass = scope[0].getClass().getMethod("getBeanNamesForType", Class.class, boolean.class, boolean.class);
+            Method byType = scope.factory.getClass().getMethod("getBeanNamesForType", resolvable, boolean.class, boolean.class);
+            Method byClass = scope.factory.getClass().getMethod("getBeanNamesForType", Class.class, boolean.class, boolean.class);
             int strict = 0, lenient = 0;
             // Like Spring, leave out the site's own bean and beans that are not autowire candidates.
             // A bean whose type is not known yet counts in neither pool, which errs towards a note.
-            for (String name : (String[]) byType.invoke(scope[0], siteType, true, false))
-                if (candidate(scope, name) && Boolean.FALSE.equals(unresolvable(scope[0], name, resolvable, spring))) strict++;
+            for (String name : (String[]) byType.invoke(scope.factory, siteType, true, false))
+                if (candidate(scope, name) && Boolean.FALSE.equals(unresolvable(scope.factory, name, resolvable, spring))) strict++;
             // The fallback pool: beans of the raw type whose own generics cannot be resolved.
-            for (String name : (String[]) byClass.invoke(scope[0], raw, true, false))
-                if (candidate(scope, name) && Boolean.TRUE.equals(unresolvable(scope[0], name, resolvable, spring))) lenient++;
+            for (String name : (String[]) byClass.invoke(scope.factory, raw, true, false))
+                if (candidate(scope, name) && Boolean.TRUE.equals(unresolvable(scope.factory, name, resolvable, spring))) lenient++;
             boolean addedRaw = (boolean) resolvable.getMethod("hasUnresolvableGenerics")
                     .invoke(resolvable.getMethod("forClass", Class.class).invoke(null, added));
             if (!addedRaw) return strict < 2;
@@ -295,10 +319,10 @@ final class XmlAddedBeanConsumers {
         }
     }
 
-    private static boolean candidate(Object[] scope, String name) throws Exception {
-        if (name.equals(scope[1]) || name.equals(scope[2])) return false;
-        if (!Boolean.TRUE.equals(call(scope[0], "containsBeanDefinition", name))) return true;
-        return !Boolean.FALSE.equals(call(call(scope[0], "getMergedBeanDefinition", name), "isAutowireCandidate"));
+    private static boolean candidate(Scope scope, String name) throws Exception {
+        if (name.equals(scope.beanName) || name.equals(scope.holder)) return false;
+        if (!Boolean.TRUE.equals(call(scope.factory, "containsBeanDefinition", name))) return true;
+        return !Boolean.FALSE.equals(call(call(scope.factory, "getMergedBeanDefinition", name), "isAutowireCandidate"));
     }
 
     /** Whether the bean's own generics cannot be resolved; null when its type is not known without creating it. */
@@ -409,14 +433,14 @@ final class XmlAddedBeanConsumers {
     }
 
     private static boolean strictCandidate(Object type, Class<?> resolvable) {
-        Object[] scope = SCOPE.get();
+        Scope scope = SCOPE.get();
         if (scope == null) return false;
         try {
-            Method byType = scope[0].getClass().getMethod("getBeanNamesForType", resolvable, boolean.class, boolean.class);
-            for (String name : (String[]) byType.invoke(scope[0], type, true, false)) {
-                if (name.equals(scope[1])) continue;
-                Object other = SpringReflection.getExistingSingleton(scope[0], name);
-                Class<?> otherClass = other == null ? null : targetClass(other, scope[0].getClass().getClassLoader());
+            Method byType = scope.factory.getClass().getMethod("getBeanNamesForType", resolvable, boolean.class, boolean.class);
+            for (String name : (String[]) byType.invoke(scope.factory, type, true, false)) {
+                if (name.equals(scope.beanName)) continue;
+                Object other = SpringReflection.getExistingSingleton(scope.factory, name);
+                Class<?> otherClass = other == null ? null : targetClass(other, scope.factory.getClass().getClassLoader());
                 if (otherClass == null) continue;
                 Object otherType = resolvable.getMethod("forClass", Class.class).invoke(null, otherClass);
                 if (!(boolean) resolvable.getMethod("hasUnresolvableGenerics").invoke(otherType)) return true;
