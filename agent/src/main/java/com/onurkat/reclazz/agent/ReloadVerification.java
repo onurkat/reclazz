@@ -40,7 +40,7 @@ public final class ReloadVerification {
         }
     }
 
-    static final int CAPACITY = 512;
+    static final int CAPACITY = 8192;
     private final String session = UUID.randomUUID().toString();
     private final Supplier<Map<String, Integer>> loadedCounts;
     private final LinkedHashMap<String, Receipt> latest = new LinkedHashMap<>();

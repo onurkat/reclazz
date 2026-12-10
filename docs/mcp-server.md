@@ -896,7 +896,7 @@ and receipt queries, with the usual 5000ms default and 60000ms maximum. This MCP
 process retains at most two target subscriptions, each with at most 2,048 events
 and 1,048,576 retained Java characters. Returned diagnostics contain at most 16 lines of
 512 characters, with `diagnosticsTruncated` when clipped. After the shared window fills, await can still correlate Java outcomes using a
-second chronological history capped at 4,096 events and 256 KiB of text. Results
+second chronological history capped at 16,384 events and 4 MiB of UTF-16 text per subscription. Results
 from that history mark diagnostics as truncated and omit SAP annotations with
 `sapOutcomesTruncated:true`. If correlation history also overflows the checkpoint,
 await returns `unavailable` with `reasonCode:correlation_overflow`. A new connection has a new subscription identity even if

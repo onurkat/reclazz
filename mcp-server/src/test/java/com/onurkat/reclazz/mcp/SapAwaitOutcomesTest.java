@@ -123,7 +123,7 @@ class SapAwaitOutcomesTest {
                 case "session" -> args.addProperty("sessionId","foreign");
                 case "subscription" -> args.addProperty("subscriptionId","foreign");
                 case "future" -> args.addProperty("afterCursor","999999");
-                case "evicted" -> { for (int i=0;i<=4096;i++) f.emit("RELOAD","Reloaded example.Other"); }
+                case "evicted" -> { for (int i=0;i<=16_384;i++) f.emit("RELOAD","Reloaded example.Other"); }
                 case "transport" -> { f.acceptsReset=true; f.output.get().println("{bad json"); }
             }
             JsonObject d = call(f.server,req,"2025-06-18");

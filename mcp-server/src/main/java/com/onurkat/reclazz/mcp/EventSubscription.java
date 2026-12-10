@@ -30,8 +30,8 @@ final class EventSubscription implements AutoCloseable {
     private final Object monitor = new Object();
     private final Object commands = new Object();
     private final Deque<Event> events = new ArrayDeque<>();
-    private static final int MAX_CORRELATION_EVENTS = 4096;
-    private static final int MAX_CORRELATION_CHARS = 256 * 1024 / Character.BYTES;
+    private static final int MAX_CORRELATION_EVENTS = 16_384;
+    private static final int MAX_CORRELATION_CHARS = 4 * 1024 * 1024 / Character.BYTES;
     private final Deque<Event> correlation = new ArrayDeque<>();
     private long correlationDroppedThrough = -1;
     private int correlationChars;

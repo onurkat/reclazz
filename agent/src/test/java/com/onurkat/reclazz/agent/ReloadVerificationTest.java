@@ -227,11 +227,24 @@ class ReloadVerificationTest {
         assertEquals("not_observed", state(v, "A", a));
     }
 
+    @Test void threeThousandOtherOwnersDoNotEvictAnAppliedByteReceipt() {
+        ReloadVerification verification = ledger();
+        byte[] target = bytes("A", 1);
+        success(verification, "A", target);
+        for (int i = 0; i < 3000; i++) {
+            String name = "Other" + i;
+            success(verification, name, bytes(name, 1));
+        }
+        assertEquals("applied", state(verification, "A", target));
+        assertEquals("mismatch", state(verification, "A", bytes("A", 2)));
+    }
+
     @Test void boundedHistoryAndNewSessionNeverResurrectEvidence() {
         ReloadVerification v = new ReloadVerification(Map::of);
-        for (int i = 0; i <= ReloadVerification.CAPACITY; i++) success(v, "C" + i, bytes("C" + i, 1));
+        for (int i = 0; i <= 8192; i++) success(v, "C" + i, bytes("C" + i, 1));
         assertEquals("not_observed", state(v, "C0", bytes("C0", 1)));
-        assertEquals("unverified", state(v, "C512", bytes("C512", 1)));
+        assertEquals("unverified", state(v, "C1", bytes("C1", 1)));
+        assertEquals("unverified", state(v, "C8192", bytes("C8192", 1)));
         assertNotEquals(result(v, "A", bytes("A", 1)).get("sessionId"), result(ledger(), "A", bytes("A", 1)).get("sessionId"));
     }
 

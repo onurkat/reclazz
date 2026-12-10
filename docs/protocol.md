@@ -372,7 +372,7 @@ notes are not an exact diff of the latest source. See
 - `not_observed`: no retained receipt in this session. This includes eviction,
   restart, classes never reloaded, and untracked mutations invalidating old proof.
 
-The ledger retains at most 512 latest class receipts, not an operation history.
+The ledger retains at most 8,192 latest class receipts, not an operation history.
 It observes external class-file and autoCompile batches; hashes come from the
 captured input, never from a file rewritten while a reload is running. Starting
 a new attempt supersedes old proof even if that attempt later fails. A failed

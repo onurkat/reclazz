@@ -135,6 +135,23 @@ class EventSubscriptionTest {
         }
     }
 
+    @Test void threeThousandOtherCompilesAndReloadsLeaveTheTargetReceiptAvailable() throws Exception {
+        try (var f = new AwaitReloadTest.Fixture()) {
+            JsonObject checkpoint = f.checkpoint();
+            for (int i = 0; i < 3000; i++) {
+                f.emit("COMPILE", "Compiled Other" + i + ".java");
+                f.emit("RELOAD", "Reloaded example.Other" + i);
+            }
+            f.emit("COMPILE", "Compiled Service.java");
+            f.emit("RELOAD", "Reloaded " + AwaitReloadTest.OWNER);
+            f.checkpoint(); // flush the burst before first wait
+            JsonObject outcome = f.await(checkpoint, true, true);
+            assertEquals("applied", outcome.get("status").getAsString(), outcome.toString());
+            assertEquals("owner_receipt", outcome.get("reasonCode").getAsString());
+            assertEquals(ReloadVerificationTest.HASH, outcome.get("observedSha256").getAsString());
+        }
+    }
+
     @Test void refusalRetainsPrecedenceOverLaterReloadAfterEviction() throws Exception {
         try (var f = new AwaitReloadTest.Fixture()) {
             JsonObject cp = f.checkpoint();
@@ -167,7 +184,7 @@ class EventSubscriptionTest {
         try (var f = new AwaitReloadTest.Fixture()) {
             JsonObject old = f.checkpoint();
             String message = "Reloaded example.Other: " + "x".repeat(14000);
-            for (int i = 0; i < 20; i++) f.emit("RELOAD", message);
+            for (int i = 0; i < 155; i++) f.emit("RELOAD", message);
             f.emit("RELOAD", "Reloaded " + AwaitReloadTest.OWNER);
             JsonObject fresh = f.checkpoint();
             f.emit("ERROR", "Compilation failed:");
