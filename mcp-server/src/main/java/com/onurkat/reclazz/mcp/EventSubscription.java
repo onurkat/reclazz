@@ -30,6 +30,12 @@ final class EventSubscription implements AutoCloseable {
     private final Object monitor = new Object();
     private final Object commands = new Object();
     private final Deque<Event> events = new ArrayDeque<>();
+    private static final int MAX_CORRELATION_EVENTS = 4096;
+    private static final int MAX_CORRELATION_CHARS = 256 * 1024 / Character.BYTES;
+    private final Deque<Event> correlation = new ArrayDeque<>();
+    private long correlationDroppedThrough = -1;
+    private int correlationChars;
+    private boolean compilationErrors;
     private final BufferedReader input;
     private final Thread reader;
     private long sequence, dropped;
@@ -128,6 +134,23 @@ final class EventSubscription implements AutoCloseable {
         }
     }
 
+    Snapshot awaitSnapshot(long after) throws IOException {
+        synchronized (monitor) {
+            if (!awaitWindowEvicted(after)) return snapshot(after);
+            return new Snapshot(sequence, correlation.stream().filter(e -> e.sequence() > after).toList());
+        }
+    }
+
+    boolean awaitWindowEvicted(long after) throws IOException {
+        synchronized (monitor) {
+            check();
+            if (after >= dropped) return false;
+            if (correlationDroppedThrough >= after)
+                throw new Failure("correlation_overflow", "Correlation evidence overflowed; checkpoint again");
+            return true;
+        }
+    }
+
     void recheck(long after) throws IOException {
         synchronized (monitor) {
             check();
@@ -190,6 +213,7 @@ final class EventSubscription implements AutoCloseable {
                         if (sequence == Long.MAX_VALUE) throw new Failure("cursor_overflow", "Observation cursor exhausted");
                         String timestamp = timestamp(frame.get("timestamp"));
                         Event event = new Event(++sequence, level, message, timestamp);
+                        retainCorrelation(event);
                         events.addLast(event);
                         retainedChars += chars(event);
                         while (events.size() > MAX_EVENTS || retainedChars > MAX_CHARS) {
@@ -207,6 +231,33 @@ final class EventSubscription implements AutoCloseable {
                 monitor.notifyAll();
             }
         } finally { try { socket.close(); } catch (IOException ignored) { } }
+    }
+
+    // Preserve inputs to AwaitReload.select in wire order. A non-error frame ends
+    // a compiler diagnostic block even if that frame itself is not retained.
+    private void retainCorrelation(Event event) {
+        String level = event.level(), message = event.message();
+        if (!level.equals("ERROR")) compilationErrors = false;
+        else if (message.equals("Compilation failed:")) compilationErrors = true;
+        boolean relevant = switch (level) {
+            case "COMPILE" -> message.startsWith("Compiled ");
+            case "ERROR" -> message.equals("Compilation failed:")
+                    || (compilationErrors && message.startsWith("  "))
+                    || message.startsWith("Hot-swap failed for ")
+                    || message.startsWith("Failed to refresh Spring bean for ");
+            case "WARN" -> message.contains(": superclass change not applied; restart required. Still extends ");
+            case "RELOAD" -> message.startsWith("Reloaded ");
+            case "STRUCTURAL_RELOAD" -> message.startsWith("Structural reload: ");
+            default -> false;
+        };
+        if (!relevant) return;
+        correlation.addLast(event);
+        correlationChars += chars(event);
+        while (correlation.size() > MAX_CORRELATION_EVENTS || correlationChars > MAX_CORRELATION_CHARS) {
+            Event old = correlation.removeFirst();
+            correlationDroppedThrough = old.sequence();
+            correlationChars -= chars(old);
+        }
     }
 
     private static boolean isReceipt(String level, String message) {

@@ -129,16 +129,17 @@ final class AwaitReload implements AutoCloseable {
     }
 
     private static List<EventSubscription.Event> observations(JsonObject out, EventSubscription stream, long after) throws IOException {
-        EventSubscription.Snapshot snapshot = stream.snapshot(after);
+        EventSubscription.Snapshot snapshot = stream.awaitSnapshot(after);
         List<JsonObject> rows = new ArrayList<>();
         for (EventSubscription.Event event : snapshot.events()) {
             JsonObject row = EventObservation.describe(event);
             if (row.has("sap")) rows.add(row);
         }
-        stream.recheck(after);
+        boolean partial = stream.awaitWindowEvicted(after);
         JsonArray annotations = new JsonArray();
-        rows.subList(Math.max(0, rows.size() - 16), rows.size()).forEach(annotations::add);
-        out.add("sapOutcomes", annotations); out.addProperty("sapOutcomesTruncated", rows.size() > 16);
+        if (!partial) rows.subList(Math.max(0, rows.size() - 16), rows.size()).forEach(annotations::add);
+        out.add("sapOutcomes", annotations); out.addProperty("sapOutcomesTruncated", partial || rows.size() > 16);
+        if (partial) out.addProperty("diagnosticsTruncated", true);
         out.addProperty("cursor", Long.toString(snapshot.head()));
         return snapshot.events();
     }
@@ -212,7 +213,7 @@ final class AwaitReload implements AutoCloseable {
     private static void diagnostics(JsonObject out, List<EventSubscription.Event> events, Selection selection) {
         List<String> lines = events.stream().filter(e -> e.sequence() <= selection.sequence()
                 && Set.of("ERROR", "WARN", "COMPILE", "RELOAD", "STRUCTURAL_RELOAD").contains(e.level())).map(EventSubscription.Event::message).toList();
-        JsonArray a = new JsonArray(); boolean truncated = lines.size() > 16;
+        JsonArray a = new JsonArray(); boolean truncated = lines.size() > 16 || out.get("diagnosticsTruncated").getAsBoolean();
         for (String line : lines.subList(Math.max(0, lines.size() - 16), lines.size())) {
             a.add(line.substring(0, Math.min(512, line.length()))); truncated |= line.length() > 512;
         }

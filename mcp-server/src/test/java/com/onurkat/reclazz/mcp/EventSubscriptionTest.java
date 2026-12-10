@@ -108,17 +108,76 @@ class EventSubscriptionTest {
             }
         }
     }
-    @Test void countAndCharacterEvictionInvalidateOldCursors() throws Exception {
+    private static void unrelatedBurst(AwaitReloadTest.Fixture f, boolean large) {
+        int count = large ? 90 : EventSubscription.MAX_EVENTS + 1;
+        String text = large ? "x".repeat(15000) : "bounded event";
+        for (int i = 0; i < count; i++) f.emit("INFO", text);
+        f.checkpoint(); // same-stream barrier
+    }
+
+    @Test void countAndCharacterEvictionKeepOnlyPostCursorCompileAndOwnerEvidence() throws Exception {
         for (boolean large : List.of(false, true)) {
             try (var f = new AwaitReloadTest.Fixture()) {
-                JsonObject cp = f.checkpoint();
-                int count = large ? 90 : EventSubscription.MAX_EVENTS + 1;
-                String text = large ? "x".repeat(15000) : "bounded event";
-                for (int i = 0; i < count; i++) f.emit("INFO", text);
-                f.checkpoint(); // same-stream barrier ensures the ring consumed all preceding frames
-                JsonObject d = AwaitReloadTest.data(f.server, f.waitFor(cp, false, true));
-                assertEquals("cursor_gap", d.get("reasonCode").getAsString(), d.toString());
+                JsonObject beforeCompile = f.checkpoint();
+                f.emit("COMPILE", "Compiled Service.java");
+                JsonObject afterCompile = f.checkpoint();
+                f.emit("RELOAD", "Reloaded " + AwaitReloadTest.OWNER);
+                f.admission = "paused=true pendingClasses=0 pendingActions=0 buildHold=none";
+                for (boolean evicted : List.of(false, true)) {
+                    if (evicted) unrelatedBurst(f, large);
+                    JsonObject first = f.await(beforeCompile, true, true);
+                    assertEquals("applied", first.get("status").getAsString(), first.toString());
+                    assertFalse(first.get("sourcePathConfirmed").getAsBoolean());
+                    assertFalse(first.get("editRevisionConfirmed").getAsBoolean());
+                    assertEquals("held", f.await(afterCompile, true, true).get("status").getAsString());
+                }
             }
+        }
+    }
+
+    @Test void refusalRetainsPrecedenceOverLaterReloadAfterEviction() throws Exception {
+        try (var f = new AwaitReloadTest.Fixture()) {
+            JsonObject cp = f.checkpoint();
+            f.emit("ERROR", "Hot-swap failed for " + AwaitReloadTest.OWNER + ": refused");
+            f.emit("RELOAD", "Reloaded " + AwaitReloadTest.OWNER);
+            f.status = "failed";
+            assertEquals("refused", f.await(cp, false, true).get("status").getAsString());
+            unrelatedBurst(f, false);
+            assertEquals("refused", f.await(cp, false, true).get("status").getAsString());
+        }
+    }
+
+    @Test void compilerDiagnosticAndAmbiguousSourceSurviveAnUnrelatedBurst() throws Exception {
+        try (var f = new AwaitReloadTest.Fixture()) {
+            JsonObject cp = f.checkpoint();
+            f.emit("ERROR", "Compilation failed:");
+            f.emit("ERROR", "  Service.java:1: missing");
+            unrelatedBurst(f, false);
+            assertEquals("compile_error", f.await(cp, true, true).get("status").getAsString());
+            JsonObject next = f.checkpoint();
+            f.emit("COMPILE", "Compiled Service.java");
+            f.emit("COMPILE", "Compiled Service.java");
+            f.emit("RELOAD", "Reloaded " + AwaitReloadTest.OWNER);
+            unrelatedBurst(f, false);
+            assertEquals("ambiguous_source", f.await(next, true, true).get("reasonCode").getAsString());
+        }
+    }
+
+    @Test void longCorrelationMessagesOverflowTheTextBudgetWithoutHidingANewCheckpoint() throws Exception {
+        try (var f = new AwaitReloadTest.Fixture()) {
+            JsonObject old = f.checkpoint();
+            String message = "Reloaded example.Other: " + "x".repeat(14000);
+            for (int i = 0; i < 20; i++) f.emit("RELOAD", message);
+            f.emit("RELOAD", "Reloaded " + AwaitReloadTest.OWNER);
+            JsonObject fresh = f.checkpoint();
+            f.emit("ERROR", "Compilation failed:");
+            f.emit("INFO", "end of compiler diagnostics");
+            f.emit("ERROR", "  Service.java:1: outside the diagnostic block");
+            unrelatedBurst(f, false);
+            assertEquals("correlation_overflow", f.await(old, false, true).get("reasonCode").getAsString());
+            f.admission = "paused=true pendingClasses=0 pendingActions=0 buildHold=none";
+            assertEquals("held", f.await(fresh, false, true).get("status").getAsString());
+            assertEquals("held", f.await(fresh, true, true).get("status").getAsString());
         }
     }
 

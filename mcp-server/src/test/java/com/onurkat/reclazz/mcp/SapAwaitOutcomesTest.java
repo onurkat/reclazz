@@ -123,11 +123,12 @@ class SapAwaitOutcomesTest {
                 case "session" -> args.addProperty("sessionId","foreign");
                 case "subscription" -> args.addProperty("subscriptionId","foreign");
                 case "future" -> args.addProperty("afterCursor","999999");
-                case "evicted" -> { for (int i=0;i<=EventSubscription.MAX_EVENTS;i++) f.emit("INFO","other"); }
+                case "evicted" -> { for (int i=0;i<=4096;i++) f.emit("RELOAD","Reloaded example.Other"); }
                 case "transport" -> { f.acceptsReset=true; f.output.get().println("{bad json"); }
             }
             JsonObject d = call(f.server,req,"2025-06-18");
             assertEquals("unavailable",d.get("status").getAsString(),mode + d); empty(d);
+            if (mode.equals("evicted")) assertEquals("correlation_overflow", d.get("reasonCode").getAsString());
         }
     }
     @Test void evictionDuringVerifyDiscardsAlreadyCollectedSapRows() throws Exception {
@@ -140,9 +141,10 @@ class SapAwaitOutcomesTest {
                 for (int i=0;i<=EventSubscription.MAX_EVENTS;i++) AwaitReloadTest.event(out,"INFO","other");
             };
             JsonObject d = await(f,cp);
-            assertEquals("unavailable",d.get("status").getAsString());
-            assertEquals("cursor_gap",d.get("reasonCode").getAsString()); empty(d);
-            assertFalse(d.get("reloadConfirmed").getAsBoolean());
+            assertEquals("applied",d.get("status").getAsString(),d.toString());
+            assertTrue(d.getAsJsonArray("sapOutcomes").isEmpty());
+            assertTrue(d.get("sapOutcomesTruncated").getAsBoolean());
+            assertTrue(d.get("reloadConfirmed").getAsBoolean());
         }
     }
     @Test void typedToolResourcePaginationAndLegacyOutputShareOneRegistry() throws Exception {
