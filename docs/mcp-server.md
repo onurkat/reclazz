@@ -1,12 +1,13 @@
 # Reclazz MCP server
 
-An [MCP](https://modelcontextprotocol.io) server that turns the running Reclazz
-Java agent into tools an AI assistant can call: check whether Reclazz is attached,
-nudge a scan after a build, ask what still needs a restart, or diagnose why a
-class did not reload. Read-only resources expose the same status, pending and
-event queries, and a verification prompt guides the next authorized edit. It
-is a thin, loopback-only client of the Java agent's status socket and asks it
-nothing beyond its own state.
+The [MCP](https://modelcontextprotocol.io) server connects to the Java agent's loopback status socket.
+Use `reclazz_status`, `reclazz_doctor`, `reclazz_pending` and `reclazz_diagnose` to inspect the running agent.
+The verification tools check class bytes. The event and wait tools observe reloads. Resources are read-only.
+
+Four tools can act on the running agent. `reclazz_scan` asks the watcher to scan now.
+`reclazz_build` signals build start, success or failure so the agent can hold or release pending changes.
+`reclazz_reload_control` can report the current state, pause automatic reloads or resume them.
+`reclazz_webapp_reload` lists applications when called without a path and reloads the selected application when given a path.
 
 It lives in `:mcp-server`, not the Java agent jar, because the Java agent's own tests
 forbid the shipped jar from opening a client socket.
@@ -568,11 +569,11 @@ invalid method/tool parameters return `-32602`. When an ID cannot be determined,
 the error has `id:null`. The process continues reading subsequent lines.
 
 Frames are limited to 65,536 Java characters, excluding the newline; an oversized
-line is drained and rejected before the next line is read. Known tool arguments
-must be strings, at most 4,096 Java characters, without control characters.
+line is drained and rejected before the next line is read. String arguments are limited to 4,096 Java characters and cannot contain control characters.
+For `port`, `timeoutMs`, `limit`, `afterCursor` and `sinceCursor`, pass a JSON integer or a string of decimal digits. Returned cursors are decimal strings, so clients can preserve their exact values.
 `className` for diagnose/verify must be a binary Java name of at most 256
 characters (Unicode identifiers and `$` inner classes are supported).
-`timeoutMs` is an integer string in 1 to 60,000, with defaults of 5,000 for build,
+`timeoutMs` ranges from 1 to 60,000, with defaults of 5,000 for build,
 verify, doctor, reload_control, webapp_reload, verify_batch, await_reload and events, and 2,000 for status, scan,
 pending and diagnose. A `reclazz_webapp_reload` call with `path` waits up to
 130 s for its answer, independent of `timeoutMs`. Paths with spaces are supported.
@@ -716,7 +717,7 @@ owned-build, exact-byte VERIFY and application behavior checks for actual proof.
 `reclazz_verify_batch` takes `items`, an array of 1 to 32 objects containing only
 `className` and lower-case `sha256`. Class names must be unique and follow the
 single-VERIFY rules. The complete array is validated before opening a connection.
-Endpoint arguments remain the same. `timeoutMs` is a string from 1 to 60000,
+Endpoint arguments remain the same. `timeoutMs` ranges from 1 to 60000,
 default `"5000"`, covering connect, handshake and every receipt together.
 
 The tool composes existing VERIFY commands sequentially on one socket; it neither
@@ -923,7 +924,7 @@ subscription; it has no separate checkpoint action.
 
 Replace `sinceCursor` with the checkpoint's cursor on the first call, then use
 each page's `nextCursor`. Reuse the same target arguments. Pages contain at most
-`limit` matching events, an integer string from `1` to `100`, default `50`.
+`limit` matching events, from `1` to `100`, default `50`.
 An empty healthy page returns immediately. `timeoutMs` is the total call budget,
 including target and session checks, default `5000`, maximum `60000`.
 

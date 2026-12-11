@@ -78,7 +78,9 @@ class ModernKafkaListenerReloadTest {
                 assertTrue(http(port, "/state").contains("otherSame=true"), "unrelated container must retain identity");
                 if (stage >= 3) {
                     producer.send(first, "old-topic-" + stage).get(10, TimeUnit.SECONDS);
-                    Thread.sleep(300);
+                    String state = http(port, "/state");
+                    assertTrue(state.contains("topic=" + other + ";"), state);
+                    assertFalse(state.contains("topic=" + first + ";"), state);
                     assertFalse(app.output().stream().anyMatch(s -> s.startsWith("ADDED:") && s.contains("old-topic-")), app.tail());
                 }
             }
@@ -207,6 +209,7 @@ class ModernKafkaListenerReloadTest {
                             for (String id : registry.getListenerContainerIds()) {
                                 var c = registry.getListenerContainer(id); var partitions = c.getAssignedPartitions();
                                 b.append(id).append(partitions != null && !partitions.isEmpty() ? ":assigned;" : ":waiting;");
+                                if (partitions != null) for (var partition : partitions) b.append("topic=").append(partition.topic()).append(";");
                             }
                             b.append("retiredRunning=").append(previous.stream().filter(c -> !current.contains(c) && c.isRunning()).count());
                             b.append(";otherSame=").append(other == registry.getListenerContainer("other")); text = b.toString();

@@ -2,6 +2,7 @@
 """Check OCC request selection using an installed SDK and synthetic controllers."""
 import argparse
 import os
+from sdk_asm import jars as asm_jars
 from pathlib import Path
 import subprocess
 import tempfile
@@ -20,10 +21,7 @@ main = repo / 'agent/build/classes/java/main'
 if not (main / 'com/onurkat/reclazz/spring/SapCommerceMappings.class').is_file():
     parser.error('Run ./gradlew :agent:compileJava first')
 # Match agent/build.gradle.kts. SDK ASM versions may not support the probe JDK.
-cache = Path(os.environ.get('GRADLE_USER_HOME', Path.home() / '.gradle'))
-asm = sorted((cache / 'caches/modules-2/files-2.1/org.ow2.asm').glob('*/9.11.1/*/*.jar'))
-if not asm:
-    parser.error('Project ASM 9.11.1 cache is missing; compile the agent first')
+asm = asm_jars(repo)
 classpath = os.pathsep.join(map(str, [main, web, services, *asm, *sorted((sdk / 'bin/platform').rglob('*.jar'))]))
 
 def run(command):

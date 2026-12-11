@@ -163,10 +163,10 @@ public final class McpServer implements AutoCloseable {
                 .add("sha256", stringProp("Lower-case SHA-256 of the compiled class file to verify."));
         verify.getAsJsonObject("inputSchema").getAsJsonArray("required").add("sha256");
         verify.getAsJsonObject("inputSchema").getAsJsonObject("properties")
-                .add("timeoutMs", stringProp("Socket timeout in milliseconds, 1–60000; default 5000."));
+                .add("timeoutMs", stringProp("Socket timeout in milliseconds, 1 to 60000; default 5000."));
         tools.add(verify);
         JsonObject batch = tool("reclazz_verify_batch",
-                "Observe 1–32 unique class/hash pairs on one Java agent connection with one total timeout. "
+                "Observe 1 to 32 unique class/hash pairs on one Java agent connection with one total timeout. "
                         + "Only allApplied confirms individual applied receipts; never atomic reload or application behavior. "
                         + "Cancellable via notifications/cancelled in stdio; no automatic retry.", false);
         JsonObject entries = new JsonObject(); entries.addProperty("type", "array");
@@ -179,7 +179,7 @@ public final class McpServer implements AutoCloseable {
         JsonArray pairRequired = new JsonArray(); pairRequired.add("className"); pairRequired.add("sha256"); pair.add("required", pairRequired);
         entries.add("items", pair);
         batch.getAsJsonObject("inputSchema").getAsJsonObject("properties").add("items", entries);
-        batch.getAsJsonObject("inputSchema").getAsJsonObject("properties").add("timeoutMs", stringProp("Total batch budget including connect/handshake/all receipts, 1–60000 ms; default 5000."));
+        batch.getAsJsonObject("inputSchema").getAsJsonObject("properties").add("timeoutMs", stringProp("Total batch budget including connect/handshake/all receipts, 1 to 60000 ms; default 5000."));
         batch.getAsJsonObject("inputSchema").getAsJsonArray("required").add("items");
         tools.add(batch);
         JsonObject await = tool("reclazz_await_reload",
@@ -223,8 +223,8 @@ public final class McpServer implements AutoCloseable {
         JsonObject ep = events.getAsJsonObject("inputSchema").getAsJsonObject("properties");
         for (String key : List.of("sessionId", "subscriptionId", "sinceCursor", "limit", "level", "ownerClassName", "fileBasename"))
             ep.add(key, stringProp(switch (key) {
-                case "sinceCursor" -> "Checkpoint cursor initially, then previous nextCursor; decimal sequence string";
-                case "limit" -> "Maximum matching events, integer string 1..100, default 50";
+                case "sinceCursor" -> "Checkpoint cursor initially, then previous nextCursor; integer or decimal sequence string";
+                case "limit" -> "Maximum matching events, integer or decimal string from 1 to 100, default 50";
                 case "fileBasename" -> "Literal .java basename, not a path or a source attribution claim";
                 default -> "Exact per-event filter or identity from await_reload checkpoint";
             }));
@@ -242,6 +242,10 @@ public final class McpServer implements AutoCloseable {
         for (String key : List.of("sessionId", "subscriptionId", "sinceCursor")) es.getAsJsonArray("required").add(key);
         tools.add(events);
 
+        for (JsonElement tool : tools) {
+            var props = tool.getAsJsonObject().getAsJsonObject("inputSchema").getAsJsonObject("properties");
+            NumericOptions.describe(props);
+        }
         if (STRUCTURED_PROTOCOL.equals(protocolVersion)) {
             for (JsonElement tool : tools) ToolContracts.describe(tool.getAsJsonObject());
         }
@@ -261,7 +265,7 @@ public final class McpServer implements AutoCloseable {
         props.add("portFile", stringProp("Path to the Java agent's port file (optional; auto-located otherwise)."));
         props.add("port", stringProp("Connect directly to this Java agent status port (optional)."));
         props.add("hybrisHome", stringProp("SAP Commerce home, to find its port file (optional)."));
-        props.add("timeoutMs", stringProp("Socket timeout in milliseconds, 1–60000; default "
+        props.add("timeoutMs", stringProp("Socket timeout in milliseconds, 1 to 60000; default "
                 + (name.equals("reclazz_build") || name.equals("reclazz_verify") || name.equals("reclazz_doctor")
                 || name.equals("reclazz_reload_control") || name.equals("reclazz_webapp_reload") || name.equals("reclazz_await_reload")
                 || name.equals("reclazz_events") ? "5000." : "2000.")));
@@ -298,8 +302,13 @@ public final class McpServer implements AutoCloseable {
         Map<String, String> opts = new LinkedHashMap<>();
         for (String key : List.of("projectDir", "portFile", "port", "hybrisHome", "timeoutMs", "className", "sha256", "state", "owner", "action", "path", "sessionId", "subscriptionId", "afterCursor", "filePath", "ownerClassName", "sinceCursor", "limit", "level", "fileBasename")) {
             if (!arguments.has(key)) continue;
-            if (!isString(arguments.get(key))) return error(request, -32602, key + " must be a string");
-            String value = arguments.get(key).getAsString();
+            JsonElement input = arguments.get(key);
+            String value;
+            if (isString(input)) value = input.getAsString();
+            else if (NumericOptions.recognizes(key)) {
+                value = NumericOptions.decimal(key, input);
+                if (value == null) return error(request, -32602, key + " must be an integer in range or a decimal string");
+            } else return error(request, -32602, key + " must be a string");
             if (value.length() > 4096 || value.codePoints().anyMatch(Character::isISOControl)) {
                 return error(request, -32602, key + " exceeds 4096 characters or contains a control character");
             }
@@ -314,7 +323,7 @@ public final class McpServer implements AutoCloseable {
                 int timeout = Integer.parseInt(opts.get("timeoutMs"));
                 if (timeout < 1 || timeout > 60000) throw new NumberFormatException();
             } catch (NumberFormatException invalid) {
-                return error(request, -32602, "timeoutMs must be an integer string between 1 and 60000");
+                return error(request, -32602, "timeoutMs must be an integer or decimal string between 1 and 60000");
             }
         }
 
@@ -344,7 +353,7 @@ public final class McpServer implements AutoCloseable {
             }
             case "reclazz_verify_batch": {
                 if (!BatchVerification.valid(arguments.get("items")))
-                    return error(request, -32602, "items must contain 1–32 unique className/lower-case sha256 pairs, with no extra fields");
+                    return error(request, -32602, "items must contain 1 to 32 unique className/lower-case sha256 pairs, with no extra fields");
                 data = BatchVerification.run(arguments.getAsJsonArray("items"), opts, cancellation);
                 isError = !data.get("allApplied").getAsBoolean();
                 text = data.toString();
@@ -354,7 +363,7 @@ public final class McpServer implements AutoCloseable {
                 try (BuildSession session = BuildSession.open(opts)) {
                     data = session.doctor();
                 } catch (java.io.IOException | IllegalArgumentException e) {
-                    data = ToolContracts.operation("unavailable", "Doctor evidence unavailable; check the endpoint and matching Java agent version.");
+                    data = ToolContracts.operation("unavailable", DoctorResult.unavailableDetail(e));
                 }
                 isError = !"observed".equals(data.get("status").getAsString());
                 data = DoctorResult.finish(data);

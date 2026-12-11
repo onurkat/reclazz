@@ -80,7 +80,10 @@ class AddedRabbitListenerReloadTest {
                 assertTrue(http(port, "/state").contains("otherSame=true"), "unrelated container must retain identity");
                 if (stage >= 3) {
                     producer.convertAndSend(first, "old-topic-" + stage);
-                    Thread.sleep(300);
+                    var retiredQueue = admin.getQueueInfo(first);
+                    assertNotNull(retiredQueue, first);
+                    assertEquals(0, retiredQueue.getConsumerCount(), first);
+                    assertEquals("old-topic-" + stage, producer.receiveAndConvert(first, 3000));
                     assertFalse(app.output().stream().anyMatch(s -> s.startsWith("ADDED:") && s.contains("old-topic-")), app.tail());
                 }
             }

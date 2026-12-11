@@ -10,6 +10,10 @@ on:
   # Local lanes run targeted checks; full suites run only on owner request or
   # before release.
   workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
 
 # Cancel superseded runs of the same branch/PR
 concurrency:
@@ -29,22 +33,14 @@ jobs:
           fetch-depth: 0
 
       - name: Every commit carries a Signed-off-by
-        run: |
-          missing=0
-          for commit in $(git rev-list ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}); do
-            if ! git log -1 --format=%B "$commit" | grep -qiE '^Signed-off-by: .+ <.+@.+>'; then
-              echo "::error::$commit has no Signed-off-by line: $(git log -1 --format=%s "$commit")"
-              missing=1
-            fi
-          done
-          if [ "$missing" -eq 1 ]; then
-            echo "Sign your commits with 'git commit -s', or fix an existing branch with 'git rebase --signoff'."
-            echo "See CONTRIBUTING.md#sign-your-work."
-            exit 1
-          fi
-          echo "All commits are signed off."
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_COMMITS: ${{ github.event.pull_request.commits }}
+        run: bash scripts/check-signoff.sh "$BASE_SHA" "$HEAD_SHA" "$PR_COMMITS"
 
   build:
+    if: github.event_name == 'workflow_dispatch'
     # Windows is in here because the code is full of path handling and none of
     # it had ever been exercised on a platform with a different separator. The
     # verifier only runs once, on Linux: it downloads whole IDEs and the answer

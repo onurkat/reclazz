@@ -25,6 +25,27 @@ class ConnectAiAssistantPanelTest : BasePlatformTestCase() {
             try { action(panel,f.home,home) } finally { McpPanelTestUi.edt { panel.close() };home.toFile().deleteRecursively() }
         }
     }
+    fun testRenderedLabelsUsePlainPunctuation()=fixture { panel,_,_ ->
+        McpPanelTestUi.act(panel) { panel.previewButton.doClick() }
+        val labels = mutableListOf<String>()
+        fun collect(component: java.awt.Component) {
+            if (component is javax.swing.JComponent) {
+                (component.border as? javax.swing.border.TitledBorder)?.title?.let { labels.add(it) }
+            }
+            if (component is java.awt.Container) component.components.forEach(::collect)
+        }
+        McpPanelTestUi.edt {
+            collect(panel)
+            labels.add(panel.status.text)
+            for (item in McpClient.values()) {
+                val cell = panel.client.renderer.getListCellRendererComponent(javax.swing.JList<McpClient>(), item, 0, false, false)
+                labels.add((cell as javax.swing.JLabel).text)
+            }
+        }
+        yes(labels.any { it.startsWith("Existing config") })
+        yes(labels.any { it.contains("preview only") })
+        yes(labels.all { '\u2013' !in it && '\u2014' !in it }, labels.toString())
+    }
     fun testPreviewDoesNotWriteAndConnectRequiresExplicitClick()=fixture { panel,dir,_ ->
         no(panel.connectButton.isEnabled)
         val config=dir.resolve(".mcp.json");no(Files.exists(config))

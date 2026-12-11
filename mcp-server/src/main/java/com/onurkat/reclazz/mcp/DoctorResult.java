@@ -10,6 +10,24 @@ import java.util.Set;
 
 /** Validate evidence before exposing it as a successful tool result. */
 final class DoctorResult {
+    // Only fixed local diagnostics reach the tool response. Paths and peer text can contain secrets.
+    static String unavailableDetail(Exception failure) {
+        String reason = "no valid correlated response";
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            String message = cause.getMessage();
+            if (cause instanceof java.net.ConnectException) { reason = "connection refused"; break; }
+            if (cause instanceof java.net.SocketTimeoutException) { reason = "connection timed out"; break; }
+            if ("invalid port".equals(message)) { reason = "invalid port"; break; }
+            if (message == null) continue;
+            if (message.startsWith("no port file found")) { reason = "no port file found"; break; }
+            if (message.startsWith("ambiguous SAP Commerce port files")) { reason = "multiple SAP Commerce port files"; break; }
+            if (message.contains("Java agent handshake")) { reason = "invalid Java agent handshake"; break; }
+            if ("Uncorrelated doctor result".equals(message)) { reason = "mismatched doctor request ID"; break; }
+            if ("Java agent disconnected".equals(message)) { reason = "Java agent disconnected"; break; }
+        }
+        return "Doctor evidence unavailable: " + reason + ". Check the endpoint and matching Java agent version.";
+    }
+
     private static final Gson JSON = new GsonBuilder().setStrictness(Strictness.STRICT).create();
     private DoctorResult() { }
 

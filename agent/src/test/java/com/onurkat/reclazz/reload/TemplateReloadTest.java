@@ -95,15 +95,39 @@ class TemplateReloadTest {
 
     @Test
     void theEngineRegistersItselfFromItsConstructor() throws IOException {
-        List<String> constants = stringsIn(
-                "com/onurkat/reclazz/transform/TemplateInterceptTransformer");
-        assertTrue(constants.stream().anyMatch(c -> c.contains("TemplateEngineRegistry")),
-                "the rewritten constructor must call the registry. Found: " + constants);
-        assertTrue(constants.stream().anyMatch(c -> c.equals("<init>") || c.contains("init")),
-                "registration belongs in the constructor; there is no other moment "
-                + "when the instance is known. Found: " + constants);
-        assertTrue(constants.stream().anyMatch(c -> c.equals("register")),
-                "the registry method actually called. Found: " + constants);
+        var transformer = new com.onurkat.reclazz.transform.TemplateInterceptTransformer();
+        for (String target : List.of("org/thymeleaf/TemplateEngine", "freemarker/template/Configuration")) {
+            var source = new org.objectweb.asm.ClassWriter(0);
+            source.visit(org.objectweb.asm.Opcodes.V17, org.objectweb.asm.Opcodes.ACC_PUBLIC,
+                    target, null, "java/lang/Object", null);
+            var ctor = source.visitMethod(1, "<init>", "()V", null, null);
+            ctor.visitCode();
+            ctor.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0);
+            ctor.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+            ctor.visitInsn(org.objectweb.asm.Opcodes.RETURN);
+            ctor.visitMaxs(1, 1); ctor.visitEnd();
+            var late = source.visitMethod(1, "initialize", "()V", null, null);
+            late.visitCode(); late.visitInsn(org.objectweb.asm.Opcodes.RETURN); late.visitMaxs(0, 1); late.visitEnd();
+            source.visitEnd();
+            byte[] bytes = transformer.transform(getClass().getClassLoader(), target, null, null, source.toByteArray());
+            assertNotNull(bytes, target);
+            var rewritten = new ClassNode();
+            new ClassReader(bytes).accept(rewritten, 0);
+            int registrations = 0;
+            for (var method : rewritten.methods) for (var insn : method.instructions) {
+                if (!(insn instanceof MethodInsnNode call) || !call.owner.equals("com/onurkat/reclazz/bootstrap/TemplateEngineRegistry")) continue;
+                assertEquals("<init>", method.name);
+                assertEquals("register", call.name);
+                assertEquals("(Ljava/lang/Object;)V", call.desc);
+                assertEquals(org.objectweb.asm.Opcodes.INVOKESTATIC, call.getOpcode());
+                var receiver = assertInstanceOf(org.objectweb.asm.tree.VarInsnNode.class, call.getPrevious());
+                assertEquals(org.objectweb.asm.Opcodes.ALOAD, receiver.getOpcode());
+                assertEquals(0, receiver.var);
+                assertEquals(org.objectweb.asm.Opcodes.RETURN, call.getNext().getOpcode());
+                registrations++;
+            }
+            assertEquals(1, registrations, target);
+        }
     }
 
     /**
@@ -149,22 +173,22 @@ class TemplateReloadTest {
      * exactly the long-running process it is meant to help.
      */
     @Test
-    void theRegistryHoldsEnginesWeakly() throws IOException {
-        List<String> source = List.of(java.nio.file.Files.readString(sourceOf(
-                "agent/src/main/java/com/onurkat/reclazz/bootstrap/TemplateEngineRegistry.java")));
-        assertTrue(source.get(0).contains("WeakHashMap"),
-                "engines must be held weakly");
+    void theRegistryHoldsEnginesWeakly() throws InterruptedException {
+        var ref = registeredEngine();
+        long end = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+        while (ref.get() != null && System.nanoTime() < end) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(ref.get());
+        assertEquals(0, TemplateEngineRegistry.size());
     }
 
-    // ── plumbing ──────────────────────────────────────────────────────────
-
-    private static java.nio.file.Path sourceOf(String repoRelative) {
-        java.nio.file.Path p = java.nio.file.Path.of(repoRelative);
-        if (!java.nio.file.Files.isRegularFile(p)) {
-            p = java.nio.file.Path.of(repoRelative.replaceFirst("^agent/", ""));
-        }
-        if (!java.nio.file.Files.isRegularFile(p)) fail("cannot find " + repoRelative);
-        return p;
+    private static java.lang.ref.WeakReference<Object> registeredEngine() {
+        Object engine = new Object();
+        TemplateEngineRegistry.register(engine);
+        assertSame(engine, TemplateEngineRegistry.snapshot()[0]);
+        return new java.lang.ref.WeakReference<>(engine);
     }
 
     private static ClassNode parse(String internalName) throws IOException {

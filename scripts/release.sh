@@ -161,6 +161,8 @@ unset MAVEN_GPG_PASSPHRASE
 run python3 scripts/release-evidence.py create "$version" "$source_commit" "$profile"
 [ "$dry_run" = true ] || gate_recorded=true
 
+run bash scripts/check-release-main.sh "$source_commit"
+
 publish() {
     run python3 scripts/release-evidence.py verify
     run "$@"

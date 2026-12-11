@@ -85,6 +85,7 @@ class McpInputValidationTest {
             error(server.handle(request), -32602);
             for (String tool : List.of("status", "scan", "pending", "diagnose", "build", "verify")) {
                 for (String key : List.of("projectDir", "port", "portFile", "hybrisHome", "timeoutMs", "className", "sha256", "state")) {
+                    if (value.equals("3") && (key.equals("port") || key.equals("timeoutMs"))) continue;
                     request = call("reclazz_" + tool);
                     args(request).addProperty("className", "app.Service");
                     args(request).addProperty("sha256", "a".repeat(64));
@@ -187,5 +188,63 @@ class McpInputValidationTest {
                 assertTrue(ping.has("result"));
             }
         } finally { child.destroyForcibly(); }
+    }
+
+    @Test void decimalAndIntegerCursorsRoundTripExactly() {
+        String cursor = "9007199254740993";
+        for (boolean number : List.of(false, true)) {
+            JsonObject request = call("reclazz_events");
+            var input = args(request);
+            input.addProperty("portFile", dir.resolve("absent").toString());
+            input.addProperty("subscriptionId", "s");
+            input.addProperty("sessionId", "j");
+            for (var entry : Map.of("sinceCursor", cursor, "limit", "2", "timeoutMs", "1").entrySet())
+                input.add(entry.getKey(), number ? JsonParser.parseString(entry.getValue())
+                        : new com.google.gson.JsonPrimitive(entry.getValue()));
+            var reply = server.handle(request);
+            assertFalse(reply.has("error"), reply::toString);
+            var data = object(reply.getAsJsonObject("result").getAsJsonArray("content")
+                    .get(0).getAsJsonObject().get("text").getAsString());
+            assertEquals(cursor, data.get("sinceCursor").getAsString());
+            assertEquals(2, data.get("limit").getAsInt());
+            input.add("sinceCursor", JsonParser.parseString("9223372036854775808"));
+            error(server.handle(request), -32602);
+            input.add("sinceCursor", JsonParser.parseString("2.5"));
+            error(server.handle(request), -32602);
+        }
+    }
+
+    @Test void advertisedNumericOptionsAcceptBothRepresentations() {
+        var list = server.handle(object("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"))
+                .getAsJsonObject("result").getAsJsonArray("tools");
+        for (var item : list) {
+            var props = item.getAsJsonObject().getAsJsonObject("inputSchema").getAsJsonObject("properties");
+            for (String key : List.of("port","timeoutMs","sinceCursor","afterCursor","limit")) {
+                if (!props.has(key)) continue;
+                var branches = props.getAsJsonObject(key).getAsJsonArray("oneOf");
+                assertNotNull(branches, key);
+                assertEquals(2, branches.size());
+                var integer = branches.asList().stream().map(v -> v.getAsJsonObject())
+                        .filter(v -> v.get("type").getAsString().equals("integer")).findFirst().orElseThrow();
+                long maximum = switch(key) {
+                    case "port" -> 65535L;
+                    case "timeoutMs" -> 60000L;
+                    case "limit" -> 100L;
+                    default -> Long.MAX_VALUE;
+                };
+                assertEquals(maximum, integer.get("maximum").getAsLong());
+                assertEquals(key.endsWith("Cursor") ? 0 : 1, integer.get("minimum").getAsInt());
+                var string = branches.asList().stream().map(v -> v.getAsJsonObject())
+                        .filter(v -> v.get("type").getAsString().equals("string")).findFirst().orElseThrow();
+                assertTrue(Long.toString(maximum).matches(string.get("pattern").getAsString()), key);
+            }
+        }
+    }
+
+    @Test void toolDescriptionsUsePlainRangePunctuation() {
+        var list = server.handle(object("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"))
+                .getAsJsonObject("result").getAsJsonArray("tools").toString();
+        assertFalse(list.contains("\u2013"));
+        assertFalse(list.contains("\u2014"));
     }
 }

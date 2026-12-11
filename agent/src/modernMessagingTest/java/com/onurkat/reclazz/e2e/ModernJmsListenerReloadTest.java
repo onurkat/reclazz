@@ -87,7 +87,10 @@ class ModernJmsListenerReloadTest {
                 assertTrue(http(port, "/state").contains("otherSame=true"), "unrelated container must retain identity");
                 if (stage >= 3) {
                     producer.convertAndSend(first, "old-topic-" + stage);
-                    Thread.sleep(300);
+                    var retiredQueue = broker.getDestination(new org.apache.activemq.command.ActiveMQQueue(first));
+                    assertTrue(retiredQueue.getConsumers().isEmpty(), first);
+                    producer.setReceiveTimeout(3000);
+                    assertEquals("old-topic-" + stage, producer.receiveAndConvert(first));
                     assertFalse(app.output().stream().anyMatch(s -> s.startsWith("ADDED:") && s.contains("old-topic-")), app.tail());
                 }
             }

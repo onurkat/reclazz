@@ -32,16 +32,12 @@ import com.onurkat.reclazz.util.Supervised;
 /**
  * TCP server that broadcasts agent events as JSON lines to connected clients.
  * The IntelliJ plugin connects to this server to receive real-time status updates.
- * Binds to loopback only (127.0.0.1) for security.
+ * Binds to the loopback address. Clients authenticate with the port-file token
+ * before receiving newline-delimited JSON events or submitting bounded command lines.
  *
- * Protocol: one JSON object per line, terminated by newline.
- *
- * Clients may send one line back: {@code DIAGNOSE <class name>},
- * {@code PENDING}, {@code HEALTH} or {@code SCAN}. The first three read state the agent
- * already broadcasts and return text; SCAN asks the watcher to look at its directories
- * now rather than on the JDK's next poll. None of them adds reach into the process, and the socket is loopback-only
- * as before. Anything else is ignored rather than answered, so a stray
- * connection cannot make the agent talk.
+ * DIAGNOSE, PENDING, HEALTH, DOCTOR and VERIFY inspect agent state. SCAN
+ * requests a watcher scan. CONFIG can update settings, RELOAD controls admission,
+ * WEBAPP lists or reloads applications, and BUILD signals compiler outcomes.
  */
 public class StatusServer implements StatusReporter.StatusListener {
 

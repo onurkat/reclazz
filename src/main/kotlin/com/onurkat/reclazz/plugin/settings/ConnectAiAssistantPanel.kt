@@ -72,9 +72,9 @@ class ConnectAiAssistantPanel internal constructor(
             override fun getListCellRendererComponent(list:JList<*>?,value:Any?,index:Int,selected:Boolean,focus:Boolean):java.awt.Component {
                 val c=super.getListCellRendererComponent(list,value,index,selected,focus)
                 if(value is McpClient)text=value.display+when(detectedClients[value]) {
-                    true -> " — detected"
-                    false -> " — not detected; manual setup available"
-                    null -> " — checking"
+                    true -> ": detected"
+                    false -> ": not detected (manual setup available)"
+                    null -> ": checking"
                 }
                 return c
             }
@@ -85,7 +85,7 @@ class ConnectAiAssistantPanel internal constructor(
         }
         add(inputs,BorderLayout.NORTH)
         fun box(title:String,area:JTextArea)=JPanel(BorderLayout()).apply { border=BorderFactory.createTitledBorder(title);add(JScrollPane(area)) }
-        add(JSplitPane(JSplitPane.HORIZONTAL_SPLIT,box("Existing config — review the current Reclazz target",before),box("Preview — only the Reclazz entry changes",after)).apply { resizeWeight=0.5 },BorderLayout.CENTER)
+        add(JSplitPane(JSplitPane.HORIZONTAL_SPLIT,box("Existing config (review the current Reclazz target)",before),box("Preview (only the Reclazz entry changes)",after)).apply { resizeWeight=0.5 },BorderLayout.CENTER)
         add(JPanel(BorderLayout()).apply {
             add(JPanel().apply { add(previewButton);add(connectButton);add(copyButton);add(disconnectButton);add(cleanupPreviewButton);add(cleanupDeleteButton) },BorderLayout.NORTH)
             add(status,BorderLayout.SOUTH)
@@ -114,7 +114,7 @@ class ConnectAiAssistantPanel internal constructor(
             }) { result ->
                 preview=result
                 before.text=result.config.before?.toString(Charsets.UTF_8) ?: "(new file)";after.text=result.config.after
-                status.text="${if(selected.global) "Global (all projects)" else "Project"}: ${result.config.path} — preview only. Connect creates ${result.prepared.staged.directory} and the Java fallback, then saves this config with a backup."
+                status.text="${if(selected.global) "Global (all projects)" else "Project"}: ${result.config.path} (preview only). Connect creates ${result.prepared.staged.directory} and the Java fallback, then saves this config with a backup."
             }
         }
         connectButton.addActionListener {

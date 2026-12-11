@@ -13,9 +13,12 @@ def main():
     parser.add_argument("--agent-jar", type=Path)
     args = parser.parse_args()
     repo = Path(__file__).resolve().parents[1]
-    sdk = Path(os.environ.get("RECLAZZ_SAP_HOME", str(repo.parent / "reclazz-sap-astra"))) / "hybris/bin"
+    sdk = Path(os.environ.get("RECLAZZ_SAP_HOME", str(repo.parent / "reclazz-sap"))) / "hybris/bin"
     source = sdk / "modules/core-accelerator/acceleratorservices/src"
-    java = Path(os.environ["JAVA_HOME"]) / "bin"
+    java_home = os.environ.get("JAVA_HOME")
+    if not java_home:
+        parser.error("JAVA_HOME must point to the JDK used for the SAP Commerce SDK check")
+    java = Path(java_home) / "bin"
     jar = args.agent_jar or repo / "agent/build/libs" / f"agent-{_VERSION}.jar"
     classpath = os.pathsep.join([str(p) for p in sorted((sdk / "platform").rglob("*.jar"))] + [str(jar)])
     native = source / "de/hybris/platform/acceleratorservices/dataimport/batch"

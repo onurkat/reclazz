@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- MCP tools accept JSON integers and decimal strings for numeric options, including event cursors. Doctor reports the cause of common connection failures. IntelliJ connection previews use plain punctuation.
+
 - A missing Spring MVC request hook now refuses the edit and frees the reload queue. Active requests still finish before an edit is applied.
 - Incremental Java compilation preserves UTF-8 source literals on machines using other default encodings and respects known project encodings.
 - Reload diagnostics now report incomplete constant scans, Hibernate cache invalidation failures, high metaspace usage and new pending restarts at ledger capacity. Startup failures record their stack traces. Invalid settings report which defaults remain active.

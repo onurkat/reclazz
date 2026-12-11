@@ -81,7 +81,10 @@ class DoctorTest {
         request.getAsJsonObject("params").getAsJsonObject("arguments").addProperty("port","x".repeat(1000));
         JsonObject result=new McpServer().handle(request).getAsJsonObject("result");
         assertTrue(result.get("isError").getAsBoolean());
-        assertTrue(data(result).get("detail").getAsString().length()<=512);
+        String detail = data(result).get("detail").getAsString();
+        assertTrue(detail.contains("invalid port"), detail);
+        assertFalse(detail.contains("x".repeat(10)), detail);
+        assertTrue(detail.length() <= 512);
         assertFalse(data(result).has("buildOwnershipSupported"));
     }
 

@@ -71,8 +71,10 @@ class RecentEventsTest {
             assertEquals("4", d.get("nextCursor").getAsString()); assertTrue(d.get("hasMore").getAsBoolean());
             assertEquals("2", d.getAsJsonArray("events").get(0).getAsJsonObject().get("sequence").getAsString());
             assertEquals("6", d.get("snapshotHead").getAsString());
-            JsonObject replay = data(f.server, request(f.agent.server.getLocalPort(), cp, "limit", "2", "level", "RELOAD"));
-            assertEquals(d, replay);
+            JsonObject numeric = request(f.agent.server.getLocalPort(), cp, "level", "RELOAD");
+            numeric.getAsJsonObject("params").getAsJsonObject("arguments").addProperty("limit", 2);
+            assertEquals(2, d.getAsJsonArray("events").size());
+            assertEquals(d, data(f.server, numeric));
             JsonObject next = cp.deepCopy(); next.add("cursor", d.get("nextCursor"));
             JsonObject tail = data(f.server, request(f.agent.server.getLocalPort(), next, "limit", "2", "level", "RELOAD"));
             assertEquals(1, tail.getAsJsonArray("events").size()); assertEquals("6", tail.get("nextCursor").getAsString());
@@ -149,7 +151,8 @@ class RecentEventsTest {
                 JsonObject response = server.handle(request(socket.getLocalPort(), cp, extra));
                 assertEquals(-32602, response.getAsJsonObject("error").get("code").getAsInt(), Arrays.toString(extra));
             }
-            for (JsonElement invalid : List.of(new JsonPrimitive(2), new JsonArray(), JsonNull.INSTANCE)) {
+            for (JsonElement invalid : List.of(new JsonPrimitive(0), new JsonPrimitive(101),
+                    new JsonPrimitive(2.5), new JsonArray(), JsonNull.INSTANCE)) {
                 JsonObject r = request(socket.getLocalPort(), cp); r.getAsJsonObject("params").getAsJsonObject("arguments").add("limit", invalid);
                 assertEquals(-32602, server.handle(r).getAsJsonObject("error").get("code").getAsInt());
             }

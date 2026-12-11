@@ -69,12 +69,12 @@ class BuildSafetyIntegrationTest {
             assertEquals(1, runWrapper(port, compileCommand(source, classes, 2, true)));
             assertFalse(Arrays.equals(before, Files.readAllBytes(classes.resolve("A.class"))),
                     "compiler must have replaced A.class before failing B");
-            Thread.sleep(1500);
-            assertFalse(Files.readString(log).contains("VALUES=2:"), Files.readString(log));
             String failedHash = hash(classes.resolve("A.class"));
             assertNotEquals("applied", verify(port, "A", failedHash).get("status").getAsString());
             assertEquals(0, runWrapper(port, compileCommand(source, classes, 3, false)));
             await(log, "VALUES=3:3");
+            // The same application loop has now observed the recovery build.
+            assertFalse(Files.readString(log).contains("VALUES=2:"), Files.readString(log));
             String appliedHash = hash(classes.resolve("A.class"));
             var receiptA = awaitReceipt(port, "A", appliedHash, "applied");
             var receiptB = awaitReceipt(port, "B", hash(classes.resolve("B.class")), "applied");

@@ -310,24 +310,16 @@ class HybrisConfigReloadTest {
      */
     @Test
     void theWatchListCoversThePlatformsConfigDirectory() throws Exception {
-        String source = java.nio.file.Files.readString(sourceOf(
-                "agent/src/main/java/com/onurkat/reclazz/platform/HybrisPlatformContext.java"));
-
-        int at = source.indexOf("getResourceDirs");
-        assertTrue(at > 0, "getResourceDirs is what the watcher is built from");
-        String body = source.substring(at, Math.min(source.length(), at + 2000));
-        assertTrue(body.contains("resolve(\"config\")"),
-                "config/local.properties and config/<env>/props are where the "
-                + "platform keeps the properties a developer edits");
-    }
-
-    private static java.nio.file.Path sourceOf(String repoRelative) {
-        java.nio.file.Path p = java.nio.file.Path.of(repoRelative);
-        if (!java.nio.file.Files.isRegularFile(p)) {
-            p = java.nio.file.Path.of(repoRelative.replaceFirst("^agent/", ""));
-        }
-        if (!java.nio.file.Files.isRegularFile(p)) fail("cannot find " + repoRelative);
-        return p;
+        Files.createDirectories(dir.resolve("bin/platform"));
+        Path config = Files.createDirectories(dir.resolve("config"));
+        Path properties = Files.createDirectories(config.resolve("dev/props")).resolve("10-local.properties");
+        Files.writeString(properties, "feature.enabled=true");
+        var platform = new com.onurkat.reclazz.platform.HybrisPlatformContext(dir,
+                com.onurkat.reclazz.config.AgentConfig.parse(""));
+        platform.initialize();
+        var roots = platform.getResourceDirs().get("__platform_config__");
+        assertEquals(List.of(config), roots);
+        assertTrue(roots.stream().anyMatch(properties::startsWith));
     }
 
     /**

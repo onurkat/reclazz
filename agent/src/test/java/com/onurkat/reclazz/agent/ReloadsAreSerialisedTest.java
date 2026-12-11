@@ -4,12 +4,10 @@
  */
 package com.onurkat.reclazz.agent;
 
-import com.onurkat.reclazz.AgentSources;
 import org.junit.jupiter.api.Test;
-
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -32,29 +30,35 @@ import static org.junit.jupiter.api.Assertions.*;
 class ReloadsAreSerialisedTest {
 
     @Test
-    void theReloadExecutorHasOneThread() throws IOException {
-        // The thread is made by ReloadQueue.start, which is where the queue
-        // that feeds it lives.
-        Path queue = AgentSources.root().resolve("com/onurkat/reclazz/agent/ReloadQueue.java");
-
-        String creation = Files.readAllLines(queue).stream()
-                .filter(line -> line.contains("ExecutorService executor = Executors.")
-                        || line.contains("ThreadPoolExecutor executor = new ThreadPoolExecutor("))
-                .findFirst()
-                .orElse(null);
-
-        assertNotNull(creation,
-                "the reload executor is not created where this test knows to look; if it moved, "
-                        + "move this with it rather than deleting it");
-        // A ThreadPoolExecutor is used where the queue length is read; core and maximum must both stay 1.
-        assertTrue(creation.contains("newSingleThreadExecutor") || creation.contains("new ThreadPoolExecutor(1, 1,"),
-                () -> "reload batches are no longer serialised, and every reloader downstream "
-                        + "assumes they are: " + creation.trim());
+    void theReloadExecutorHasOneThread() throws InterruptedException {
+        var queue = ReloadQueue.start(event -> { }, new ReloadQueue.Bracket() {
+            public void begin() { }
+            public void end() { }
+        });
+        var firstStarted = new CountDownLatch(1);
+        var releaseFirst = new CountDownLatch(1);
+        var secondFinished = new CountDownLatch(1);
+        var firstWorker = new AtomicReference<Thread>();
+        var secondWorker = new AtomicReference<Thread>();
+        try {
+            queue.submit("first", () -> {
+                firstWorker.set(Thread.currentThread());
+                firstStarted.countDown();
+                try { releaseFirst.await(); }
+                catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+            });
+            assertTrue(firstStarted.await(3, TimeUnit.SECONDS));
+            queue.submit("second", () -> {
+                secondWorker.set(Thread.currentThread());
+                secondFinished.countDown();
+            });
+            assertEquals(1, queue.queuedTaskCount(), "second task must remain queued while the first holds the worker");
+            releaseFirst.countDown();
+            assertTrue(secondFinished.await(3, TimeUnit.SECONDS));
+            assertSame(firstWorker.get(), secondWorker.get());
+        } finally {
+            releaseFirst.countDown();
+            queue.shutdown();
+        }
     }
-
-    /**
-     * Identified by a file that has to be in it: the repository root holds the
-     * IntelliJ plugin under the same {@code src/main/java}, and a scan that
-     * finds the wrong tree passes without reading anything.
-     */
 }

@@ -42,7 +42,7 @@ class ReleaseScriptTest {
     void aRepositoryShapedLikeThisOne() throws Exception {
         Path root = AgentSources.root().getParent().getParent().getParent().getParent();   // java, main, src, agent
         Files.createDirectories(repo.resolve("scripts"));
-        for (String script : List.of("release.sh", "changelog-section.sh", "release-checks.sh", "orika-test-classpath.sh", "release-evidence.py", "release-publish.init.gradle", "test-release-evidence.py")) {
+        for (String script : List.of("release.sh", "check-release-main.sh", "changelog-section.sh", "release-checks.sh", "orika-test-classpath.sh", "release-evidence.py", "release-publish.init.gradle", "test-release-evidence.py")) {
             Path copy = repo.resolve("scripts").resolve(script);
             Files.copy(root.resolve("scripts").resolve(script), copy, StandardCopyOption.REPLACE_EXISTING);
             Files.setPosixFilePermissions(copy, Set.of(PosixFilePermission.OWNER_READ,
@@ -82,6 +82,7 @@ class ReleaseScriptTest {
                 "would run: mvn -q -f maven-plugin/pom.xml -Prelease clean deploy -DskipPublishing=true",
                 "would run: ./gradlew :gradle-plugin:publishPlugins --validate-only --no-daemon",
                 "would run: python3 scripts/release-evidence.py create 1.2.3 " + commit + " distribution",
+                "would run: bash scripts/check-release-main.sh " + commit,
                 "would run: python3 scripts/release-evidence.py verify",
                 "would run: ./gradlew -I scripts/release-publish.init.gradle :publishPlugin --no-daemon --no-configuration-cache",
                 "would run: python3 scripts/release-evidence.py verify",
@@ -197,6 +198,15 @@ class ReleaseScriptTest {
         Run result = releaseWith(Map.of("RELEASE_DRIFT", "source"), "1.2.3");
         assertNotEquals(0, result.exit(), result.out());
         assertTrue(result.err().contains("source changed"), result.err());
+        assertFalse(trace().contains("UPLOAD"), trace());
+    }
+
+    @Test
+    void aDivergentRemoteMainStopsBeforeAnyPublication() throws Exception {
+        publicationStubs();
+        Run result = releaseWith(Map.of("RELEASE_DRIFT", "remote"), "1.2.3");
+        assertNotEquals(0, result.exit());
+        assertTrue(result.err().contains("fetched origin/main"), result.err());
         assertFalse(trace().contains("UPLOAD"), trace());
     }
 
@@ -436,6 +446,11 @@ class ReleaseScriptTest {
         executable("bin/git", """
                 #!/usr/bin/env bash
                 set -eu
+                if [[ "${RELEASE_STUBS:-}" == 1 && "$*" == 'fetch --no-tags origin refs/heads/main' ]]; then exit 0; fi
+                if [[ "${RELEASE_STUBS:-}" == 1 && "$*" == 'merge-base --is-ancestor FETCH_HEAD '* ]]; then
+                    [[ "${RELEASE_DRIFT:-}" != remote ]]
+                    exit
+                fi
                 if [[ "${RELEASE_STUBS:-}" == 1 && ( "$*" == 'tag -a '* || "$*" == 'push '* ) ]]; then
                     echo "UPLOAD git $*" >> build/trace
                     if [[ "$*" == 'push '* && "${RELEASE_DRIFT:-}" == artifact ]]; then
