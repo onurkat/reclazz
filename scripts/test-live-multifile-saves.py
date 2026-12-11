@@ -410,10 +410,16 @@ def shape_new_value_field_and_its_key():
         '    public String getReplayLimit() { return replayLimit; }\n\n')
     props = LOCAL.read_text()
     props = props + ('' if props.endswith('\n') else '\n') + key + '=7\n'
-    # The undo removes the key, and a removed key needs a restart to know its fallback (documented); the note
-    # of the field itself is cleared when the field goes. Only the key's note may stay after the undo.
+    # Direct Config consumers still see the removed key. Every note about the deleted field must clear.
+    key_note = f'{LOCAL.name}: removed [{key}], still set in the running configuration'
+    undo_ack = {
+        LOCAL: lambda line: f'Removed from {LOCAL.name}: [{key}]' in line,
+        SERVICE: lambda line: 'ProbeOccErrorService' in line and
+                ('Structural reload:' in line or 'Reloaded ' in line),
+    }
     return [(SERVICE, java, java_ack('ProbeOccErrorService')), (LOCAL, props, props_ack)], \
-        "return " + prop('reclazzProbeOccErrorService', 'replayLimit'), '7', [], [], {'undo_known': [key]}
+        "return " + prop('reclazzProbeOccErrorService', 'replayLimit'), '7', [], [], \
+        {'undo_exact': key_note, 'undo_ack': undo_ack}
 
 JOB_IMPEX = EXT / 'resources/impex/replay-job.impex'
 def shape_new_job_its_bean_and_its_impex():
@@ -510,7 +516,10 @@ def run_shape(name, build, order):
         # Undone in the reverse of the order saved, so each order also replays its undo.
         undo = [path for path, _, _ in reversed(sequence)]
         undo += [path for path in originals if path not in undo]
+        undo_error = None
         for path in undo:
+            ack = opts.get('undo_ack', {}).get(path)
+            if ack: step = len(agent_lines())
             original = originals[path]
             if original is None:
                 if path.exists(): path.unlink()
@@ -519,10 +528,25 @@ def run_shape(name, build, order):
                 for compiled in compiled_outputs(path):
                     compiled.unlink()
             else: path.write_text(original)
+            if ack and undo_error is None:
+                try:
+                    wait(lambda: any(ack(line) for line in since(step)), 90, 'undo of ' + path.name)
+                    finish(step, codegen)
+                except AssertionError as failure:
+                    # Restore all originals even when the processing order cannot be verified.
+                    undo_error = failure
         try: finish(mark, codegen)
         except AssertionError: pass
         # Undoing the save must bring the server back, or the next shape would read what this one left.
-        left = [n for n in ledger_open() if not any(k in n for k in opts.get('undo_known', []))]
+        notes = ledger_open()
+        if 'undo_exact' in opts:
+            print(f'   undo [{order}] restart notes:', ' | '.join(notes) or '(none)')
+            # The digest appends a parenthesized age and optional occurrence count to each reason.
+            left = [n for n in notes if n.rsplit(' (', 1)[0] != opts['undo_exact']]
+        else:
+            left = [n for n in notes if not any(k in n for k in opts.get('undo_known', []))]
+        if undo_error:
+            raise Dirty(str(undo_error))
         if left:
             raise Dirty('undoing the save left restart notes: ' + ' | '.join(left[:3]))
 
