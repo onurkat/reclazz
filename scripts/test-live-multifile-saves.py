@@ -17,6 +17,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--hybris', type=Path, default=Path(os.environ.get('RECLAZZ_SAP_HOME', Path.home() / 'Projects/reclazz-sap/hybris')))
 parser.add_argument('--base', default='https://localhost:9102')
 parser.add_argument('--only', help='run shapes whose name contains this text')
+parser.add_argument('--order', choices=('forward', 'reverse'), help='run one processing order')
 args = parser.parse_args()
 
 HOME = args.hybris
@@ -55,7 +56,7 @@ def settle(mark, quiet=4.0, timeout=90):
     raise AssertionError('the agent did not settle')
 
 _opener = None
-def hac(script):
+def hac(script, commit=False):
     global _opener
     if _opener is None:
         props = (HOME / 'config/local.properties').read_text()
@@ -68,7 +69,7 @@ def hac(script):
             if e.code != 404: raise
     page = _opener.open(args.base + '/console/scripting', timeout=20).read().decode()
     token = re.search(r'name="_csrf" content="([^"]+)"', page).group(1)
-    request = urllib.request.Request(args.base + '/console/scripting/execute', data=urllib.parse.urlencode({'script': script, 'scriptType': 'groovy', 'commit': 'false'}).encode(),
+    request = urllib.request.Request(args.base + '/console/scripting/execute', data=urllib.parse.urlencode({'script': script, 'scriptType': 'groovy', 'commit': 'true' if commit else 'false'}).encode(),
                                      headers={'X-CSRF-TOKEN': token, 'Accept': 'application/json'})
     result = json.load(_opener.open(request, timeout=60))
     if result.get('stacktraceText'): raise AssertionError('HAC script failed: ' + result['stacktraceText'][:600])
@@ -441,7 +442,166 @@ def shape_new_job_its_bean_and_its_impex():
     return [(SRC / (name + '.java'), java, java_reacted(name)), (XML, xml, xml_ack), (JOB_IMPEX, impex, impex_ack_job)], \
         check, 'true:' + bean, []
 
+
+ITEMS = EXT / 'resources/reclazztest-items.xml'
+LOCALES = EXT / 'resources/localization/reclazztest-locales_en.properties'
+BO = (HOME / 'bin/custom/reclazztestbackoffice').resolve()
+BO_CONFIG = BO / 'resources/reclazztestbackoffice-backoffice-config.xml'
+BO_SERVICE = BO / 'backoffice/src/com/onurkat/reclazztestbackoffice/services/ReclazzProbeService.java'
+
+
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise AssertionError(f'expected one fixture anchor: {old}')
+    return text.replace(old, new, 1)
+
+
+def bo_ack(line):
+    return 'Backoffice config changed: ' + BO_CONFIG.name + ' [reclazztestbackoffice]' in line
+
+
+def bo_applied(line):
+    return 'Backoffice configuration reset as with F4 (' in line and ' for ' + BO_CONFIG.name + ':' in line
+
+
+def spring_ack(line):
+    return 'Spring XML ' + XML.name in line and any(s in line for s in
+            ('reloaded:', 'waiting for referenced classes:', 'restart', 'no active owner'))
+
+
+def items_ack(line):
+    return 'Items XML changed: ' + ITEMS.name in line
+
+
+def finish_ordered_step(mark, path):
+    if path == ITEMS:
+        # The model compilation receipt precedes SAP's database update. The next
+        # file may depend on the new descriptor or enumeration row.
+        def schema_finished():
+            return any('items.xml changed, ran Update Running System (schema only)' in line or
+                       'new attributes require a DB schema update' in line or
+                       'Codegen regen FAILED' in line or 'Codegen output failed' in line
+                       for line in since(mark))
+        wait(schema_finished, 400, 'the items.xml schema result')
+    settle(mark)
+
+
+def locales_ack(line):
+    return 'Type and enum names re-read from ' + LOCALES.name + '.' in line
+
+
+def undo_acks(files):
+    return {path: ack for path, _, ack in files}
+
+
+def shape_impex_with_query_bean():
+    # The new bean selects the imported row; a scan of an unrelated title cannot pass.
+    name = 'reclazzReplayTitleQuery'
+    query = "SELECT {pk} FROM {Title} WHERE {code}='reclazzTestTitle'"
+    xml = insert_before(XML.read_text(), '</beans>',
+        f'    <bean id="{name}" class="de.hybris.platform.servicelayer.search.FlexibleSearchQuery">\n'
+        f'        <constructor-arg type="java.lang.String" value="{query}"/>\n    </bean>\n')
+    label = 'Reclazz Replay Title ' + ORDER['current']
+    impex = replace_once(IMPEX.read_text(), 'Reclazz Test Title v1', label)
+    check = ('def rows=flexibleSearchService.search(' + BEAN % name + ').result; '
+             'return rows.size() + ":" + rows.first().getName(java.util.Locale.ENGLISH)')
+    files = [(XML, xml, spring_ack), (IMPEX, impex, impex_ack)]
+    baseline = ("def rows=flexibleSearchService.search(\"" + query + "\").result; "
+                "return !de.hybris.platform.core.Registry.applicationContext.containsBean('" + name + "') && "
+                "rows.size()==1 && rows.first().getName(java.util.Locale.ENGLISH)=='Reclazz Test Title v1'")
+    return files, check, '1:' + label, [], [], {'undo_ack': undo_acks(files), 'undo_check': baseline}
+
+
+def shape_backoffice_java_config():
+    marker = 'reclazz_replay_' + ORDER['current']
+    java = replace_once(BO_SERVICE.read_text(), 'return "v1";', f'return "{marker}";')
+    config = replace_once(BO_CONFIG.read_text(), 'id="reclazz_label_probe"', f'id="{marker}"')
+    bean = web_bean('reclazzProbeService')
+    def service_ack(line):
+        return ('Reloaded com.onurkat.reclazztestbackoffice.services.ReclazzProbeService' in line
+                and '(inner class)' not in line)
+    files = [(BO_SERVICE, java, service_ack), (BO_CONFIG, config, bo_ack)]
+    return files, 'return ' + bean + '.greeting()', marker, [], [], {
+        'receipt': bo_applied, 'undo_ack': undo_acks(files), 'undo_receipt': bo_applied,
+        'undo_check': 'return ' + bean + ".greeting()=='v1'"}
+
+
+def shape_attribute_locales_backoffice():
+    qualifier = 'dynamicLabel'
+    label = 'Replay label ' + ORDER['current']
+    # Change an existing descriptor so restoring items.xml can restore its flag without dropping storage.
+    items = replace_once(ITEMS.read_text(), 'write="true" optional="true" search="false"',
+                         'write="true" optional="false" search="false"')
+    key = 'type.ReclazzSchemaProbe.dynamicLabel.name='
+    locales = replace_once(LOCALES.read_text(), key + 'Dynamic label', key + label)
+    tab = ('    <context type="ReclazzSchemaProbe" component="listview">\n'
+           '        <list:list-view xmlns:list="http://www.hybris.com/cockpitng/component/listView">\n'
+           '            <list:column qualifier="dynamicLabel"/>\n        </list:list-view>\n    </context>\n')
+    config = insert_before(BO_CONFIG.read_text(), '</config>', tab)
+    descriptor = "def d=typeService.getAttributeDescriptor('ReclazzSchemaProbe','" + qualifier + "'); "
+    check = descriptor + "return d.optional.toString()+':'+d.getName(java.util.Locale.ENGLISH)"
+    files = [(ITEMS, items, items_ack), (LOCALES, locales, locales_ack), (BO_CONFIG, config, bo_ack)]
+    return files, check, 'false:' + label, [], [], {
+        'codegen': True, 'receipt': bo_applied, 'undo_ack': undo_acks(files),
+        'undo_receipt': bo_applied, 'undo_check': descriptor +
+        "return d.optional && d.getName(java.util.Locale.ENGLISH)=='Dynamic label'"}
+
+
+def shape_enum_value_and_locales():
+    code = 'reclazzReplay' + ORDER['current'].capitalize()
+    label = 'Replay approval ' + ORDER['current']
+    query = "SELECT {pk} FROM {ArticleApprovalStatus} WHERE {code}='" + code + "'"
+    rows = 'def rows=flexibleSearchService.search("' + query + '").result; '
+    if hac(rows + 'return rows.size()') != '0':
+        raise AssertionError('enum fixture code already exists: ' + code)
+    enum = ('    <enumtypes>\n        <enumtype code="ArticleApprovalStatus" autocreate="false" generate="true" dynamic="false">\n'
+            f'            <value code="{code}"/>\n        </enumtype>\n    </enumtypes>\n')
+    items = insert_before(ITEMS.read_text(), '    <itemtypes>', enum)
+    locales = LOCALES.read_text().rstrip('\n') + f'\ntype.ArticleApprovalStatus.{code}.name={label}\n'
+    files = [(ITEMS, items, items_ack), (LOCALES, locales, locales_ack)]
+    # The additive running-system update keeps its own EnumerationValue row on source undo.
+    # The precondition established this exact, order-specific fixture code was absent.
+    def restore_enum():
+        hac(rows + 'rows.each { modelService.remove(it) }; return rows.size()', commit=True)
+        return hac(rows + 'return rows.isEmpty()')
+    check = (rows + "if (rows.size()!=1) return 'missing'; "
+             f"def value=enumerationService.getEnumerationValue('ArticleApprovalStatus','{code}'); "
+             "return value.code + ':' + enumerationService.getEnumerationName(value,java.util.Locale.ENGLISH)")
+    return files, check, code + ':' + label, [], [], {
+        'codegen': True, 'undo_ack': undo_acks(files), 'undo_check': restore_enum}
+
+
+def shape_new_prepare_mapping():
+    name = 'ReplayPrepare' + ORDER['current'].capitalize()
+    bean = 'reclazz' + name
+    prefix = 'reclazz-replay-prepare-' + ORDER['current'] + '-'
+    java = ('package com.onurkat.reclazztest.batch;\n'
+            'import de.hybris.platform.core.model.ReclazzSchemaProbeModel;\n'
+            'import de.hybris.platform.servicelayer.interceptor.InterceptorContext;\n'
+            'import de.hybris.platform.servicelayer.interceptor.PrepareInterceptor;\n'
+            f'public class {name} implements PrepareInterceptor<ReclazzSchemaProbeModel> {{\n'
+            '    public void onPrepare(ReclazzSchemaProbeModel model, InterceptorContext context) {\n'
+            f'        if (model.getNonce() != null && model.getNonce().startsWith("{prefix}"))\n'
+            '            model.setNonce(model.getNonce() + "-prepared");\n    }\n}\n')
+    xml = insert_before(XML.read_text(), '</beans>',
+        f'    <bean id="{bean}" class="com.onurkat.reclazztest.batch.{name}"/>\n'
+        f'    <bean id="{bean}Mapping" class="de.hybris.platform.servicelayer.interceptor.impl.InterceptorMapping">\n'
+        f'        <property name="interceptor" ref="{bean}"/><property name="typeCode" value="ReclazzSchemaProbe"/>\n'
+        '    </bean>\n')
+    native = (f"def input='{prefix}'+UUID.randomUUID(); def p=modelService.create('ReclazzSchemaProbe'); "
+              "p.nonce=input; try {modelService.save(p); modelService.refresh(p); return p.nonce==input ? 'unchanged' : p.nonce.substring(input.length())} "
+              "finally {if(!modelService.isNew(p)) modelService.remove(p)}")
+    files = [(SRC / (name + '.java'), java, java_ack(name)), (XML, xml, spring_ack)]
+    return files, native, '-prepared', [], [], {
+        'undo_ack': {XML: spring_ack}, 'undo_check': native, 'undo_expected': 'unchanged'}
+
+
 SHAPES = [
+    ('Z - ImpEx row and its Spring query bean', shape_impex_with_query_bean),
+    ('AA - Backoffice configuration and its Java service', shape_backoffice_java_config),
+    ('B - item attribute, localized name and Backoffice column', shape_attribute_locales_backoffice),
+    ('M - enum value and its localized name', shape_enum_value_and_locales),
+    ('N - new prepare interceptor and its Spring mapping', shape_new_prepare_mapping),
     ('new setter and its XML value', shape_setter_value),
     ('new setter and its XML reference', shape_setter_ref),
     ('new populator class added to a converter', shape_new_populator_in_converter),
@@ -501,17 +661,34 @@ def run_shape(name, build, order):
                 time.sleep(3)
                 continue
             wait(lambda: any(ack(l) for l in since(mark)), 90, 'the agent to handle ' + path.name)
-        finish(start, codegen)
+            if 'undo_check' in opts:
+                finish_ordered_step(mark, path)
+        if 'undo_check' not in opts:
+            finish(start, codegen)
         lines = since(start)
         actual = check() if callable(check) else hac(check)
         notes = [n for n in ledger_open() if not any(k in n for k in known)]
         problems = []
+        if 'receipt' in opts and not any(opts['receipt'](line) for line in lines):
+            problems.append('missing successful Backoffice configuration reset for ' + BO_CONFIG.name)
+        if 'undo_check' in opts:
+            print(f'   native [{order}] expected {expected!r}, observed {actual!r}')
         if actual != expected: problems.append(f'expected {expected!r}, the server has {actual!r}')
         if notes: problems.append('open restart notes: ' + ' | '.join(notes))
         passing = [re.sub(r'\x1b\[[0-9;]*m', '', n).split('[Reclazz]')[-1].strip() for n in restart_lines(lines)]
         if passing and not notes: print('   note during the save, resolved by its end:', passing[0][:160])
         return problems
+    except Exception as error:
+        if 'undo_check' in opts:
+            print(f'   save [{order}] failed before undo: {error}')
+        raise
     finally:
+        if 'undo_check' in opts:
+            # Preserve all notes even when a native read or an acknowledgement fails.
+            try:
+                print(f'   save [{order}] restart notes:', ' | '.join(ledger_open()) or '(none)')
+            except Exception as error:
+                print('   could not read save notes before restoring files:', error)
         mark = len(agent_lines())
         # Undone in the reverse of the order saved, so each order also replays its undo.
         undo = [path for path, _, _ in reversed(sequence)]
@@ -531,14 +708,25 @@ def run_shape(name, build, order):
             if ack and undo_error is None:
                 try:
                     wait(lambda: any(ack(line) for line in since(step)), 90, 'undo of ' + path.name)
-                    finish(step, codegen)
+                    if 'undo_check' in opts:
+                        finish_ordered_step(step, path)
+                    else:
+                        finish(step, codegen)
                 except AssertionError as failure:
                     # Restore all originals even when the processing order cannot be verified.
                     undo_error = failure
-        try: finish(mark, codegen)
+        try: finish(mark, codegen and 'undo_check' not in opts)
         except AssertionError: pass
         # Undoing the save must bring the server back, or the next shape would read what this one left.
         notes = ledger_open()
+        if 'undo_check' in opts:
+            print(f'   undo [{order}] restart notes:', ' | '.join(notes) or '(none)')
+            restore_check = opts['undo_check']
+            restored = restore_check() if callable(restore_check) else hac(restore_check)
+            if restored != opts.get('undo_expected', 'true'):
+                raise Dirty('native state after undo: ' + repr(restored) + '; notes: ' + repr(notes))
+            if 'undo_receipt' in opts and not any(opts['undo_receipt'](line) for line in since(mark)):
+                raise Dirty('Backoffice did not confirm the restored configuration; notes: ' + repr(notes))
         if 'undo_exact' in opts:
             print(f'   undo [{order}] restart notes:', ' | '.join(notes) or '(none)')
             # The digest appends a parenthesized age and optional occurrence count to each reason.
@@ -590,7 +778,7 @@ def main():
     failures, passed = [], 0
     for name, build in SHAPES:
         if args.only and args.only not in name: continue
-        for order in ('forward', 'reverse'):
+        for order in ([args.order] if args.order else ('forward', 'reverse')):
             try:
                 problems = run_shape(name, build, order)
             except Dirty as dirty:
