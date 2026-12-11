@@ -606,7 +606,85 @@ def shape_new_prepare_mapping():
         'undo_ack': {XML: spring_ack}, 'undo_check': native, 'undo_expected': 'unchanged'}
 
 
+def replay_bean_ack(line):
+    # Undoing a refused registration can legitimately produce an empty XML diff.
+    return spring_ack(line) or ('Spring XML ' + XML.name in line and
+                                'parsed OK, no live-applicable changes detected' in line)
+
+
+def shape_new_item_model_and_bean():
+    suffix = ORDER['current'].capitalize()
+    item = 'ReclazzReplayItem' + suffix
+    name = 'ReplayItemWriter' + suffix
+    bean = 'reclazz' + name
+    type_absent = ("flexibleSearchService.search(\"SELECT {pk} FROM {ComposedType} WHERE {code}='" +
+                   item + "'\").result.isEmpty()")
+    if hac("return " + type_absent) != 'true':
+        raise AssertionError('replay item type already exists: ' + item)
+    # Inherit the fixture table and nonce attribute. Each order adds a distinct concrete model.
+    declaration = (f'        <itemtype code="{item}" extends="ReclazzSchemaProbe" autocreate="true" '
+                   'generate="false" jaloclass="de.hybris.platform.jalo.GenericItem"/>\n')
+    items = insert_before(ITEMS.read_text(), '    </itemtypes>', declaration)
+    java = ('package com.onurkat.reclazztest.batch;\n'
+            f'import de.hybris.platform.core.model.{item}Model;\n'
+            'import de.hybris.platform.servicelayer.model.ModelService;\n'
+            f'public class {name} {{\n'
+            '    private ModelService modelService;\n'
+            '    public void setModelService(ModelService service) { modelService = service; }\n'
+            '    public String roundTrip(String nonce) {\n'
+            f'        {item}Model model = modelService.create({item}Model.class);\n'
+            '        model.setNonce(nonce);\n'
+            '        try {\n            modelService.save(model);\n            modelService.refresh(model);\n'
+            '            return modelService.getModelType(model) + ":" + model.getNonce();\n'
+            '        } finally { if (!modelService.isNew(model)) modelService.remove(model); }\n    }\n}\n')
+    xml = insert_before(XML.read_text(), '</beans>',
+        f'    <bean id="{bean}" class="com.onurkat.reclazztest.batch.{name}">\n'
+        '        <property name="modelService" ref="modelService"/>\n    </bean>\n')
+    check = ("def n='reclazz-replay-'+UUID.randomUUID(); return (" + BEAN % bean +
+             f".roundTrip(n) == '{item}:'+n)")
+    # SAP's running-system update retains composed types after their XML is removed.
+    # The replay's bean and rows can still be removed on the running system.
+    def undo():
+        state = hac(f"def bean=de.hybris.platform.core.Registry.applicationContext.containsBean('{bean}'); "
+                    "def present=!(" + type_absent + "); "
+                    f"def rows=present ? flexibleSearchService.search('SELECT {{pk}} FROM {{{item}}}').result.size() : 0; "
+                    "return 'bean='+bean+',type='+present+',rows='+rows")
+        print(f'   undo [{ORDER["current"]}] SAP retains the composed type after XML removal: {state}')
+        return state
+    files = [(ITEMS, items, items_ack), (SRC / (name + '.java'), java, java_reacted(name)),
+             (XML, xml, replay_bean_ack)]
+    return files, check, 'true', [], [], {
+        'codegen': True, 'undo_ack': {ITEMS: items_ack, XML: replay_bean_ack}, 'undo_check': undo,
+        'undo_expected': 'bean=false,type=true,rows=0'}
+
+
+def shape_new_event_listener_and_bean():
+    name = 'ReplayEventListener' + ORDER['current'].capitalize()
+    bean = 'reclazz' + name
+    java = ('package com.onurkat.reclazztest.batch;\n'
+            'import de.hybris.platform.servicelayer.event.impl.AbstractEventListener;\n'
+            f'public class {name} extends AbstractEventListener<NativeProbeEvent> {{\n'
+            '    @Override protected void onEvent(NativeProbeEvent event) {\n'
+            f'        if (event.getCode().startsWith("{bean}-"))\n'
+            '            ExecutionProbe.record(event.getCode() + "-listener", "received");\n    }\n}\n')
+    xml = insert_before(XML.read_text(), '</beans>',
+        f'    <bean id="{bean}" class="com.onurkat.reclazztest.batch.{name}" parent="abstractEventListener"/>\n')
+    # The existing native listener independently confirms delivery on both save and undo.
+    native = ('import com.onurkat.reclazztest.batch.NativeProbeEvent\n'
+              'import com.onurkat.reclazztest.batch.ExecutionProbe\n'
+              f"def n='{bean}-'+UUID.randomUUID(); def k=n+'-listener'; "
+              "try { eventService.publishEvent(new NativeProbeEvent(n)); "
+              "return ExecutionProbe.version(n)+':'+ExecutionProbe.calls(k) } "
+              "finally { ExecutionProbe.clear(n); ExecutionProbe.clear(k) }")
+    files = [(SRC / (name + '.java'), java, java_ack(name)), (XML, xml, replay_bean_ack)]
+    return files, native, 'event-v1:1', [], [], {
+        'undo_ack': {XML: replay_bean_ack}, 'undo_check': native, 'undo_expected': 'event-v1:0',
+        'undo_ledger_bean': bean}
+
+
 SHAPES = [
+    ('C - new item type, generated model and Spring bean', shape_new_item_model_and_bean),
+    ('S - new platform event listener and Spring bean', shape_new_event_listener_and_bean),
     ('Z - ImpEx row and its Spring query bean', shape_impex_with_query_bean),
     ('AA - Backoffice configuration and its Java service', shape_backoffice_java_config),
     ('B - item attribute, localized name and Backoffice column', shape_attribute_locales_backoffice),
@@ -731,6 +809,10 @@ def run_shape(name, build, order):
         notes = ledger_open()
         if 'undo_check' in opts:
             print(f'   undo [{order}] restart notes:', ' | '.join(notes) or '(none)')
+            if 'undo_ledger_bean' in opts:
+                listener = opts['undo_ledger_bean']
+                matches = [n for n in notes if f'bean {listener}:' in n]
+                print(f'   undo [{order}] ledger for {listener}:', ' | '.join(matches) or '(none)')
             restore_check = opts['undo_check']
             restored = restore_check() if callable(restore_check) else hac(restore_check)
             if restored != opts.get('undo_expected', 'true'):
@@ -783,11 +865,17 @@ def precondition():
                  + '\n  '.join(notes[:4]))
 
 def main():
-    hac('return 1')  # fail early when HAC is not reachable
+    selected = [(name, build) for name, build in SHAPES if not args.only or args.only in name]
+    schema_shapes = [name.split(' - ')[0] for name, build in selected if build in
+                     (shape_attribute_locales_backoffice, shape_enum_value_and_locales, shape_new_item_model_and_bean)]
+    if schema_shapes:
+        enabled = hac("return Class.forName('com.onurkat.reclazz.agent.ReclazzAgent', true, "
+                      "ClassLoader.systemClassLoader).getMethod('getConfig').invoke(null).isAutoUpdateRunningSystem()")
+        if enabled != 'true':
+            sys.exit(', '.join(schema_shapes) + ' needs autoUpdateRunningSystem=true')
     precondition()
     failures, passed = [], 0
-    for name, build in SHAPES:
-        if args.only and args.only not in name: continue
+    for name, build in selected:
         for order in ([args.order] if args.order else ('forward', 'reverse')):
             try:
                 problems = run_shape(name, build, order)
