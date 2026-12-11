@@ -4,10 +4,6 @@ import argparse
 from pathlib import Path
 
 BUILDS = ("IC-233", "IC-241", "IC-251", "IC-252", "IU-253", "IU-261", "IU-262", "IU-263")
-ENABLED_CHECK = (
-    "Deprecated method com.intellij.openapi.extensions.PluginDescriptor.isEnabled() : boolean "
-    "is invoked in com.onurkat.reclazz.plugin.PluginPresence.enabledDescriptor(String) : IdeaPluginDescriptor"
-)
 
 
 def findings(path):
@@ -31,8 +27,7 @@ def main():
             raise SystemExit(f"{build}: {verdict}")
         deprecated = findings(report / "deprecated-usages.txt")
         experimental = findings(report / "experimental-api-usages.txt")
-        expected = [ENABLED_CHECK] if int(build.split("-")[1]) >= 252 else []
-        if deprecated != expected or experimental:
+        if deprecated or experimental:
             raise SystemExit(f"{build}: unexpected API report: deprecated={deprecated}, experimental={experimental}")
         print(f"{build}: {len(deprecated)} deprecated, {len(experimental)} experimental")
 

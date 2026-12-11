@@ -27,9 +27,9 @@ object AgentJarLocator {
 
     fun findAgentJar(): File? {
         // The owning loader exposes this plugin's descriptor across supported IDEs.
-        val plugin = PluginPresence.enabledDescriptor(RECLAZZ_PLUGIN_ID.idString)
+        val plugin = PluginPresence.runningDescriptor(RECLAZZ_PLUGIN_ID.idString)
         if (plugin == null) {
-            log.warn("No enabled Reclazz plugin descriptor available via PluginPresence")
+            log.warn("No running Reclazz plugin descriptor available via PluginPresence")
             return null
         }
 

@@ -63,7 +63,7 @@ class ReclazzStartup : ProjectActivity {
         // Keep the staged agent in step with the plugin. Only ever refreshes a
         // copy that already exists, and only says anything when it changed.
         if (AgentJarLocator.refreshStagedAgentJar()) {
-            val version = PluginPresence.enabledDescriptor(AgentJarLocator.RECLAZZ_PLUGIN_ID.idString)?.version ?: "a new version"
+            val version = PluginPresence.runningDescriptor(AgentJarLocator.RECLAZZ_PLUGIN_ID.idString)?.version ?: "a new version"
             ReloadNotifications.agentJarRefreshed(project, version)
         }
 

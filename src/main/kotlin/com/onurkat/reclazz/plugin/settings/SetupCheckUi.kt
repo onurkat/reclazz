@@ -34,7 +34,7 @@ internal object SetupCheckUi {
             ?: return listOf(SetupCheck.Finding("project",SetupCheck.Level.SKIP,"No SAP Commerce installation was found."))
         val bundled=bundledAgent()
         val version=try { bundled?.let { JarFile(it).use { jar -> jar.manifest?.mainAttributes?.getValue("Implementation-Version") } } } catch (_:java.io.IOException) { null }
-            ?: PluginPresence.enabledDescriptor(AgentJarLocator.RECLAZZ_PLUGIN_ID.idString)?.version.orEmpty()
+            ?: PluginPresence.runningDescriptor(AgentJarLocator.RECLAZZ_PLUGIN_ID.idString)?.version.orEmpty()
         val settings=ReclazzSettings.getInstance(project).state.copy()
         val input=SetupCheck.Input(home,version,settings.watchExtensions.split(';').map(String::trim).filter(String::isNotEmpty).toSet(),settings.autoCompile)
         return SetupCheck.check(input,server={

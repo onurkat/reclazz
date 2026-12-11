@@ -25,7 +25,7 @@ internal object SetupOffer {
     }
 
     fun onOpen(project: Project): Offer {
-        val plugin = PluginPresence.enabledDescriptor(AgentJarLocator.RECLAZZ_PLUGIN_ID.idString)
+        val plugin = PluginPresence.runningDescriptor(AgentJarLocator.RECLAZZ_PLUGIN_ID.idString)
         val settings = ReclazzSettings.getInstance(project).state
         val home = HybrisProjectDetector.findHybrisHome(project)
         val version = plugin?.version.orEmpty()

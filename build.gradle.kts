@@ -138,8 +138,8 @@ val checkInternalApiUsage = tasks.register("checkInternalApiUsage") {
 
     // Symbol to the public replacement to use instead.
     val denied = mapOf(
-        "PluginManagerCore" to "PluginPresence.enabledDescriptor(id)",
-        "findEnabledPlugin" to "PluginPresence.enabledDescriptor(id)",
+        "PluginManagerCore" to "PluginPresence.runningDescriptor(id)",
+        "findEnabledPlugin" to "PluginPresence.runningDescriptor(id)",
     )
 
     doLast {
@@ -321,7 +321,7 @@ intellijPlatform {
         // checked by reintroducing the call: the build stayed green. The
         // denylist in checkInternalApiUsage is what actually catches it.
         //
-        // The per-build report check allows the PluginPresence warning on 252 and newer.
+        // The per-build report check requires zero deprecated and experimental API usages.
         failureLevel = listOf(
             org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask.FailureLevel.INVALID_PLUGIN,
             org.jetbrains.intellij.platform.gradle.tasks.VerifyPluginTask.FailureLevel.COMPATIBILITY_PROBLEMS,

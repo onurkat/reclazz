@@ -142,7 +142,7 @@ class ReclazzConfigurable internal constructor(
         agentDirField = settings.agentDir
         agentPortField = settings.agentPort
 
-        val version = PluginPresence.enabledDescriptor(AgentJarLocator.RECLAZZ_PLUGIN_ID.idString)
+        val version = PluginPresence.runningDescriptor(AgentJarLocator.RECLAZZ_PLUGIN_ID.idString)
             ?.version ?: "?"
         val agentInstalled = if (isHybris) HybrisAgentInstaller.isInstalled(project) else false
         val manualAgent = if (isHybris) HybrisAgentInstaller.manualAgentLocation(project) else null

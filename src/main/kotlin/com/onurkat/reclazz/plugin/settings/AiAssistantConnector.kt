@@ -153,7 +153,7 @@ internal class AiAssistantConnector(
     companion object {
         private fun isWindows() = System.getProperty("os.name").startsWith("Windows")
         private fun bundled(expected: McpLauncherStaging.Staged?): McpLauncherStaging.Staged {
-            val plugin = requireNotNull(PluginPresence.enabledDescriptor(AgentJarLocator.RECLAZZ_PLUGIN_ID.idString)) { "Reclazz plugin metadata is unavailable" }
+            val plugin = requireNotNull(PluginPresence.runningDescriptor(AgentJarLocator.RECLAZZ_PLUGIN_ID.idString)) { "Reclazz plugin metadata is unavailable" }
             val path = plugin.pluginPath
             val java = Path.of(System.getProperty("java.home"), "bin", if (isWindows()) "java.exe" else "java")
             return if (expected == null) McpLauncherStaging.plan(path.resolve("mcp/reclazz-mcp.jar"), path.resolve("agent/reclazz-agent.jar"), plugin.version, java)

@@ -14,7 +14,7 @@ class NoInternalPluginLookupTest {
     @Test
     fun missingAgentPluginWarningNamesTheCurrentDescriptorLookup() {
         val text = File("src/main/kotlin/com/onurkat/reclazz/plugin/agent/AgentJarLocator.kt").readText()
-        assertTrue(text.contains("No enabled Reclazz plugin descriptor available via PluginPresence"))
+        assertTrue(text.contains("No running Reclazz plugin descriptor available via PluginPresence"))
         assertTrue(!text.contains("not found in PluginManager"))
     }
 

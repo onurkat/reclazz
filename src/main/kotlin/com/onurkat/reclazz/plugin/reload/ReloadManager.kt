@@ -224,7 +224,7 @@ class ReloadManager(private val project: Project) : Disposable {
      */
     private fun reportVersionMismatchOnce(agentVersion: String) {
         if (versionMismatchReported) return
-        val pluginVersion = com.onurkat.reclazz.plugin.PluginPresence.enabledDescriptor(
+        val pluginVersion = com.onurkat.reclazz.plugin.PluginPresence.runningDescriptor(
             com.onurkat.reclazz.plugin.agent.AgentJarLocator.RECLAZZ_PLUGIN_ID.idString)
             ?.version ?: return
         val said = AgentVersionMatch.describe(pluginVersion, agentVersion) ?: return

@@ -63,6 +63,6 @@ internal object SetupFactsCollector {
         val bundled = AgentJarLocator.findAgentJar()
         return try { bundled?.let { JarFile(it).use { jar -> jar.manifest?.mainAttributes?.getValue("Implementation-Version") } } }
         catch (_: java.io.IOException) { null }
-            ?: PluginPresence.enabledDescriptor(AgentJarLocator.RECLAZZ_PLUGIN_ID.idString)?.version.orEmpty()
+            ?: PluginPresence.runningDescriptor(AgentJarLocator.RECLAZZ_PLUGIN_ID.idString)?.version.orEmpty()
     }
 }
