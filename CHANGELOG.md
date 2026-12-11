@@ -8,10 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Changed
 
+- **A Java class saved together with its Spring XML goes live sooner.** The agent waited the full 500 ms quiet window when Java and a loaded Spring XML file changed together, as if a build might still be writing; it now waits as briefly as for Java alone. Such a save reached the server in about 1.06 s instead of 1.54 s. A debounce you set explicitly is still used.
 - **Adding many beans in one Spring XML save is 5 times faster.** The same reflection methods were looked up again for every added bean; they are now looked up once per save. Adding 300 beans to a SAP Commerce project took 38 s instead of 193 s.
 
 ### Fixed
-
 
 - **The IntelliJ plugin uses no deprecated IntelliJ APIs.** JetBrains' compatibility check reports no deprecated or experimental API use on any supported IDE version. The plugin now identifies itself by its running class loader; if you disable it, it keeps working until the IDE restarts.
 - **An event listener removed from Spring XML stops receiving events.** A listener added while the server ran could be removed again only with a restart; removing its class and bean now unregisters it from its own context, and other listeners of the same class keep running.

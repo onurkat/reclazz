@@ -1593,10 +1593,29 @@ public class FileWatcher {
 
     static long quietWindow(AgentConfig config, Collection<PendingEvent> pending) {
         if (config.hasFixedDebounce() || !config.isAutoCompile() || pending.isEmpty()) return config.getDebounceMs();
+        boolean javaSource = false;
+        boolean xml = false;
         for (PendingEvent event : pending) {
-            if (!"src".equals(event.sourceRoot()) || event.type() == ChangeEvent.Type.DELETED
-                    || ChangeKind.of(event.path().getFileName().toString()) != ChangeKind.JAVA_SOURCE)
+            if (event.type() == ChangeEvent.Type.DELETED) return config.getDebounceMs();
+            String name = event.path().getFileName().toString();
+            ChangeKind kind = ChangeKind.of(name);
+            if (kind == ChangeKind.JAVA_SOURCE && "src".equals(event.sourceRoot())) {
+                javaSource = true;
+            } else if (name.endsWith(".xml") && (kind == ChangeKind.SPRING_XML || kind == ChangeKind.UNKNOWN)) {
+                xml = true;
+            } else {
                 return config.getDebounceMs();
+            }
+        }
+        if (!javaSource) return config.getDebounceMs();
+        // Resolve live ownership only once the whole burst qualifies by file kind.
+        if (xml) {
+            for (PendingEvent event : pending) {
+                Path path = event.path();
+                if (path.getFileName().toString().endsWith(".xml")
+                        && (SapProcessResources.isRegistered(path) || !SpringXmlResources.isLoaded(path)))
+                    return config.getDebounceMs();
+            }
         }
         return Math.min(JAVA_SOURCE_QUIET_MS, config.getDebounceMs());
     }
