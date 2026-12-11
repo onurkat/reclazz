@@ -18,6 +18,8 @@ parser.add_argument('--hybris', type=Path, default=Path(os.environ.get('RECLAZZ_
 parser.add_argument('--base', default='https://localhost:9102')
 parser.add_argument('--only', help='run shapes whose name contains this text')
 parser.add_argument('--order', choices=('forward', 'reverse'), help='run one processing order')
+parser.add_argument('--enum-type', choices=('ReclazzReplayStaticStatus', 'ArticleApprovalStatus', 'ReclazzReplayDynamicStatus'),
+                    default='ReclazzReplayStaticStatus', help='native enum exercised by scenario M')
 args = parser.parse_args()
 
 HOME = args.hybris
@@ -550,14 +552,22 @@ def shape_attribute_locales_backoffice():
 def shape_enum_value_and_locales():
     code = 'reclazzReplay' + ORDER['current'].capitalize()
     label = 'Replay approval ' + ORDER['current']
-    query = "SELECT {pk} FROM {ArticleApprovalStatus} WHERE {code}='" + code + "'"
+    enum_type = args.enum_type
+    query = "SELECT {pk} FROM {" + enum_type + "} WHERE {code}='" + code + "'"
     rows = 'def rows=flexibleSearchService.search("' + query + '").result; '
     if hac(rows + 'return rows.size()') != '0':
         raise AssertionError('enum fixture code already exists: ' + code)
-    enum = ('    <enumtypes>\n        <enumtype code="ArticleApprovalStatus" autocreate="false" generate="true" dynamic="false">\n'
-            f'            <value code="{code}"/>\n        </enumtype>\n    </enumtypes>\n')
-    items = insert_before(ITEMS.read_text(), '    <itemtypes>', enum)
-    locales = LOCALES.read_text().rstrip('\n') + f'\ntype.ArticleApprovalStatus.{code}.name={label}\n'
+    items = ITEMS.read_text()
+    value = f'            <value code="{code}"/>\n'
+    if enum_type == 'ArticleApprovalStatus':
+        extension = (f'        <enumtype code="{enum_type}" autocreate="false" generate="true" dynamic="false">\n'
+                     + value + '        </enumtype>\n')
+        items = insert_before(items, '    </enumtypes>', extension)
+    else:
+        baseline = 'firstStatic' if enum_type == 'ReclazzReplayStaticStatus' else 'firstDynamic'
+        anchor = f'            <value code="{baseline}"/>\n'
+        items = replace_once(items, anchor, anchor + value)
+    locales = LOCALES.read_text().rstrip('\n') + f'\ntype.{enum_type}.{code}.name={label}\n'
     files = [(ITEMS, items, items_ack), (LOCALES, locales, locales_ack)]
     # The additive running-system update keeps its own EnumerationValue row on source undo.
     # The precondition established this exact, order-specific fixture code was absent.
@@ -565,7 +575,7 @@ def shape_enum_value_and_locales():
         hac(rows + 'rows.each { modelService.remove(it) }; return rows.size()', commit=True)
         return hac(rows + 'return rows.isEmpty()')
     check = (rows + "if (rows.size()!=1) return 'missing'; "
-             f"def value=enumerationService.getEnumerationValue('ArticleApprovalStatus','{code}'); "
+             f"def value=enumerationService.getEnumerationValue('{enum_type}','{code}'); "
              "return value.code + ':' + enumerationService.getEnumerationName(value,java.util.Locale.ENGLISH)")
     return files, check, code + ':' + label, [], [], {
         'codegen': True, 'undo_ack': undo_acks(files), 'undo_check': restore_enum}

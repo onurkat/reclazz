@@ -79,10 +79,16 @@ public final class EnumSurgery {
 
     /** Internal native-enum route; the caller validates the incoming constructor/code mapping. */
     public static Outcome append(Class<?> enumClass, List<String> names, Field codeField) {
+        return append(enumClass, names, codeField, names);
+    }
+
+    /** Native codes are constructor literals and can have different casing from their Java names. */
+    public static Outcome append(Class<?> enumClass, List<String> names, Field codeField, List<String> codes) {
         if (enumClass == null || !enumClass.isEnum() || names == null || names.isEmpty()) {
             return Outcome.declined("nothing to append");
         }
-        if (codeField != null && (codeField.getDeclaringClass() != enumClass
+        if (codeField != null && (codes == null || codes.size() != names.size()
+                || codes.stream().anyMatch(java.util.Objects::isNull) || codeField.getDeclaringClass() != enumClass
                 || codeField.getType() != String.class
                 || codeField.getModifiers() != (Modifier.PRIVATE | Modifier.FINAL)
                 || !codeField.equals(declaredField(enumClass, "code")))) {
@@ -144,7 +150,7 @@ public final class EnumSurgery {
                 UnsafeAccess.putInt(constant, ordinalField, existing.length + i);
                 if (codeField != null) {
                     // Complete native state before field/FieldStore/values publication.
-                    UnsafeAccess.putObject(constant, codeField, names.get(i).intern());
+                    UnsafeAccess.putObject(constant, codeField, codes.get(i).intern());
                     UnsafeAccess.storeFence();
                 }
                 grown[existing.length + i] = constant;

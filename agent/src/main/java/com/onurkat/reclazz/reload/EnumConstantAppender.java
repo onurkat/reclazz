@@ -13,6 +13,9 @@ import com.onurkat.reclazz.ui.StatusReporter;
 
 import java.lang.instrument.Instrumentation;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.ArrayList;
 import java.lang.reflect.Field;
@@ -155,7 +158,7 @@ public final class EnumConstantAppender {
             return false;
         }
 
-        Field nativeCode = null;
+        NativeEnumCodes nativeCode = null;
         if (implementsHybrisEnumValue(loaded)) {
             nativeCode = nativeCodeField(loaded, newBytecode);
             if (nativeCode == null) {
@@ -178,7 +181,10 @@ public final class EnumConstantAppender {
             return false;
         }
 
-        EnumSurgery.Outcome outcome = EnumSurgery.append(loaded, names, nativeCode);
+        EnumSurgery.Outcome outcome = nativeCode == null
+                ? EnumSurgery.append(loaded, names)
+                : EnumSurgery.append(loaded, names, nativeCode.field(),
+                        names.stream().map(nativeCode.byName()::get).toList());
         if (!outcome.applied()) {
             // One sentence, not two. Following "could not gain" with the
             // generic notice, which opens "gained value(s)", read as a
@@ -242,8 +248,10 @@ public final class EnumConstantAppender {
                 + "values(), compareTo and EnumSet/EnumMap iteration use the running order until restart.");
     }
 
-    /** Accept only the simple native generated code=name constructor, never replay user code. */
-    static Field nativeCodeField(Class<?> loaded, byte[] incoming) {
+    private record NativeEnumCodes(Field field, Map<String, String> byName) {}
+
+    /** Validate the generated initializer and retain the precise code passed to each constructor. */
+    private static NativeEnumCodes nativeCodeField(Class<?> loaded, byte[] incoming) {
         try {
             Field code = loaded.getDeclaredField("code");
             if (code.getType() != String.class || code.getModifiers() != (Modifier.PRIVATE | Modifier.FINAL)) return nativeCodeRefused("loaded code field shape");
@@ -289,18 +297,22 @@ public final class EnumConstantAppender {
             if (init == null || !init.tryCatchBlocks.isEmpty()) return nativeCodeRefused("class initializer handlers");
             List<AbstractInsnNode> initialisation = instructions(init);
             List<String> constants = node.fields.stream().filter(f -> (f.access & Opcodes.ACC_ENUM) != 0).map(f -> f.name).toList();
+            Map<String, String> codes = new HashMap<>();
             int seen = 0;
             // Each constant must be the native NEW/DUP/name/ordinal/code/<init>/PUTSTATIC
-            // prefix. Reject helper calls, branching, different code strings and custom state.
+            // prefix. SAP preserves the literal code and uppercases the Java field name.
             for (String name : constants) {
                 int i = seen * 7;
                 if (initialisation.size() < i + 7 || !(initialisation.get(i) instanceof TypeInsnNode type)
                         || type.getOpcode() != Opcodes.NEW || !type.desc.equals(node.name)
                         || initialisation.get(i + 1).getOpcode() != Opcodes.DUP
                         || !literal(initialisation.get(i + 2), name) || integer(initialisation.get(i + 3)) != seen
-                        || !literal(initialisation.get(i + 4), name)
+                        || !(initialisation.get(i + 4) instanceof LdcInsnNode literalCode)
+                        || !(literalCode.cst instanceof String nativeValue)
+                        || !(name.equals(nativeValue) || name.equals(nativeValue.toUpperCase(Locale.ROOT)))
                         || !call(initialisation.get(i + 5), Opcodes.INVOKESPECIAL, node.name, "<init>", constructor.desc)
                         || !field(initialisation.get(i + 6), Opcodes.PUTSTATIC, node.name, name, "L" + node.name + ";")) return nativeCodeRefused("constant code/name/ordinal initialization");
+                codes.put(name, nativeValue);
                 seen++;
             }
             if (seen == 0) return nativeCodeRefused("empty constants");
@@ -323,15 +335,18 @@ public final class EnumConstantAppender {
                         || array.get(offset + 3).getOpcode() != Opcodes.AASTORE) return nativeCodeRefused("values helper members");
             }
             for (Object old : loaded.getEnumConstants()) {
-                if (!((Enum<?>) old).name().equals(loaded.getMethod("getCode").invoke(old))) return nativeCodeRefused("existing code/name mapping");
+                String expected = codes.get(((Enum<?>) old).name());
+                if (expected == null || !expected.equals(loaded.getMethod("getCode").invoke(old))) {
+                    return nativeCodeRefused("existing code/name mapping");
+                }
             }
-            return code;
+            return new NativeEnumCodes(code, codes);
         } catch (Throwable unsupported) {
             return nativeCodeRefused("reflection or bytecode validation threw " + unsupported.getClass().getSimpleName());
         }
     }
 
-    private static Field nativeCodeRefused(String reason) {
+    private static NativeEnumCodes nativeCodeRefused(String reason) {
         StatusReporter.info("Native enum code validation declined: " + reason);
         return null;
     }

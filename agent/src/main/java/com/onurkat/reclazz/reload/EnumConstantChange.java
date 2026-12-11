@@ -196,11 +196,13 @@ public final class EnumConstantChange {
             return false;
         }
         if (after.isEmpty() || after.size() >= before.size()) return false;
-        if (!before.subList(0, after.size()).equals(after)) return false;
-        // The surgery shrinks the physical end; after an insert the logical tail may sit elsewhere physically.
+        Set<String> survivors = Set.copyOf(after);
+        // An inserted constant may be in the middle of the declaration but last in the JVM.
+        // Undo is safe when no surviving declaration changes order and the JVM loses only its tail.
+        if (!after.equals(before.stream().filter(survivors::contains).toList())) return false;
         List<String> physical = liveConstants(loaded);
-        return new java.util.HashSet<>(physical.subList(after.size(), physical.size()))
-                .equals(new java.util.HashSet<>(before.subList(after.size(), before.size())));
+        return physical != null && physical.size() == before.size()
+                && survivors.equals(Set.copyOf(physical.subList(0, after.size())));
     }
 
     /** The constants this version drops from the end, in declaration order. */

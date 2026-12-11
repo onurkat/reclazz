@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <items xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="items.xsd">
+    <enumtypes>
+        <enumtype code="ReclazzReplayStaticStatus" autocreate="true" generate="true" dynamic="false">
+            <value code="firstStatic"/>
+        </enumtype>
+        <enumtype code="ReclazzReplayDynamicStatus" autocreate="true" generate="true" dynamic="true">
+            <value code="firstDynamic"/>
+        </enumtype>
+    </enumtypes>
     <itemtypes>
         <!-- Synthetic, isolated persistence fixture; collision checked before baseline deployment. -->
         <itemtype code="ReclazzSchemaProbe" extends="GenericItem" autocreate="true" generate="false" jaloclass="de.hybris.platform.jalo.GenericItem">

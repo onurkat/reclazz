@@ -207,6 +207,25 @@ class HybrisStoredTypeNamesTest {
     }
 
     @Test
+    void aLabelSavedBeforeItsEnumRowCanBeWrittenAfterTheRowAppears() throws Exception {
+        Object en = language("en");
+        Object status = enumeration("ReplayStatus");
+        merged(en, "type.replaystatus.newcode.name", "New label");
+        Path file = file("type.ReplayStatus.newCode.name=New label");
+        var reloader = reloader();
+
+        var pending = reloader.writeStoredTypeNames(file);
+        assertEquals(0, pending.written());
+        assertTrue(pending.missingEnumValue());
+
+        Object added = value(status, "newCode");
+        var applied = reloader.writeStoredTypeNames(file);
+        assertEquals(1, applied.written());
+        assertFalse(applied.missingEnumValue());
+        assertEquals(Map.of(en, "New label"), enumNames(added));
+    }
+
+    @Test
     void aFailureRollsBackAndAsksForTheFullStep() throws Exception {
         Object en = language("en");
         composed("Title");

@@ -59,7 +59,11 @@ public final class SapPremiumModuleFactory implements PremiumModuleFactory {
                 };
                 var updater = new com.onurkat.reclazz.hybris.HacRunningSystemUpdater(loader);
                 codegen = new CodegenReloader(hybris.getHybrisContext(), config.isAutoUpdateRunningSystem(),
-                        () -> context.requestRunningSystemUpdate() && updater.updateSchema(),
+                        () -> {
+                            if (!context.requestRunningSystemUpdate() || !updater.updateSchema()) return false;
+                            retryEnumLabelsAfterSchemaUpdate();
+                            return true;
+                        },
                         () -> {
                             if (!GeneratedClassPath.ready(loader.get(), hybris.getGeneratedClassDirs().values().stream()
                                     .flatMap(List::stream).toList(), instrumentation))
@@ -391,16 +395,37 @@ public final class SapPremiumModuleFactory implements PremiumModuleFactory {
          * platform's whole step only when that could not run.
          */
         private void localizeInBackground(HybrisLocalizationReloader reloader, java.nio.file.Path file) {
+            localizer.submit(() -> writeNames(reloader, file));
+        }
+
+        // Only the localization worker accesses this map. A later save replaces the pending file's contents.
+        private final java.util.Map<Path, HybrisLocalizationReloader> pendingEnumLabels = new java.util.HashMap<>();
+
+        private void writeNames(HybrisLocalizationReloader reloader, Path file) {
+            long started = System.nanoTime();
+            var result = reloader.writeStoredTypeNames(file);
+            if (result.missingEnumValue()) {
+                pendingEnumLabels.put(file, reloader);
+                StatusReporter.info("Waiting for the enum value before applying its name from " + file.getFileName() + ".");
+            } else if (result.written() >= 0) {
+                pendingEnumLabels.remove(file);
+            }
+            if (result.written() < 0) {
+                localizeAll(reloader);
+            } else if (result.written() > 0) {
+                StatusReporter.success("Names stored on the types updated from " + file.getFileName() + ": "
+                        + result.written() + " changed (" + (System.nanoTime() - started) / 1_000_000 + "ms).");
+            } else if (!result.missingEnumValue()) {
+                StatusReporter.info("The names in " + file.getFileName() + " already match what the types store.");
+            }
+        }
+
+        private void retryEnumLabelsAfterSchemaUpdate() {
             localizer.submit(() -> {
-                long started = System.nanoTime();
-                int written = reloader.localizeStoredTypeNames(file);
-                if (written < 0) {
-                    localizeAll(reloader);
-                } else if (written == 0) {
-                    StatusReporter.info("The names in " + file.getFileName() + " already match what the types store.");
-                } else {
-                    StatusReporter.success("Names stored on the types updated from " + file.getFileName() + ": "
-                            + written + " changed (" + (System.nanoTime() - started) / 1_000_000 + "ms).");
+                if (!context.config().liveOptions().autoUpdateRunningSystem()) return;
+                for (Path file : List.copyOf(pendingEnumLabels.keySet())) {
+                    if (java.nio.file.Files.isRegularFile(file)) writeNames(pendingEnumLabels.get(file), file);
+                    else pendingEnumLabels.remove(file);
                 }
             });
         }

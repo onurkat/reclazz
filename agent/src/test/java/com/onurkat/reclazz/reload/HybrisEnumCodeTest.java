@@ -34,6 +34,42 @@ class HybrisEnumCodeTest {
             assertEquals(1,((Enum<?>)next).ordinal());
         }
     }
+    @Test void generatedJavaNamesPreserveTheNativeCodesSpelling() throws Exception {
+        // Generated static enums use APPROVED("approved"); getCode() returns the literal.
+        String before=source("APPROVED(\"approved\")");
+        String after=source("APPROVED(\"approved\"), REPLAYVALUE(\"replayValue\")");
+        try (var f=fixture(before,after)) {
+            Object original=f.type.getEnumConstants()[0];
+            assertTrue(apply(f.type,f.next));
+            Object added=Enum.valueOf(f.type.asSubclass(Enum.class),"REPLAYVALUE");
+            assertSame(original,f.type.getEnumConstants()[0]);
+            assertSame("replayValue",f.type.getMethod("getCode").invoke(added));
+            assertEquals("approved",f.type.getMethod("getCode").invoke(original));
+        }
+    }
+
+    @Test void undoingAnInsertedValueRemovesOnlyThePhysicalTail() throws Exception {
+        String before = source("CHECK(\"check\"), APPROVED(\"approved\")");
+        String after = source("CHECK(\"check\"), ADDED(\"added\"), APPROVED(\"approved\")");
+        try (var f = fixture(before, after)) {
+            Object[] originals = f.type.getEnumConstants();
+            assertTrue(apply(f.type, f.next));
+            assertEquals(2, Enum.valueOf(f.type.asSubclass(Enum.class), "ADDED").ordinal());
+            byte[] restored = Files.readAllBytes(dir.resolve("old/app/State.class"));
+            assertTrue(apply(f.type, restored));
+            assertArrayEquals(originals, f.type.getEnumConstants());
+            assertThrows(IllegalArgumentException.class, () -> Enum.valueOf(f.type.asSubclass(Enum.class), "ADDED"));
+        }
+    }
+    @Test void changingAnExistingNativeCodeDoesNotPublishTheAddition() throws Exception {
+        try (var f=fixture(source("APPROVED(\"approved\")"),
+                source("APPROVED(\"Approved\"), NEXT(\"next\")"))) {
+            assertFalse(apply(f.type,f.next));
+            assertEquals(1,f.type.getEnumConstants().length);
+            assertEquals("approved",f.type.getMethod("getCode").invoke(f.type.getEnumConstants()[0]));
+        }
+    }
+
     @Test void aSecondAppendPreservesBothExistingObjectsAndNativeCodes() throws Exception {
         try (var fixture=fixture(source("BASE(\"BASE\")"),source("BASE(\"BASE\"), NEXT(\"NEXT\")"))) {
             assertTrue(apply(fixture.type,fixture.next));

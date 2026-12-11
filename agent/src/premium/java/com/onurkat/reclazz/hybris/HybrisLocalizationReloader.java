@@ -153,7 +153,13 @@ public class HybrisLocalizationReloader {
      *         not run and the full step is the way to write them
      */
     public int localizeStoredTypeNames(java.nio.file.Path file) {
-        if (platformClassLoader == null || !PlatformTenant.ensureActive(platformClassLoader)) return -1;
+        return writeStoredTypeNames(file).written();
+    }
+
+    record StoredNames(int written, boolean missingEnumValue) {}
+
+    StoredNames writeStoredTypeNames(java.nio.file.Path file) {
+        if (platformClassLoader == null || !PlatformTenant.ensureActive(platformClassLoader)) return new StoredNames(-1, false);
         Thread thread = Thread.currentThread();
         ClassLoader previous = thread.getContextClassLoader();
         thread.setContextClassLoader(platformClassLoader);
@@ -176,6 +182,7 @@ public class HybrisLocalizationReloader {
             transaction = tx.getMethod("current").invoke(null);
             tx.getMethod("begin").invoke(transaction);
             int written = 0;
+            boolean missingEnumValue = false;
             for (String raw : saved.stringPropertyNames()) {
                 String key = raw.toLowerCase(persistence);
                 String[] parts = key.split("\\.", -1);
@@ -196,6 +203,7 @@ public class HybrisLocalizationReloader {
                     if (enumeration.isInstance(type) && kind.equals("name")) {
                         target = enumerationValue(type, parts[2], persistence);
                         enumValue = true;
+                        if (target == null) missingEnumValue = true;
                     } else if (composed.isInstance(type)) {
                         target = lookup(type, "getAttributeDescriptorIncludingPrivate", parts[2]);
                     } else {
@@ -207,11 +215,11 @@ public class HybrisLocalizationReloader {
             }
             tx.getMethod("commit").invoke(transaction);
             transaction = null;
-            return written;
+            return new StoredNames(written, missingEnumValue);
         } catch (Throwable t) {
             StatusReporter.warn("Could not write the names in " + file.getFileName() + " onto the types: " + describe(t)
                     + "; running the full \"Localize types\" step instead.");
-            return -1;
+            return new StoredNames(-1, false);
         } finally {
             if (transaction != null) {
                 try { transaction.getClass().getMethod("rollback").invoke(transaction); } catch (Throwable ignored) { }
