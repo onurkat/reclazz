@@ -9,6 +9,7 @@ import java.nio.file.*;
 import java.util.*;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 import org.springframework.beans.factory.xml.XmlBeanDefinitionReader;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.support.GenericApplicationContext;
@@ -18,6 +19,7 @@ import org.springframework.core.io.FileSystemResource;
 public class XmlListenerApp {
     static final Map<String,Integer> added=new HashMap<>(), controls=new HashMap<>();
     public static class Listener extends AbstractEventListener<ProbeEvent> {
+        public void startupOnly() {}
         protected void onEvent(ProbeEvent event){added.merge(event.nonce,1,Integer::sum);}
     }
     public static class CustomLifecycle extends AbstractEventListener<ProbeEvent> {
@@ -57,11 +59,15 @@ public class XmlListenerApp {
         }));
     }
     static GenericApplicationContext baseline(Path xml,boolean observed)throws Exception{
-        Files.writeString(xml,HEAD+"<bean id='control' class='"+Control.class.getName()+"'/>"
+        return baseline(xml, observed, new DefaultListableBeanFactory(), "");
+    }
+    static GenericApplicationContext baseline(Path xml, boolean observed, DefaultListableBeanFactory factory,
+                                               String existingListener) throws Exception {
+        Files.writeString(xml,HEAD+existingListener+"<bean id='control' class='"+Control.class.getName()+"'/>"
                 +"<bean id='abstractEventListener' class='de.hybris.platform.servicelayer.event.impl.AbstractEventListener' abstract='true'>"
                 +"<property name='tenantService' ref='tenantService'/><property name='clusterService' ref='clusterService'/></bean>"
                 +"<bean id='helper' class='java.lang.Object'/></beans>");
-        var context=new GenericApplicationContext();
+        var context=new GenericApplicationContext(factory);
         context.getBeanFactory().registerSingleton("tenantService",service(TenantService.class));
         context.getBeanFactory().registerSingleton("clusterService",service(ClusterService.class));
         var reader=new XmlBeanDefinitionReader(context.getDefaultListableBeanFactory());var resource=new FileSystemResource(xml);
@@ -107,6 +113,64 @@ public class XmlListenerApp {
             public Object postProcessAfterInitialization(Object bean,String name){if(name.equals("newListener"))throw new IllegalStateException("synthetic failure after detector");return bean;}
         });
     }
+    public static class FailingRemovalFactory extends DefaultListableBeanFactory {
+        boolean failOnce;
+        @Override public void removeBeanDefinition(String name) {
+            super.removeBeanDefinition(name);
+            if (failOnce && name.equals("newListener")) {
+                failOnce = false;
+                throw new IllegalStateException("synthetic failure after definition removal");
+            }
+        }
+    }
+
+    static void exerciseRemoval(Path xml) throws Exception {
+        Path otherXml = xml.resolveSibling("other-owner-spring.xml");
+        String sibling = definition(Listener.class).replace("id='newListener'", "id='startupListener' init-method='startupOnly'");
+        var factory = new FailingRemovalFactory();
+        var otherFactory = new FailingRemovalFactory();
+        try (var owner = baseline(xml, true, factory, sibling); var other = baseline(otherXml, true, otherFactory, "")) {
+            String otherOriginal = Files.readString(otherXml);
+            String original = Files.readString(xml);
+            append(xml, definition(Listener.class));
+            reload(owner, xml, true);
+            append(otherXml, definition(Listener.class));
+            reload(other, otherXml, true);
+            publish(owner, 2);
+            publish(other, 1);
+            Object expected = factory.getSingleton("newListener");
+            check(expected != null, "missing admitted listener");
+            factory.failOnce = true;
+            Files.writeString(xml, original);
+            reload(owner, xml, true);
+            check(!factory.failOnce, "listener removal never reached definition removal");
+            check(factory.getSingleton("newListener") == expected, "rollback did not restore original singleton");
+            publish(owner, 2);
+            publish(other, 1);
+
+            reload(owner, xml, true);
+            absent(owner);
+            publish(owner, 1);
+            publish(other, 1);
+            Object startup = factory.getSingleton("startupListener");
+            Files.writeString(xml, original.replace(sibling, ""));
+            reload(owner, xml, true);
+            check(startup != null && factory.getSingleton("startupListener") == startup, "unsupported startup listener removed");
+            publish(owner, 1);
+
+            var otherListener = (Listener) otherFactory.getSingleton("newListener");
+            other.removeApplicationListener(otherListener);
+            otherFactory.failOnce = true;
+            Files.writeString(otherXml, otherOriginal);
+            reload(other, otherXml, true);
+            publish(other, 0);
+            check(otherFactory.failOnce && otherFactory.getSingleton("newListener") == otherListener,
+                    "already unregistered listener was altered by removal or rollback");
+        } finally {
+            Files.deleteIfExists(otherXml);
+        }
+    }
+
     public static void main(String[] args)throws Exception{
         Path xml=Path.of(args[0]);int cases=0;
         try {
@@ -167,6 +231,8 @@ public class XmlListenerApp {
                 reload(context,xml,true);absent(context);publish(context,0);cases++;
                 System.out.println("PASS listener with an annotated callback refused");
             }
+            exerciseRemoval(xml); cases++;
+            System.out.println("PASS exact listener removal, alternate owner, unsupported sibling and rollback");
             System.out.println(cases+" SDK XML listener cases PASS; real tenant lifecycle UNVERIFIED here");
         } finally {Files.deleteIfExists(xml);}
     }

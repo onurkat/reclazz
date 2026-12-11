@@ -55,11 +55,11 @@ final class XmlAddedBeanConsumers {
 
     /** As {@link #receiver(Object, String, Object)}, skipping created holders the caller already refreshed. */
     static String receiver(Object factory, String beanName, Object created, java.util.function.Predicate<Object> refreshed) {
-        return receiver(factory, beanName, created, refreshed, null);
+        return receiver(factory, beanName, created, refreshed, null, false);
     }
 
     static String receiver(Object factory, String beanName, Object created, java.util.function.Predicate<Object> refreshed,
-                           XmlAliasPublication.RemovalMethods methods) {
+                           XmlAliasPublication.RemovalMethods methods, boolean removingAdmittedListener) {
         Scope previous = SCOPE.get();
         var scope = new Scope(factory, beanName, methods);
         SCOPE.set(scope);
@@ -74,6 +74,7 @@ final class XmlAddedBeanConsumers {
             }
             ClassLoader spring = factory.getClass().getClassLoader();
             for (String contract : COLLECTED_AT_STARTUP) {
+                if (removingAdmittedListener && contract.equals("org.springframework.context.ApplicationListener")) continue;
                 Class<?> type = load(contract, spring);
                 if (type != null && type.isAssignableFrom(added)) return "it is a " + type.getSimpleName() + " Spring collects at startup";
             }

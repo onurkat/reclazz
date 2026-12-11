@@ -81,7 +81,10 @@ final class XmlBeanRemoval {
                     Object definition = owner.diff.removals.get(name);
                     require(owner.observed && definition != null, "removal ownership differs across contexts");
                     Object instance = SpringReflection.getExistingSingleton(owner.factory, name);
-                    Entry entry = new Entry(owner, definition, instance, lifecycle.prepareRemoval(owner.context, instance));
+                    XmlBeanLifecycle.Removal registration = SapXmlEventListeners.prepareRemoval(owner.context,
+                            owner.factory, name, definition, instance);
+                    if (registration == null) registration = lifecycle.prepareRemoval(owner.context, instance);
+                    Entry entry = new Entry(owner, definition, instance, registration);
                     eligibleShape(entry, name);
                     for (Object related : XmlAliasPublication.hierarchy(owner.factory, contexts)) {
                         if (!inspected.add(related)) continue;
@@ -152,7 +155,7 @@ final class XmlBeanRemoval {
                 for (int i = unregistered.size() - 1; i >= 0; i--) {
                     try { unregistered.get(i).registration.restore(); }
                     catch (Exception | LinkageError rollback) {
-                        reason += "; interceptor restoration failed: " + SpringReflection.rootCause(rollback);
+                        reason += "; registration restoration failed: " + SpringReflection.rootCause(rollback);
                     }
                 }
                 // The holder's Java change of the same save drops that injection once it is compiled.
@@ -239,6 +242,9 @@ final class XmlBeanRemoval {
                 "org.springframework.beans.factory.config.BeanFactoryPostProcessor", "org.springframework.context.Lifecycle",
                 "org.springframework.context.ApplicationListener", "org.springframework.beans.factory.InitializingBean",
                 "org.springframework.beans.factory.DisposableBean", "java.lang.AutoCloseable")) {
+            if (entry.registration instanceof SapXmlEventListeners.ListenerRemoval &&
+                    (role.equals("org.springframework.context.ApplicationListener") ||
+                     role.equals("org.springframework.beans.factory.InitializingBean"))) continue;
             // SAP Commerce services initialize only their tenant field; removing one undoes nothing.
             if (role.equals("org.springframework.beans.factory.InitializingBean") && XmlLifecyclePropertyGuard.idempotentInitialization(type)) continue;
             require(!Class.forName(role, false, loader).isAssignableFrom(type), "infrastructure or lifecycle role");
@@ -390,14 +396,17 @@ final class XmlBeanRemoval {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
             for (String aware : List.of("org.springframework.context.ApplicationContextAware", "org.springframework.beans.factory.BeanFactoryAware"))
                 for (Class<?> contract : c.getInterfaces())
-                    require(!contract.getName().equals(aware), "a " + contract.getSimpleName() + " bean may have registered itself");
+                    require((registration instanceof SapXmlEventListeners.ListenerRemoval
+                            && c.getName().equals("de.hybris.platform.servicelayer.event.impl.AbstractEventListener")
+                            && aware.equals("org.springframework.context.ApplicationContextAware")) || !contract.getName().equals(aware), "a " + contract.getSimpleName() + " bean may have registered itself");
             for (var annotation : c.getDeclaredAnnotations())
                 require(!registering(annotation.annotationType()), "class annotation @" + annotation.annotationType().getSimpleName());
             for (var method : c.getDeclaredMethods())
                 for (var annotation : method.getDeclaredAnnotations())
                     require(!registering(annotation.annotationType()), "method annotation @" + annotation.annotationType().getSimpleName());
         }
-        String receiver = XmlAddedBeanConsumers.receiver(factory, name, instance, holder -> registration != null && registration.manages(holder), metadata == null ? null : metadata.methods);
+        String receiver = XmlAddedBeanConsumers.receiver(factory, name, instance, holder -> registration != null && registration.manages(holder),
+                metadata == null ? null : metadata.methods, registration instanceof SapXmlEventListeners.ListenerRemoval);
         require(receiver == null, "created bean may still be held: " + receiver);
         for (Object processor : (List<?>) call(factory, "getBeanPostProcessors")) {
             Class<?> processorType = processor.getClass();

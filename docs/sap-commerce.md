@@ -432,8 +432,15 @@ application advice, parents other than the platform template, factory constructi
 and changes to existing listeners retain restart guidance. A
 processor that returns a proxy is refused; failed creation removes the exact
 object registered by Spring, even if a later processor throws before `getBean`
-returns. Listener removal/re-addition and dependency/lifecycle changes are outside
-this path. Existing body-edit support is separate.
+returns.
+
+Removing the XML bean of a listener added this way unregisters that singleton
+from its owning Spring context. Other listeners keep receiving events. If
+removing the definition fails, the original registration is restored and each
+fresh event reaches it once. Removal requires the original definition, the
+same live singleton, identity-based equality, and an active registration in
+that context. Startup listeners, changed registration ownership and
+dependency/lifecycle changes retain restart guidance.
 
 The opt-in SDK regression uses the installed SDK without changing a running
 installation:

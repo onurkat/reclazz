@@ -1,6 +1,8 @@
 /* Copyright 2026 Onur Kat. SPDX-License-Identifier: Apache-2.0 */
 package com.onurkat.reclazz.spring.xml;
 
+import com.onurkat.reclazz.platform.XmlBeanLifecycle;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.*;
 import java.nio.file.Path;
 import java.util.*;
@@ -15,6 +17,78 @@ final class SapXmlEventListeners {
     private SapXmlEventListeners() { }
 
     record Admission(Object owner, Object factory, Object definition, Class<?> type) { }
+
+    private record Published(WeakReference<Object> owner, WeakReference<Object> definition,
+                             WeakReference<Object> listener) { }
+    // Weak keys and values allow tenant shutdown without retaining its factory, classes or listeners.
+    private static final Map<Object, Map<String, Published>> published = new WeakHashMap<>();
+
+    private static synchronized void remember(String name, Admission admission, Object listener) {
+        published.computeIfAbsent(admission.factory(), key -> new HashMap<>()).put(name,
+                new Published(new WeakReference<>(admission.owner()), new WeakReference<>(admission.definition()),
+                        new WeakReference<>(listener)));
+    }
+
+    static synchronized ListenerRemoval prepareRemoval(Object owner, Object factory, String name, Object definition,
+                                                        Object listener) throws Exception {
+        Published record = published.getOrDefault(factory, Map.of()).get(name);
+        if (listener == null || record == null || record.owner().get() != owner
+                || record.definition().get() != definition || record.listener().get() != listener) return null;
+        // Spring's listener collection uses equality. Removal must only match this instance.
+        if (listener.getClass().getMethod("equals", Object.class).getDeclaringClass() != Object.class
+                || listener.getClass().getMethod("hashCode").getDeclaringClass() != Object.class) return null;
+        Object multicaster = singleton(factory, "applicationEventMulticaster");
+        if (multicaster == null) return null;
+        return new ListenerRemoval(owner, factory, name, record, listener, multicaster);
+    }
+
+    static final class ListenerRemoval implements XmlBeanLifecycle.Removal {
+        private final Object owner, factory, listener, multicaster;
+        private final String name;
+        private final Published record;
+        private final Method remove, add;
+        private boolean attempted;
+
+        ListenerRemoval(Object owner, Object factory, String name, Published record, Object listener,
+                        Object multicaster) throws Exception {
+            this.owner = owner;
+            this.factory = factory;
+            this.name = name;
+            this.record = record;
+            this.listener = listener;
+            this.multicaster = multicaster;
+            Class<?> contract = Class.forName("org.springframework.context.ApplicationListener", false,
+                    factory.getClass().getClassLoader());
+            remove = owner.getClass().getMethod("removeApplicationListener", contract);
+            add = owner.getClass().getMethod("addApplicationListener", contract);
+        }
+
+        @Override public boolean manages(Object receiver) { return receiver == multicaster; }
+
+        @Override public void apply() throws Exception {
+            Object listeners = call(owner, "getApplicationListeners");
+            if (!(listeners instanceof Collection<?> registered) || !registered.contains(listener))
+                throw new IllegalStateException("listener is no longer registered on its original context");
+            synchronized (SapXmlEventListeners.class) {
+                if (published.getOrDefault(factory, Map.of()).get(name) != record
+                        || singleton(factory, name) != listener || singleton(factory, "applicationEventMulticaster") != multicaster)
+                    throw new IllegalStateException("listener registration changed during removal");
+                published.get(factory).remove(name);
+                attempted = true;
+            }
+            remove.invoke(owner, listener);
+        }
+
+        @Override public void restore() throws Exception {
+            if (!attempted) return;
+            if (singleton(factory, name) != listener || SpringReflection.getBeanDefinition(factory, name) != record.definition().get())
+                throw new IllegalStateException("listener definition or singleton changed during rollback");
+            add.invoke(owner, listener);
+            synchronized (SapXmlEventListeners.class) {
+                published.computeIfAbsent(factory, key -> new HashMap<>()).put(name, record);
+            }
+        }
+    }
 
     static Map<String, Admission> inspect(Object owner, Object factory, Object parsed, Path path) {
         Map<String, Admission> result = new HashMap<>();
@@ -200,6 +274,7 @@ final class SapXmlEventListeners {
                 throw failure;
             }
             pending.complete(created, true);
+            remember(name, admission, created);
         } catch (Exception | LinkageError failure) {
             if (introduced) {
                 Object published = captured.get();
