@@ -481,7 +481,7 @@ public final class SpringXmlReloader {
             }
         }
         if (changes.stream().anyMatch(change -> !change.diff.removals.isEmpty()))
-            XmlBeanRemoval.apply(changes, owners.size(), gatherCandidateContexts());
+            XmlBeanRemoval.apply(changes, owners.size(), gatherCandidateContexts(), beanLifecycle);
         var heldRemovals = new java.util.LinkedHashMap<String, Class<?>>();
         for (var change : changes) heldRemovals.putAll(change.diff.heldRemovals);
         for (var held : heldRemovals.entrySet()) {
@@ -1161,7 +1161,7 @@ public final class SpringXmlReloader {
             if (failures.isEmpty()) refreshed = updated::contains;
             else failures.forEach(StatusReporter::warn);
         }
-        String receiver = XmlAddedBeanConsumers.receiver(liveFactory, add.beanName, created, refreshed);
+        String receiver = XmlAddedBeanConsumers.receiver(liveFactory, add.beanName, created, refreshed.or(pending::refreshed));
         // SAP Commerce applies a new ModifyPopulatorList when it is created: at the end of the
         // list. After a restart it runs in definition order among the others on that list.
         if (receiver == null) receiver = SapPopulatorDirectives.sharedNewModify(liveFactory, add.beanName, created);

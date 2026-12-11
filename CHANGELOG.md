@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 ### Fixed
 
 - **A value added to an enum in items.xml applies without a restart.** SAP Commerce writes the enum's Java name in capitals and keeps the code as written; the agent compared the two literally and asked for a restart. The value's localized name, saved in the same change, now shows once the running-system update has created the value, and undoing an inserted value works too.
+- **A removed interceptor stops running.** Deleting an interceptor's mapping, bean and class from Spring XML in one save left the interceptor running on model saves, and adding one reported a type as missing. The mapping is now removed from SAP Commerce's interceptor registry as well, and put back if the removal fails.
 
 ## [1.16.2] - 2026-12-10
 

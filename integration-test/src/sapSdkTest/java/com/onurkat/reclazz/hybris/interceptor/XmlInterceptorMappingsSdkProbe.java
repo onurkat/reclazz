@@ -37,6 +37,39 @@ public class XmlInterceptorMappingsSdkProbe {
     private static int passed;
     private static int failed;
     public static void main(String[] args) throws Exception {
+        run("removingAnAddedMappingUnregistersItsExactTarget", () -> {
+            try (var f = new Fixture("", false)) {
+                Object target = f.c.getBean("first");
+                f.edit(mapping("mapping", "first", "Product", false));
+                f.target("Product", target, 1);
+                f.edit("");
+                f.target("Product", target, 0);
+                check(!f.c.containsBean("mapping"), "removed mapping still exists in Spring");
+                f.unrelated();
+            }
+        });
+        run("removalAlsoUpdatesAPreviousCanonicalRegistry", () -> {
+            try (var f = new Fixture("", false)) {
+                var factory = f.c.getDefaultListableBeanFactory();
+                var fresh = new InterceptorRegistrySdkProbe.Registry();
+                fresh.setApplicationContext(f.c);
+                fresh.setInterceptorExecutionPolicy(new InterceptorRegistrySdkProbe.Policy());
+                factory.registerSingleton("freshRegistry", fresh);
+                factory.registerAlias("freshRegistry", "interceptorRegistry");
+                Object target = f.c.getBean("first");
+                f.edit(mapping("mapping", "first", "Product", false));
+                f.target("Product", target, 1);
+                check(fresh.getValidateInterceptors("Product").contains(target), "second registry missed the addition");
+
+                factory.registerAlias("nativeRegistry", "interceptorRegistry");
+                factory.destroySingleton("freshRegistry");
+                f.edit("");
+                f.target("Product", target, 0);
+                check(!fresh.getValidateInterceptors("Product").contains(target), "previous registry still runs the interceptor");
+                f.unrelated();
+            }
+        });
+        if (Boolean.getBoolean("probe.xmlRemovalOnly")) { finish(); return; }
         run("xmlAddedMappingIsRegistered", () -> {
             try(var f=new Fixture("",false)) {
                 f.edit(mapping("mapping","first","Product",false));

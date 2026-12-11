@@ -123,6 +123,8 @@ public final class SapPremiumModuleFactory implements PremiumModuleFactory {
                     return PlatformChangeHandler.Outcome.HANDLED;
                 });
             }
+            var mappings = sap ? new com.onurkat.reclazz.hybris.interceptor.XmlInterceptorMappings(SapOwnerScope::execute)
+                    : com.onurkat.reclazz.platform.XmlBeanLifecycle.NONE;
             return new PremiumModule() {
                 @Override public java.util.Set<Capability> capabilities() { return capabilities; }
                 @Override public java.util.Map<Capability, PlatformChangeHandler> changeHandlers() { return handlers; }
@@ -135,35 +137,7 @@ public final class SapPremiumModuleFactory implements PremiumModuleFactory {
                     }
                 }
                 @Override public com.onurkat.reclazz.platform.XmlBeanLifecycle xmlBeanLifecycle() {
-                    if (!sap) return com.onurkat.reclazz.platform.XmlBeanLifecycle.NONE;
-                    var mappings = new com.onurkat.reclazz.hybris.interceptor.XmlInterceptorMappings();
-                    return (owner, name, previous) -> {
-                        if (previous != null && !com.onurkat.reclazz.hybris.interceptor.XmlInterceptorMappings.isMapping(previous))
-                            return com.onurkat.reclazz.platform.XmlBeanLifecycle.NONE.before(owner, name, previous);
-                        // New beans need no pre-state; avoid touching native infrastructure for ordinary beans.
-                        if (previous == null) return (current, applied) -> {
-                            if (!com.onurkat.reclazz.hybris.interceptor.XmlInterceptorMappings.isMapping(current)) return;
-                            try { SapOwnerScope.execute(owner, () -> {
-                                mappings.before(owner, name, null).complete(current, applied); return null;
-                            }); } catch (Exception failure) { xmlMappingFailure(name, failure); }
-                        };
-                        // Scope each half to its real owner, never the caller's current/master tenant.
-                        try {
-                            var pending = (com.onurkat.reclazz.platform.XmlBeanLifecycle.Pending)
-                                    SapOwnerScope.execute(owner, () -> mappings.before(owner, name, previous));
-                            return (current, applied) -> {
-                                if (previous == null && !com.onurkat.reclazz.hybris.interceptor.XmlInterceptorMappings.isMapping(current)) return;
-                                try { SapOwnerScope.execute(owner, () -> { pending.complete(current, applied); return null; }); }
-                                catch (Exception failure) { xmlMappingFailure(name, failure); }
-                            };
-                        } catch (Exception failure) {
-                            if (previous != null) xmlMappingFailure(name, failure);
-                            return (current, applied) -> {
-                                if (com.onurkat.reclazz.hybris.interceptor.XmlInterceptorMappings.isMapping(current))
-                                    xmlMappingFailure(name, failure);
-                            };
-                        }
-                    };
+                    return mappings;
                 }
                 @Override public com.onurkat.reclazz.platform.PreservedSingletons preservedSingletons() {
                     return sap ? com.onurkat.reclazz.hybris.interceptor.InterceptorSingletons::preserved
@@ -201,6 +175,8 @@ public final class SapPremiumModuleFactory implements PremiumModuleFactory {
 
             };
         }
+
+
 
         private static void xmlMappingFailure(String name, Exception failure) {
             String reason = "interceptor mapping registration failed; restart required: "

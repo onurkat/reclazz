@@ -820,7 +820,7 @@ public class ReclazzAgent {
                     modules.handle(new PlatformChangeHandler.Change(Capability.PROCESS_RELOAD, path,
                             "CREATED", module, "sap-process-registration"));
                 }
-            }, modules::beforeXmlBean);
+            }, modules);
 
             // The registry owns optional automation; discovery and the reload engine do not.
             codegenSourceGate = new CodegenSourceGate();

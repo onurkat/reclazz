@@ -12,9 +12,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
+import com.onurkat.reclazz.platform.XmlBeanLifecycle;
 
 /** Core-owned registry. An absent module affects automation, never free startup. */
-public final class PremiumModules implements PlatformChangeHandler, StructuralReloadHook {
+public final class PremiumModules implements PlatformChangeHandler, StructuralReloadHook, XmlBeanLifecycle {
     public static final int CONTRACT_VERSION = 1;
     private final PremiumAdmission admission;
     private final PlatformChangeHandler fallback = new AdviceOnlyChangeHandler();
@@ -89,12 +90,22 @@ public final class PremiumModules implements PlatformChangeHandler, StructuralRe
         }
     }
 
-    public com.onurkat.reclazz.platform.XmlBeanLifecycle.Pending beforeXmlBean(
-            Object context, String name, Object previous) {
+    private XmlBeanLifecycle admittedXmlLifecycle() {
         Registration entry = registered.get(Capability.INTERCEPTOR_REFRESH);
-        if (entry != null && request(Capability.INTERCEPTOR_REFRESH).granted())
-            return entry.module().xmlBeanLifecycle().before(context, name, previous);
-        return com.onurkat.reclazz.platform.XmlBeanLifecycle.NONE.before(context, name, previous);
+        if (entry != null && request(Capability.INTERCEPTOR_REFRESH).granted()) return entry.module().xmlBeanLifecycle();
+        return XmlBeanLifecycle.NONE;
+    }
+
+    public XmlBeanLifecycle.Pending beforeXmlBean(Object owner, String name, Object previous) {
+        return before(owner, name, previous);
+    }
+
+    @Override public XmlBeanLifecycle.Pending before(Object owner, String name, Object previous) {
+        return admittedXmlLifecycle().before(owner, name, previous);
+    }
+
+    @Override public XmlBeanLifecycle.Removal prepareRemoval(Object owner, Object bean) throws Exception {
+        return bean == null ? null : admittedXmlLifecycle().prepareRemoval(owner, bean);
     }
 
     public PremiumModule.PreparedRefresh prepareInterceptor(String className, List<Object> contexts) {
