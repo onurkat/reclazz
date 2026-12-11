@@ -410,6 +410,13 @@ Save again to retry a failed assignment. Removed keys, defaults containing a
 placeholder or an expression, nested expressions and constructor injection
 require a restart. See [property reload scope](usage.md#property-changes-keep-the-last-working-values).
 
+## Removing an interceptor mapping
+
+Remove the mapping and its interceptor bean from the watched Spring XML. You can
+delete the interceptor class in the same save. Reclazz unregisters the mapping
+from the tenant’s interceptor registry. Save an affected model again to verify
+that the interceptor no longer runs. If removal fails, Reclazz restores the mapping.
+
 ## Adding a plain XML event listener while running
 
 A newly added public class directly extending SAP Commerce's
@@ -434,8 +441,9 @@ processor that returns a proxy is refused; failed creation removes the exact
 object registered by Spring, even if a later processor throws before `getBean`
 returns.
 
-Removing the XML bean of a listener added this way unregisters that singleton
-from its owning Spring context. Other listeners keep receiving events. If
+You can remove the XML bean and its class in the same save. For a listener added
+this way, Spring stops delivering events to that singleton in its owning context.
+Other registered listeners, including instances of the same class, keep receiving events. If
 removing the definition fails, the original registration is restored and each
 fresh event reaches it once. Removal requires the original definition, the
 same live singleton, identity-based equality, and an active registration in
@@ -524,6 +532,12 @@ the types (what Backoffice shows), only those keys rather than the whole "Locali
 types" step. A property added to a WsDTO shows in OCC responses after the regen.
 
 A full build that includes `beans.xml` prepares a baseline so subsequent eligible DTO edits compile only the changed DTOs. This includes removing a private generated property with its matching getter and setter, even when another property is added in the same save. A possible caller in ordinary or unchanged generated source sends the edit through the full native build. In the tested SAP Commerce runtime, a warmed Spring-managed Jackson mapper omitted the removed property, and Spring and Apache BeanUtils stopped exposing it. Adding the same property back made it visible again to all three. A precompiled caller of the removed getter received `NoSuchMethodError`. Raw Groovy reflection could still find the old getter until restart. If a whole DTO disappears from native generation, clean the generated sources, modelclasses and models.jar, verify its absence, then restart. An `items.xml`-only save clears the old baseline and prepares its replacement after bytecode admission, alongside the native schema update. An edit during preparation or a failed verification sends the next DTO save through the full build. The receipt reports the class count or explains why the full build ran. Opt-in schema updates report elapsed time and use a worker-owned transaction on HSQLDB. A new SET relation whose generated accessors are unavailable requires a restart.
+
+When you add a value to a static enum in `items.xml`, the generated Java constant
+uses capitals and the SAP Commerce code keeps the spelling from XML. To persist
+the value, set `autoUpdateRunningSystem=true` or run **HAC > Update Running System**
+after saving. If you save its localized label at the same time, check the label
+after the update creates the value.
 
 After an SAP Commerce property save, the receipt identifies the keys applied to Config. Per-request Config reads see the new values. An existing consumer that cached a value at startup can keep the old value. Supported XML scalar setters report their own refresh.
 

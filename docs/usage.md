@@ -304,7 +304,7 @@ Arguments are passed as a comma-separated string after the `=` sign:
 | `mavenCompiler` | unset | Compiler settings snapshot supplied by the Maven plugin for Java source edits. |
 | `autoCompile` | `false` | Compile `.java` files internally instead of watching `.class` files |
 | `autoImpex` | `false` | Auto-import changed `.impex` files |
-| `debounceMs` | `500` | Collection window for rapid file writes. The default uses a 30 ms quiet window for Java source edits compiled by the agent. Source saves farther apart than that window may compile separately. Class files and mixed outputs retain the normal window. Setting this option explicitly uses that fixed window for every batch. In IntelliJ, select **Use a fixed delay** next to **Wait after edits** to override the adaptive default. Reinstall the managed SAP Commerce agent line and rebuild the wrapper configuration to update an existing installation. |
+| `debounceMs` | `500` | Collection window for rapid file writes. The default uses a 30 ms quiet window for Java sources compiled by the agent, including a save that also contains Spring XML already loaded by an active context. Class files, XML-only saves and other combinations use 500 ms. Source saves farther apart than the window may compile separately. Setting this option explicitly uses that fixed window for every batch. In IntelliJ, select **Use a fixed delay** next to **Wait after edits** to override the adaptive default. Reinstall the managed SAP Commerce agent line and rebuild the wrapper configuration to update an existing installation. |
 | `startupDelaySec` | `30` | Longest wait after Java agent startup before watching files. A Spring application starts watching about 2 s after its context is ready, sooner than this limit |
 | `startupDumpSec` | `180` | During SAP Commerce JVM startup, capture thread and lock diagnostics in `.reclazz/startup-dumps` if Spring has not signalled readiness after this many seconds. A second snapshot is taken at twice the interval. Set this or `startupDelaySec` to zero to disable it. |
 | `verbose` | `false` | Enable verbose logging in the console, including each framework step's own line after a reload (the reload line carries the summary either way) |
@@ -374,7 +374,7 @@ With AutoCompile on, Reclazz watches your `.java` source files. When you save a 
 
 ### How the Debounce Timer Works
 
-By default the window adapts to the change: 30 ms for Java sources that Reclazz compiles, and 500 ms for class files or mixed changes. Saves that arrive inside the window are compiled together:
+When Reclazz compiles Java sources, it collects edits for 30 ms. The same window applies when those sources arrive together with Spring XML already loaded by an active context. Saving XML alone, saving compiled class files or including another file type uses the 500 ms window.
 
 ```
 You save... save... [no more saves]
@@ -394,7 +394,7 @@ To use one window for every batch, select **Use a fixed delay** next to **Wait a
 
 | Setting | Effect |
 |---|---|
-| Adaptive (default) | 30 ms for Java compiled by Reclazz, 500 ms for class files or mixed changes. Suitable for most workflows. |
+| Adaptive (default) | 30 ms for agent-compiled Java, alone or with loaded Spring XML. Other saves use 500 ms. Suitable for most workflows. |
 | **Fixed, 100 to 500 ms** | Groups saves made in quick succession, such as Save All. |
 | **Fixed, 1000 to 5000 ms** | Waits longer for related saves to arrive together. Slower feedback. |
 
