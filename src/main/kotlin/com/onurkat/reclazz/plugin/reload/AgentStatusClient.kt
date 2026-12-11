@@ -8,8 +8,6 @@ import com.onurkat.reclazz.protocol.StatusEndpoint
 import com.intellij.openapi.diagnostic.Logger
 import java.io.BufferedReader
 import java.io.InputStreamReader
-import java.io.StreamTokenizer
-import java.io.StringReader
 import java.net.Socket
 import java.net.InetSocketAddress
 import java.net.SocketTimeoutException
@@ -190,34 +188,12 @@ class AgentStatusClient(
 }
 
 internal fun parseJsonObject(json: String): Map<String, String> {
-    val result = mutableMapOf<String, String>()
-    val tokenizer = StreamTokenizer(StringReader(json))
-    tokenizer.ordinaryChar('{'.code)
-    tokenizer.ordinaryChar('}'.code)
-    tokenizer.ordinaryChar(':'.code)
-    tokenizer.ordinaryChar(','.code)
-    tokenizer.quoteChar('"'.code)
-
-    if (tokenizer.nextToken() == '{'.code) {
-        while (true) {
-            val keyToken = tokenizer.nextToken()
-            if (keyToken == '}'.code || keyToken == StreamTokenizer.TT_EOF) break
-            if (keyToken != '"'.code) continue
-            val key = tokenizer.sval ?: continue
-
-            if (tokenizer.nextToken() != ':'.code) continue
-
-            val valToken = tokenizer.nextToken()
-            when (valToken) {
-                '"'.code -> result[key] = tokenizer.sval ?: ""
-                StreamTokenizer.TT_NUMBER -> result[key] = tokenizer.nval.toLong().toString()
-                StreamTokenizer.TT_WORD -> result[key] = tokenizer.sval ?: ""
-                else -> continue
-            }
-
-            val sep = tokenizer.nextToken()
-            if (sep == '}'.code || sep == StreamTokenizer.TT_EOF) break
+    val value = com.google.gson.JsonParser.parseString(json)
+    if (!value.isJsonObject) return emptyMap()
+    return buildMap {
+        for ((name, field) in value.asJsonObject.entrySet()) {
+            if (field.isJsonPrimitive) put(name, field.asString)
+            else if (field.isJsonNull) put(name, "null")
         }
     }
-    return result
 }

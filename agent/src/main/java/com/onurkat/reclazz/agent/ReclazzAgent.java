@@ -1092,6 +1092,7 @@ public class ReclazzAgent {
             java.nio.file.Path defaultDir = agentWorkDir(isHybris);
             try {
                 java.nio.file.Files.createDirectories(defaultDir);
+                com.onurkat.reclazz.util.AgentWorkDirectory.ignoreContents(defaultDir);
                 effectivePortFile = defaultDir.resolve("agent.port");
             } catch (Exception e) {
                 StatusReporter.warn("Could not create default port-file directory " + defaultDir + ": " + Failures.describe(e));

@@ -60,4 +60,20 @@ class SapStartupWatchdogLimitsTest {
             assertEquals("rwx------", PosixFilePermissions.toString(Files.getPosixFilePermissions(dir)));
         }
     }
+
+    @Test void watchdogFirstCreatesIgnoreOnlyInTheAgentWorkDir() throws Exception {
+        Path explicit = work.resolve("custom-endpoints/agent.port");
+        var published = PrivatePortFile.publish(explicit, 34567, "fixture");
+        try {
+            Path root = work.resolve(".reclazz");
+            SapStartupWatchdog.write(root.resolve("startup-dumps"), 1, 1, new byte[]{1});
+            assertEquals("*", Files.readString(root.resolve(".gitignore")).trim());
+            Files.writeString(root.resolve(".gitignore"), "# owner rules\n");
+            SapStartupWatchdog.write(root.resolve("startup-dumps"), 1, 2, new byte[]{2});
+            assertEquals("# owner rules\n", Files.readString(root.resolve(".gitignore")));
+            assertFalse(Files.exists(explicit.getParent().resolve(".gitignore")));
+        } finally {
+            published.removeIfCurrent();
+        }
+    }
 }

@@ -57,4 +57,21 @@ class SafeBuildMojoTest {
     private static void set(Object target, String field, Object value) throws Exception {
         var f = target.getClass().getDeclaredField(field); f.setAccessible(true); f.set(target, value);
     }
+
+    @Test void windowsChildUsesTheRunningMavenInstallationAndPreservesArguments() throws Exception {
+        var mojo = new SafeBuildMojo();
+        set(mojo, "mcpJar", Files.createFile(dir.resolve("mcp.jar")).toFile());
+        set(mojo, "port", 54123);
+        set(mojo, "owner", "fixture");
+        set(mojo, "timeoutMs", 5000);
+        set(mojo, "buildArguments", List.of("-Dmessage=two words", "verify"));
+        Path home = dir.resolve("Maven installation");
+        var args = mojo.command("Windows 11", home.toString());
+        assertEquals(List.of("--", home.resolve("bin/mvn.cmd").toString(), "-Dmessage=two words", "verify"),
+                args.subList(args.size() - 4, args.size()));
+        assertTrue(mojo.command("Windows 11", null).contains("mvn.cmd"));
+        assertTrue(mojo.command("Linux", null).contains("mvn"));
+        set(mojo, "mavenExecutable", "custom-mvn");
+        assertTrue(mojo.command("Windows 11", home.toString()).contains("custom-mvn"));
+    }
 }

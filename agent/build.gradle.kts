@@ -859,6 +859,16 @@ tasks.javadoc {
     classpath += premium.output + premium.compileClasspath
 }
 
+// The distribution licence guard inspects the exact shaded MCP artifact of this build.
+val bundledMcpJar = providers.provider {
+    project(":mcp-server").tasks.named<Jar>("shadowJar").get().archiveFile.get().asFile
+}
+for (name in listOf("test", "unitTest")) tasks.named<Test>(name) {
+    dependsOn(":mcp-server:shadowJar")
+    inputs.file(bundledMcpJar).withPropertyName("bundledMcpJar")
+    doFirst { systemProperty("reclazz.mcp.jar", bundledMcpJar.get().absolutePath) }
+}
+
 for (name in listOf("test", "unitTest", "e2eTest")) tasks.named<Test>(name) {
     dependsOn(coreShadowJar, tasks.named("shadowJar"))
     systemProperty("reclazz.core.agent.jar", coreShadowJar.get().archiveFile.get().asFile.absolutePath)

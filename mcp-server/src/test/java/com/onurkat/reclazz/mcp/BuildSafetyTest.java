@@ -169,9 +169,12 @@ class BuildSafetyTest {
             this(null, conversation);
         }
         FakeAgent(String fixture, Conversation conversation) throws Exception {
+            this(fixture, 5000, conversation);
+        }
+        FakeAgent(String fixture, int readTimeoutMs, Conversation conversation) throws Exception {
             Thread worker = new Thread(() -> {
                 try (Socket socket = server.accept()) {
-                    socket.setSoTimeout(5000);
+                    socket.setSoTimeout(readTimeoutMs);
                     var out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
                     var in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
                     if (fixture != null && !("AUTH " + fixture).equals(in.readLine()))
@@ -187,5 +190,64 @@ class BuildSafetyTest {
         Map<String,String> opts() { return new HashMap<>(Map.of("port", "" + server.getLocalPort(), "timeoutMs", "3000")); }
         void verify() throws Exception { done.get(6, TimeUnit.SECONDS); }
         public void close() throws IOException { server.close(); }
+    }
+
+    @Test
+    void realMavenChildFromSpacedInstallationPreservesPomPathAndExitStatus() throws Exception {
+        boolean windows = System.getProperty("os.name", "").startsWith("Windows");
+        String launcher = windows ? "mvn.cmd" : "mvn";
+        Path installation = findMavenInstallation(launcher);
+        if (windows) assertNotNull(installation, "The Windows acceptance needs the installed Maven distribution");
+        org.junit.jupiter.api.Assumptions.assumeTrue(installation != null, "Maven is unavailable");
+        Path copy = Files.createDirectory(dir.resolve("Maven installation"));
+        for (String directory : List.of("bin", "boot", "conf", "lib")) {
+            try (var tree = Files.walk(installation.resolve(directory))) {
+                for (Path source : (Iterable<Path>) tree::iterator) {
+                    Path target = copy.resolve(installation.relativize(source));
+                    if (Files.isDirectory(source)) Files.createDirectories(target);
+                    else Files.copy(source, target, StandardCopyOption.COPY_ATTRIBUTES);
+                }
+            }
+        }
+        Path pom = Files.writeString(Files.createDirectory(dir.resolve("fixture project")).resolve("pom.xml"),
+                "<project><modelVersion>4.0.0</modelVersion><groupId>example</groupId><artifactId>fixture</artifactId>"
+                        + "<version>1</version><packaging>pom</packaging></project>");
+        for (boolean success : List.of(true, false)) {
+            try (FakeAgent agent = new FakeAgent(null, 60000, (in, out) -> {
+                String started = in.readLine();
+                assertTrue(started.startsWith("BUILD started "), started);
+                ack(out, started);
+                String finish = in.readLine();
+                assertTrue(finish.startsWith(success ? "BUILD ok " : "BUILD failed "), finish);
+                ack(out, finish);
+            })) {
+                List<String> command = List.of(copy.resolve("bin").resolve(launcher).toString(), "-o", "-B",
+                        "-f", pom.toString(), success ? "validate" : "invalid-fixture-phase");
+                assertEquals(success ? 0 : 1, BuildMain.execute(agent.opts(), command));
+                agent.verify();
+            }
+        }
+    }
+
+    private static Path findMavenInstallation(String launcher) throws IOException {
+        var homes = new ArrayList<Path>();
+        for (String name : List.of("MAVEN_HOME", "M2_HOME")) {
+            String value = System.getenv(name);
+            if (value != null && !value.isBlank()) homes.add(Path.of(value));
+        }
+        for (String entry : System.getenv("PATH").split(java.util.regex.Pattern.quote(File.pathSeparator))) {
+            Path binary = Path.of(entry).resolve(launcher);
+            if (Files.isRegularFile(binary)) {
+                Path home = binary.toRealPath().getParent().getParent();
+                homes.add(home);
+                homes.add(home.resolve("libexec"));
+            }
+        }
+        for (Path home : homes) {
+            if (Files.isDirectory(home.resolve("boot")) && Files.isRegularFile(home.resolve("bin").resolve(launcher))) {
+                return home;
+            }
+        }
+        return null;
     }
 }

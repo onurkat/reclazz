@@ -98,4 +98,76 @@ class AgentInjectorFixtureTest : BasePlatformTestCase() {
 
     private fun expected() = "-javaagent:${jar.absolutePath}=" +
         AgentJarLocator.buildAgentArgs(project, ReclazzSettings.getInstance(project).state)
+
+    private fun sdk(label: String, feature: Int, vendor: String): com.intellij.openapi.projectRoots.Sdk {
+        val home = java.nio.file.Files.createTempDirectory("reclazz-sdk")
+        java.nio.file.Files.writeString(home.resolve("release"), "IMPLEMENTOR=\"$vendor\"\nJAVA_VERSION=\"$feature\"\n")
+        val table = com.intellij.openapi.projectRoots.ProjectJdkTable.getInstance()
+        val sdk = table.createSdk(label, com.intellij.openapi.projectRoots.JavaSdk.getInstance())
+        com.intellij.openapi.application.runWriteAction {
+            val model = sdk.sdkModificator
+            model.homePath = home.toString()
+            model.versionString = "java version \"$feature\""
+            model.commitChanges()
+            table.addJdk(sdk)
+        }
+        com.intellij.openapi.util.Disposer.register(testRootDisposable) {
+            com.intellij.openapi.application.runWriteAction { table.removeJdk(sdk) }
+            home.toFile().deleteRecursively()
+        }
+        return sdk
+    }
+
+    fun testRunSdkDecidesEnhancedFlagEvenIfProjectUsesJetBrainsRuntime() {
+        val jbr = sdk("reclazz-fixture-jbr", 21, "JetBrains")
+        val other = sdk("reclazz-fixture-standard", 21, "SAP SE")
+        com.intellij.openapi.application.runWriteAction {
+            com.intellij.openapi.roots.ProjectRootManager.getInstance(project).projectSdk = jbr
+        }
+        ReclazzSettings.getInstance(project).state.autoDetectJdk = true
+        val flag = "-XX:+AllowEnhancedClassRedefinition"
+        for ((runtime, enhanced) in listOf(jbr to true, other to false, null to false)) {
+            val params = JavaParameters()
+            params.jdk = runtime
+            injector.updateJavaParameters(configuration, params, null)
+            expectEquals(enhanced, flag in params.vmParametersList.list)
+        }
+    }
+
+    fun testJava11RunsWithoutTheAgentAndUnknownJavaStillAttaches() {
+        val params = JavaParameters()
+        params.jdk = sdk("reclazz-fixture-11", 11, "OpenJDK")
+        injector.updateJavaParameters(configuration, params, null)
+        expectTrue(params.vmParametersList.list.isEmpty())
+        val unknown = JavaParameters()
+        injector.updateJavaParameters(configuration, unknown, null)
+        expectTrue(unknown.vmParametersList.list.any { it.startsWith("-javaagent:") })
+    }
+
+    fun testLegacyJava8IsRecognizedAsBelowTheMinimum() {
+        val params = JavaParameters()
+        params.jdk = sdk("reclazz-fixture-8", 8, "OpenJDK")
+        injector.updateJavaParameters(configuration, params, null)
+        expectTrue(params.vmParametersList.list.isEmpty())
+    }
+
+    fun testStatusJsonPreservesUnicodeAndLongNumber() {
+        val fields = com.onurkat.reclazz.plugin.reload.parseJsonObject(
+            """{"message":"s\u00fcr\u00fcm","sequence":9007199254740993}""")
+        expectEquals("sürüm", fields["message"])
+        expectEquals("9007199254740993", fields["sequence"])
+    }
+
+    fun testRelativePortFileIsReadFromProjectDirectory() {
+        val projectDir = java.nio.file.Path.of(requireNotNull(project.basePath))
+        val file = java.nio.file.Files.createTempFile(projectDir, "relative-port-", ".txt")
+        try {
+            java.nio.file.Files.writeString(file, "45678")
+            ReclazzSettings.getInstance(project).state.portFilePath = file.fileName.toString()
+            val endpoint = com.onurkat.reclazz.plugin.reload.ReloadManager.getInstance(project).readPortFile(false)
+            expectEquals(45678, endpoint?.port())
+        } finally {
+            java.nio.file.Files.deleteIfExists(file)
+        }
+    }
 }

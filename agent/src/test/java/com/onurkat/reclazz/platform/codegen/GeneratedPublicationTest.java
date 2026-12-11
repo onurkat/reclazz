@@ -90,4 +90,15 @@ class GeneratedPublicationTest {
         assertEquals("before", Files.readString(jar));
         assertFalse(Files.exists(platform.resolve(".reclazz-codegen/pending")));
     }
+
+    @Test void nativeInstallationWorkspaceKeepsItsContentsOutOfVersionControl() throws Exception {
+        Path platform = Files.createDirectory(temp.resolve("platform"));
+        for (int i = 0; i < 2; i++) {
+            try (var lease = GeneratedPublication.installation(platform).acquire()) {
+                Path marker = platform.resolve(".reclazz-codegen/.gitignore");
+                assertEquals(i == 0 ? "*" : "# own rules", Files.readString(marker).trim());
+                Files.writeString(marker, "# own rules\n");
+            }
+        }
+    }
 }

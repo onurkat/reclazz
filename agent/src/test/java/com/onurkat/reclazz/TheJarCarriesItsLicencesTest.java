@@ -135,4 +135,43 @@ class TheJarCarriesItsLicencesTest {
         throw new IllegalStateException("repository root not found from "
                 + Path.of("").toAbsolutePath());
     }
+
+    @Test
+    void standaloneMcpJarIdentifiesEveryBundledPackageAndArtifact() throws IOException {
+        try (var jar = new JarFile(System.getProperty("reclazz.mcp.jar"))) {
+            for (String name : List.of("LICENSE", "NOTICE", "THIRD-PARTY.md")) {
+                var entry = jar.getJarEntry("META-INF/" + name);
+                assertNotNull(entry, name);
+                assertArrayEquals(Files.readAllBytes(repositoryRoot().resolve(name)),
+                        jar.getInputStream(entry).readAllBytes(), name);
+            }
+            String notice = Files.readString(repositoryRoot().resolve("NOTICE"));
+            String inventory = Files.readString(repositoryRoot().resolve("THIRD-PARTY.md"));
+            java.util.Set<String> packages = new java.util.LinkedHashSet<>();
+            for (var entry : java.util.Collections.list(jar.entries())) {
+                String name = entry.getName().replaceFirst("^META-INF/versions/[0-9]+/", "");
+                if (name.endsWith("/pom.properties") && name.startsWith("META-INF/maven/")) {
+                    var metadata = new java.util.Properties();
+                    try (var in = jar.getInputStream(entry)) { metadata.load(in); }
+                    String coordinate = metadata.getProperty("groupId") + ":" + metadata.getProperty("artifactId");
+                    assertTrue(notice.contains(coordinate), coordinate);
+                    assertTrue(inventory.contains(coordinate + ":" + metadata.getProperty("version")), coordinate);
+                }
+                if (!name.endsWith(".class") || name.equals("module-info.class")
+                        || name.startsWith("com/onurkat/reclazz/")) continue;
+                int lastSlash = name.lastIndexOf('/');
+                assertTrue(lastSlash > 0, name);
+                packages.add(name.substring(0, lastSlash).replace('/', '.'));
+            }
+            assertFalse(packages.isEmpty());
+            for (String pkg : packages) {
+                String prefix = pkg;
+                while (prefix.contains(".") && !(notice.contains("[" + prefix + "]")
+                        && inventory.contains("`" + prefix + "`"))) {
+                    prefix = prefix.substring(0, prefix.lastIndexOf('.'));
+                }
+                assertTrue(prefix.contains("."), () -> "Undocumented bundled package " + pkg);
+            }
+        }
+    }
 }

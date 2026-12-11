@@ -36,7 +36,7 @@ public class SafeBuildMojo extends AbstractMojo {
     @Parameter(property = "reclazz.timeoutMs", defaultValue = "5000")
     private int timeoutMs;
     /** Use an absolute mvn/mvnw executable when it is not on PATH. */
-    @Parameter(property = "reclazz.mavenExecutable", defaultValue = "mvn")
+    @Parameter(property = "reclazz.mavenExecutable")
     private String mavenExecutable;
     /** Complete child arguments, including settings/profiles/properties as needed. */
     @Parameter(required = true)
@@ -77,10 +77,23 @@ public class SafeBuildMojo extends AbstractMojo {
     }
 
     List<String> command() throws MojoExecutionException {
+        return command(System.getProperty("os.name", ""), System.getProperty("maven.home"));
+    }
+
+    List<String> command(String osName, String mavenHome) throws MojoExecutionException {
+        String executable = mavenExecutable;
+        if (executable == null) {
+            if (osName.toLowerCase(java.util.Locale.ROOT).startsWith("windows")) {
+                executable = mavenHome == null || mavenHome.isBlank()
+                        ? "mvn.cmd" : new File(mavenHome, "bin/mvn.cmd").getPath();
+            } else {
+                executable = "mvn";
+            }
+        }
         if (mcpJar == null || !mcpJar.isFile() || (portFile == null && port == null)
                 || (port != null && (port < 1 || port > 65535))
                 || owner == null || !owner.matches("[A-Za-z0-9_-]{1,64}")
-                || timeoutMs < 1 || timeoutMs > 60000 || mavenExecutable == null || mavenExecutable.isBlank()
+                || timeoutMs < 1 || timeoutMs > 60000 || executable.isBlank()
                 || buildArguments == null || buildArguments.isEmpty()
                 || buildArguments.stream().anyMatch(a -> a == null || a.isBlank())) {
             throw new MojoExecutionException("Configure mcpJar, portFile or port, owner, timeoutMs, mavenExecutable and nonempty buildArguments");
@@ -91,7 +104,7 @@ public class SafeBuildMojo extends AbstractMojo {
         if (portFile != null) command.addAll(List.of("--port-file", portFile.getAbsolutePath()));
         if (port != null) command.addAll(List.of("--port", port.toString()));
         command.addAll(List.of(
-                "--owner", owner, "--timeout-ms", "" + timeoutMs, "--", mavenExecutable));
+                "--owner", owner, "--timeout-ms", "" + timeoutMs, "--", executable));
         command.addAll(buildArguments);
         return command;
     }

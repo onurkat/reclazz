@@ -6,7 +6,6 @@ package com.onurkat.reclazz.plugin.hybris
 
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.projectRoots.JavaSdk
-import com.intellij.openapi.projectRoots.JavaSdkVersion
 import com.intellij.openapi.roots.ProjectRootManager
 import java.io.File
 import java.nio.file.Files
@@ -72,12 +71,12 @@ data class JdkInfo(
 object JdkDetector {
 
     fun detect(project: Project): JdkInfo? {
-        val sdk = ProjectRootManager.getInstance(project).projectSdk ?: return null
-        val javaSdk = JavaSdk.getInstance()
-        val sdkVersion = javaSdk.getVersion(sdk) ?: return null
-        val homePath = sdk.homePath ?: return null
+        return ProjectRootManager.getInstance(project).projectSdk?.let { detect(it) }
+    }
 
-        val javaVersion = mapSdkVersion(sdkVersion) ?: return null
+    fun detect(sdk: com.intellij.openapi.projectRoots.Sdk): JdkInfo? {
+        val javaVersion = featureVersionOf(sdk)?.takeIf { it >= 17 } ?: return null
+        val homePath = sdk.homePath ?: return null
         val vendor = detectVendor(homePath)
         val hasEnhancedRedefinition = vendor.supportsEnhancedRedefinition
 
@@ -98,12 +97,6 @@ object JdkDetector {
         )
     }
 
-    private fun mapSdkVersion(sdkVersion: JavaSdkVersion): Int? {
-        val version = sdkVersion.name.removePrefix("JDK_").toIntOrNull()
-        if (version != null && version >= 17) return version
-        return null
-    }
-
     /**
      * Feature version of the JVM behind an SDK, or null when unknown. Unlike
      * [detect] this asks about a specific SDK, because a run configuration
@@ -112,7 +105,7 @@ object JdkDetector {
      */
     fun featureVersionOf(sdk: com.intellij.openapi.projectRoots.Sdk): Int? {
         val version = JavaSdk.getInstance().getVersion(sdk) ?: return null
-        return version.name.removePrefix("JDK_").toIntOrNull()
+        return version.name.removePrefix("JDK_").removePrefix("1_").toIntOrNull()
     }
 
     /**
@@ -216,13 +209,8 @@ object JdkDetector {
     private fun buildJvmArgs(hasEnhancedRedefinition: Boolean): List<String> {
         val args = mutableListOf<String>()
 
-        // Module access flags for JDK 17+, required for instrumentation
+        // ClassLookup also runs when the structural reflection transformer is disabled.
         args.add("--add-opens=java.base/java.lang=ALL-UNNAMED")
-        args.add("--add-opens=java.base/java.lang.reflect=ALL-UNNAMED")
-        args.add("--add-opens=java.base/java.io=ALL-UNNAMED")
-        args.add("--add-opens=java.base/java.lang.invoke=ALL-UNNAMED")
-        // Required by MethodForge to create MethodAccessor proxies for forged Method.invoke() support
-        args.add("--add-opens=java.base/jdk.internal.reflect=ALL-UNNAMED")
 
         // -XX:+AllowEnhancedClassRedefinition is JBR/DCEVM-only.
         // On standard JVMs (Oracle, SapMachine, OpenJDK) this flag causes a startup crash.

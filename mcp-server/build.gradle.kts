@@ -33,6 +33,9 @@ tasks.test {
 }
 
 tasks.shadowJar {
+    from(listOf("LICENSE", "NOTICE", "THIRD-PARTY.md").map { rootProject.file(it) }) {
+        into("META-INF")
+    }
     archiveClassifier.set("")
     archiveBaseName.set("reclazz-mcp")
     manifest {

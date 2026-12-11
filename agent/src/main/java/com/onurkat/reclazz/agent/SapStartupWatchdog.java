@@ -127,6 +127,10 @@ final class SapStartupWatchdog {
         }
         if (!Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Expected directory: " + dir);
         if (posix) Files.setPosixFilePermissions(dir, PosixFilePermissions.fromString("rwx------"));
+        Path parent = dir.getParent();
+        if (parent != null && parent.endsWith(".reclazz") && dir.endsWith("startup-dumps")) {
+            com.onurkat.reclazz.util.AgentWorkDirectory.ignoreContents(parent);
+        }
         Path target = dir.resolve("startup-" + pid + "-" + number + ".txt");
         Path tmp = Files.createTempFile(dir, ".startup-", ".tmp");
         try {

@@ -59,6 +59,7 @@ public final class GeneratedPublication {
         }
         if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS))
             throw new IOException("Invalid generated publication directory");
+        com.onurkat.reclazz.util.AgentWorkDirectory.ignoreContents(directory);
         var channel = java.nio.channels.FileChannel.open(directory.resolve("writer.lock"),
                 java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
         try {

@@ -30,6 +30,8 @@ class AgentInjector internal constructor(private val locateAgentJar: () -> File?
      */
     private val missingJarReported = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
+    private val unsupportedJdksReported = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
     override fun isApplicableFor(configuration: RunConfigurationBase<*>): Boolean {
         val settings = ReclazzSettings.getInstance(configuration.project).state
         return settings.enabled && (settings.injectIntoTests || configuration !is JavaTestConfigurationBase)
@@ -43,6 +45,15 @@ class AgentInjector internal constructor(private val locateAgentJar: () -> File?
         if (!isApplicableFor(configuration)) return
         val project = configuration.project
         val settings = ReclazzSettings.getInstance(project).state
+
+        val runtimeJdk = params.jdk?.let(JdkDetector::featureVersionOf)
+        if (runtimeJdk != null && runtimeJdk < 17) {
+            if (unsupportedJdksReported.add("${project.locationHash}:$runtimeJdk")) {
+                ReloadNotifications.warn(project, "Reclazz requires Java 17 or later",
+                    "${configuration.name} uses Java $runtimeJdk. Choose Java 17 or later in its run configuration to enable hot reload.")
+            }
+            return
+        }
 
         // Find bundled agent JAR from plugin install directory.
         //
@@ -75,7 +86,7 @@ class AgentInjector internal constructor(private val locateAgentJar: () -> File?
         }
 
         // Detect JDK capabilities
-        val jdkInfo = if (settings.autoDetectJdk) JdkDetector.detect(project) else null
+        val jdkInfo = if (settings.autoDetectJdk) params.jdk?.let { JdkDetector.detect(it) } else null
 
         // Build agent args
         val agentArgs = AgentJarLocator.buildAgentArgs(project, settings)
@@ -108,7 +119,6 @@ class AgentInjector internal constructor(private val locateAgentJar: () -> File?
         // SDK), because launchers before JDK 23 fail outright on the option:
         // measured on SapMachine 21, "Unrecognized option ... Could not
         // create the Java Virtual Machine". No resolvable JDK means no flag.
-        val runtimeJdk = params.jdk?.let { JdkDetector.featureVersionOf(it) }
         if (runtimeJdk != null && runtimeJdk >= 24) {
             val flag = HybrisAgentInstaller.UNSAFE_ACCESS_FLAG
             if (!params.vmParametersList.parameters.contains(flag)) {

@@ -412,10 +412,13 @@ class ReloadManager(private val project: Project) : Disposable {
         //             -javaagent line to wrapper.conf with no args)
         // Priority 5: <project>/.reclazz/agent.port (non-Hybris fallback)
         val portFilePaths = mutableListOf<java.nio.file.Path>()
-        if (settings.portFilePath.isNotBlank()) {
-            portFilePaths.add(Paths.get(settings.portFilePath))
-        }
         val basePath = project.basePath
+        if (settings.portFilePath.isNotBlank()) {
+            val configured = Paths.get(settings.portFilePath)
+            val resolved = if (configured.isAbsolute) configured else
+                basePath?.let { Paths.get(it).resolve(configured) } ?: return null
+            portFilePaths.add(resolved.normalize())
+        }
         if (settings.portFilePath.isBlank() && basePath != null) {
             portFilePaths.add(Paths.get(basePath, ".idea", "reclazz", "agent.port"))
             // Also check the agent's own default discovery location.

@@ -27,6 +27,15 @@ has:
 SLF4J bindings are excluded, because an agent has no business installing a
 logging implementation into somebody else's process.
 
+## Shipped in `reclazz-mcp.jar`
+
+The standalone MCP server includes these components in its release jar and in the copy distributed with the IDE plugin.
+
+| Component | Bundled package | Licence | Use |
+|---|---|---|---|
+| [Gson](https://github.com/google/gson), `com.google.code.gson:gson:2.15.0` | `com.google.gson` | Apache License 2.0 | Parses MCP requests and writes responses |
+| [Error Prone annotations](https://github.com/google/error-prone), `com.google.errorprone:error_prone_annotations:2.50.0` | `com.google.errorprone.annotations` | Apache License 2.0 | Annotation types referenced by Gson |
+
 ## Shipped in `lib/reclazz-<version>.jar`
 
 Reclazz code only. No third-party classes are bundled: the Kotlin standard

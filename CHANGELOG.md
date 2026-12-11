@@ -11,6 +11,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 - A missing Spring MVC request hook now refuses the edit and frees the reload queue. Active requests still finish before an edit is applied.
 - Incremental Java compilation preserves UTF-8 source literals on machines using other default encodings and respects known project encodings.
 - Reload diagnostics now report incomplete constant scans, Hibernate cache invalidation failures, high metaspace usage and new pending restarts at ledger capacity. Startup failures record their stack traces. Invalid settings report which defaults remain active.
+- IntelliJ now chooses launch flags for the run configuration's Java runtime and warns when Java 17 or later is needed for hot reload. Relative port files resolve from the project, and status messages preserve escaped characters and large numbers.
+- Maven safe-build selects the Windows Maven launcher. The standalone MCP jar carries its bundled dependency notices, and agent-created diagnostic and code generation directories ignore runtime files by default.
 
 ## [1.16.3] - 2026-12-11
 

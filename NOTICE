@@ -25,6 +25,13 @@ The distributed agent jar shades and relocates one library:
 Byte Buddy was shaded here until version 1.1.0 and is not any more. It is a
 test dependency now and does not ship. THIRD-PARTY.md says why.
 
+The standalone MCP jar includes the following Apache License 2.0 components:
+
+  Gson, com.google.code.gson:gson [com.google.gson]
+    https://github.com/google/gson
+  Error Prone annotations, com.google.errorprone:error_prone_annotations [com.google.errorprone.annotations]
+    https://github.com/google/error-prone
+
 The IntelliJ IDEA plugin builds against the IntelliJ Platform
 (https://github.com/JetBrains/intellij-community), Copyright JetBrains
 s.r.o., licensed under the Apache License, Version 2.0. The platform is
