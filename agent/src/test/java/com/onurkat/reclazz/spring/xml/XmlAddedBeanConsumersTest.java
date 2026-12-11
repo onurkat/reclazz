@@ -96,6 +96,63 @@ class XmlAddedBeanConsumersTest {
 
     boolean pending(String name) { return RestartLedger.digest().stream().anyMatch(line -> line.contains(name)); }
 
+    public static class DiscoveryCounter {
+        public static int discoveries;
+
+        @net.bytebuddy.asm.Advice.OnMethodEnter(inline = false)
+        public static void count(@net.bytebuddy.asm.Advice.Argument(0) Class<?> type,
+                                 @net.bytebuddy.asm.Advice.Argument(1) String name) {
+            if (type == org.springframework.beans.factory.support.DefaultListableBeanFactory.class
+                    && name.equals("getSingletonNames")
+                    && XmlBeanRemovalTest.AccessorCounter.onStack(XmlAddedBeanConsumers.class, "receiver"))
+                discoveries++;
+        }
+    }
+
+    @Test void additionsShareMethodDiscoveryAcrossOwnersUntilTheNextSave() throws Exception {
+        String base = bean("original", Plain.class);
+        Path xml = save.write("shared.xml", base);
+        var first = save.context(xml);
+        var second = save.context(xml);
+        var instrumentation = net.bytebuddy.agent.ByteBuddyAgent.install();
+        var strategy = net.bytebuddy.agent.builder.AgentBuilder.RedefinitionStrategy.RETRANSFORMATION;
+        var counter = new net.bytebuddy.agent.builder.AgentBuilder.Default()
+                .disableClassFormatChanges().with(strategy)
+                .type(net.bytebuddy.matcher.ElementMatchers.is(XmlAliasPublication.class))
+                .transform((builder, type, loader, module, domain) -> builder.visit(
+                        net.bytebuddy.asm.Advice.to(DiscoveryCounter.class).on(net.bytebuddy.matcher.ElementMatchers.named("resolve"))))
+                .installOn(instrumentation);
+        try {
+            DiscoveryCounter.discoveries = 0;
+            for (int round = 1; round <= 2; round++) {
+                String a = "first" + round, b = "second" + round;
+                base += bean(a, Plain.class) + bean(b, Plain.class);
+                save.write("shared.xml", base);
+                save.reload(xml, first);
+                for (var owner : List.of(first, second)) {
+                    assertTrue(owner.getBeanFactory().containsSingleton(a), save.events.toString());
+                    assertTrue(owner.getBeanFactory().containsSingleton(b), save.events.toString());
+                }
+                assertEquals(round, DiscoveryCounter.discoveries, "one discovery per save across both owners");
+            }
+        } finally {
+            assertTrue(counter.reset(instrumentation, strategy));
+        }
+    }
+
+    @Test void laterAdditionSeesAConsumerCreatedEarlierInTheSameSave() throws Exception {
+        String base = bean("original", Plain.class);
+        Path xml = save.write("live-consumers.xml", base);
+        var owner = save.context(xml);
+        save.write("live-consumers.xml", base + bean("newConsumer", ListConsumer.class)
+                + bean("newPopulator", PricePopulator.class));
+        save.reload(xml, owner);
+        assertTrue(owner.getBeanFactory().containsSingleton("newConsumer"), save.events.toString());
+        assertTrue(owner.getBeanFactory().containsSingleton("newPopulator"), save.events.toString());
+        assertTrue(save.events.stream().anyMatch(e -> e.contains("'newConsumer' injects populators by type")), save.events.toString());
+        assertTrue(pending("newPopulator"));
+    }
+
     @Test void aBeanWiredOnlyByNameNeedsNoRestart() throws Exception {
         Path xml = save.write("project-spring.xml", "<bean id='consumer' class='" + NamedConsumer.class.getName() + "'/>");
         var warm = save.context(xml);

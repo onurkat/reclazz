@@ -346,15 +346,18 @@ public final class SpringXmlReloader {
     }
 
     private void applyToOwners(Path xmlPath, List<OwnerChange> changes, List<Object> owners, List<Object> candidates) {
+        var methods = new XmlAliasPublication.RemovalMethods();
         try {
-            applyChanges(xmlPath, changes, owners, candidates);
+            applyChanges(xmlPath, changes, owners, candidates, methods);
         } finally {
+            methods.clear();
             // Keep receipts from owners that completed if another owner threw before its summary.
             for (OwnerChange change : changes) change.flushSuccesses(change.label);
         }
     }
 
-    private void applyChanges(Path xmlPath, List<OwnerChange> changes, List<Object> owners, List<Object> candidates) {
+    private void applyChanges(Path xmlPath, List<OwnerChange> changes, List<Object> owners, List<Object> candidates,
+                              XmlAliasPublication.RemovalMethods methods) {
         // Integration endpoints are swapped first, before the raw baseline is captured,
         // so the generic classifier compares against the swapped definitions and sees
         // only what is left.
@@ -427,7 +430,7 @@ public final class SpringXmlReloader {
             try {
                 for (var change : changes) {
                     change.activate();
-                    addReferencedBeans(xmlPath, change);
+                    addReferencedBeans(xmlPath, change, methods);
                     if (change.hotFolder != null) {
                         var edits = change.hotFolder.edits();
                         try {
@@ -465,7 +468,7 @@ public final class SpringXmlReloader {
         for (var change : changes) {
             change.activate();
             for (BeanDefinitionDiff.NewBean add : parentsFirst(change.diff.added)) {
-                addBean(xmlPath, change, add);
+                addBean(xmlPath, change, add, methods);
             }
             for (SapPopulatorDirectives.Edit directive : change.diff.directiveEdits) {
                 try {
@@ -578,12 +581,13 @@ public final class SpringXmlReloader {
         }
     }
 
-    private void addBean(Path xmlPath, OwnerChange change, BeanDefinitionDiff.NewBean add) {
+    private void addBean(Path xmlPath, OwnerChange change, BeanDefinitionDiff.NewBean add,
+                         XmlAliasPublication.RemovalMethods methods) {
         try {
             var listener = change.listeners.get(add.beanName);
             if (listener != null && listener.definition() == add.newBeanDefinition)
                 SapXmlEventListeners.create(add.beanName, listener, beanLifecycle);
-            else applyNewBean(change, add);
+            else applyNewBean(change, add, methods);
             if (change.observed) com.onurkat.reclazz.platform.SapProcessDefinitions.registered(xmlPath, change.context, add.beanName);
             change.applied++;
         } catch (Exception e) {
@@ -598,7 +602,7 @@ public final class SpringXmlReloader {
      * refers to, and the new beans those refer to, before the edits resolve them. A bean is added
      * after the new beans it refers to.
      */
-    private void addReferencedBeans(Path xmlPath, OwnerChange owner) {
+    private void addReferencedBeans(Path xmlPath, OwnerChange owner, XmlAliasPublication.RemovalMethods methods) {
         for (var add : owner.diff.added) owner.diff.addedNames.add(add.beanName);
         if (owner.diff.added.isEmpty()) return;
         var references = new java.util.LinkedHashSet<String>();
@@ -627,7 +631,7 @@ public final class SpringXmlReloader {
             progress = false;
             for (var entry : needs.entrySet()) {
                 if (done.contains(entry.getKey()) || !done.containsAll(entry.getValue())) continue;
-                addBean(xmlPath, owner, added.get(entry.getKey()));
+                addBean(xmlPath, owner, added.get(entry.getKey()), methods);
                 owner.diff.added.remove(added.get(entry.getKey()));
                 done.add(entry.getKey());
                 progress = true;
@@ -636,7 +640,7 @@ public final class SpringXmlReloader {
         // A cycle among new beans: each is added in turn, and one that cannot be created yet is reported.
         for (String name : needs.keySet()) {
             if (done.contains(name)) continue;
-            addBean(xmlPath, owner, added.get(name));
+            addBean(xmlPath, owner, added.get(name), methods);
             owner.diff.added.remove(added.get(name));
         }
     }
@@ -1119,7 +1123,8 @@ public final class SpringXmlReloader {
 
     // ─── New bean registration ────────────────────────────────────────────────
 
-    private void applyNewBean(OwnerChange owner, BeanDefinitionDiff.NewBean add) throws Exception {
+    private void applyNewBean(OwnerChange owner, BeanDefinitionDiff.NewBean add,
+                              XmlAliasPublication.RemovalMethods methods) throws Exception {
         Object appContext = owner.context;
         Object liveFactory = owner.factory;
         SpringReflection.registerBeanDefinition(liveFactory, add.beanName, add.newBeanDefinition);
@@ -1161,7 +1166,8 @@ public final class SpringXmlReloader {
             if (failures.isEmpty()) refreshed = updated::contains;
             else failures.forEach(StatusReporter::warn);
         }
-        String receiver = XmlAddedBeanConsumers.receiver(liveFactory, add.beanName, created, refreshed.or(pending::refreshed));
+        String receiver = XmlAddedBeanConsumers.receiver(liveFactory, add.beanName, created,
+                refreshed.or(pending::refreshed), methods);
         // SAP Commerce applies a new ModifyPopulatorList when it is created: at the end of the
         // list. After a restart it runs in definition order among the others on that list.
         if (receiver == null) receiver = SapPopulatorDirectives.sharedNewModify(liveFactory, add.beanName, created);

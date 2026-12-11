@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Adding many beans in one Spring XML save is 5 times faster.** The same reflection methods were looked up again for every added bean; they are now looked up once per save. Adding 300 beans to a SAP Commerce project took 38 s instead of 193 s.
+
 ### Fixed
 
 - **An event listener removed from Spring XML stops receiving events.** A listener added while the server ran could be removed again only with a restart; removing its class and bean now unregisters it from its own context, and other listeners of the same class keep running.
