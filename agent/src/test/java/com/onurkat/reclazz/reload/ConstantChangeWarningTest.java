@@ -162,6 +162,21 @@ class ConstantChangeWarningTest {
                 .isEmpty());
     }
 
+    @Test
+    void looksUpLoadedClassesOnlyForConstantsWithoutABaseline() {
+        ConstantChangeWarning.forget();
+        var lookups = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.function.BooleanSupplier unloaded = () -> { lookups.incrementAndGet(); return false; };
+        ConstantChangeWarning.check("Simple", "Simple", classWithConstants(), unloaded, false);
+        assertEquals(0, lookups.get());
+        assertEquals(List.of("LIMIT"), ConstantChangeWarning.check("Holder", "Holder",
+                constantHolder("Holder", "LIMIT", 1), unloaded, false));
+        assertEquals(1, lookups.get());
+        assertEquals(List.of("LIMIT"), ConstantChangeWarning.check("Holder", "Holder",
+                constantHolder("Holder", "LIMIT", 2), unloaded, false));
+        assertEquals(1, lookups.get());
+    }
+
     private static byte[] constantHolder(String name, String field, int value) {
         org.objectweb.asm.ClassWriter writer =
                 new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_FRAMES);

@@ -1979,7 +1979,7 @@ public class ReclazzAgent {
     private static void chaseChangedConstants(String internalName, String className,
                                               byte[] bytecode, boolean firstDefinition) {
         List<String> changed = ConstantChangeWarning.check(
-                internalName, className, bytecode, alreadyLoaded(className), firstDefinition);
+                internalName, className, bytecode, () -> alreadyLoaded(className), firstDefinition);
         if (changed.isEmpty()) return;
 
         PlatformContext platform = platformContext;

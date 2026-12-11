@@ -44,6 +44,7 @@ public final class InterfaceBatchCheck {
         var staged = new HashMap<Class<?>, List<Route>>();
         var operations = new HashMap<Class<?>, Map<String, ManagedOperation>>();
         String refusal = null;
+        CallerClassFiles files = null;
         for (var entry : incoming.entrySet()) {
             int flags = new ClassReader(entry.getValue()).getAccess();
             if ((flags & Opcodes.ACC_INTERFACE) == 0 || (flags & Opcodes.ACC_ANNOTATION) != 0) continue;
@@ -85,6 +86,7 @@ public final class InterfaceBatchCheck {
                 additions.removeAll(existing);
                 additions.removeIf(method -> removedNames.contains(method.substring(0, method.indexOf('('))));
                 if (additions.isEmpty()) continue;
+                if (files == null) files = new CallerClassFiles(incoming.keySet());
                 try {
                     if (context == null || definitions.size() != 1 || !Modifier.isPublic(owner.getModifiers())
                             || excluded.test(Type.getInternalName(owner)) || !context.isWatched(Type.getInternalName(owner)))
@@ -100,7 +102,7 @@ public final class InterfaceBatchCheck {
                         var prior = context.interfaceOperations().routes(owner);
                         boolean sameRoutes = !prior.isEmpty() && prior.size() == routes.size()
                                 && prior.containsAll(routes);
-                        String scope = InterfaceCallerScope.check(incoming, loaded.all(), owner, routes, context, excluded, sameRoutes);
+                        String scope = InterfaceCallerScope.check(incoming, loaded.all(), owner, routes, context, excluded, sameRoutes, files);
                         if (scope != null) throw new IllegalArgumentException(scope);
                         var repository = com.onurkat.reclazz.spring.SpringDataInterfaceCandidate.stage(
                                 contexts.get(), owner, incoming.get(owner.getName()), additions, loaded.all());
@@ -113,7 +115,7 @@ public final class InterfaceBatchCheck {
                     var prior = context.interfaceOperations().routes(owner);
                     if (!prior.isEmpty() && prior.size() == additions.size()
                             && prior.stream().allMatch(r -> additions.contains(r.method() + r.descriptor()))) continue;
-                    var routes = prepare(owner, additions, incoming, loaded, context, contexts, excluded, operations);
+                    var routes = prepare(owner, additions, incoming, loaded, context, contexts, excluded, operations, files);
                     staged.put(owner, routes);
                 } catch (Exception | LinkageError unsupported) {
                     refusal = com.onurkat.reclazz.ui.Failures.describe(unsupported);
@@ -132,7 +134,7 @@ public final class InterfaceBatchCheck {
     private static List<Route> prepare(Class<?> contract, Set<String> required, Map<String, byte[]> incoming,
                                        ClassLookup.LoadedClasses loaded, TransformContext context,
                                        Supplier<List<Object>> contexts, Predicate<String> excluded,
-                                       Map<Class<?>, Map<String, ManagedOperation>> operations) throws Exception {
+                                       Map<Class<?>, Map<String, ManagedOperation>> operations, CallerClassFiles files) throws Exception {
         Class<?> implementation = null;
         for (var entry : incoming.entrySet()) {
             var types = loaded.definitions(entry.getKey());
@@ -172,7 +174,7 @@ public final class InterfaceBatchCheck {
                 targets.put(signature, SpringJdkServiceReceiver.operation(contract, implementation, name, descriptor, impl, jdkReceivers));
             }
         }
-        reason = InterfaceCallerScope.check(incoming, loaded.all(), contract, routes, context, excluded);
+        reason = InterfaceCallerScope.check(incoming, loaded.all(), contract, routes, context, excluded, false, files);
         if (reason != null) throw new IllegalArgumentException(reason);
         operations.put(contract, Map.copyOf(targets));
         return List.copyOf(routes);

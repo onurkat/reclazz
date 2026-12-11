@@ -80,6 +80,11 @@ public final class ConstantChangeWarning {
 
     public static java.util.List<String> check(String internalName, String className, byte[] newBytecode,
                                               boolean loadedInJvm, boolean firstDefinition) {
+        return check(internalName, className, newBytecode, () -> loadedInJvm, firstDefinition);
+    }
+
+    public static java.util.List<String> check(String internalName, String className, byte[] newBytecode,
+                                              java.util.function.BooleanSupplier loadedInJvm, boolean firstDefinition) {
         java.util.List<String> names = new java.util.ArrayList<>();
         try {
             if (newBytecode == null) return names;
@@ -108,9 +113,10 @@ public final class ConstantChangeWarning {
             // means every use was inlined, which is exactly the class whose
             // edit reaches nothing, so the constants it declares are worth
             // looking for even without knowing which of them moved.
-            if (!loadedInJvm && firstDefinition) {
+            if (loadedInJvm.getAsBoolean()) return names;
+            if (firstDefinition) {
                 StatusReporter.detail("First definition of " + className + " declares constants " + now.keySet());
-            } else if (!loadedInJvm) {
+            } else {
                 names.addAll(now.keySet());
                 StatusReporter.warn(className + " declares "
                         + Plural.word(names.size(),

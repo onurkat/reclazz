@@ -15,13 +15,8 @@ final class InterfaceCallerScope {
     private InterfaceCallerScope() { }
 
     static String check(Map<String, byte[]> incoming, Class<?>[] loaded, Class<?> contract,
-                        List<Route> routes, TransformContext context, Predicate<String> excluded) throws Exception {
-        return check(incoming, loaded, contract, routes, context, excluded, false);
-    }
-
-    static String check(Map<String, byte[]> incoming, Class<?>[] loaded, Class<?> contract,
                         List<Route> routes, TransformContext context, Predicate<String> excluded,
-                        boolean established) throws Exception {
+                        boolean established, CallerClassFiles files) throws Exception {
         String contractName = Type.getInternalName(contract);
         var examined = new HashSet<Path>();
         boolean seenCaller = false;
@@ -39,7 +34,7 @@ final class InterfaceCallerScope {
                 if (!eligible) {
                     for (Path root : context.watchedOutputRoots()) {
                         Path file = root.resolve(name + ".class");
-                        if (Files.isRegularFile(file) && Arrays.equals(Files.readAllBytes(file), entry.getValue())) {
+                        if (Files.isRegularFile(file) && Arrays.equals(files.loose(file), entry.getValue())) {
                             eligible = true;
                             break;
                         }
@@ -56,7 +51,7 @@ final class InterfaceCallerScope {
                     if (!examined.add(file.toRealPath())) continue;
                     String name = root.relativize(file).toString().replace(File.separatorChar, '/').replaceFirst("\\.class$", "");
                     if (incoming.containsKey(name.replace('/', '.'))) continue;
-                    if (references(Files.readAllBytes(file), contractName, routes) && excluded.test(name))
+                    if (references(files.loose(file), contractName, routes) && excluded.test(name))
                         return "excluded caller " + name.replace('/', '.');
                 }
             }
@@ -74,7 +69,7 @@ final class InterfaceCallerScope {
                 if (Files.isDirectory(origin)) {
                     Path file = origin.resolve(resource);
                     if (!Files.isRegularFile(file)) continue;
-                    bytes = Files.readAllBytes(file);
+                    bytes = files.loose(file);
                 } else {
                     if (!Files.isRegularFile(origin) || !origin.toString().endsWith(".jar")) continue;
                     JarFile jar = archives.get(origin);
@@ -84,7 +79,7 @@ final class InterfaceCallerScope {
                     }
                     var entry = jar.getJarEntry(resource);
                     if (entry == null) continue;
-                    try (var in = jar.getInputStream(entry)) { bytes = in.readAllBytes(); }
+                    bytes = files.archived(origin, jar, entry);
                 }
                 if (references(bytes, contractName, routes)) return "unwatched caller " + type.getName();
             }
@@ -95,6 +90,7 @@ final class InterfaceCallerScope {
     }
 
     private static boolean references(byte[] bytes, String contract, List<Route> routes) {
+        if (bytes == null) return false;
         // Avoid building an instruction tree for classes without this interface in their constant pool.
         if (contract.chars().allMatch(ch -> ch > 0 && ch < 128)
                 && !new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1).contains(contract)) return false;

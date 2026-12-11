@@ -16,6 +16,7 @@ import java.util.Map;
 public final class MvcSingletonBridge {
     private static final ReferenceQueue<Object> dead = new ReferenceQueue<>();
     private static final Map<Key, WeakReference<Object>> replacements = new HashMap<>();
+    private static volatile Map<Key, WeakReference<Object>> published = Map.of();
     private static final Map<Key, Integer> hooks = new HashMap<>();
     private static int bootstrapHooks;
 
@@ -35,10 +36,13 @@ public final class MvcSingletonBridge {
     }
 
     private static void clean() {
+        boolean removed = false;
         Key key;
         while ((key = (Key) dead.poll()) != null) {
-            replacements.remove(key); hooks.remove(key);
+            removed |= replacements.remove(key) != null;
+            hooks.remove(key);
         }
+        if (removed) published = Map.copyOf(replacements);
     }
 
     /** Transformer receipt: bit1 chain insertion, bit2 servlet mapping reads. */
@@ -57,10 +61,13 @@ public final class MvcSingletonBridge {
         return (flags & flag) == flag;
     }
 
-    public static synchronized Object current(Object original) {
-        if (original == null) return null;
-        clean();
-        WeakReference<Object> ref = replacements.get(new Key(original, null));
+    public static Object current(Object original) {
+        return current(original, published);
+    }
+
+    private static Object current(Object original, Map<Key, WeakReference<Object>> snapshot) {
+        if (original == null || snapshot.isEmpty()) return original;
+        WeakReference<Object> ref = snapshot.get(new Key(original, null));
         Object fresh = ref == null ? null : ref.get();
         return fresh == null ? original : fresh;
     }
@@ -79,20 +86,23 @@ public final class MvcSingletonBridge {
             if (end == null || visited.containsKey(end) || old.getClass() != end.getClass()) continue;
             accepted.put(old, end);
         }
+        if (accepted.isEmpty()) return;
         for (var entry : replacements.entrySet()) {
             Object previous = entry.getValue().get();
             Object next = accepted.get(previous);
             if (next != null) entry.setValue(new WeakReference<>(next));
         }
         for (var pair : accepted.entrySet()) replacements.put(new Key(pair.getKey(), dead), new WeakReference<>(pair.getValue()));
+        published = Map.copyOf(replacements);
     }
 
     /** Copy only when an entry changes; preserve order and the native list itself. */
-    public static synchronized List<?> mappings(List<?> original) {
-        if (original == null) return null;
+    public static List<?> mappings(List<?> original) {
+        var snapshot = published;
+        if (original == null || snapshot.isEmpty()) return original;
         List<Object> changed = null;
         for (int i = 0; i < original.size(); i++) {
-            Object old = original.get(i), fresh = current(old);
+            Object old = original.get(i), fresh = current(old, snapshot);
             if (old != fresh && changed == null) changed = new ArrayList<>(original);
             if (changed != null) changed.set(i, fresh);
         }
@@ -101,6 +111,6 @@ public final class MvcSingletonBridge {
 
     /** The bootstrap registry outlives test contexts. */
     public static synchronized void clearForTests() {
-        replacements.clear(); hooks.clear(); bootstrapHooks = 0; clean();
+        replacements.clear(); published = Map.of(); hooks.clear(); bootstrapHooks = 0; clean();
     }
 }
