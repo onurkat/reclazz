@@ -9,6 +9,8 @@ import com.onurkat.reclazz.ui.RestartLedger;
 import com.onurkat.reclazz.ui.StatusReporter;
 
 import java.lang.management.ManagementFactory;
+import java.lang.management.MemoryUsage;
+import java.util.function.Supplier;
 import java.lang.management.MemoryPoolMXBean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -49,28 +51,35 @@ public final class MetaspaceWatch {
     /** Percentages worth interrupting for, in the order they are crossed. */
     private static final int[] THRESHOLDS = {85, 95};
 
-    private static final AtomicInteger reloads = new AtomicInteger();
+    static final MetaspaceWatch SESSION = new MetaspaceWatch(MetaspaceWatch::currentUsage);
+    private final Supplier<MemoryUsage> usage;
+    private final AtomicInteger reloads = new AtomicInteger();
 
     /** The highest threshold already reported, so each is said once. */
-    private static volatile int reported = 0;
+    private int reported;
 
-    private MetaspaceWatch() {
+    MetaspaceWatch(Supplier<MemoryUsage> usage) {
+        this.usage = usage;
+    }
+
+    private static MemoryUsage currentUsage() {
+        for (MemoryPoolMXBean pool : ManagementFactory.getMemoryPoolMXBeans()) {
+            if (pool.getName().contains("Metaspace")) return pool.getUsage();
+        }
+        return null;
     }
 
     /** Called once per reload batch, whatever the batch did. */
     public static void afterReload() {
+        SESSION.check();
+    }
+
+    synchronized void check() {
         int count = reloads.incrementAndGet();
         try {
-            long used = 0;
-            long max = 0;
-            for (MemoryPoolMXBean pool : ManagementFactory.getMemoryPoolMXBeans()) {
-                if (pool.getName().contains("Metaspace")) {
-                    used = pool.getUsage().getUsed();
-                    max = pool.getUsage().getMax();
-                    break;
-                }
-            }
-            int crossed = thresholdCrossed(used, max, reported);
+            MemoryUsage snapshot = usage.get();
+            if (snapshot == null) return;
+            int crossed = thresholdCrossed(snapshot.getUsed(), snapshot.getMax(), reported);
             if (crossed == 0) return;
             reported = crossed;
 
@@ -106,6 +115,6 @@ public final class MetaspaceWatch {
 
     /** How many reload batches this session has run. */
     public static int reloadCount() {
-        return reloads.get();
+        return SESSION.reloads.get();
     }
 }

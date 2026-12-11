@@ -179,4 +179,45 @@ class IncrementalCompilerBatchTest {
         compiler.compileBatch(List.of(good, brokenWeb), "myext");
         assertArrayEquals(before, Files.readAllBytes(output), "failed builds leave real outputs unchanged");
     }
+
+    @Test
+    void sourceBytesAreIndependentOfTheCompilerJvmCharset() throws Exception {
+        var javaExe = Path.of(System.getProperty("java.home"), "bin", "java");
+        var process = new ProcessBuilder(javaExe.toString(), "-Dfile.encoding=ISO-8859-1",
+                "-cp", System.getProperty("java.class.path"), getClass().getName(), tmp.toString())
+                .redirectErrorStream(true).start();
+        String output = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        assertEquals(0, process.waitFor(), output);
+    }
+
+    public static void main(String[] args) throws Exception {
+        assertEquals(java.nio.charset.StandardCharsets.ISO_8859_1, java.nio.charset.Charset.defaultCharset());
+        var fixture = new IncrementalCompilerBatchTest();
+        fixture.tmp = Path.of(args[0]);
+        fixture.setUp();
+        Path input = fixture.writeCore("Greeting", "public String value() { return \"gün ışığı\"; }");
+        var result = fixture.compiler.compileBatch(List.of(input), "myext");
+        assertTrue(result.isSuccess(), () -> result.getErrors().toString());
+        try (var classes = new java.net.URLClassLoader(new java.net.URL[] {
+                fixture.extDir.resolve("classes").toUri().toURL() })) {
+            Class<?> type = classes.loadClass("com.example.Greeting");
+            assertEquals("gün ışığı", type.getMethod("value").invoke(type.getConstructor().newInstance()));
+        }
+    }
+
+    @Test
+    void localBuildEncodingOverridesPlatformEncoding() throws Exception {
+        Path resources = Files.createDirectories(hybrisHome.resolve("bin/platform/resources"));
+        Files.writeString(resources.resolve("advanced.properties"), "build.encoding=UTF8");
+        Files.writeString(hybrisHome.resolve("config/local.properties"), "build.encoding=ISO-8859-1");
+        Path source = extDir.resolve("src/com/example/Invoice.java");
+        Files.writeString(source, "package com.example; public class Invoice { public String text() { return \"café\"; }}",
+                java.nio.charset.StandardCharsets.ISO_8859_1);
+        var result = compiler.compileBatch(List.of(source), "myext");
+        assertTrue(result.isSuccess(), () -> result.getErrors().toString());
+        try (var classes = new java.net.URLClassLoader(new java.net.URL[] {extDir.resolve("classes").toUri().toURL()})) {
+            Class<?> invoice = classes.loadClass("com.example.Invoice");
+            assertEquals("café", invoice.getMethod("text").invoke(invoice.getConstructor().newInstance()));
+        }
+    }
 }

@@ -224,6 +224,15 @@ public class AgentConfig {
         }
     }
 
+    private static boolean booleanOption(Map<String, String> params, String key, boolean fallback) {
+        String value = params.get(key);
+        if (value == null) return fallback;
+        if (value.equalsIgnoreCase("true")) return true;
+        if (value.equalsIgnoreCase("false")) return false;
+        StatusReporter.warn("Invalid " + key + " value '" + value + "'. Use true or false. Keeping " + fallback + ".");
+        return fallback;
+    }
+
     public static AgentConfig parse(String agentArgs) {
         AgentConfig config = new AgentConfig();
 
@@ -261,42 +270,30 @@ public class AgentConfig {
             config.watchAllExtensions = false;
         }
 
-        if (params.containsKey("autoImpex")) {
-            config.autoImpex = Boolean.parseBoolean(params.get("autoImpex"));
-        }
-        if (params.containsKey("impexAllowRemove")) {
-            config.impexAllowRemove = Boolean.parseBoolean(params.get("impexAllowRemove"));
-        }
-        if (params.containsKey("autoUpdateRunningSystem")) {
-            config.autoUpdateRunningSystem = Boolean.parseBoolean(params.get("autoUpdateRunningSystem"));
-        }
-        if (params.containsKey("backofficeConfigReset")) {
-            config.backofficeConfigReset = Boolean.parseBoolean(params.get("backofficeConfigReset"));
-        }
-        if (params.containsKey("autoSolrReindex")) {
-            config.autoSolrReindex = Boolean.parseBoolean(params.get("autoSolrReindex"));
-        }
+        config.autoImpex = booleanOption(params, "autoImpex", config.autoImpex);
+        config.impexAllowRemove = booleanOption(params, "impexAllowRemove", config.impexAllowRemove);
+        config.autoUpdateRunningSystem = booleanOption(params, "autoUpdateRunningSystem", config.autoUpdateRunningSystem);
+        config.backofficeConfigReset = booleanOption(params, "backofficeConfigReset", config.backofficeConfigReset);
+        config.autoSolrReindex = booleanOption(params, "autoSolrReindex", config.autoSolrReindex);
 
-        if (params.containsKey("autoCompile")) {
-            config.autoCompile = Boolean.parseBoolean(params.get("autoCompile"));
-        }
+        config.autoCompile = booleanOption(params, "autoCompile", config.autoCompile);
         if (params.containsKey("mavenCompiler")) {
             try {
                 config.mavenCompiler = MavenCompilerSnapshot.read(params.get("mavenCompiler"));
             } catch (java.io.IOException | RuntimeException | LinkageError unavailable) {
                 config.mavenCompilerError = "Maven compiler settings unavailable: " + unavailable.getMessage();
                 config.autoCompile = false;
-                StatusReporter.info(config.mavenCompilerError + "; use Maven to compile this project.");
+                StatusReporter.warn(config.mavenCompilerError + "; use Maven to compile this project.");
             }
         }
 
         if (params.containsKey("debounceMs")) {
-            config.fixedDebounce = true;
             try {
                 long val = Long.parseLong(params.get("debounceMs"));
+                config.fixedDebounce = true;
                 config.debounceMs = Math.max(0, Math.min(val, 60_000));
             } catch (NumberFormatException e) {
-                StatusReporter.warn("Invalid debounceMs value, using default: 500");
+                StatusReporter.warn("Invalid debounceMs value. Keeping adaptive debounce.");
             }
         }
 
@@ -309,9 +306,7 @@ public class AgentConfig {
             else if (value.equals("never") || value.equals("false")) config.wrapOutput = "never";
             else config.wrapOutput = "auto";
         }
-        if (params.containsKey("verbose")) {
-            config.verbose = Boolean.parseBoolean(params.get("verbose"));
-        }
+        config.verbose = booleanOption(params, "verbose", config.verbose);
 
         if (params.containsKey("statusPort")) {
             try {
@@ -367,28 +362,20 @@ public class AgentConfig {
             }
         }
 
-        if (params.containsKey("structuralReload")) {
-            config.structuralReload = Boolean.parseBoolean(params.get("structuralReload"));
-        }
-        if (params.containsKey("resetStatics")) {
-            config.resetStatics = Boolean.parseBoolean(params.get("resetStatics"));
-        }
+        config.structuralReload = booleanOption(params, "structuralReload", config.structuralReload);
+        config.resetStatics = booleanOption(params, "resetStatics", config.resetStatics);
 
         if (params.containsKey("transformDumpDir")) {
             config.transformDumpDir = Paths.get(params.get("transformDumpDir"));
         }
 
-        if (params.containsKey("verifyTransform")) {
-            config.verifyTransform = Boolean.parseBoolean(params.get("verifyTransform"));
-        }
+        config.verifyTransform = booleanOption(params, "verifyTransform", config.verifyTransform);
 
         if (params.containsKey("platform")) {
             config.platform = params.get("platform").toLowerCase(java.util.Locale.ROOT);
         }
 
-        if (params.containsKey("jpaRefresh")) {
-            config.jpaRefresh = Boolean.parseBoolean(params.get("jpaRefresh"));
-        }
+        config.jpaRefresh = booleanOption(params, "jpaRefresh", config.jpaRefresh);
 
         if (params.containsKey("watchDirs")) {
             String[] dirs = params.get("watchDirs").split(";");

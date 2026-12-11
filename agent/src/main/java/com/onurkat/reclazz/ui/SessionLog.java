@@ -76,6 +76,12 @@ public final class SessionLog implements StatusReporter.StatusListener {
         }
     }
 
+    public synchronized void writeTrace(Throwable failure) {
+        java.io.StringWriter trace = new java.io.StringWriter();
+        failure.printStackTrace(new java.io.PrintWriter(trace));
+        trace.toString().lines().forEach(line -> write("ERROR", line));
+    }
+
     public Path file() {
         return file;
     }

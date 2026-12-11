@@ -29,4 +29,27 @@ class HibernateInvalidatorLocationTest {
         assertNotNull(invalidator.get(reloader), "the actual lazy constructor path must remain wired");
         assertSame(resolved, invalidator.get(reloader).getClass());
     }
+
+    public static class FailingInvalidator {
+        public int invalidateCache(String name, java.util.List<Object> contexts) {
+            throw new IllegalStateException("outer invalidation failed");
+        }
+    }
+
+    @Test
+    void outerInvalidationFailureWarnsOnceWithItsUnderlyingCause() {
+        var warnings = new java.util.ArrayList<String>();
+        com.onurkat.reclazz.ui.StatusReporter.StatusListener listener = (level, msg) -> {
+            if (level.equals("WARN")) warnings.add(msg);
+        };
+        com.onurkat.reclazz.ui.StatusReporter.addListener(listener);
+        try {
+            StructuralReloader.invalidateHibernateCache(new FailingInvalidator(), "example.Order", java.util.List::of);
+            assertEquals(1, warnings.size());
+            assertTrue(warnings.get(0).contains("example.Order"));
+            assertTrue(warnings.get(0).contains("IllegalStateException: outer invalidation failed"));
+        } finally {
+            com.onurkat.reclazz.ui.StatusReporter.removeListener(listener);
+        }
+    }
 }

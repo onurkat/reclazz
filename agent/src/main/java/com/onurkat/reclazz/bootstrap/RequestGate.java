@@ -6,6 +6,7 @@ package com.onurkat.reclazz.bootstrap;
 
 /** Admission for MVC dispatches, supported async lifetimes and the reload thread. */
 public final class RequestGate {
+    public static final long DRAIN_MILLIS = 1000;
     private static final RequestGate GLOBAL = new RequestGate();
     private final ThreadLocal<Integer> depth = new ThreadLocal<>();
     private int active;
@@ -115,7 +116,20 @@ public final class RequestGate {
 
     /** After a timeout, let traffic through until a natural idle boundary exists. */
     public synchronized void awaitIdle() throws InterruptedException {
-        while (active != 0 || !installed || failure != null) wait();
+        // DispatcherServlet may load after premain. Give an edit one drain window for
+        // installation. An installed hook still waits for every admitted request.
+        long start = System.nanoTime();
+        while (!installed && failure == null) {
+            long remaining = java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(DRAIN_MILLIS)
+                    - (System.nanoTime() - start);
+            if (remaining <= 0) break;
+            java.util.concurrent.TimeUnit.NANOSECONDS.timedWait(this, remaining);
+        }
+        while (installed && failure == null && active != 0) wait();
+        if (!installed || failure != null) {
+            throw new IllegalStateException("Reload refused: " + waitingFor()
+                    + ". Fix the Spring MVC hook or remove reloadBoundary=request and restart.");
+        }
     }
 
     public synchronized void endReload() {

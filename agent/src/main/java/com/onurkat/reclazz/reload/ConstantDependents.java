@@ -82,16 +82,20 @@ public final class ConstantDependents {
         worker.start();
     }
 
-    private static void run(String className, List<String> constantNames,
+    static void run(String className, List<String> constantNames,
                             Map<String, List<Path>> sourceDirs,
                             Consumer<Map<String, List<Path>>> rebuild) {
         try {
             Result found = search(className, constantNames, sourceDirs);
             String named = String.join(", ", constantNames);
 
+            if (found.truncated) {
+                StatusReporter.warn("The scan for sources reading " + named
+                        + " was incomplete. Other sources may still hold the old value.");
+            }
             if (found.byModule.isEmpty()) {
+                if (found.truncated) return;
                 StatusReporter.info("No other source in the watched modules reads " + named
-                        + (found.truncated ? ", as far as the scan got" : "")
                         + ", so nothing else is holding the old value.");
                 return;
             }
@@ -118,8 +122,8 @@ public final class ConstantDependents {
                     + ": " + found.describe());
             rebuild.accept(found.byModule);
         } catch (Throwable neverBlocksAReload) {
-            // The reload this belongs to finished long ago. A scan that cannot
-            // run leaves exactly the behaviour that came before it.
+            StatusReporter.warn("The scan for inlined constants did not finish: "
+                    + com.onurkat.reclazz.ui.Failures.describe(neverBlocksAReload));
         }
     }
 
@@ -160,11 +164,11 @@ public final class ConstantDependents {
 
         Map<String, List<Path>> byModule = new LinkedHashMap<>();
         boolean truncated = false;
+        boolean unreadable = false;
 
         for (Map.Entry<String, List<Path>> module : sourceDirs.entrySet()) {
             for (Path root : module.getValue()) {
-                if (!Files.isDirectory(root)) continue;
-                try (Stream<Path> tree = Files.walk(root)) {
+                try (Stream<Path> tree = sourceFiles(root)) {
                     for (Path file : (Iterable<Path>) tree::iterator) {
                         if (System.currentTimeMillis() > deadline) {
                             truncated = true;
@@ -174,40 +178,44 @@ public final class ConstantDependents {
                         // The class that declares the constant is current by
                         // definition: it is the one that just reloaded.
                         if (String.valueOf(file.getFileName()).equals(ownFile)) continue;
-                        if (!mentions(file, patterns, seesClass, samePackage)) continue;
+                        try {
+                            if (!mentions(file, patterns, seesClass, samePackage)) continue;
+                        } catch (java.io.IOException | SecurityException cannotRead) {
+                            unreadable = true;
+                            continue;
+                        }
                         byModule.computeIfAbsent(module.getKey(), k -> new ArrayList<>()).add(file);
                     }
                 } catch (Exception oneRoot) {
-                    // A source root that cannot be walked contributes nothing.
+                    unreadable = true;
                 }
                 if (truncated) break;
             }
             if (truncated) break;
         }
-        return new Result(byModule, truncated);
+        return new Result(byModule, truncated || unreadable);
     }
 
-    private static boolean mentions(Path file, List<Pattern> patterns, Pattern seesClass, Pattern samePackage) {
-        try {
-            // A source that is not UTF-8 used to land in the catch below and
-            // count as "does not mention it", so a file that had inlined the
-            // changed constant was left out of the warning about exactly that.
-            String source = SourceText.readForScanning(file);
-            // Only a file that can see the declaring class can have inlined
-            // its constant: it names the class, or shares its package. Every
-            // SAP Commerce extension declares an EXTENSIONNAME of its own, and
-            // the bare name pulled in other extensions' sources by the dozen.
-            // A subclass two levels down that reads the constant unqualified
-            // from another package is the one shape this misses.
-            if (!seesClass.matcher(source).find()
-                    && (samePackage == null || !samePackage.matcher(source).find())) {
-                return false;
-            }
-            for (Pattern pattern : patterns) {
-                if (pattern.matcher(source).find()) return true;
-            }
-        } catch (Exception unreadable) {
-            // Not readable as text is not a dependent anybody can rebuild.
+    private static Stream<Path> sourceFiles(Path root) throws java.io.IOException {
+        if (Files.notExists(root)) return Stream.empty();
+        if (!Files.isDirectory(root)) throw new java.nio.file.NotDirectoryException(root.toString());
+        return Files.walk(root);
+    }
+
+    private static boolean mentions(Path file, List<Pattern> patterns, Pattern seesClass, Pattern samePackage) throws java.io.IOException {
+        String source = SourceText.readForScanning(file);
+        // Only a file that can see the declaring class can have inlined
+        // its constant: it names the class, or shares its package. Every
+        // SAP Commerce extension declares an EXTENSIONNAME of its own, and
+        // the bare name pulled in other extensions' sources by the dozen.
+        // A subclass two levels down that reads the constant unqualified
+        // from another package is the one shape this misses.
+        if (!seesClass.matcher(source).find()
+                && (samePackage == null || !samePackage.matcher(source).find())) {
+            return false;
+        }
+        for (Pattern pattern : patterns) {
+            if (pattern.matcher(source).find()) return true;
         }
         return false;
     }

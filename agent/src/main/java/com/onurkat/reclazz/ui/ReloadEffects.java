@@ -26,10 +26,14 @@ import java.util.List;
  */
 public final class ReloadEffects {
 
+    private record Interval(long after, long through) {
+        boolean contains(long insertion) { return insertion > after && insertion <= through; }
+    }
+
     private static final class Effects {
         final List<String> notes = new ArrayList<>();
-        int newRestarts;
-        int selectedAt;
+        final List<Interval> intervals = new ArrayList<>();
+        long selectedAt;
     }
     private static Effects current;
     private static int batchDepth;
@@ -54,22 +58,23 @@ public final class ReloadEffects {
 
     private static void account() {
         if (current != null) {
-            current.newRestarts += Math.max(0, RestartLedger.size() - current.selectedAt);
-            current.selectedAt = RestartLedger.size();
+            long end = RestartLedger.lastInsertion();
+            if (end > current.selectedAt) current.intervals.add(new Interval(current.selectedAt, end));
+            current.selectedAt = end;
         }
     }
 
     /** A reload is starting; forget what the previous one left, if anything. */
     public static synchronized void begin() {
         current = new Effects();
-        current.selectedAt = RestartLedger.size();
+        current.selectedAt = RestartLedger.lastInsertion();
     }
 
     /** Resume this class's structural/native/framework effects inside a batch. */
     public static synchronized void begin(String owner) {
         account();
         current = batch == null ? new Effects() : batch.computeIfAbsent(owner, ignored -> new Effects());
-        current.selectedAt = RestartLedger.size();
+        current.selectedAt = RestartLedger.lastInsertion();
     }
 
     /** Detach without discarding the class record while native redefinition waits. */
@@ -87,7 +92,7 @@ public final class ReloadEffects {
                 account();
                 previous = current;
                 current = batch.computeIfAbsent(owner, ignored -> new Effects());
-                current.selectedAt = RestartLedger.size();
+                current.selectedAt = RestartLedger.lastInsertion();
             }
         }
         try { work.run(); }
@@ -96,7 +101,7 @@ public final class ReloadEffects {
                 if (batch != null) {
                     account();
                     current = previous;
-                    if (current != null) current.selectedAt = RestartLedger.size();
+                    if (current != null) current.selectedAt = RestartLedger.lastInsertion();
                 }
             }
         }
@@ -112,7 +117,10 @@ public final class ReloadEffects {
     public static synchronized String end() {
         if (current == null) return "";
         account();
-        String result = digest(current.notes, current.newRestarts);
+        var intervals = current.intervals;
+        int pending = intervals.isEmpty() ? 0 : RestartLedger.pendingInsertions(
+                insertion -> intervals.stream().anyMatch(interval -> interval.contains(insertion)));
+        String result = digest(current.notes, pending);
         current = null;
         return result;
     }

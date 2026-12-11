@@ -74,4 +74,25 @@ class ReloadEffectsTest {
         assertEquals("", ReloadEffects.end(), "the earlier notes are not this reload's");
         RestartLedger.clear();
     }
+
+    @Test
+    void newlyPendingAtCapacityIsReportedButDuplicatesAndResolvedNotesAreNot() {
+        RestartLedger.clear();
+        try {
+            for (int i = 0; i < 200; i++) RestartLedger.note("demo." + i, "old concern");
+            ReloadEffects.begin();
+            RestartLedger.note("demo.200", "new concern");
+            assertEquals("1 thing now waits on a restart, ask PENDING", ReloadEffects.end());
+            ReloadEffects.begin();
+            RestartLedger.note("demo.200", "new concern");
+            assertEquals("", ReloadEffects.end());
+            ReloadEffects.begin();
+            RestartLedger.noteOnce("demo.201", "temporary");
+            RestartLedger.resolve("demo.201", "temporary");
+            assertEquals("", ReloadEffects.end());
+        } finally {
+            ReloadEffects.end();
+            RestartLedger.clear();
+        }
+    }
 }

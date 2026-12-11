@@ -14,6 +14,8 @@ import com.onurkat.reclazz.ui.StatusReporter;
 import javax.tools.*;
 import java.io.*;
 import java.nio.file.*;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
@@ -158,6 +160,42 @@ public class IncrementalCompiler {
         return cwd.resolve("classes");
     }
 
+    private Charset sourceEncoding() throws IOException {
+        if (maven != null) return maven.encoding();
+        if (context == null) return StandardCharsets.UTF_8;
+
+        // SAP Commerce passes build.encoding to yjavac. Prefer the installed
+        // platform's resolved configuration, including environment overrides.
+        String encoding;
+        try {
+            Class<?> config = Class.forName("de.hybris.platform.util.Config", false,
+                    Thread.currentThread().getContextClassLoader());
+            encoding = (String) config.getMethod("getParameter", String.class).invoke(null, "build.encoding");
+        } catch (ClassNotFoundException unavailable) {
+            encoding = null;
+        } catch (ReflectiveOperationException | LinkageError failure) {
+            throw new IOException("Cannot read SAP Commerce build.encoding", failure);
+        }
+        if (encoding == null && context.getPlatformHome() != null) {
+            // Standalone compilation has no running Config. Read the platform
+            // default and the local installation override when available.
+            Properties properties = new Properties();
+            Path platform = context.getPlatformHome();
+            for (Path file : List.of(platform.resolve("resources/advanced.properties"),
+                    platform.resolve("../../config/local.properties").normalize())) {
+                if (Files.notExists(file)) continue;
+                try (var input = Files.newInputStream(file)) { properties.load(input); }
+            }
+            encoding = properties.getProperty("build.encoding");
+        }
+        if (encoding == null) return StandardCharsets.UTF_8;
+        try {
+            return Charset.forName(encoding.trim());
+        } catch (IllegalArgumentException invalid) {
+            throw new IOException("Invalid SAP Commerce build.encoding: " + encoding, invalid);
+        }
+    }
+
     /** Only writes to staging. The attempt owns publication of every module. */
     List<String> compileStaged(String module, List<Path> files, Path staging, List<Path> preceding) throws IOException {
         if (mavenError != null) return List.of(mavenError);
@@ -187,7 +225,7 @@ public class IncrementalCompiler {
         options.set(cpIndex, String.join(File.pathSeparator, cp));
         DiagnosticCollector<JavaFileObject> diagnostics = new DiagnosticCollector<>();
         boolean success;
-        try (StandardJavaFileManager manager = compiler.getStandardFileManager(diagnostics, Locale.getDefault(), maven == null ? null : maven.encoding())) {
+        try (StandardJavaFileManager manager = compiler.getStandardFileManager(diagnostics, Locale.getDefault(), sourceEncoding())) {
             success = compiler.getTask(null, manager, diagnostics, options, null,
                     manager.getJavaFileObjectsFromPaths(files)).call();
         }

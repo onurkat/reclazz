@@ -62,4 +62,33 @@ class MetaspaceWatchTest {
     private static long percent(int p) {
         return CAP / 100 * p;
     }
+
+    @Test
+    void queueReportsCrossedThresholdOnceAcrossTwoCompletedBatches() {
+        var fixture = new ReloadBuildTest.Fixture();
+        var checks = new java.util.concurrent.atomic.AtomicInteger();
+        fixture.queue.metaspace = new MetaspaceWatch(() -> {
+            checks.incrementAndGet();
+            return new java.lang.management.MemoryUsage(0, 90, 100, 100);
+        });
+        var warnings = new java.util.ArrayList<String>();
+        com.onurkat.reclazz.ui.StatusReporter.StatusListener listener = (level, msg) -> {
+            if (level.equals("WARN") && msg.contains("Metaspace is 85% full")) warnings.add(msg);
+        };
+        com.onurkat.reclazz.ui.StatusReporter.addListener(listener);
+        try {
+            fixture.write("A", 1);
+            fixture.write("B", 2);
+            fixture.run();
+            fixture.write("C", 3);
+            fixture.run();
+            assertEquals(3, fixture.applied.size());
+            assertEquals(2, checks.get());
+            assertEquals(1, warnings.size());
+        } finally {
+            com.onurkat.reclazz.ui.StatusReporter.removeListener(listener);
+            com.onurkat.reclazz.ui.RestartLedger.resolve("this session",
+                    "metaspace is 85% full after 1 reloads, and the JVM does not return what redefining a class costs");
+        }
+    }
 }

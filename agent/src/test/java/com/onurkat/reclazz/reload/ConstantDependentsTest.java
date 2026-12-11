@@ -168,4 +168,40 @@ class ConstantDependentsTest {
         assertEquals(java.util.Set.of(qualified, staticImport, samePackage),
                 java.util.Set.copyOf(found.byModule().get("app")));
     }
+
+    @Test
+    void failedRootAndUnreadableCandidateKeepOtherMatches(@TempDir Path root) throws Exception {
+        Path good = Files.createDirectory(root.resolve("good"));
+        Path usage = write(good, "Use.java", "class Use { int n = Limits.LIMIT; }");
+        Path invalidRoot = Files.writeString(root.resolve("invalidRoot"), "not a directory");
+        var badRoot = ConstantDependents.search("demo.Limits", List.of("LIMIT"),
+                Map.of("module", List.of(invalidRoot, good)));
+        assertEquals(List.of(usage), badRoot.byModule().get("module"));
+        assertTrue(badRoot.truncated());
+        Files.createDirectory(good.resolve("Unreadable.java"));
+        var badFile = ConstantDependents.search("demo.Limits", List.of("LIMIT"),
+                Map.of("module", List.of(good)));
+        assertEquals(List.of(usage), badFile.byModule().get("module"));
+        assertTrue(badFile.truncated());
+    }
+
+    @Test
+    void failedWalkWarnsWithoutAnAllClear(@TempDir Path root) throws Exception {
+        Path archive = root.resolve("sources.zip");
+        Path closedRoot;
+        try (var fs = java.nio.file.FileSystems.newFileSystem(archive, Map.of("create", "true"))) {
+            closedRoot = fs.getPath("/");
+        }
+        var lines = new java.util.ArrayList<String>();
+        com.onurkat.reclazz.ui.StatusReporter.StatusListener listener = (level, msg) -> lines.add(level + " " + msg);
+        com.onurkat.reclazz.ui.StatusReporter.addListener(listener);
+        try {
+            ConstantDependents.run("demo.Limits", List.of("LIMIT"), Map.of("module", List.of(closedRoot)), null);
+            assertEquals(1, lines.size());
+            assertTrue(lines.get(0).startsWith("WARN ") && lines.get(0).contains("incomplete"), lines.toString());
+            assertFalse(lines.get(0).contains("nothing else is holding"));
+        } finally {
+            com.onurkat.reclazz.ui.StatusReporter.removeListener(listener);
+        }
+    }
 }

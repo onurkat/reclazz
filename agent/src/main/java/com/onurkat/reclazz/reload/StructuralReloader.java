@@ -1691,10 +1691,7 @@ public class StructuralReloader {
                 shape = "v" + version + ", " + diff.getSummary();
                 // Invalidate Hibernate L2 cache for structurally changed classes (Hybris only)
                 if (isHybris && hibernateInvalidator != null) {
-                    try {
-                        hibernateInvalidator.getClass().getMethod("invalidateCache", String.class, java.util.List.class)
-                                .invoke(hibernateInvalidator, className, platformContext.getAllApplicationContexts());
-                    } catch (Exception ignored) {}
+                    invalidateHibernateCache(hibernateInvalidator, className, platformContext::getAllApplicationContexts);
                 }
             }
 
@@ -1877,6 +1874,17 @@ public class StructuralReloader {
     static volatile Runnable afterSwitchProbe;
     /** Test hook: told each completed post-switch step, in order. */
     static volatile java.util.function.Consumer<String> afterSwitchStepProbe;
+
+    static void invalidateHibernateCache(Object invalidator, String className,
+                                         java.util.function.Supplier<java.util.List<Object>> contexts) {
+        try {
+            invalidator.getClass().getMethod("invalidateCache", String.class, java.util.List.class)
+                    .invoke(invalidator, className, contexts.get());
+        } catch (Exception failure) {
+            StatusReporter.warn("Hibernate L2 cache invalidation failed for " + className + ": "
+                    + Failures.describe(failure));
+        }
+    }
 
     /**
      * Bookkeeping after the switch is best-effort, step by step: the new

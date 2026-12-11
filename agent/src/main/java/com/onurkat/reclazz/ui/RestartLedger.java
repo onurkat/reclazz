@@ -29,6 +29,7 @@ public final class RestartLedger {
     /** Bounded: a long session must not turn its own warnings into a leak. */
     private static final int MAX_ENTRIES = 200;
 
+    private static long lastInsertion; // guarded by entries
     private static final Map<String, Entry> entries =
             java.util.Collections.synchronizedMap(new LinkedHashMap<>(32, 0.75f, false) {
                 @Override
@@ -89,10 +90,10 @@ public final class RestartLedger {
         String scope = scopeOf(locatedBy == null ? subject : locatedBy, reason);
         boolean[] added = {false};
         entries.compute(key, (ignored, existing) -> {
-            if (existing == null) { added[0] = true; return new Entry(subject, reason, Instant.now(), 1, scope, locatedBy); }
+            if (existing == null) { added[0] = true; return new Entry(++lastInsertion, subject, reason, Instant.now(), 1, scope, locatedBy); }
             // The same concern from two same-named files belongs to neither path alone.
             String place = existing.locatedBy == null || existing.locatedBy.equals(locatedBy) ? locatedBy : CONFLICTING;
-            return new Entry(subject, reason, existing.first, existing.count + 1, merged(existing.scope, scope), place);
+            return new Entry(existing.insertion, subject, reason, existing.first, existing.count + 1, merged(existing.scope, scope), place);
         });
         if (added[0]) announce(subject, scope);
     }
@@ -121,7 +122,7 @@ public final class RestartLedger {
         String scope = scopeOf(subject, reason);
         synchronized (entries) {
             if (entries.containsKey(key)) return false;
-            entries.put(key, new Entry(subject, reason, Instant.now(), 1, scope, subject));
+            entries.put(key, new Entry(++lastInsertion, subject, reason, Instant.now(), 1, scope, subject));
         }
         announce(subject, scope);
         return true;
@@ -222,5 +223,15 @@ public final class RestartLedger {
         return (seconds / 3600) + "h ago";
     }
 
-    private record Entry(String subject, String reason, Instant first, int count, String scope, String locatedBy) {}
+    static long lastInsertion() {
+        synchronized (entries) { return lastInsertion; }
+    }
+
+    static int pendingInsertions(java.util.function.LongPredicate selected) {
+        synchronized (entries) {
+            return (int) entries.values().stream().filter(entry -> selected.test(entry.insertion)).count();
+        }
+    }
+
+    private record Entry(long insertion, String subject, String reason, Instant first, int count, String scope, String locatedBy) {}
 }

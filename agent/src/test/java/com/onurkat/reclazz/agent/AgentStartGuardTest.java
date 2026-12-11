@@ -50,4 +50,28 @@ class AgentStartGuardTest {
         assertTrue(lines.stream().anyMatch(l -> l.contains("starts without hot reload")),
                 "and what it means for the application: " + lines);
     }
+
+    @Test
+    void recordsStartupFramesAndCauseInSessionAndStderr(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir)
+            throws Exception {
+        var file = dir.resolve("session.log");
+        var stderr = new java.io.ByteArrayOutputStream();
+        var previous = System.err;
+        try (var captured = new java.io.PrintStream(stderr, true, java.nio.charset.StandardCharsets.UTF_8)) {
+            System.setErr(captured);
+            ReclazzAgent.startProbe = AgentStartGuardTest::failStartup;
+            ReclazzAgent.premain("sessionLog=" + file, null);
+        } finally {
+            System.setErr(previous);
+        }
+        for (String trace : List.of(java.nio.file.Files.readString(file),
+                stderr.toString(java.nio.charset.StandardCharsets.UTF_8))) {
+            assertTrue(trace.contains("AgentStartGuardTest.failStartup"), trace);
+            assertTrue(trace.contains("Caused by: java.io.IOException: inner cause"), trace);
+        }
+    }
+
+    private static void failStartup() {
+        throw new IllegalStateException("startup probe failed", new java.io.IOException("inner cause"));
+    }
 }

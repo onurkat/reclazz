@@ -433,9 +433,8 @@ public class ReclazzAgent {
             StatusReporter.detail("Reclazz agent already initialised, skipping duplicate init.");
             return;
         }
+        SessionLog record = null;
         try {
-            Runnable probe = startProbe;
-            if (probe != null) probe.run();
             AgentConfig config = AgentConfig.parse(agentArgs);
             if (config.isRequestBoundary() && attached) {
                 StatusReporter.error("reloadBoundary=request requires -javaagent at JVM startup; no reloads started.");
@@ -449,12 +448,14 @@ public class ReclazzAgent {
             agentConfig = config;
             // Before anything else is said, so the record has the whole session.
             if (config.getSessionLog() != null) {
-                SessionLog record = SessionLog.open(config.getSessionLog(), AgentVersion.get());
+                record = SessionLog.open(config.getSessionLog(), AgentVersion.get());
                 if (record != null) {
                     StatusReporter.addListener(record);
                     StatusReporter.info("Session log: " + record.file());
                 }
             }
+            Runnable probe = startProbe;
+            if (probe != null) probe.run();
             // Before anything else is timed against it: the report's clock is
             // the agent's, not the first moment somebody asks for the report.
             SessionReport.sessionStarted(java.time.Instant.now());
@@ -1049,7 +1050,9 @@ public class ReclazzAgent {
             activeSpringOrchestrator=null;
             StatusReporter.error("Failed to initialize Reclazz: " + Failures.describe(e));
             StatusReporter.error("  The application starts without hot reload.");
-            StatusReporter.error("  Stack trace: " + e);
+            StatusReporter.error("  Full startup failure details follow on stderr.");
+            e.printStackTrace(System.err);
+            if (record != null) record.writeTrace(e);
             if (statusServer != null) {
                 try { statusServer.stop(); } catch (Exception ignored) {}
                 statusServer = null;
@@ -2564,7 +2567,7 @@ public class ReclazzAgent {
         SpringBootContext boot = platformContext instanceof SpringBootContext ctx ? ctx : null;
         boolean sourceSave = boot != null && boot.sourceResource(event.getPath());
         var fileResult = springPropertyFiles.apply(event.getPath(), platformContext::getAllApplicationContexts,
-                agentConfig != null && agentConfig.isRequestBoundary() ? RequestReloadBoundary::run : Runnable::run, sourceSave);
+                agentConfig != null && agentConfig.isRequestBoundary() ? RequestReloadBoundary::runPropertyChange : Runnable::run, sourceSave);
         if (sourceSave && fileResult != null && fileResult.outcome().state()
                 == com.onurkat.reclazz.spring.PropertyChangeOutcome.State.NOT_RUN) {
             boot.sourceResourceSaved(event.getPath(), false);
@@ -2644,7 +2647,7 @@ public class ReclazzAgent {
         var rebinder=new SpringPropertyRebinder(platformContext.getAllApplicationContexts());
         var applied = rebinder.apply(changed,
                         agentConfig != null && agentConfig.isRequestBoundary()
-                                ? RequestReloadBoundary::run : Runnable::run,
+                                ? RequestReloadBoundary::runPropertyChange : Runnable::run,
                         () -> {
                             levelsApplied[0] = applyLoggerLevels(candidate.content(), changed.keySet());
                             var effective=new java.util.LinkedHashMap<>(candidate.content());

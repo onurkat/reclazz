@@ -208,6 +208,7 @@ public final class ReloadQueue {
         }
     }
 
+    MetaspaceWatch metaspace = MetaspaceWatch.SESSION;
     private final Handler handler;
     private final Bracket bracket;
     private final Executor executor;
@@ -605,6 +606,7 @@ public final class ReloadQueue {
                 });
             }
         } finally { preparer.complete(); }
+        metaspace.check();
     }
 
     private void applyCaptured(List<ChangeEvent> batch) {

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- A missing Spring MVC request hook now refuses the edit and frees the reload queue. Active requests still finish before an edit is applied.
+- Incremental Java compilation preserves UTF-8 source literals on machines using other default encodings and respects known project encodings.
+- Reload diagnostics now report incomplete constant scans, Hibernate cache invalidation failures, high metaspace usage and new pending restarts at ledger capacity. Startup failures record their stack traces. Invalid settings report which defaults remain active.
+
 ## [1.16.3] - 2026-12-11
 
 ### Fixed

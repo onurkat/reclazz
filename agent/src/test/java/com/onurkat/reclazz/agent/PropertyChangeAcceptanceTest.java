@@ -101,7 +101,7 @@ class PropertyChangeAcceptanceTest {
             Thread writer = new Thread(() -> {
                 try {
                     outcome.set(new SpringPropertyRebinder(List.of(context)).apply(candidate.changed(), work -> {
-                        entered.countDown(); RequestReloadBoundary.run(work);
+                        entered.countDown(); RequestReloadBoundary.runPropertyChange(work);
                     }, () -> {
                         snapshots.accept(candidate);
                         new com.onurkat.reclazz.reload.LoggingReloader(logger.instrumentation())

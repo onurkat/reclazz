@@ -38,9 +38,12 @@ class BurstSettlesBeforeDispatchTest {
         assertEquals(30, window);
         assertTrue(FileWatcher.dueNow(sources, 1010 + window - 1, window).isEmpty());
         assertEquals(2, FileWatcher.dueNow(sources, 1010 + window, window).size());
-        for (String args : List.of("autoCompile=false", "autoCompile=true,debounceMs=500", "autoCompile=true,debounceMs=bad")) {
+        for (String args : List.of("autoCompile=false", "autoCompile=true,debounceMs=500")) {
             assertEquals(500, FileWatcher.quietWindow(com.onurkat.reclazz.config.AgentConfig.parse(args), sources), args);
         }
+        var invalid = com.onurkat.reclazz.config.AgentConfig.parse("autoCompile=true,debounceMs=bad");
+        assertEquals(30, FileWatcher.quietWindow(invalid, sources));
+        assertEquals(500, FileWatcher.quietWindow(invalid, List.of(edit(1000, "A.java", "resources"))));
         assertEquals(7, FileWatcher.quietWindow(com.onurkat.reclazz.config.AgentConfig.parse("autoCompile=true,debounceMs=7"), sources));
         assertEquals(500, FileWatcher.quietWindow(defaults, List.of(edit(1000, "A.java", "resources"))));
     }
