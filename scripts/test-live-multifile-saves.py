@@ -12,6 +12,7 @@ Uses the reclazztest extension of the local installation (RECLAZZ_SAP_HOME or
 """
 import argparse, http.cookiejar, json, os, re, ssl, sys, time, urllib.parse, urllib.request, urllib.error
 from pathlib import Path
+from xml.etree import ElementTree
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--hybris', type=Path, default=Path(os.environ.get('RECLAZZ_SAP_HOME', Path.home() / 'Projects/reclazz-sap/hybris')))
@@ -617,14 +618,34 @@ def shape_new_item_model_and_bean():
     item = 'ReclazzReplayItem' + suffix
     name = 'ReplayItemWriter' + suffix
     bean = 'reclazz' + name
-    type_absent = ("flexibleSearchService.search(\"SELECT {pk} FROM {ComposedType} WHERE {code}='" +
-                   item + "'\").result.isEmpty()")
-    if hac("return " + type_absent) != 'true':
-        raise AssertionError('replay item type already exists: ' + item)
+    writer = SRC / (name + '.java')
+    items_source, xml_source = ITEMS.read_text(), XML.read_text()
+    if writer.exists() or compiled_outputs(writer):
+        raise AssertionError('replay writer file already exists: ' + name)
+    if any(node.get('code') == item for node in ElementTree.fromstring(items_source).iter()):
+        raise AssertionError('replay item declaration already exists: ' + item)
+    writer_class = 'com.onurkat.reclazztest.batch.' + name
+    if any(value in (bean, writer_class) for node in ElementTree.fromstring(xml_source).iter()
+           for value in node.attrib.values()):
+        raise AssertionError('replay writer declaration or reference already exists: ' + bean)
+
+    def native_state():
+        return hac(f"def bean=de.hybris.platform.core.Registry.applicationContext.containsBean('{bean}'); "
+                   f"def types=flexibleSearchService.search(\"SELECT {{pk}} FROM {{ComposedType}} WHERE {{code}}='{item}'\").result; "
+                   "def present=!types.isEmpty(); "
+                   "if (present && types[0].superType?.code != 'ReclazzSchemaProbe') "
+                   "throw new IllegalStateException('unexpected replay supertype: '+types[0].superType?.code); "
+                   f"def rows=present ? flexibleSearchService.search('SELECT {{pk}} FROM {{{item}}}').result.size() : 0; "
+                   "return 'bean='+bean+',type='+present+',rows='+rows")
+
+    initial = native_state()
+    if initial not in ('bean=false,type=false,rows=0', 'bean=false,type=true,rows=0'):
+        raise AssertionError('dirty replay item baseline for ' + item + ': ' + initial)
+    print(f'   baseline [{ORDER["current"]}] {initial}')
     # Inherit the fixture table and nonce attribute. Each order adds a distinct concrete model.
     declaration = (f'        <itemtype code="{item}" extends="ReclazzSchemaProbe" autocreate="true" '
                    'generate="false" jaloclass="de.hybris.platform.jalo.GenericItem"/>\n')
-    items = insert_before(ITEMS.read_text(), '    </itemtypes>', declaration)
+    items = insert_before(items_source, '    </itemtypes>', declaration)
     java = ('package com.onurkat.reclazztest.batch;\n'
             f'import de.hybris.platform.core.model.{item}Model;\n'
             'import de.hybris.platform.servicelayer.model.ModelService;\n'
@@ -637,7 +658,7 @@ def shape_new_item_model_and_bean():
             '        try {\n            modelService.save(model);\n            modelService.refresh(model);\n'
             '            return modelService.getModelType(model) + ":" + model.getNonce();\n'
             '        } finally { if (!modelService.isNew(model)) modelService.remove(model); }\n    }\n}\n')
-    xml = insert_before(XML.read_text(), '</beans>',
+    xml = insert_before(xml_source, '</beans>',
         f'    <bean id="{bean}" class="com.onurkat.reclazztest.batch.{name}">\n'
         '        <property name="modelService" ref="modelService"/>\n    </bean>\n')
     check = ("def n='reclazz-replay-'+UUID.randomUUID(); return (" + BEAN % bean +
@@ -645,13 +666,10 @@ def shape_new_item_model_and_bean():
     # SAP's running-system update retains composed types after their XML is removed.
     # The replay's bean and rows can still be removed on the running system.
     def undo():
-        state = hac(f"def bean=de.hybris.platform.core.Registry.applicationContext.containsBean('{bean}'); "
-                    "def present=!(" + type_absent + "); "
-                    f"def rows=present ? flexibleSearchService.search('SELECT {{pk}} FROM {{{item}}}').result.size() : 0; "
-                    "return 'bean='+bean+',type='+present+',rows='+rows")
+        state = native_state()
         print(f'   undo [{ORDER["current"]}] SAP retains the composed type after XML removal: {state}')
         return state
-    files = [(ITEMS, items, items_ack), (SRC / (name + '.java'), java, java_reacted(name)),
+    files = [(ITEMS, items, items_ack), (writer, java, java_reacted(name)),
              (XML, xml, replay_bean_ack)]
     return files, check, 'true', [], [], {
         'codegen': True, 'undo_ack': {ITEMS: items_ack, XML: replay_bean_ack}, 'undo_check': undo,
