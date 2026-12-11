@@ -6,17 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
-### Changed
-
-- **A Java class saved together with its Spring XML goes live sooner.** The agent waited the full 500 ms quiet window when Java and a loaded Spring XML file changed together, as if a build might still be writing; it now waits as briefly as for Java alone. Such a save reached the server in about 1.06 s instead of 1.54 s. A debounce you set explicitly is still used.
-- **Adding many beans in one Spring XML save is 5 times faster.** The same reflection methods were looked up again for every added bean; they are now looked up once per save. Adding 300 beans to a SAP Commerce project took 38 s instead of 193 s.
+## [1.16.3] - 2026-12-11
 
 ### Fixed
 
-- **The IntelliJ plugin uses no deprecated IntelliJ APIs.** JetBrains' compatibility check reports no deprecated or experimental API use on any supported IDE version. The plugin now identifies itself by its running class loader; if you disable it, it keeps working until the IDE restarts.
-- **An event listener removed from Spring XML stops receiving events.** A listener added while the server ran could be removed again only with a restart; removing its class and bean now unregisters it from its own context, and other listeners of the same class keep running.
-- **A value added to an enum in items.xml applies without a restart.** SAP Commerce writes the enum's Java name in capitals and keeps the code as written; the agent compared the two literally and asked for a restart. The value's localized name, saved in the same change, now shows once the running-system update has created the value, and undoing an inserted value works too.
-- **A removed interceptor stops running.** Deleting an interceptor's mapping, bean and class from Spring XML in one save left the interceptor running on model saves, and adding one reported a type as missing. The mapping is now removed from SAP Commerce's interceptor registry as well, and put back if the removal fails.
+- **A removed interceptor stops running.** Deleting an interceptor's class, bean and mapping in one save left it running on every model save until a restart. It is now removed from SAP Commerce's interceptor registry as well, and adding an interceptor no longer reports its type as missing.
+- **A value added to an enum in items.xml applies without a restart.** The new value and its localized name are live once the running-system update has created the value (automatic with `autoUpdateRunningSystem=true`, otherwise run Update Running System in HAC). Undoing the value works too.
+- **An event listener removed from Spring XML stops receiving events.** A listener added while the server ran can now be removed again without a restart; other listeners of the same class keep running.
+
+### Changed
+
+- **A Java class saved together with its Spring XML goes live sooner,** about 1.1 s instead of 1.5 s.
+- **Adding many beans in one Spring XML save is 5 times faster.** 300 beans took 38 s instead of 193 s.
+- **The IntelliJ plugin uses no deprecated IntelliJ APIs.** JetBrains' compatibility check is clean on every supported IDE version.
 
 ## [1.16.2] - 2026-12-10
 

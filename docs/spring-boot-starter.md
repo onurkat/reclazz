@@ -17,11 +17,11 @@ Spring-native half: it tells you whether that worked and surfaces the status.
 
 ## Add it
 
-> **Maven Central:** 1.16.2 is on GitHub, the Gradle Plugin Portal and JetBrains Marketplace, but not yet on Maven Central, which has 1.16.0 until early January 2027. With Gradle, Maven or the Spring Boot starter, use 1.16.0 until then (the Gradle plugin downloads the agent from Maven Central), or point `agentJar` at the `reclazz-agent-1.16.2.jar` from the GitHub release.
+> **Maven Central:** 1.16.3 is on GitHub and JetBrains Marketplace. The Gradle Plugin Portal has 1.16.2 and Maven Central has 1.16.0 until early January 2027. With Gradle, Maven or the Spring Boot starter, use 1.16.0 until then (the Gradle plugin downloads the agent from Maven Central), or point `agentJar` at the `reclazz-agent-1.16.3.jar` from the GitHub release.
 
 ```kotlin
 dependencies {
-    developmentOnly("com.onurkat.reclazz:reclazz-spring-boot-starter:1.16.2")
+    developmentOnly("com.onurkat.reclazz:reclazz-spring-boot-starter:1.16.3")
 }
 ```
 
@@ -70,8 +70,8 @@ GET /actuator/reclazz
 ```json
 {
   "attached": true,
-  "agentFlag": "-javaagent:/.../reclazz-agent-1.16.2.jar=platform=spring",
-  "agent": "1.16.2",
+  "agentFlag": "-javaagent:/.../reclazz-agent-1.16.3.jar=platform=spring",
+  "agent": "1.16.3",
   "protocol": 2,
   "port": 52227,
   "health": ["Reloads: 3, failures: 0, median 12ms"]

@@ -113,6 +113,15 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>1.16.3</h3>
+        <ul>
+            <li><b>A removed interceptor stops running.</b> Deleting an interceptor's class, bean and mapping in one save left it running on every model save until a restart. It is now removed from SAP Commerce's interceptor registry as well, and adding an interceptor no longer reports its type as missing.</li>
+            <li><b>A value added to an enum in items.xml applies without a restart.</b> The new value and its localized name are live once the running-system update has created the value (automatic with <code>autoUpdateRunningSystem=true</code>, otherwise run Update Running System in HAC). Undoing the value works too.</li>
+            <li><b>An event listener removed from Spring XML stops receiving events.</b> A listener added while the server ran can now be removed again without a restart; other listeners of the same class keep running.</li>
+            <li><b>A Java class saved together with its Spring XML goes live sooner,</b> about 1.1 s instead of 1.5 s.</li>
+            <li><b>Adding many beans in one Spring XML save is 5 times faster.</b> 300 beans took 38 s instead of 193 s.</li>
+            <li><b>The IntelliJ plugin uses no deprecated IntelliJ APIs.</b> JetBrains' compatibility check is clean on every supported IDE version.</li>
+        </ul>
         <h3>1.16.2</h3>
         <ul>
             <li><b>A thread dump when SAP Commerce does not finish starting.</b> If the server is not ready 180 s after start, the agent writes the threads and the locks they wait on to a file and names it in the console, so a stuck startup can be diagnosed without attaching a debugger. Set <code>startupDumpSec</code> to change the wait, or to 0 to turn it off.</li>

@@ -5,9 +5,9 @@ For a Spring Boot development run, start with the opt-in profile below. It uses
 not an application dependency. The longer dependency-plugin alternative remains
 below. Return to [installation](installation.md) for other launch methods.
 
-> **Maven Central:** 1.16.2 is on GitHub, the Gradle Plugin Portal and JetBrains Marketplace, but not yet on Maven Central, which has 1.16.0 until early January 2027. With Gradle, Maven or the Spring Boot starter, use 1.16.0 until then (the Gradle plugin downloads the agent from Maven Central), or point `agentJar` at the `reclazz-agent-1.16.2.jar` from the GitHub release.
+> **Maven Central:** 1.16.3 is on GitHub and JetBrains Marketplace. The Gradle Plugin Portal has 1.16.2 and Maven Central has 1.16.0 until early January 2027. With Gradle, Maven or the Spring Boot starter, use 1.16.0 until then (the Gradle plugin downloads the agent from Maven Central), or point `agentJar` at the `reclazz-agent-1.16.3.jar` from the GitHub release.
 
-Examples use Reclazz source version **1.16.2**. Use matching artifacts available
+Examples use Reclazz source version **1.16.3**. Use matching artifacts available
 in your chosen repository or [build them locally](#local-builds); the source
 version alone does not certify Maven Central availability. This recipe targets
 Maven 3.9.x / Java 17+ and the runnable fixture pins Boot 3.3.5. Keep your existing
@@ -24,7 +24,7 @@ run goal is configured.
 
 ```xml
 <properties>
-  <reclazz.version>1.16.2</reclazz.version>
+  <reclazz.version>1.16.3</reclazz.version>
   <app.jvmArgs>-Ddemo.marker=kept</app.jvmArgs>
 </properties>
 ```
@@ -150,7 +150,7 @@ the dev profile, this older alternative attaches to tests as well.
   <dependency>
     <groupId>com.onurkat.reclazz</groupId>
     <artifactId>reclazz-agent</artifactId>
-    <version>1.16.2</version>
+    <version>1.16.3</version>
     <scope>provided</scope>
   </dependency>
 </dependencies>
@@ -182,7 +182,7 @@ the Java agent on its own classpath and sets `argLine` (which Surefire reads) to
 <plugin>
   <groupId>com.onurkat.reclazz</groupId>
   <artifactId>reclazz-maven-plugin</artifactId>
-  <version>1.16.2</version>
+  <version>1.16.3</version>
   <executions>
     <execution>
       <goals><goal>prepare-agent</goal></goals>
@@ -245,10 +245,10 @@ entrypoint, not a lifecycle execution and not a change to `prepare-agent` or pla
 <plugin>
   <groupId>com.onurkat.reclazz</groupId>
   <artifactId>reclazz-maven-plugin</artifactId>
-  <version>1.16.2</version>
+  <version>1.16.3</version>
   <inherited>false</inherited>
   <configuration>
-    <mcpJar>${project.basedir}/tools/reclazz-mcp-1.16.2.jar</mcpJar>
+    <mcpJar>${project.basedir}/tools/reclazz-mcp-1.16.3.jar</mcpJar>
     <mavenExecutable>/absolute/path/to/mvn</mavenExecutable>
     <buildArguments>
       <argument>--offline</argument>
