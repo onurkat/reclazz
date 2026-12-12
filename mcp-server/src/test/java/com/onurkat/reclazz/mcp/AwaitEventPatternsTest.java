@@ -43,7 +43,7 @@ class AwaitEventPatternsTest {
     @Test void everyParsedFailurePatternIsHeldToItsRealProducer() throws Exception {
         Path source = Path.of("..", "agent", "src", "main", "java", "com", "onurkat", "reclazz");
         Map<String, List<String>> patterns = Map.of(
-            "agent/ReclazzAgent.java", List.of("StatusReporter.error(\"Compilation failed:\")", "result.getErrors().forEach(err -> StatusReporter.error(\"  \" + err))", "StatusReporter.error(\"Hot-swap failed for \" + className", "StatusReporter.compile(file.getFileName().toString()"),
+            "agent/ReclazzAgent.java", List.of("StatusReporter.error(\"Compilation failed:\")", "result.getErrors().forEach(err -> StatusReporter.error(\"  \" + err))", "StatusReporter.error(\"Hot-swap failed for \" + name + \": \" + result.getError()", "StatusReporter.compile(file.getFileName().toString()"),
             "compiler/IncrementalCompiler.java", List.of("name + \":\" + d.getLineNumber() + \": \""),
             "spring/SpringBeanReloader.java", List.of("StatusReporter.error(\"Failed to refresh Spring bean for \" + className + \":"),
             "reload/StructuralReloader.java", List.of("StatusReporter.warn(className + \": superclass change not applied; restart required. \"", "\"Still extends \" + oldSuper + \" instead of \" + newSuper"));

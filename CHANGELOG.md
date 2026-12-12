@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
-- Failed hot swaps from Java source saves now count in session health. If registering one newly compiled class fails, Reclazz still processes the other classes from the save.
+- Failed hot swaps from Java source saves now count in session health. The shared hot-swap failure message preserves the JVM name of a nested class so MCP can match it to the requested class. If registering one newly compiled class fails, Reclazz still processes the other classes from the save.
 
 - MCP tools accept JSON integers and decimal strings for numeric options, including event cursors. Doctor reports the cause of common connection failures. IntelliJ connection previews use plain punctuation.
 

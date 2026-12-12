@@ -162,7 +162,8 @@ class ClassReloadEntryTest {
             result.setStructuralChangeAdvice(advice);
             messages.clear();
             save(LOADED, compiled);
-            assertEquals(1, messages.stream().filter(m -> m.contains("Hot-swap failed for") && m.contains("structural refusal")).count());
+            var failures = messages.stream().filter(m -> m.startsWith("ERROR Hot-swap failed for ")).toList();
+            assertEquals(List.of("ERROR Hot-swap failed for " + LOADED + ": structural refusal"), failures);
             var warnings = messages.stream().filter(m -> m.startsWith("WARN ")).toList();
             assertEquals(advice == null || advice.isBlank() ? List.of() : List.of("WARN " + advice), warnings);
         }

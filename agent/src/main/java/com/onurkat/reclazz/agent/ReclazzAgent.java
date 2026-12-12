@@ -1847,7 +1847,7 @@ public class ReclazzAgent {
             recordOutcome(name, result.isSuccess(), result.isSuccess() ? kindOf(result) : result.getError(), input.source());
             if (!result.isSuccess()) {
                 SessionReport.failed();
-                StatusReporter.error("Hot-swap failed for " + displayName(name) + ": " + result.getError());
+                StatusReporter.error("Hot-swap failed for " + name + ": " + result.getError());
                 ReloadEvents.failed(name, result.getError(), input.source());
                 String advice = result.getStructuralChangeAdvice();
                 if (result.isStructuralChange() && advice != null && !advice.isBlank()) StatusReporter.warn(advice);
