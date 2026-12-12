@@ -46,6 +46,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.jar.JarFile;
 import com.onurkat.reclazz.bootstrap.LookupCapture;
 import com.onurkat.reclazz.bootstrap.MethodForge;
@@ -454,590 +455,18 @@ public class ReclazzAgent {
                     StatusReporter.info("Session log: " + record.file());
                 }
             }
-            Runnable probe = startProbe;
-            if (probe != null) probe.run();
-            // Before anything else is timed against it: the report's clock is
-            // the agent's, not the first moment somebody asks for the report.
-            SessionReport.sessionStarted(java.time.Instant.now());
+            startSession(config);
+            BootstrapMode bootstrap = installBootstrap(config);
+            if (bootstrap == null) return;
+            StartedPlatform platform = startPlatform(config, suppliedModules, bootstrap.installed());
+            if (platform == null) return;
 
-            // After the wrap mode is set, so a long list of names is laid out,
-            // and before anything acts on the configuration, so that a setting
-            // the developer thinks they passed is corrected before its absence
-            // is felt.
-            config.reportUnknownKeys();
-
-            // Check JVM capabilities
-            reportCapabilities();
-
-            // Determine if structural reload should be enabled
-            boolean enableStructural = config.isStructuralReload();
-            if (enableStructural && probeResult != null && probeResult.hasEnhancedRedefinition()) {
-                enableStructural = false;
-                StatusReporter.info("JBR/DCEVM detected: using native enhanced redefinition (Reclazz transform engine disabled)");
-            }
-
-            // The bootstrap classes go in whatever the mode, because the
-            // companion engine is not the only thing that needs them: a
-            // rewritten template engine constructor calls the registry, and on
-            // a JVM with native enhanced redefinition, where the companion
-            // engine is switched off, that class was simply absent. A Spring
-            // Boot application using Thymeleaf then failed to start at all,
-            // on the very runtime this project recommends for structural work.
-            boolean bootstrapInstalled;
-            try {
-                installBootstrapJar();
-                bootstrapInstalled = true;
-                // The enum work writes final fields, and the door it uses is
-                // on a removal schedule. The second door is a JDK-internal
-                // package this Instrumentation can open; handing it over costs
-                // nothing and opens nothing until the first door refuses.
-                UnsafeAccess.useForFallback(instrumentation);
-                if (config.isVerbose()) StatusReporter.info("Bootstrap classes installed on bootstrap classloader");
-            } catch (Exception e) {
-                bootstrapInstalled = false;
-                StatusReporter.error("Failed to install bootstrap JAR: " + Failures.describe(e));
-                if (enableStructural) {
-                    StatusReporter.warn("Structural reload disabled, falling back to method-body-only mode");
-                    enableStructural = false;
-                }
-            }
-
-            if (bootstrapInstalled && !attached) {
-                com.onurkat.reclazz.reload.EnumConstantAppender.observeHibernateFactories();
-                instrumentation.addTransformer(new com.onurkat.reclazz.transform.HibernateFactoryTransformer(), false);
-            }
-
-            if (bootstrapInstalled) {
-                com.onurkat.reclazz.bootstrap.OrikaBridge.reporter((subject, active) -> {
-                    String reason = com.onurkat.reclazz.bootstrap.OrikaBridge.REMOVED_MAPPING;
-                    if (active) {
-                        StatusReporter.warn(reason + ": " + subject);
-                        RestartLedger.note(subject, reason);
-                    } else RestartLedger.resolve(subject, reason);
-                });
-                CacheDependencyLedger.reporter(message -> {
-                    if (message.contains("failed")) StatusReporter.warn(message);
-                    else StatusReporter.detail(message);
-                });
-                try {
-                    com.onurkat.reclazz.spring.NativeKafkaRetryOwnership.install();
-                    var routes = new com.onurkat.reclazz.transform.KafkaRetryResolverTransformer();
-                    instrumentation.addTransformer(routes, true);
-                    var listeners = new com.onurkat.reclazz.transform.NativeListenerSetupTransformer();
-                    instrumentation.addTransformer(listeners, true);
-                    for (Class<?> loaded : instrumentation.getAllLoadedClasses()) {
-                        String name = loaded.getName().replace('.', '/');
-                        if (routes.targets(name) || listeners.targets(name))
-                            instrumentation.retransformClasses(loaded);
-                    }
-                } catch (Exception | LinkageError unavailable) {
-                    StatusReporter.detail("Kafka retry route observation unavailable: " + unavailable.getClass().getSimpleName());
-                }
-                CacheDependencyLedger.configure(!attached);
-                try {
-                    instrumentation.addTransformer(new CacheComputationTransformer(), true);
-                    cacheTrackingInstalled = true;
-                    for (Class<?> loaded : instrumentation.getAllLoadedClasses()) {
-                        if (loaded.getName().equals(CacheComputationTransformer.TARGET.replace('/', '.'))) {
-                            CacheDependencyLedger.partialCoverage();
-                            instrumentation.retransformClasses(loaded);
-                        }
-                    }
-                } catch (Throwable failure) {
-                    CacheDependencyLedger.partialCoverage();
-                    StatusReporter.warn("Spring cache dependency observation is partial; annotation fallback retained");
-                }
-            }
-
-            if (config.isRequestBoundary()) {
-                if (!bootstrapInstalled) {
-                    StatusReporter.error("Request boundary needs the bootstrap jar; no reloads started.");
-                    return;
-                }
-                for (Class<?> loaded : instrumentation.getAllLoadedClasses()) {
-                    if (loaded.getName().equals(RequestBoundaryTransformer.TARGET.replace('/', '.'))) {
-                        StatusReporter.error("Spring MVC loaded before the request hook; no reloads started. "
-                                + "Place Reclazz before agents that load Spring MVC.");
-                        return;
-                    }
-                }
-                instrumentation.addTransformer(new RequestBoundaryTransformer(), false);
-                StatusReporter.info("Request boundary enabled: class reloads wait for MVC dispatches and supported javax/Jakarta async requests");
-            }
-
-            // Detect platform and create context
-            platformContext = PlatformDetector.detect(config);
-            if (platformContext == null) {
-                StatusReporter.error("Failed to detect platform. Cannot initialize Reclazz.");
-                return;
-            }
-
-            boolean isHybris = platformContext.getPlatformId() == PlatformContext.Platform.HYBRIS;
-
-            // Install before native lazy definition loads. Already loaded classes stay unobserved.
-            instrumentation.addTransformer(new com.onurkat.reclazz.transform.SapProcessDefinitionTransformer(), false);
-            if (isHybris) {
-                instrumentation.addTransformer(new com.onurkat.reclazz.transform.SingletonRegistryRevisionTransformer(), false);
-                instrumentation.addTransformer(new com.onurkat.reclazz.spring.xml.SapListDirectiveTransformer(), false);
-            }
-
-            // Register SpringContextInterceptTransformer for ALL platforms,
-            // it instruments AbstractApplicationContext.refresh() to register
-            // the context in ApplicationContextHolder. On Hybris this is
-            // strictly additive alongside the Registry-based lookup, and
-            // covers the case where Registry.getMasterTenant() returns a
-            // tenant whose context field isn't populated yet (observed on
-            // Commerce Cloud 2205+ where tenant wiring happens late in
-            // tenant init, AFTER Spring refresh has completed).
-            try {
-                if (bootstrapInstalled) {
-                    instrumentation.addTransformer(new com.onurkat.reclazz.transform.BootLoggingBaselineTransformer(), false);
-                }
-                var devTools = new com.onurkat.reclazz.platform.BootDevToolsNotice();
-                com.onurkat.reclazz.platform.ApplicationContextHolder.setRefreshObserver(context -> {
-                    com.onurkat.reclazz.spring.SpringConfigurationOwners.refreshed(context);
-                    if (!isHybris) devTools.refreshed(context);
-                });
-                SpringContextInterceptTransformer contextTransformer = new SpringContextInterceptTransformer();
-                instrumentation.addTransformer(contextTransformer, false);
-                if (config.isVerbose()) StatusReporter.info("Spring context intercept transformer registered");
-                // The rewritten constructor calls the registry, so without the
-                // bootstrap classes this would break the engine it is meant to
-                // reload.
-                if (bootstrapInstalled) {
-                    instrumentation.addTransformer(
-                            new TemplateInterceptTransformer(), false);
-                }
-            } catch (Exception e) {
-                StatusReporter.warn("Failed to register Spring context transformer: " + Failures.describe(e));
-            }
-
-            // Initialize platform context
-            platformContext.initialize();
-            PremiumModules modules = suppliedModules != null ? suppliedModules : new PremiumModules(new AlwaysAdmit());
-            premiumModules = modules;
-
-            // Attach mode: web contexts refreshed BEFORE the agent loaded are
-            // invisible to the intercept transformer, discover them from the
-            // running Tomcat so web-layer reloads (MVC re-scan, web beans,
-            // caches) actually reach them.
-            try {
-                int found = TomcatContextScanner.scanAndRegister();
-                if (found > 0) {
-                    StatusReporter.info("Discovered "
-                            + Plural.of(found, "live Spring web context")
-                            + " from running Tomcat");
-                }
-            } catch (Throwable t) {
-                StatusReporter.warn("Live web-context discovery failed: " + Failures.describe(t));
-            }
-
-            startStatusServer(config, isHybris);
-
-            // What the JPA rebuild needs to know, handed over rather than read
-            // back off this class.
-            final JvmCapabilityProbe.ProbeResult probeForJpa = probeResult;
-            com.onurkat.reclazz.reload.JpaMappingRefresh.configure(
-                    config::isJpaRefresh,
-                    () -> probeForJpa != null && probeForJpa.hasEnhancedRedefinition());
-
-            if (!enableStructural) {
-                transformContext = new TransformContext();
-                transformContext.populateFromPlatformContext(platformContext);
-                transformContext.bindRuntime(config,platformContext);
-                com.onurkat.reclazz.transform.KeepBaseline.setWatchedPredicate(transformContext::isWatched);
-                instrumentation.addTransformer(new java.lang.instrument.ClassFileTransformer() {
-                    @Override public byte[] transform(ClassLoader loader, String name, Class<?> redefining,
-                            java.security.ProtectionDomain domain, byte[] bytes) {
-                        if (name != null && loader != null && redefining == null && transformContext.isWatched(name)) {
-                            try { com.onurkat.reclazz.transform.KeepBaseline.capture(loader, name, bytes);
-                                com.onurkat.reclazz.transform.AdmittedBytes.defined(loader,name,bytes);
-                                com.onurkat.reclazz.transform.StaticFieldPreparation.recordInterfaceDefinition(loader, name, bytes); }
-                            catch (RuntimeException unavailable) { /* Missing evidence selects recreation. */ }
-                        }
-                        return null;
-                    }
-                }, false);
-            }
-
-            // Set up transform context and structural reloader if enabled
-            if (enableStructural) {
-                transformContext = new TransformContext();
-                transformContext.populateFromPlatformContext(platformContext);
-                transformContext.bindRuntime(config,platformContext);
-                com.onurkat.reclazz.transform.KeepBaseline.setWatchedPredicate(transformContext::isWatched);
-                if (config.isVerbose()) StatusReporter.info("Structural reload: watching " + transformContext.getWatchedClassCount() + " class directories");
-
-                ReclazzTransformer transformer = new ReclazzTransformer(transformContext, config);
-                instrumentation.addTransformer(transformer, true);
-                if (config.isVerbose()) StatusReporter.info("Reclazz ClassFileTransformer registered (retransform-capable)");
-
-                // Jackson must take its specialised metadata route before the general
-                // reflection transformer rewrites these same Class calls.
-                instrumentation.addTransformer(new JacksonAccessorTransformer(), true);
-                instrumentation.addTransformer(new com.onurkat.reclazz.transform.GsonAccessorTransformer(), true);
-                instrumentation.addTransformer(new com.onurkat.reclazz.transform.CacheOwnerTransformer(), true);
-                instrumentation.addTransformer(new com.onurkat.reclazz.transform.OrikaPropertyTransformer(), true);
-                instrumentation.addTransformer(new com.onurkat.reclazz.transform.OrikaMappingPolicyTransformer(), true);
-                instrumentation.addTransformer(new com.onurkat.reclazz.transform.OrikaMapperCacheTransformer(), true);
-                instrumentation.addTransformer(new com.onurkat.reclazz.transform.OrikaGeneratedMapperTransformer(transformContext), true);
-                instrumentation.addTransformer(new com.onurkat.reclazz.transform.ExceptionHandlerTransformer(), true);
-                instrumentation.addTransformer(new com.onurkat.reclazz.transform.MvcBindingTransformer(), true);
-                if (bootstrapInstalled) instrumentation.addTransformer(new com.onurkat.reclazz.transform.MvcSingletonTransformer(), false);
-                instrumentation.addTransformer(new com.onurkat.reclazz.transform.RabbitConsumerTransformer(), true);
-                ReflectionInterceptTransformer reflectionTransformer = new ReflectionInterceptTransformer();
-                instrumentation.addTransformer(reflectionTransformer, true);
-                if (config.isVerbose()) StatusReporter.info("Reflection intercept transformer registered");
-
-                // This transformer only rewrites classes loaded after it was
-                // registered, and nothing retransforms the ones already in
-                // memory. Under -javaagent that is nearly everything, so it
-                // works. Attached to a running server it is the opposite: the
-                // framework loaded long ago, so its reflection call sites are
-                // untouched and a structurally added member stays invisible to
-                // any scan that looks for it. Say so rather than let it look
-                // like the reload simply had no effect.
-                if (attached) {
-                    StatusReporter.warn("Attached to a running JVM: framework code was loaded "
-                            + "before Reclazz, so members added by a structural reload will not "
-                            + "be picked up by framework scans. Start with -javaagent for that.");
-                }
-
-                // Root-level reflection filtering: hides __reclazz$ members
-                // inside the JDK itself, which covers the meta-reflection
-                // routes the call-site bridge cannot reach. Probes once; on a
-                // JVM that refuses, it says so and the bridge remains the only
-                // cover. Per-class registration happens on each reload (the
-                // reloader has the Class there); the sweep below catches
-                // watched classes that are already loaded AND were transformed,
-                // which only exists when initialize runs after classes went
-                // through the transformer.
-                // Attaching to a running JVM means the watched classes are
-                // already loaded, and the transformer will never be shown
-                // them. Recorded here so a call site generated later knows
-                // they are in the JVM without the transform's members.
-                for (Class<?> alreadyLoaded : instrumentation.getAllLoadedClasses()) {
-                    String internal = alreadyLoaded.getName().replace('.', '/');
-                    if (transformContext.isWatched(internal) && !transformContext.isTransformed(alreadyLoaded)) {
-                        transformContext.markRaw(alreadyLoaded.getClassLoader(),internal);
-                    }
-                }
-
-                ReflectionRootFilter.install(instrumentation);
-                com.onurkat.reclazz.transform.ReflectionMethodTransformer.install(instrumentation,
-                        com.onurkat.reclazz.reload.ConstructorInitializerFactory::create);
-                for (Class<?> loaded : instrumentation.getAllLoadedClasses()) {
-                    String internal = loaded.getName().replace('.', '/');
-                    if (transformContext.isWatched(internal)
-                            && transformContext.getMetadata(internal) != null) {
-                        ReflectionRootFilter
-                                .registerInjectedMembersOn(loaded);
-                    }
-                }
-
-                structuralReloader = new StructuralReloader(instrumentation, transformContext, config, platformContext, modules);
-                structuralReloader.setTransformer(transformer);
-                StatusReporter.success("Structural reload engine active on " +
-                        (probeResult != null ? probeResult.getVmDescription() : "standard JVM"));
-                if (!MethodForge.isAvailable() && config.isVerbose()) {
-                    StatusReporter.info("Reflection patching disabled (unavailable " +
-                            "java.lang.reflect.Method internals). Hot-reload still works; " +
-                            "only reflective scans of newly-added methods/fields are degraded.");
-                }
-            }
-
-            if (bootstrapInstalled && instrumentation.isRetransformClassesSupported()) {
-                com.onurkat.reclazz.bootstrap.RecordCodecs.reporter(ReclazzAgent::lateCodecFailure);
-                var codecs = new com.onurkat.reclazz.transform.RecordCodecTransformer();
-                instrumentation.addTransformer(codecs, true);
-                try {
-                    java.util.List<Class<?>> loadedCodecs = new java.util.ArrayList<>();
-                    for (Class<?> type : instrumentation.getAllLoadedClasses()) {
-                        String name = type.getName();
-                        if ((name.startsWith("com.fasterxml.jackson.databind.") || name.startsWith("tools.jackson.databind."))
-                                && java.util.Set.of("ObjectMapper", "ObjectReader", "ObjectWriter", "MappingIterator")
-                                .contains(name.substring(name.lastIndexOf('.') + 1))) {
-                            if (!instrumentation.isModifiableClass(type)) throw new IllegalStateException("unmodifiable Jackson codec " + name);
-                            loadedCodecs.add(type);
-                        }
-                    }
-                    if (!loadedCodecs.isEmpty()) instrumentation.retransformClasses(loadedCodecs.toArray(Class<?>[]::new));
-                    recordCodecHooksInstalled = true;
-                } catch (Exception | LinkageError failure) {
-                    recordCodecHooksInstalled = false;
-                    StatusReporter.warn("Record snapshot hooks unavailable: " + Failures.describe(failure));
-                }
-            }
-
-            // After the transform context exists, because half the answer to
-            // "why didn't my class reload?" is what that context knows about
-            // the class in question.
-            diagnostics = new ReloadDiagnostics(instrumentation, platformContext, transformContext,
-                    java.time.Instant.now());
-            verification = new ReloadVerification(() -> {
-                Map<String, Integer> counts = new java.util.HashMap<>();
-                for (Class<?> loaded : instrumentation.getAllLoadedClasses()) {
-                    counts.merge(loaded.getName(), 1, Integer::sum);
-                }
-                return counts;
-            });
-            if (statusServer != null) {
-                statusServer.setVerification(verification);
-                statusServer.setDiagnoser(diagnostics::explain);
-            }
-
-            var compilerHolder = new java.util.concurrent.atomic.AtomicReference<IncrementalCompiler>();
-            if (config.isAutoCompile()) {
-                prepareCompiler(platformContext); compilerHolder.set(createCompiler(platformContext, config));
-                StatusReporter.info("AutoCompile enabled: watching source files, compiling internally");
-            } else StatusReporter.info("Default mode: watching compiled class files");
-
-            // Set up class reloader
-            ClassReloader reloader = new ClassReloader(instrumentation, config);
-
-            // Set up Spring reload orchestrator (works for all platforms)
-            SpringReloadOrchestrator springOrchestrator = new SpringReloadOrchestrator(platformContext);
-            activeSpringOrchestrator=springOrchestrator;
-            springOrchestrator.setPreservedSingletons(modules::preservedSingletons);
-            springOrchestrator.setLoadedClasses(()->java.util.Arrays.stream(instrumentation.getAllLoadedClasses())
-                    .filter(type->transformContext.isWatched(type.getName().replace('.','/'))).toArray(Class<?>[]::new));
-            springOrchestrator.setRefreshOwnersOnHelper(config.getRefreshOwnersOnHelper());
-
-            // Set up XML reloader, parses *-spring.xml changes into a
-            // throwaway factory, diffs against the live bean factory, and
-            // applies safe changes (property mutations + new-bean adds) in
-            // place without destroy+recreate. Unsafe changes become a single
-            // "restart required" warning, live context stays untouched.
-            springXmlReloader = new SpringXmlReloader(platformContext, paths -> {
-                java.util.Set<java.nio.file.Path> admitted = new java.util.LinkedHashSet<>();
-                for (var path : paths) {
-                    String module = platformContext.resolveModuleName(path);
-                    if (platformContext.shouldWatch(module) && !config.isExcluded(path.getFileName().toString())
-                            && (!isHybris || platformContext.getResourceDirs().containsKey(module))) admitted.add(path);
-                    else com.onurkat.reclazz.platform.SapProcessDefinitions.forget(path);
-                }
-                for (var path : admitted) {
-                    String module = platformContext.resolveModuleName(path);
-                    modules.handle(new PlatformChangeHandler.Change(Capability.PROCESS_RELOAD, path,
-                            "CREATED", module, "sap-process-registration"));
-                }
-            }, modules);
-
-            // The registry owns optional automation; discovery and the reload engine do not.
-            codegenSourceGate = new CodegenSourceGate();
-            if (suppliedModules == null) registerPremiumAutomation(modules, config, platformContext);
-
-            // Set up file watcher
-            FileWatcher watcher = new FileWatcher(platformContext, config, attached);
-            if (compilerHolder.get() != null)
-                compilerHolder.get().setClassOutputHistory(watcher::hasClassDefinition, watcher::notePublishedClass);
-            watcher.onPlatformChange(modules);
-            watcher.onPropertyFileFound(ReclazzAgent::baselinePropertyFile);
-            watcher.onPropertySnapshots(propertySnapshots);
-
-            // Here rather than beside the diagnoser above, because the numbers
-            // that separate "nothing reloads" from "nothing I changed was being
-            // watched" belong to the watcher, and it does not exist until now.
-            if (statusServer != null) {
-                statusServer.setScanner(watcher::requestScan);
-                statusServer.setScanCompleter(watcher::scanNowAndCount);
-                statusServer.setHealthReporter(() -> withStall(SessionReport.lines(
-                        watcher.watchedDirectoryCount(),
-                        watcher.unwatchableCount(),
-                        RestartLedger.size(),
-                        watcher.watchedFileCount(),
-                        watcher.polls(),watcher.health())));
-            }
-
-            // Single-threaded, and that is a correctness requirement rather
-            // than a resource decision. A reload does not only redefine a
-            // class: it clears and refills framework state that is shared
-            // across the whole application, injection metadata, mapping
-            // registries, the validator's constraint caches, the security
-            // metadata. None of that is written to be entered twice at once.
-            // Serialising batches here is what lets every one of those
-            // reloaders be written as though it were the only thing running,
-            // which is how they are all written. A pool here would make them
-            // racy without a line of them changing.
-            // What a class-file batch is bracketed with: the JVM redefinitions
-            // applied in one call at the end, then the Spring cascade and
-            // healing run once over the result.
-            ReloadQueue.Bracket batchBracket = new ReloadQueue.Bracket() {
-                @Override
-                public void begin() {
-                    beginReloadBatch(springOrchestrator);
-                }
-
-                @Override
-                public void end() {
-                    endReloadBatch(springOrchestrator);
-                }
-            };
-            reloadQueue = ReloadQueue.start(
-                    event -> handleChange(event, compilerHolder.get(), reloader,
-                            springOrchestrator, modules, watcher::dispatchPlatformChange, config),
-                    batchBracket, config.isRequestBoundary() ? RequestReloadBoundary::run : Runnable::run,
-                    new ReloadQueue.SavePreparer() {
-                        public ReloadQueue.SavePlan prepare(java.util.List<ChangeEvent> captured) {
-                            return prepareSwitchMaps(captured, watcher);
-                        }
-                        public void applied() { publishRepositorySave(); }
-                        public void complete() { try { SwitchMapRefresh.end(); } finally { closeRecordSave(); finishInterfaceSave(); } }
-                    });
-
-            reloadQueue.setVerification(verification);
-            watcher.onGeneratedOutputHold(reloadQueue::generatedOutputHeld);
-            generatedClassScan=watcher::scanNow;
-            final ReloadQueue sourceQueue = reloadQueue;
-            Runnable compileSources = () -> {
-                var compiler = compilerHolder.get();
-                if (config.liveOptions().autoCompile() && compiler != null)
-                    handleJavaBatch(compiler, reloader, springOrchestrator, modules);
-            };
-            resumeJavaSources = () -> sourceQueue.submitAutomatic("java-source-batch", "Compiling saved Java sources", compileSources);
-            heldSourceRetry = () -> retryHeldSourcesAfterCodegen(sourceQueue, compileSources);
-            var compilerLifecycle = new CompilerLifecycle(reloadQueue, watcher, compilerHolder,config,platformContext,
-                    transformContext,instrumentation::getAllLoadedClasses,p -> {
-                        IncrementalCompiler next = createCompiler(p, config);
-                        next.setClassOutputHistory(watcher::hasClassDefinition, watcher::notePublishedClass);
-                        return next;
-                    },ReclazzAgent::prepareCompiler,
-                    () -> { var retry=heldSourceRetry; if(retry!=null)retry.run(); }, scopeFence);
-            if (statusServer != null) statusServer.setLiveConfig(new LiveConfigController(config,platformContext,compilerLifecycle::transitionRuntime));
-            final ReloadQueue repairQueue=reloadQueue;
-            final StatusServer repairTimer=statusServer;
-            springOrchestrator.setOperationScheduler(repairTimer==null?null:repairTimer::scheduleOperationRepair,
-                    work->repairQueue.submitAutomatic("operation-metadata-repair","Repairing operation metadata",work));
-            if (statusServer != null) {
-                statusServer.setOwnedBuildListener((owner, state) -> reloadQueue.build(owner, state, watcher::scanNow));
-                statusServer.setDoctorContext(watcher, reloadQueue::buildHoldKind);
-                // PENDING asks for this read-only record too; link it before jar replacement.
-                reloadQueue.control("status", watcher::scanNow).fields();
-                statusServer.setReloadControl(action -> reloadQueue.control(action, watcher::scanNow).fields());
-                // One web application instead of the server: only on request, for one named context.
-                com.onurkat.reclazz.util.RetiredLoaders.isRetired(null);
-                com.onurkat.reclazz.platform.WebappContexts.listJson();
-                com.onurkat.reclazz.platform.WebappContexts.reload("not a path").json();
-                statusServer.setWebapps(com.onurkat.reclazz.platform.WebappContexts::listJson,
-                        path -> com.onurkat.reclazz.platform.WebappContexts.reload(path).json());
-            }
-            com.onurkat.reclazz.platform.WebappContexts.afterReload(
-                    com.onurkat.reclazz.platform.ApplicationContextHolder::dropClosed);
-            com.onurkat.reclazz.platform.WebappContexts.afterReload(
-                    com.onurkat.reclazz.spring.SpringBeanReloader::dropRetiredFields);
-            RestartLedger.setScopeResolver(subject ->
-                    com.onurkat.reclazz.platform.WebappContexts.scopeOf(subject, instrumentation));
-
-            // Register Java saves on the reload queue, after this pass's codegen inputs.
-            // An older drain cannot see these callers before the XML handler admits the run.
-            watcher.onFileChanges(events -> {
-                int classFiles = 0;
-                List<ChangeEvent> ordered = codegenFirst(events);
-                boolean compiling = config.isAutoCompile() && compilerHolder.get() != null;
-                List<ChangeEvent> javaSaves = compiling ? ordered.stream()
-                        .filter(e -> e.getPath().getFileName().toString().endsWith(".java")).toList() : List.of();
-                boolean javaSavesQueued = false;
-                for (ChangeEvent event : ordered) {
-                    String fn = event.getPath().getFileName().toString();
-                    if (fn.endsWith(".java") && event.getType() != ChangeEvent.Type.DELETED)
-                        com.onurkat.reclazz.util.RecentJavaSaves.record(event.getPath());
-                    if (fn.endsWith(".java") && compiling) {
-                        if (!javaSavesQueued) {
-                            queueJavaSaves(javaSaves, sourceQueue::submitAutomatic,
-                                    save -> platformContext.shouldWatch(save.getModuleName()), compileSources);
-                            javaSavesQueued = true;
-                        }
-                        continue;
-                    }
-                    if (fn.endsWith(".class") && event.getType() != ChangeEvent.Type.DELETED) {
-                        reloadQueue.enqueueClassFile(event);
-                        classFiles++;
-                        continue;
-                    }
-                    reloadQueue.submitAutomatic(event.getPath().toString(),
-                            "Handling " + event.getPath().getFileName(),
-                            () -> handleChange(event, compilerHolder.get(), reloader,
-                                    springOrchestrator, modules, watcher::dispatchPlatformChange, config));
-                }
-                if (classFiles > 0) {
-                    reloadQueue.submitClassBatch(classFiles);
-                }
-            });
-
-            // Rebuilding a constant's dependents is the same work as saving
-            // them, so it goes through the same queue and the same drain
-            // rather than a second compile path that would drift from it.
-            // Only when Reclazz is the compiler: otherwise the project's build
-            // owns the output directory, and writing into it behind that
-            // build's back is not ours to do.
-            {
-                constantRebuild = byModule -> {
-                    if (!config.liveOptions().autoCompile() || compilerHolder.get() == null) return;
-                    synchronized (pendingJavaChanges) {
-                        for (var moduleEntry : byModule.entrySet()) {
-                            for (Path file : moduleEntry.getValue()) {
-                                javaChangeGeneration++;
-                                if (pendingJavaChanges.containsKey(file)) continue;
-                                speculativeJava.add(file);
-                                pendingJavaChanges.put(file, new ChangeEvent(
-                                        file, ChangeEvent.Type.MODIFIED,
-                                        moduleEntry.getKey(), null));
-                            }
-                        }
-                    }
-                    reloadQueue.submitAutomatic("constant-dependents", "Rebuilding constant dependents",
-                            () -> {
-                                var compiler=compilerHolder.get();
-                                if(config.liveOptions().autoCompile() && compiler!=null)
-                                    handleJavaBatch(compiler, reloader, springOrchestrator, modules);
-                            });
-                };
-            }
-
-            // The watch loop occupies one worker; XML deadlines must fire even with no filesystem events.
-            var watchPool = Executors.newScheduledThreadPool(2, r -> {
-                Thread t = new Thread(r, "Reclazz-Watcher");
-                t.setDaemon(true);
-                return t;
-            });
-
-            watcherExecutor = watchPool;
-            springXmlReloader.setClassWaitTimer(watchPool);
-            running = true;
-            // submit() hands anything thrown to a Future nobody holds. The
-            // watcher dying that way is a session where saving a file does
-            // nothing, for as long as the server is up, with the IDE still
-            // showing a connected agent because the heartbeat is another
-            // thread.
-            watcherExecutor.submit(watcher::startWatching);
-
-            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                running = false;
-                watcher.stopWatching();
-                if(activeSpringOrchestrator!=null)activeSpringOrchestrator.closeOperationRepairs();
-                if (statusServer != null) {
-                    statusServer.stop();
-                }
-                if (reloadQueue != null) {
-                    generatedClassScan=null;
-                    heldSourceRetry=null;
-                    resumeJavaSources=null;
-                    com.onurkat.reclazz.transform.KeepBaseline.setWatchedPredicate(null);
-                    reloadQueue.shutdown();
-                }
-                if (watcherExecutor != null) {
-                    watcherExecutor.shutdownNow();
-                }
-                StatusReporter.info("Reclazz agent stopped.");
-            }, "Reclazz-Shutdown"));
-
-            StatusReporter.detail("Press Ctrl+C or stop the server to deactivate.");
-            if (SapStartupWatchdog.enabled(premain, isHybris, config)) {
-                ReloadQueue queue = reloadQueue;
-                SapStartupWatchdog.start(config.getStartupDumpSec(), agentWorkDir(isHybris),
-                        () -> "watcher=" + watcher.health().state() + " reloadQueueSize=" + queue.queuedTaskCount());
-            }
-
+            startStatusServer(config, platform.hybris());
+            configureTransformers(config, bootstrap.structural(), bootstrap.installed(), platform.modules());
+            installRecordCodecs(bootstrap.installed());
+            Reloaders reloaders = buildReloaders(config, platform, suppliedModules == null);
+            FileWatcher watcher = configureWatcher(config, platform.modules(), reloaders);
+            startWatching(watcher, config, premain, platform.hybris());
         } catch (Throwable e) {
             // Throwable, not Exception. Whatever escapes premain ends the JVM
             // before the application's main has run ("processing of -javaagent
@@ -1069,6 +498,629 @@ public class ReclazzAgent {
                 watcherExecutor.shutdownNow();
                 watcherExecutor = null;
             }
+        }
+    }
+
+    private static void startSession(AgentConfig config) {
+        Runnable probe = startProbe;
+        if (probe != null) probe.run();
+        // Before anything else is timed against it: the report's clock is
+        // the agent's, not the first moment somebody asks for the report.
+        SessionReport.sessionStarted(java.time.Instant.now());
+
+        // After the wrap mode is set, so a long list of names is laid out,
+        // and before anything acts on the configuration, so that a setting
+        // the developer thinks they passed is corrected before its absence
+        // is felt.
+        config.reportUnknownKeys();
+
+        // Check JVM capabilities
+        reportCapabilities();
+    }
+
+    private record BootstrapMode(boolean structural, boolean installed) {}
+
+    private static BootstrapMode installBootstrap(AgentConfig config) {
+        // Determine if structural reload should be enabled
+        boolean enableStructural = config.isStructuralReload();
+        if (enableStructural && probeResult != null && probeResult.hasEnhancedRedefinition()) {
+            enableStructural = false;
+            StatusReporter.info("JBR/DCEVM detected: using native enhanced redefinition (Reclazz transform engine disabled)");
+        }
+
+        // The bootstrap classes go in whatever the mode, because the
+        // companion engine is not the only thing that needs them: a
+        // rewritten template engine constructor calls the registry, and on
+        // a JVM with native enhanced redefinition, where the companion
+        // engine is switched off, that class was simply absent. A Spring
+        // Boot application using Thymeleaf then failed to start at all,
+        // on the very runtime this project recommends for structural work.
+        boolean bootstrapInstalled;
+        try {
+            installBootstrapJar();
+            bootstrapInstalled = true;
+            // The enum work writes final fields, and the door it uses is
+            // on a removal schedule. The second door is a JDK-internal
+            // package this Instrumentation can open; handing it over costs
+            // nothing and opens nothing until the first door refuses.
+            UnsafeAccess.useForFallback(instrumentation);
+            if (config.isVerbose()) StatusReporter.info("Bootstrap classes installed on bootstrap classloader");
+        } catch (Exception e) {
+            bootstrapInstalled = false;
+            StatusReporter.error("Failed to install bootstrap JAR: " + Failures.describe(e));
+            if (enableStructural) {
+                StatusReporter.warn("Structural reload disabled, falling back to method-body-only mode");
+                enableStructural = false;
+            }
+        }
+
+        if (bootstrapInstalled && !attached) {
+            com.onurkat.reclazz.reload.EnumConstantAppender.observeHibernateFactories();
+            instrumentation.addTransformer(new com.onurkat.reclazz.transform.HibernateFactoryTransformer(), false);
+        }
+
+        if (bootstrapInstalled) {
+            com.onurkat.reclazz.bootstrap.OrikaBridge.reporter((subject, active) -> {
+                String reason = com.onurkat.reclazz.bootstrap.OrikaBridge.REMOVED_MAPPING;
+                if (active) {
+                    StatusReporter.warn(reason + ": " + subject);
+                    RestartLedger.note(subject, reason);
+                } else RestartLedger.resolve(subject, reason);
+            });
+            CacheDependencyLedger.reporter(message -> {
+                if (message.contains("failed")) StatusReporter.warn(message);
+                else StatusReporter.detail(message);
+            });
+            try {
+                com.onurkat.reclazz.spring.NativeKafkaRetryOwnership.install();
+                var routes = new com.onurkat.reclazz.transform.KafkaRetryResolverTransformer();
+                instrumentation.addTransformer(routes, true);
+                var listeners = new com.onurkat.reclazz.transform.NativeListenerSetupTransformer();
+                instrumentation.addTransformer(listeners, true);
+                for (Class<?> loaded : instrumentation.getAllLoadedClasses()) {
+                    String name = loaded.getName().replace('.', '/');
+                    if (routes.targets(name) || listeners.targets(name))
+                        instrumentation.retransformClasses(loaded);
+                }
+            } catch (Exception | LinkageError unavailable) {
+                StatusReporter.detail("Kafka retry route observation unavailable: " + unavailable.getClass().getSimpleName());
+            }
+            CacheDependencyLedger.configure(!attached);
+            try {
+                instrumentation.addTransformer(new CacheComputationTransformer(), true);
+                cacheTrackingInstalled = true;
+                for (Class<?> loaded : instrumentation.getAllLoadedClasses()) {
+                    if (loaded.getName().equals(CacheComputationTransformer.TARGET.replace('/', '.'))) {
+                        CacheDependencyLedger.partialCoverage();
+                        instrumentation.retransformClasses(loaded);
+                    }
+                }
+            } catch (Throwable failure) {
+                CacheDependencyLedger.partialCoverage();
+                StatusReporter.warn("Spring cache dependency observation is partial; annotation fallback retained");
+            }
+        }
+
+        if (config.isRequestBoundary()) {
+            if (!bootstrapInstalled) {
+                StatusReporter.error("Request boundary needs the bootstrap jar; no reloads started.");
+                return null;
+            }
+            for (Class<?> loaded : instrumentation.getAllLoadedClasses()) {
+                if (loaded.getName().equals(RequestBoundaryTransformer.TARGET.replace('/', '.'))) {
+                    StatusReporter.error("Spring MVC loaded before the request hook; no reloads started. "
+                            + "Place Reclazz before agents that load Spring MVC.");
+                    return null;
+                }
+            }
+            instrumentation.addTransformer(new RequestBoundaryTransformer(), false);
+            StatusReporter.info("Request boundary enabled: class reloads wait for MVC dispatches and supported javax/Jakarta async requests");
+        }
+        return new BootstrapMode(enableStructural, bootstrapInstalled);
+    }
+
+    private record StartedPlatform(boolean hybris, PremiumModules modules) {}
+
+    private static StartedPlatform startPlatform(AgentConfig config, PremiumModules suppliedModules,
+                                                 boolean bootstrapInstalled) throws Exception {
+        // Detect platform and create context
+        platformContext = PlatformDetector.detect(config);
+        if (platformContext == null) {
+            StatusReporter.error("Failed to detect platform. Cannot initialize Reclazz.");
+            return null;
+        }
+
+        boolean isHybris = platformContext.getPlatformId() == PlatformContext.Platform.HYBRIS;
+
+        // Install before native lazy definition loads. Already loaded classes stay unobserved.
+        instrumentation.addTransformer(new com.onurkat.reclazz.transform.SapProcessDefinitionTransformer(), false);
+        if (isHybris) {
+            instrumentation.addTransformer(new com.onurkat.reclazz.transform.SingletonRegistryRevisionTransformer(), false);
+            instrumentation.addTransformer(new com.onurkat.reclazz.spring.xml.SapListDirectiveTransformer(), false);
+        }
+
+        // Register SpringContextInterceptTransformer for ALL platforms,
+        // it instruments AbstractApplicationContext.refresh() to register
+        // the context in ApplicationContextHolder. On Hybris this is
+        // strictly additive alongside the Registry-based lookup, and
+        // covers the case where Registry.getMasterTenant() returns a
+        // tenant whose context field isn't populated yet (observed on
+        // Commerce Cloud 2205+ where tenant wiring happens late in
+        // tenant init, AFTER Spring refresh has completed).
+        try {
+            if (bootstrapInstalled) {
+                instrumentation.addTransformer(new com.onurkat.reclazz.transform.BootLoggingBaselineTransformer(), false);
+            }
+            var devTools = new com.onurkat.reclazz.platform.BootDevToolsNotice();
+            com.onurkat.reclazz.platform.ApplicationContextHolder.setRefreshObserver(context -> {
+                com.onurkat.reclazz.spring.SpringConfigurationOwners.refreshed(context);
+                if (!isHybris) devTools.refreshed(context);
+            });
+            SpringContextInterceptTransformer contextTransformer = new SpringContextInterceptTransformer();
+            instrumentation.addTransformer(contextTransformer, false);
+            if (config.isVerbose()) StatusReporter.info("Spring context intercept transformer registered");
+            // The rewritten constructor calls the registry, so without the
+            // bootstrap classes this would break the engine it is meant to
+            // reload.
+            if (bootstrapInstalled) {
+                instrumentation.addTransformer(
+                        new TemplateInterceptTransformer(), false);
+            }
+        } catch (Exception e) {
+            StatusReporter.warn("Failed to register Spring context transformer: " + Failures.describe(e));
+        }
+
+        // Initialize platform context
+        platformContext.initialize();
+        PremiumModules modules = suppliedModules != null ? suppliedModules : new PremiumModules(new AlwaysAdmit());
+        premiumModules = modules;
+
+        // Attach mode: web contexts refreshed BEFORE the agent loaded are
+        // invisible to the intercept transformer, discover them from the
+        // running Tomcat so web-layer reloads (MVC re-scan, web beans,
+        // caches) actually reach them.
+        try {
+            int found = TomcatContextScanner.scanAndRegister();
+            if (found > 0) {
+                StatusReporter.info("Discovered "
+                        + Plural.of(found, "live Spring web context")
+                        + " from running Tomcat");
+            }
+        } catch (Throwable t) {
+            StatusReporter.warn("Live web-context discovery failed: " + Failures.describe(t));
+        }
+        return new StartedPlatform(isHybris, modules);
+    }
+
+    private static void configureTransformers(AgentConfig config, boolean enableStructural,
+                                              boolean bootstrapInstalled, PremiumModules modules) {
+        // What the JPA rebuild needs to know, handed over rather than read
+        // back off this class.
+        final JvmCapabilityProbe.ProbeResult probeForJpa = probeResult;
+        com.onurkat.reclazz.reload.JpaMappingRefresh.configure(
+                config::isJpaRefresh,
+                () -> probeForJpa != null && probeForJpa.hasEnhancedRedefinition());
+
+        if (!enableStructural) {
+            transformContext = new TransformContext();
+            transformContext.populateFromPlatformContext(platformContext);
+            transformContext.bindRuntime(config,platformContext);
+            com.onurkat.reclazz.transform.KeepBaseline.setWatchedPredicate(transformContext::isWatched);
+            instrumentation.addTransformer(new java.lang.instrument.ClassFileTransformer() {
+                @Override public byte[] transform(ClassLoader loader, String name, Class<?> redefining,
+                        java.security.ProtectionDomain domain, byte[] bytes) {
+                    if (name != null && loader != null && redefining == null && transformContext.isWatched(name)) {
+                        try { com.onurkat.reclazz.transform.KeepBaseline.capture(loader, name, bytes);
+                            com.onurkat.reclazz.transform.AdmittedBytes.defined(loader,name,bytes);
+                            com.onurkat.reclazz.transform.StaticFieldPreparation.recordInterfaceDefinition(loader, name, bytes); }
+                        catch (RuntimeException unavailable) { /* Missing evidence selects recreation. */ }
+                    }
+                    return null;
+                }
+            }, false);
+        }
+
+        // Set up transform context and structural reloader if enabled
+        if (enableStructural) {
+            transformContext = new TransformContext();
+            transformContext.populateFromPlatformContext(platformContext);
+            transformContext.bindRuntime(config,platformContext);
+            com.onurkat.reclazz.transform.KeepBaseline.setWatchedPredicate(transformContext::isWatched);
+            if (config.isVerbose()) StatusReporter.info("Structural reload: watching " + transformContext.getWatchedClassCount() + " class directories");
+
+            ReclazzTransformer transformer = new ReclazzTransformer(transformContext, config);
+            instrumentation.addTransformer(transformer, true);
+            if (config.isVerbose()) StatusReporter.info("Reclazz ClassFileTransformer registered (retransform-capable)");
+
+            // Jackson must take its specialised metadata route before the general
+            // reflection transformer rewrites these same Class calls.
+            instrumentation.addTransformer(new JacksonAccessorTransformer(), true);
+            instrumentation.addTransformer(new com.onurkat.reclazz.transform.GsonAccessorTransformer(), true);
+            instrumentation.addTransformer(new com.onurkat.reclazz.transform.CacheOwnerTransformer(), true);
+            instrumentation.addTransformer(new com.onurkat.reclazz.transform.OrikaPropertyTransformer(), true);
+            instrumentation.addTransformer(new com.onurkat.reclazz.transform.OrikaMappingPolicyTransformer(), true);
+            instrumentation.addTransformer(new com.onurkat.reclazz.transform.OrikaMapperCacheTransformer(), true);
+            instrumentation.addTransformer(new com.onurkat.reclazz.transform.OrikaGeneratedMapperTransformer(transformContext), true);
+            instrumentation.addTransformer(new com.onurkat.reclazz.transform.ExceptionHandlerTransformer(), true);
+            instrumentation.addTransformer(new com.onurkat.reclazz.transform.MvcBindingTransformer(), true);
+            if (bootstrapInstalled) instrumentation.addTransformer(new com.onurkat.reclazz.transform.MvcSingletonTransformer(), false);
+            instrumentation.addTransformer(new com.onurkat.reclazz.transform.RabbitConsumerTransformer(), true);
+            ReflectionInterceptTransformer reflectionTransformer = new ReflectionInterceptTransformer();
+            instrumentation.addTransformer(reflectionTransformer, true);
+            if (config.isVerbose()) StatusReporter.info("Reflection intercept transformer registered");
+
+            // This transformer only rewrites classes loaded after it was
+            // registered, and nothing retransforms the ones already in
+            // memory. Under -javaagent that is nearly everything, so it
+            // works. Attached to a running server it is the opposite: the
+            // framework loaded long ago, so its reflection call sites are
+            // untouched and a structurally added member stays invisible to
+            // any scan that looks for it. Say so rather than let it look
+            // like the reload simply had no effect.
+            if (attached) {
+                StatusReporter.warn("Attached to a running JVM: framework code was loaded "
+                        + "before Reclazz, so members added by a structural reload will not "
+                        + "be picked up by framework scans. Start with -javaagent for that.");
+            }
+
+            // Root-level reflection filtering: hides __reclazz$ members
+            // inside the JDK itself, which covers the meta-reflection
+            // routes the call-site bridge cannot reach. Probes once; on a
+            // JVM that refuses, it says so and the bridge remains the only
+            // cover. Per-class registration happens on each reload (the
+            // reloader has the Class there); the sweep below catches
+            // watched classes that are already loaded AND were transformed,
+            // which only exists when initialize runs after classes went
+            // through the transformer.
+            // Attaching to a running JVM means the watched classes are
+            // already loaded, and the transformer will never be shown
+            // them. Recorded here so a call site generated later knows
+            // they are in the JVM without the transform's members.
+            for (Class<?> alreadyLoaded : instrumentation.getAllLoadedClasses()) {
+                String internal = alreadyLoaded.getName().replace('.', '/');
+                if (transformContext.isWatched(internal) && !transformContext.isTransformed(alreadyLoaded)) {
+                    transformContext.markRaw(alreadyLoaded.getClassLoader(),internal);
+                }
+            }
+
+            ReflectionRootFilter.install(instrumentation);
+            com.onurkat.reclazz.transform.ReflectionMethodTransformer.install(instrumentation,
+                    com.onurkat.reclazz.reload.ConstructorInitializerFactory::create);
+            for (Class<?> loaded : instrumentation.getAllLoadedClasses()) {
+                String internal = loaded.getName().replace('.', '/');
+                if (transformContext.isWatched(internal)
+                        && transformContext.getMetadata(internal) != null) {
+                    ReflectionRootFilter
+                            .registerInjectedMembersOn(loaded);
+                }
+            }
+
+            structuralReloader = new StructuralReloader(instrumentation, transformContext, config, platformContext, modules);
+            structuralReloader.setTransformer(transformer);
+            StatusReporter.success("Structural reload engine active on " +
+                    (probeResult != null ? probeResult.getVmDescription() : "standard JVM"));
+            if (!MethodForge.isAvailable() && config.isVerbose()) {
+                StatusReporter.info("Reflection patching disabled (unavailable " +
+                        "java.lang.reflect.Method internals). Hot-reload still works; " +
+                        "only reflective scans of newly-added methods/fields are degraded.");
+            }
+        }
+    }
+
+    private static void installRecordCodecs(boolean bootstrapInstalled) {
+        if (bootstrapInstalled && instrumentation.isRetransformClassesSupported()) {
+            com.onurkat.reclazz.bootstrap.RecordCodecs.reporter(ReclazzAgent::lateCodecFailure);
+            var codecs = new com.onurkat.reclazz.transform.RecordCodecTransformer();
+            instrumentation.addTransformer(codecs, true);
+            try {
+                java.util.List<Class<?>> loadedCodecs = new java.util.ArrayList<>();
+                for (Class<?> type : instrumentation.getAllLoadedClasses()) {
+                    String name = type.getName();
+                    if ((name.startsWith("com.fasterxml.jackson.databind.") || name.startsWith("tools.jackson.databind."))
+                            && java.util.Set.of("ObjectMapper", "ObjectReader", "ObjectWriter", "MappingIterator")
+                            .contains(name.substring(name.lastIndexOf('.') + 1))) {
+                        if (!instrumentation.isModifiableClass(type)) throw new IllegalStateException("unmodifiable Jackson codec " + name);
+                        loadedCodecs.add(type);
+                    }
+                }
+                if (!loadedCodecs.isEmpty()) instrumentation.retransformClasses(loadedCodecs.toArray(Class<?>[]::new));
+                recordCodecHooksInstalled = true;
+            } catch (Exception | LinkageError failure) {
+                recordCodecHooksInstalled = false;
+                StatusReporter.warn("Record snapshot hooks unavailable: " + Failures.describe(failure));
+            }
+        }
+    }
+
+    private record Reloaders(AtomicReference<IncrementalCompiler> compiler, ClassReloader classes,
+                             SpringReloadOrchestrator spring) {}
+
+    private static Reloaders buildReloaders(AgentConfig config, StartedPlatform platform, boolean registerAutomation) {
+        PremiumModules modules = platform.modules();
+        // After the transform context exists, because half the answer to
+        // "why didn't my class reload?" is what that context knows about
+        // the class in question.
+        diagnostics = new ReloadDiagnostics(instrumentation, platformContext, transformContext,
+                java.time.Instant.now());
+        verification = new ReloadVerification(() -> {
+            Map<String, Integer> counts = new java.util.HashMap<>();
+            for (Class<?> loaded : instrumentation.getAllLoadedClasses()) {
+                counts.merge(loaded.getName(), 1, Integer::sum);
+            }
+            return counts;
+        });
+        if (statusServer != null) {
+            statusServer.setVerification(verification);
+            statusServer.setDiagnoser(diagnostics::explain);
+        }
+
+        var compilerHolder = new AtomicReference<IncrementalCompiler>();
+        if (config.isAutoCompile()) {
+            prepareCompiler(platformContext); compilerHolder.set(createCompiler(platformContext, config));
+            StatusReporter.info("AutoCompile enabled: watching source files, compiling internally");
+        } else StatusReporter.info("Default mode: watching compiled class files");
+
+        // Set up class reloader
+        ClassReloader reloader = new ClassReloader(instrumentation, config);
+
+        // Set up Spring reload orchestrator (works for all platforms)
+        SpringReloadOrchestrator springOrchestrator = new SpringReloadOrchestrator(platformContext);
+        activeSpringOrchestrator=springOrchestrator;
+        springOrchestrator.setPreservedSingletons(modules::preservedSingletons);
+        springOrchestrator.setLoadedClasses(()->java.util.Arrays.stream(instrumentation.getAllLoadedClasses())
+                .filter(type->transformContext.isWatched(type.getName().replace('.','/'))).toArray(Class<?>[]::new));
+        springOrchestrator.setRefreshOwnersOnHelper(config.getRefreshOwnersOnHelper());
+
+        // Set up XML reloader, parses *-spring.xml changes into a
+        // throwaway factory, diffs against the live bean factory, and
+        // applies safe changes (property mutations + new-bean adds) in
+        // place without destroy+recreate. Unsafe changes become a single
+        // "restart required" warning, live context stays untouched.
+        springXmlReloader = new SpringXmlReloader(platformContext, paths -> {
+            java.util.Set<java.nio.file.Path> admitted = new java.util.LinkedHashSet<>();
+            for (var path : paths) {
+                String module = platformContext.resolveModuleName(path);
+                if (platformContext.shouldWatch(module) && !config.isExcluded(path.getFileName().toString())
+                        && (!platform.hybris() || platformContext.getResourceDirs().containsKey(module))) admitted.add(path);
+                else com.onurkat.reclazz.platform.SapProcessDefinitions.forget(path);
+            }
+            for (var path : admitted) {
+                String module = platformContext.resolveModuleName(path);
+                modules.handle(new PlatformChangeHandler.Change(Capability.PROCESS_RELOAD, path,
+                        "CREATED", module, "sap-process-registration"));
+            }
+        }, modules);
+
+        // The registry owns optional automation; discovery and the reload engine do not.
+        codegenSourceGate = new CodegenSourceGate();
+        if (registerAutomation) registerPremiumAutomation(modules, config, platformContext);
+        return new Reloaders(compilerHolder, reloader, springOrchestrator);
+    }
+
+    private static FileWatcher configureWatcher(AgentConfig config, PremiumModules modules, Reloaders reloaders) throws IOException {
+        var compilerHolder = reloaders.compiler();
+        var reloader = reloaders.classes();
+        var springOrchestrator = reloaders.spring();
+        // Set up file watcher
+        FileWatcher watcher = new FileWatcher(platformContext, config, attached);
+        if (compilerHolder.get() != null)
+            compilerHolder.get().setClassOutputHistory(watcher::hasClassDefinition, watcher::notePublishedClass);
+        watcher.onPlatformChange(modules);
+        watcher.onPropertyFileFound(ReclazzAgent::baselinePropertyFile);
+        watcher.onPropertySnapshots(propertySnapshots);
+
+        // Here rather than beside the diagnoser above, because the numbers
+        // that separate "nothing reloads" from "nothing I changed was being
+        // watched" belong to the watcher, and it does not exist until now.
+        if (statusServer != null) {
+            statusServer.setScanner(watcher::requestScan);
+            statusServer.setScanCompleter(watcher::scanNowAndCount);
+            statusServer.setHealthReporter(() -> withStall(SessionReport.lines(
+                    watcher.watchedDirectoryCount(),
+                    watcher.unwatchableCount(),
+                    RestartLedger.size(),
+                    watcher.watchedFileCount(),
+                    watcher.polls(),watcher.health())));
+        }
+
+        // Single-threaded, and that is a correctness requirement rather
+        // than a resource decision. A reload does not only redefine a
+        // class: it clears and refills framework state that is shared
+        // across the whole application, injection metadata, mapping
+        // registries, the validator's constraint caches, the security
+        // metadata. None of that is written to be entered twice at once.
+        // Serialising batches here is what lets every one of those
+        // reloaders be written as though it were the only thing running,
+        // which is how they are all written. A pool here would make them
+        // racy without a line of them changing.
+        // What a class-file batch is bracketed with: the JVM redefinitions
+        // applied in one call at the end, then the Spring cascade and
+        // healing run once over the result.
+        ReloadQueue.Bracket batchBracket = new ReloadQueue.Bracket() {
+            @Override
+            public void begin() {
+                beginReloadBatch(springOrchestrator);
+            }
+
+            @Override
+            public void end() {
+                endReloadBatch(springOrchestrator);
+            }
+        };
+        reloadQueue = ReloadQueue.start(
+                event -> handleChange(event, compilerHolder.get(), reloader,
+                        springOrchestrator, modules, watcher::dispatchPlatformChange, config),
+                batchBracket, config.isRequestBoundary() ? RequestReloadBoundary::run : Runnable::run,
+                new ReloadQueue.SavePreparer() {
+                    public ReloadQueue.SavePlan prepare(java.util.List<ChangeEvent> captured) {
+                        return prepareSwitchMaps(captured, watcher);
+                    }
+                    public void applied() { publishRepositorySave(); }
+                    public void complete() { try { SwitchMapRefresh.end(); } finally { closeRecordSave(); finishInterfaceSave(); } }
+                });
+
+        reloadQueue.setVerification(verification);
+        watcher.onGeneratedOutputHold(reloadQueue::generatedOutputHeld);
+        generatedClassScan=watcher::scanNow;
+        final ReloadQueue sourceQueue = reloadQueue;
+        Runnable compileSources = () -> {
+            var compiler = compilerHolder.get();
+            if (config.liveOptions().autoCompile() && compiler != null)
+                handleJavaBatch(compiler, reloader, springOrchestrator, modules);
+        };
+        resumeJavaSources = () -> sourceQueue.submitAutomatic("java-source-batch", "Compiling saved Java sources", compileSources);
+        heldSourceRetry = () -> retryHeldSourcesAfterCodegen(sourceQueue, compileSources);
+        var compilerLifecycle = new CompilerLifecycle(reloadQueue, watcher, compilerHolder,config,platformContext,
+                transformContext,instrumentation::getAllLoadedClasses,p -> {
+                    IncrementalCompiler next = createCompiler(p, config);
+                    next.setClassOutputHistory(watcher::hasClassDefinition, watcher::notePublishedClass);
+                    return next;
+                },ReclazzAgent::prepareCompiler,
+                () -> { var retry=heldSourceRetry; if(retry!=null)retry.run(); }, scopeFence);
+        if (statusServer != null) statusServer.setLiveConfig(new LiveConfigController(config,platformContext,compilerLifecycle::transitionRuntime));
+        final ReloadQueue repairQueue=reloadQueue;
+        final StatusServer repairTimer=statusServer;
+        springOrchestrator.setOperationScheduler(repairTimer==null?null:repairTimer::scheduleOperationRepair,
+                work->repairQueue.submitAutomatic("operation-metadata-repair","Repairing operation metadata",work));
+        if (statusServer != null) {
+            statusServer.setOwnedBuildListener((owner, state) -> reloadQueue.build(owner, state, watcher::scanNow));
+            statusServer.setDoctorContext(watcher, reloadQueue::buildHoldKind);
+            // PENDING asks for this read-only record too; link it before jar replacement.
+            reloadQueue.control("status", watcher::scanNow).fields();
+            statusServer.setReloadControl(action -> reloadQueue.control(action, watcher::scanNow).fields());
+            // One web application instead of the server: only on request, for one named context.
+            com.onurkat.reclazz.util.RetiredLoaders.isRetired(null);
+            com.onurkat.reclazz.platform.WebappContexts.listJson();
+            com.onurkat.reclazz.platform.WebappContexts.reload("not a path").json();
+            statusServer.setWebapps(com.onurkat.reclazz.platform.WebappContexts::listJson,
+                    path -> com.onurkat.reclazz.platform.WebappContexts.reload(path).json());
+        }
+        com.onurkat.reclazz.platform.WebappContexts.afterReload(
+                com.onurkat.reclazz.platform.ApplicationContextHolder::dropClosed);
+        com.onurkat.reclazz.platform.WebappContexts.afterReload(
+                com.onurkat.reclazz.spring.SpringBeanReloader::dropRetiredFields);
+        RestartLedger.setScopeResolver(subject ->
+                com.onurkat.reclazz.platform.WebappContexts.scopeOf(subject, instrumentation));
+
+        registerFileChanges(watcher, config, modules, reloaders, sourceQueue, compileSources);
+        return watcher;
+    }
+
+    private static void registerFileChanges(FileWatcher watcher, AgentConfig config, PremiumModules modules,
+                                            Reloaders reloaders, ReloadQueue sourceQueue, Runnable compileSources) {
+        var compilerHolder = reloaders.compiler();
+        var reloader = reloaders.classes();
+        var springOrchestrator = reloaders.spring();
+        // Register Java saves on the reload queue, after this pass's codegen inputs.
+        // An older drain cannot see these callers before the XML handler admits the run.
+        watcher.onFileChanges(events -> {
+            int classFiles = 0;
+            List<ChangeEvent> ordered = codegenFirst(events);
+            boolean compiling = config.isAutoCompile() && compilerHolder.get() != null;
+            List<ChangeEvent> javaSaves = compiling ? ordered.stream()
+                    .filter(e -> e.getPath().getFileName().toString().endsWith(".java")).toList() : List.of();
+            boolean javaSavesQueued = false;
+            for (ChangeEvent event : ordered) {
+                String fn = event.getPath().getFileName().toString();
+                if (fn.endsWith(".java") && event.getType() != ChangeEvent.Type.DELETED)
+                    com.onurkat.reclazz.util.RecentJavaSaves.record(event.getPath());
+                if (fn.endsWith(".java") && compiling) {
+                    if (!javaSavesQueued) {
+                        queueJavaSaves(javaSaves, sourceQueue::submitAutomatic,
+                                save -> platformContext.shouldWatch(save.getModuleName()), compileSources);
+                        javaSavesQueued = true;
+                    }
+                    continue;
+                }
+                if (fn.endsWith(".class") && event.getType() != ChangeEvent.Type.DELETED) {
+                    reloadQueue.enqueueClassFile(event);
+                    classFiles++;
+                    continue;
+                }
+                reloadQueue.submitAutomatic(event.getPath().toString(),
+                        "Handling " + event.getPath().getFileName(),
+                        () -> handleChange(event, compilerHolder.get(), reloader,
+                                springOrchestrator, modules, watcher::dispatchPlatformChange, config));
+            }
+            if (classFiles > 0) {
+                reloadQueue.submitClassBatch(classFiles);
+            }
+        });
+
+        // Rebuilding a constant's dependents is the same work as saving
+        // them, so it goes through the same queue and the same drain
+        // rather than a second compile path that would drift from it.
+        // Only when Reclazz is the compiler: otherwise the project's build
+        // owns the output directory, and writing into it behind that
+        // build's back is not ours to do.
+        {
+            constantRebuild = byModule -> {
+                if (!config.liveOptions().autoCompile() || compilerHolder.get() == null) return;
+                synchronized (pendingJavaChanges) {
+                    for (var moduleEntry : byModule.entrySet()) {
+                        for (Path file : moduleEntry.getValue()) {
+                            javaChangeGeneration++;
+                            if (pendingJavaChanges.containsKey(file)) continue;
+                            speculativeJava.add(file);
+                            pendingJavaChanges.put(file, new ChangeEvent(
+                                    file, ChangeEvent.Type.MODIFIED,
+                                    moduleEntry.getKey(), null));
+                        }
+                    }
+                }
+                reloadQueue.submitAutomatic("constant-dependents", "Rebuilding constant dependents",
+                        () -> {
+                            var compiler=compilerHolder.get();
+                            if(config.liveOptions().autoCompile() && compiler!=null)
+                                handleJavaBatch(compiler, reloader, springOrchestrator, modules);
+                        });
+            };
+        }
+    }
+
+    private static void startWatching(FileWatcher watcher, AgentConfig config, boolean premain, boolean isHybris) {
+        // The watch loop occupies one worker; XML deadlines must fire even with no filesystem events.
+        var watchPool = Executors.newScheduledThreadPool(2, r -> {
+            Thread t = new Thread(r, "Reclazz-Watcher");
+            t.setDaemon(true);
+            return t;
+        });
+
+        watcherExecutor = watchPool;
+        springXmlReloader.setClassWaitTimer(watchPool);
+        running = true;
+        // submit() hands anything thrown to a Future nobody holds. The
+        // watcher dying that way is a session where saving a file does
+        // nothing, for as long as the server is up, with the IDE still
+        // showing a connected agent because the heartbeat is another
+        // thread.
+        watcherExecutor.submit(watcher::startWatching);
+
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            running = false;
+            watcher.stopWatching();
+            if(activeSpringOrchestrator!=null)activeSpringOrchestrator.closeOperationRepairs();
+            if (statusServer != null) {
+                statusServer.stop();
+            }
+            if (reloadQueue != null) {
+                generatedClassScan=null;
+                heldSourceRetry=null;
+                resumeJavaSources=null;
+                com.onurkat.reclazz.transform.KeepBaseline.setWatchedPredicate(null);
+                reloadQueue.shutdown();
+            }
+            if (watcherExecutor != null) {
+                watcherExecutor.shutdownNow();
+            }
+            StatusReporter.info("Reclazz agent stopped.");
+        }, "Reclazz-Shutdown"));
+
+        StatusReporter.detail("Press Ctrl+C or stop the server to deactivate.");
+        if (SapStartupWatchdog.enabled(premain, isHybris, config)) {
+            ReloadQueue queue = reloadQueue;
+            SapStartupWatchdog.start(config.getStartupDumpSec(), agentWorkDir(isHybris),
+                    () -> "watcher=" + watcher.health().state() + " reloadQueueSize=" + queue.queuedTaskCount());
         }
     }
 
