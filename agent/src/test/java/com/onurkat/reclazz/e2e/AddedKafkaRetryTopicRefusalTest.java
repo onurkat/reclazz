@@ -1,5 +1,7 @@
 package com.onurkat.reclazz.e2e;
 
+import com.onurkat.reclazz.e2e.harness.KafkaTestBroker;
+
 import com.onurkat.reclazz.e2e.harness.WatchedApp;
 import java.io.File;
 import java.net.URI;
@@ -28,7 +30,7 @@ class AddedKafkaRetryTopicRefusalTest {
     static EmbeddedKafkaBroker broker;
 
     @BeforeAll static void startBroker() {
-        broker = new EmbeddedKafkaBroker(1, false, 1);
+        broker = KafkaTestBroker.create(1);
         broker.afterPropertiesSet();
     }
 

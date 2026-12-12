@@ -4,6 +4,8 @@
  */
 package com.onurkat.reclazz.e2e;
 
+import com.onurkat.reclazz.e2e.harness.ModernKafkaTestBroker;
+
 import com.onurkat.reclazz.e2e.harness.WatchedApp;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
@@ -28,7 +30,7 @@ class ModernKafkaListenerReloadTest {
 
     static EmbeddedKafkaBroker broker;
     @BeforeAll static void startBroker() {
-        broker = new org.springframework.kafka.test.EmbeddedKafkaZKBroker(1, false, 1);
+        broker = ModernKafkaTestBroker.create(1);
         broker.afterPropertiesSet();
     }
     @AfterAll static void stopBroker() { if (broker != null) broker.destroy(); }

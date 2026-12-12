@@ -1,5 +1,7 @@
 package com.onurkat.reclazz.e2e;
 
+import com.onurkat.reclazz.e2e.harness.ModernKafkaTestBroker;
+
 import com.onurkat.reclazz.e2e.harness.WatchedApp;
 import java.io.File;
 import java.net.URI;
@@ -29,7 +31,7 @@ class ModernAddedKafkaAnnotationEnhancerReloadTest {
     static EmbeddedKafkaBroker broker;
 
     @BeforeAll static void startBroker() {
-        broker = new org.springframework.kafka.test.EmbeddedKafkaZKBroker(1, false, 1);
+        broker = ModernKafkaTestBroker.create(1);
         broker.afterPropertiesSet();
     }
 

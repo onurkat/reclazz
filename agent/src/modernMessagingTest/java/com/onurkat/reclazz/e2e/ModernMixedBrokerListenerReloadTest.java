@@ -4,6 +4,8 @@
  */
 package com.onurkat.reclazz.e2e;
 
+import com.onurkat.reclazz.e2e.harness.ModernKafkaTestBroker;
+
 import com.onurkat.reclazz.e2e.harness.RabbitBroker;
 import com.onurkat.reclazz.e2e.harness.WatchedApp;
 import org.apache.activemq.ActiveMQConnectionFactory;
@@ -41,7 +43,7 @@ class ModernMixedBrokerListenerReloadTest {
     static String jmsUrl;
 
     @BeforeAll static void startBrokers() throws Exception {
-        kafka = new org.springframework.kafka.test.EmbeddedKafkaZKBroker(1, false, 1);
+        kafka = ModernKafkaTestBroker.create(1);
         kafka.afterPropertiesSet();
         rabbit = RabbitBroker.start();
         jms = new BrokerService(); jms.setBrokerName("reclazz-mixed-" + UUID.randomUUID());

@@ -1,5 +1,7 @@
 /* Copyright 2026 Onur Kat; SPDX-License-Identifier: Apache-2.0 */
 package com.onurkat.reclazz.e2e;
+
+import com.onurkat.reclazz.e2e.harness.KafkaTestBroker;
 import java.io.File; import java.nio.file.Path; import java.util.*; import java.util.concurrent.TimeUnit;
 import org.springframework.kafka.test.EmbeddedKafkaBroker; import org.springframework.kafka.test.utils.KafkaTestUtils; import org.springframework.kafka.core.*;
 class KafkaConsumerCascadeReloadTest extends KafkaConsumerCascadeContract {
@@ -10,7 +12,7 @@ class KafkaConsumerCascadeReloadTest extends KafkaConsumerCascadeContract {
      }
  }
  static class Env implements Backend {
-final EmbeddedKafkaBroker broker=new EmbeddedKafkaBroker(1,false,1);
+final EmbeddedKafkaBroker broker=KafkaTestBroker.create(1);
         final DefaultKafkaProducerFactory<Integer,String> factory;final KafkaTemplate<Integer,String> producer;
         Env(){this(false);}
         Env(boolean transactions){

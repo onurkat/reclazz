@@ -1,6 +1,8 @@
 /* Copyright 2026 Onur Kat; SPDX-License-Identifier: Apache-2.0 */
 package com.onurkat.reclazz.spring;
 
+import com.onurkat.reclazz.e2e.harness.ModernKafkaTestBroker;
+
 import com.onurkat.reclazz.platform.PlatformContext;
 import com.onurkat.reclazz.bootstrap.NativeListenerSetup;
 import com.onurkat.reclazz.ui.RestartLedger;
@@ -125,7 +127,7 @@ class ModernKafkaDependencyRefreshTest {
         fail("native Kafka assignment missing");
     }
     @BeforeAll static void start() throws Exception {
-        broker = new org.springframework.kafka.test.EmbeddedKafkaZKBroker(1,false,1,"rf14-guard-target","rf14-guard-other");
+        broker = ModernKafkaTestBroker.create(1, "rf14-guard-target", "rf14-guard-other");
         broker.afterPropertiesSet();url=broker.getBrokersAsString();
         producerFactory=new DefaultKafkaProducerFactory<>(KafkaTestUtils.producerProps(broker));
         producer=new KafkaTemplate<>(producerFactory);

@@ -1,5 +1,7 @@
 /* Copyright 2026 Onur Kat; SPDX-License-Identifier: Apache-2.0 */
 package com.onurkat.reclazz.e2e;
+
+import com.onurkat.reclazz.e2e.harness.ModernKafkaTestBroker;
 import java.io.File; import java.nio.file.Path; import java.util.*; import java.util.concurrent.TimeUnit;
 import org.springframework.kafka.test.EmbeddedKafkaBroker; import org.springframework.kafka.test.utils.KafkaTestUtils; import org.springframework.kafka.core.*;
 class ModernKafkaConsumerCascadeReloadTest extends KafkaConsumerCascadeContract {
@@ -10,9 +12,7 @@ class ModernKafkaConsumerCascadeReloadTest extends KafkaConsumerCascadeContract 
      }
  }
  static class Env implements Backend {
-        // Topic creation waits for the controller as well as the freshly started broker.
-        final EmbeddedKafkaBroker broker = new org.springframework.kafka.test.EmbeddedKafkaZKBroker(1, false, 1)
-                .adminTimeout(60);
+        final EmbeddedKafkaBroker broker = ModernKafkaTestBroker.create(1);
         final DefaultKafkaProducerFactory<Integer,String> factory;final KafkaTemplate<Integer,String> producer;
         Env(){this(false);}
         Env(boolean transactions){

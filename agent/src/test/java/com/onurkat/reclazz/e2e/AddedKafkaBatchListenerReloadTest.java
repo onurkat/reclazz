@@ -4,6 +4,8 @@
  */
 package com.onurkat.reclazz.e2e;
 
+import com.onurkat.reclazz.e2e.harness.KafkaTestBroker;
+
 import com.onurkat.reclazz.e2e.harness.WatchedApp;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
@@ -24,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class AddedKafkaBatchListenerReloadTest {
     @TempDir Path tmp;
     static EmbeddedKafkaBroker broker;
-    @BeforeAll static void startBroker() { broker = new EmbeddedKafkaBroker(1, false, 1); broker.afterPropertiesSet(); }
+    @BeforeAll static void startBroker() { broker = KafkaTestBroker.create(1); broker.afterPropertiesSet(); }
     @AfterAll static void stopBroker() { broker.destroy(); }
 
     @Test void addedListenerOnABatchFactoryReceivesBatchesThroughEditsAndRemoval() throws Exception {
