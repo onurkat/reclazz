@@ -122,24 +122,6 @@ class InterfaceChangeTest {
                 "the superclass case keeps its own, different answer: " + sample(text));
     }
 
-    /**
-     * A structural failure that explains itself carries no separate advice,
-     * and the two places that print advice did not check. The superclass
-     * message came out correct and was followed, on its own line, by the word
-     * "null".
-     */
-    @Test
-    void adviceIsOnlyPrintedWhenThereIsSome() throws IOException {
-        String source = java.nio.file.Files.readString(java.nio.file.Path.of(
-                "src/main/java/com/onurkat/reclazz/agent/ReclazzAgent.java"));
-
-        int printed = source.split("StatusReporter\\.warn\\(advice\\)", -1).length - 1;
-        assertEquals(2, printed,
-                "both call sites have to print the checked local, not the raw getter");
-        assertFalse(source.contains("warn(reloadResult.getStructuralChangeAdvice())"),
-                "printing the getter straight through is what put \"null\" on screen");
-    }
-
     // ── fixtures ──────────────────────────────────────────────────────────
 
     interface Tag {

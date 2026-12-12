@@ -1777,7 +1777,6 @@ public class ReclazzAgent {
             return;
         }
 
-        String displayName = displayName(className);
         String source = classFile.toString();
 
         StatusReporter.info(classFileChangeMessage(classFile, moduleName));
@@ -1798,95 +1797,83 @@ public class ReclazzAgent {
             return;
         }
 
-        // Null until the JVM has answered. The catch below reads it to tell
-        // a reload that never happened from one that landed and then had
-        // its framework refresh die; both leave a trail, different ones.
-        ClassReloader.ReloadResult reloadResult = null;
-        // A single-file record recovery must wait for the native terminal
-        // result too; companion publication alone cannot clear its restart note.
         boolean recordRecovery = frameworkBatchDepth == 0 && recordRefusals.recovering(className);
         if (recordRecovery) beginReloadBatch(springOrchestrator);
         try {
-            String internalName = className.replace('.', '/');
+            var input = new SavedClass(className, bytecode, source, classFile, event.isFirstClassDefinition());
+            reloadOne(input, System.currentTimeMillis(), true, reloader, springOrchestrator, modules);
+        } finally {
+            if (recordRecovery) endReloadBatch(springOrchestrator);
+        }
+    }
 
+    private record SavedClass(String name, byte[] bytes, String source, Path classFile, boolean firstDefinition) {
+    }
+
+    // Framework work can still fail when the enclosing batch is completed.
+    private record ClassOutcome(boolean success, FrameworkReload framework) {
+    }
+
+    private static ClassOutcome reloadOne(SavedClass input, long started, boolean timed, ClassReloader reloader,
+                                          SpringReloadOrchestrator spring, PremiumModules modules) {
+        String name = input.name();
+        String internalName = name.replace('.', '/');
+        ClassReloader.ReloadResult result = null;
+        ReloadEffects.begin(name);
+        try {
             if (transformContext != null && !transformContext.isWatched(internalName)
-                    && transformContext.isInWatchedDir(classFile)) {
+                    && (input.classFile() == null || transformContext.isInWatchedDir(input.classFile()))) {
                 transformContext.addWatched(internalName);
-                StatusReporter.info("New class added to watched set: " + className);
+                if (input.classFile() != null) StatusReporter.info("New class added to watched set: " + name);
             }
 
-            long startTime = System.currentTimeMillis();
-            ReloadEffects.begin(className);
-
-            Class<?> owner = findLoadedClass(className);
-            if (!nativeCohortMember(className)) chaseChangedConstants(internalName, className, bytecode, event.isFirstClassDefinition());
-
-            // A class the JVM has never loaded is exactly the case where the
-            // stock-JDK wall does not stand: everything about it is real. If
-            // it carries a Spring stereotype it becomes a live bean here, and
-            // the ordinary reload machinery has nothing left to do for it.
+            Class<?> owner = findLoadedClass(name);
             boolean wasLoaded = owner != null;
+            if (!nativeCohortMember(name)) chaseChangedConstants(internalName, name, input.bytes(), input.firstDefinition());
             if (!wasLoaded) {
-                var registration = springOrchestrator.registerNewBeanClass(className, bytecode);
+                var registration = spring.registerNewBeanClass(name, input.bytes());
                 if (registration.isHandled()) {
-                    if (registration.isSuccess()) retryXmlForClass(className);
-                    recordOutcome(className, registration.isSuccess(), registration.description(), source);
-                    ReloadEffects.end();
-                    return;
+                    if (registration.isSuccess()) retryXmlForClass(name);
+                    recordOutcome(name, registration.isSuccess(), registration.description(), input.source());
+                    return new ClassOutcome(registration.isSuccess(), null);
                 }
-                JpaMappingRefresh.maybeMapNewEntity(
-                        className, bytecode, platformContext.getAllApplicationContexts());
-                owner = findLoadedClass(className);
+                JpaMappingRefresh.maybeMapNewEntity(name, input.bytes(), platformContext.getAllApplicationContexts());
+                owner = findLoadedClass(name);
             }
 
             var keepInput = new com.onurkat.reclazz.transform.KeepBaseline.Input(
-                    com.onurkat.reclazz.transform.KeepBaseline.get(owner), bytecode);
-            reloadResult = reloadWithCacheBoundary(className, internalName, bytecode, reloader, owner);
-
-            long elapsed = System.currentTimeMillis() - startTime;
-
-            recordOutcome(className, reloadResult.isSuccess(),
-                    reloadResult.isSuccess() ? kindOf(reloadResult) : reloadResult.getError(), source);
-
-            if (reloadResult.isSuccess()) {
-                if (nativeCohortMember(className)) chaseChangedConstants(internalName, className, bytecode, event.isFirstClassDefinition());
-                deferOrComplete(new FrameworkReload(className, owner, reloadResult, bytecode, wasLoaded,
-                        source, startTime, true, springOrchestrator, modules, keepInput));
-            } else {
-                ReloadEffects.end();
+                    com.onurkat.reclazz.transform.KeepBaseline.get(owner), input.bytes());
+            result = reloadWithCacheBoundary(name, internalName, input.bytes(), reloader, owner);
+            recordOutcome(name, result.isSuccess(), result.isSuccess() ? kindOf(result) : result.getError(), input.source());
+            if (!result.isSuccess()) {
                 SessionReport.failed();
-                StatusReporter.error("Hot-swap failed for " + displayName + ": " + reloadResult.getError());
-                ReloadEvents.failed(className, reloadResult.getError(), source);
-                // A structural failure does not always carry advice: the ones
-                // raised with their own explanation have nothing to add. Printing
-                // it unguarded put the literal word "null" under the message that
-                // had just explained the problem properly.
-                String advice = reloadResult.getStructuralChangeAdvice();
-                if (reloadResult.isStructuralChange() && advice != null && !advice.isBlank()) {
-                    StatusReporter.warn(advice);
-                }
+                StatusReporter.error("Hot-swap failed for " + displayName(name) + ": " + result.getError());
+                ReloadEvents.failed(name, result.getError(), input.source());
+                String advice = result.getStructuralChangeAdvice();
+                if (result.isStructuralChange() && advice != null && !advice.isBlank()) StatusReporter.warn(advice);
+                return new ClassOutcome(false, null);
             }
-        } catch (Throwable t) {
-            // Throwable, because a reloader asking an unknown framework a
-            // question answers with a NoClassDefFoundError as readily as with
-            // an exception, and this runs on the watcher's thread: letting one
-            // out is how a session stops reloading without saying anything.
-            String why = Failures.describe(t);
-            StatusReporter.error("Reload of " + displayName + " did not finish: " + why);
-            if (reloadResult == null) {
-                // Died before the JVM was asked. Without this, the counters
-                // and the recorder hear nothing and DIAGNOSE answers that no
-                // reload was attempted, which sends the developer to look at
-                // their build for a failure that is in this log.
+
+            if (nativeCohortMember(name)) chaseChangedConstants(internalName, name, input.bytes(), input.firstDefinition());
+            var work = new FrameworkReload(name, owner, result, input.bytes(), wasLoaded, input.source(),
+                    started, timed, spring, modules, keepInput);
+            deferOrComplete(work);
+            return new ClassOutcome(work.success, work);
+        } catch (Throwable failure) {
+            String why = Failures.describe(failure);
+            StatusReporter.error("Reload of " + displayName(name) + " did not finish: " + why);
+            if (result == null) {
                 SessionReport.failed();
-                recordOutcome(className, false, "did not finish: " + why, source);
-                ReloadEvents.failed(className, "did not finish: " + why, source);
-            } else if (reloadResult.isSuccess()) {
-                recordOutcome(className, true, kindOf(reloadResult)
-                        + "; the framework refresh after it did not finish: " + why, source);
+                recordOutcome(name, false, "did not finish: " + why, input.source());
+                ReloadEvents.failed(name, "did not finish: " + why, input.source());
+            } else if (result.isSuccess()) {
+                recordOutcome(name, true, kindOf(result) + "; the framework refresh after it did not finish: " + why,
+                        input.source());
             }
+            return new ClassOutcome(false, null);
         } finally {
-            if (recordRecovery) endReloadBatch(springOrchestrator);
+            // Deferred work suspended its record for the outer batch. All other exits close it here.
+            ReloadEffects.end();
         }
     }
 
@@ -2403,82 +2390,14 @@ public class ReclazzAgent {
         // redefinitions likewise go in one call at the end.
         beginReloadBatch(springOrchestrator);
         try {
-        for (var entry : compiledClasses.entrySet()) {
-            String className = entry.getKey();
-            byte[] bytecode = entry.getValue();
-            String internalName = className.replace('.', '/');
-
-            if (transformContext != null && !transformContext.isWatched(internalName)) {
-                transformContext.addWatched(internalName);
+            for (var entry : compiledClasses.entrySet()) {
+                String name = entry.getKey();
+                var input = new SavedClass(name, entry.getValue(), sources.get(name), null, firstDefinitions.contains(name));
+                ClassOutcome outcome = reloadOne(input, startTime, compiledClasses.size() == 1, reloader, springOrchestrator, modules);
+                if (outcome.success()) successCount++;
+                else failCount++;
+                if (outcome.framework() != null) frameworkResults.add(outcome.framework());
             }
-
-            // Per-class isolation: one class failing (possibly with an Error,
-            // e.g. VerifyError from companion generation on a nested class)
-            // must not abort the rest of the batch.
-            Class<?> owner;
-            boolean wasLoaded;
-            try {
-                owner = findLoadedClass(className);
-                wasLoaded = owner != null;
-                if (!nativeCohortMember(className)) chaseChangedConstants(internalName, className, bytecode, firstDefinitions.contains(className));
-                if (!wasLoaded) {
-                    var registration = springOrchestrator.registerNewBeanClass(className, bytecode);
-                    if (registration.isHandled()) {
-                        if (registration.isSuccess()) retryXmlForClass(className);
-                        recordOutcome(className, registration.isSuccess(), registration.description(), sources.get(className));
-                        if (registration.isSuccess()) successCount++;
-                        else failCount++;
-                        continue;
-                    }
-                    JpaMappingRefresh.maybeMapNewEntity(className, bytecode, platformContext.getAllApplicationContexts());
-                    owner = findLoadedClass(className);
-                }
-            } catch (IllegalStateException unavailable) {
-                String reason = Failures.describe(unavailable);
-                StatusReporter.error(reason);
-                recordOutcome(className, false, reason, sources.get(className));
-                ReloadEvents.failed(className, reason, sources.get(className));
-                failCount++;
-                continue;
-            }
-
-            var keepInput = new com.onurkat.reclazz.transform.KeepBaseline.Input(
-                    com.onurkat.reclazz.transform.KeepBaseline.get(owner), bytecode);
-            ClassReloader.ReloadResult reloadResult;
-            ReloadEffects.begin(className);
-            try {
-                reloadResult = reloadWithCacheBoundary(className, internalName, bytecode, reloader, owner);
-            } catch (Throwable t) {
-                reloadResult = ClassReloader.ReloadResult.failure(
-                        "Unexpected " + t.getClass().getSimpleName() + ": " + t.getMessage(), false);
-            }
-
-            recordOutcome(className, reloadResult.isSuccess(),
-                    reloadResult.isSuccess() ? kindOf(reloadResult) : reloadResult.getError(),
-                    sources.get(className));
-
-            if (reloadResult.isSuccess()) {
-                if (nativeCohortMember(className)) chaseChangedConstants(internalName, className, bytecode, firstDefinitions.contains(className));
-                successCount++;
-                FrameworkReload work = new FrameworkReload(className, owner, reloadResult, bytecode, wasLoaded,
-                        sources.get(className), startTime, compiledClasses.size() == 1, springOrchestrator, modules, keepInput);
-                frameworkResults.add(work);
-                deferOrComplete(work);
-            } else {
-                ReloadEffects.end();
-                failCount++;
-                StatusReporter.error("Hot-swap failed for " + className + ": " + reloadResult.getError());
-                ReloadEvents.failed(className, reloadResult.getError(), sources.get(className));
-                // A structural failure does not always carry advice: the ones
-                // raised with their own explanation have nothing to add. Printing
-                // it unguarded put the literal word "null" under the message that
-                // had just explained the problem properly.
-                String advice = reloadResult.getStructuralChangeAdvice();
-                if (reloadResult.isStructuralChange() && advice != null && !advice.isBlank()) {
-                    StatusReporter.warn(advice);
-                }
-            }
-        }
         } finally {
             endReloadBatch(springOrchestrator);
         }
