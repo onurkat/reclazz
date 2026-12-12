@@ -223,7 +223,7 @@ def check_site(output, revision='main'):
         if path.name == '404.html':
             check(doc.canonical[0] not in locations, '404 must not appear in sitemap')
             check(not any(record['url'].startswith('/404') for record in index), '404 must not appear in search')
-        elif doc.canonical[0] in ('https://reclazz.com/license/', 'https://reclazz.com/privacy/'):
+        elif doc.canonical[0] in ('https://reclazz.com/license/', 'https://reclazz.com/privacy/', 'https://reclazz.com/tr/guven/'):
             check(doc.canonical[0] not in locations, 'Legal page present in sitemap: ' + doc.canonical[0])
             check('name="robots" content="noindex, follow"' in path.read_text(), 'Missing legal noindex: ' + str(path))
         else: check(doc.canonical[0] in locations, 'Missing sitemap page: ' + doc.canonical[0])

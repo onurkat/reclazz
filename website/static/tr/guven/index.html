@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Reclazz Java ajanının geliştirme ortamında hangi dosyaları okuduğunu, nereye yazdığını ve hangi bilgileri yerel istemcilerle paylaştığını öğrenin.">
+    <meta name="robots" content="noindex, follow">
+    <title>Gizlilik ve güven | Reclazz</title>
+    <link rel="canonical" href="https://reclazz.com/tr/guven/">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    {{SITE_HEAD}}
+</head>
+<body class="marketing privacy-page">
+{{SITE_HEADER}}
+
+<main class="license-page" id="main" tabindex="-1">
+    <div class="container">
+        <a href="/tr/" class="back-link">&larr; Reclazz ana sayfasına dön</a>
+        <h1><span class="text-gradient">Gizlilik ve güven</span></h1>
+        <p class="subtitle">Java ajanı, derlediğiniz sınıfları çalışan JVM’e yükler. Kendi makinenizde çalışır, dışarıya ağ bağlantısı kurmaz ve telemetri göndermez. Ajanı yalnızca geliştirme ve test sunucularında kullanın.</p>
+        <h2>Hangi dosyalar çalışan uygulamayı değiştirebilir?</h2>
+        <p>Ajan derlenmiş <code>.class</code> dosyalarını izler. <code>autoCompile</code> seçeneğini açarsanız Java kaynaklarını da okur ve derlediği sınıfları diske yazar. SAP Commerce ortamında derleme çıktısını bulmak için eklenti dizinlerini, <code>localextensions.xml</code> dosyasını ve platform özelliklerini okur.</p>
+        <p>İzlenen dizine yazabilen biri, çalışan JVM içinde kod çalıştırabilir. Bu dizinlerin yazma izinlerini uygulamanın sınıf yolu için kullandığınız kadar sıkı tutun. Yalnızca güvendiğiniz derleme çıktılarını izleyin. Uygulama kodu, yeniden yükleme motorunun özel metotlara erişmek için kullandığı yetkiyi alamaz.</p>
+        <p>SAP Commerce için iki isteğe bağlı ayar daha vardır. Kod üretimini açarsanız platformun <code>ant build</code> komutu çalışır. Otomatik ImpEx içe aktarımını açarsanız izlenen dizine kaydettiğiniz ImpEx dosyaları geliştirme veritabanına uygulanır.</p>
+        <h2>Yükleme sonuçlarını kim görebilir, kim komut verebilir?</h2>
+        <p>Ajan yalnızca makinenin yerel ağ arabiriminde (loopback) dinler. IDE ve MCP sunucusu, sınıf adlarını, derleme yollarını ve yükleme sonuçlarını almadan önce özel port dosyasındaki kimlik bilgisiyle doğrulanır. Ajan her açılışta yeni bir kimlik bilgisi üretir. Doğrulanmış istemci tarama veya derleme başlatabilir, yeniden yüklemeyi duraklatıp sürdürebilir ve bir mağaza uygulamasını yeniden yükleyebilir. Komutların ayrıntıları <a href="/docs/reference/protocol/">yerel durum protokolünde</a> yer alır.</p>
+        <p>Aynı işletim sistemi hesabıyla çalışan süreçler port dosyasını okuyabilir. Dosyayı ortak günlüklere, destek paketlerine veya sürüm kontrolüne eklemeyin. MCP üzerinden bir yapay zekâ aracı bağlarsanız aracın aldığı verileri nasıl kullandığını kendi gizlilik politikasından kontrol edin.</p>
+        <h2>Dosyalar nereye yazılır?</h2>
+        <ul>
+            <li><strong>Port ve kimlik bilgisi.</strong> IDE üzerinden başlatıldığında proje içindeki <code>.idea/reclazz/agent.port</code> kullanılır. Ajanı doğrudan <code>-javaagent</code> ile başlattığınızda varsayılan yol çalışma dizininin, SAP Commerce kullanıyorsanız platform ana dizininin altındaki <code>.reclazz/agent.port</code> dosyasıdır. Ajan kendi çalışma dizinine içeriği <code>*</code> olan bir <code>.gitignore</code> dosyası ekler.</li>
+            <li><strong>Ajan dosyaları.</strong> IDE, eklentiyle gelen ajanı <code>~/.reclazz/agent/reclazz-agent.jar</code> konumuna kopyalar. Ajan başlarken önyükleme JAR dosyasını rastgele adlandırılmış, yalnızca sahibinin erişebildiği yeni bir geçici dizine çıkarır. Çalışan sınıflar bellekte yeniden tanımlanır.</li>
+            <li><strong>SAP Commerce.</strong> Eklenti dizini bilgileri <code>~/.reclazz/extension-index</code> altında önbelleğe alınır. Başlangıç uzarsa tanılama dökümleri <code>.reclazz/startup-dumps</code> altına yazılabilir. İsteğe bağlı yapılandırma dizini varsa IDE üzerinden kurulumda <code>95-local.properties</code> kullanılır.</li>
+            <li><strong>MCP bağlantısı.</strong> Bir istemciyi yapılandırdığınızda IDE, MCP başlatıcısını <code>~/.reclazz/mcp/&lt;version&gt;-&lt;hash&gt;</code> altına kopyalar.</li>
+        </ul>
+        <h2>Ajanı bağladığımda sınıflarımda ne değişir?</h2>
+        <ul>
+            <li>İzlenen bir metot çağrısı yığın izinde ek bir satır oluşturur. Her iki satırda da kaynak dosyası ve satır numarası korunur. Log4j2 biçiminde <code>%M</code> kullanıyorsanız günlükte metodun iç adı görünebilir.</li>
+            <li>Ajan, serileştirilebilir sınıfların özgün varsayılan <code>serialVersionUID</code> değerini korur. Yeniden yükleme sırasında eklenen alanların değerleri geçici bir depoda tutulur ve Java ile serileştirilirken kaydedilmez.</li>
+            <li>Bir alanı bir artıran metot, ölçümde ajan bağlıyken çağrı başına 1,7 ns, ajansız 0,3 ns sürdü. JVM’in sınıfı yeniden tanımlarken kullandığı metaspace, 60 yeniden yüklemede yükleme başına yaklaşık 8,5 KB arttı. <a href="/docs/reference/product-reference/#what-attaching-the-java-agent-changes-about-your-classes">Ölçüm koşulları ve sınırları</a> ürün belgelerinde açıklanır.</li>
+        </ul>
+        <h2>Nasıl doğrulayabilirim?</h2>
+        <p>Yerel bağlantının nasıl açıldığını ve istemcinin nasıl doğrulandığını <a href="https://github.com/onurkat/reclazz/blob/main/agent/src/main/java/com/onurkat/reclazz/agent/StatusServer.java">StatusServer.java</a> dosyasında görebilirsiniz. <a href="https://github.com/onurkat/reclazz/blob/main/agent/src/test/java/com/onurkat/reclazz/NoOutboundNetworkTest.java">NoOutboundNetworkTest</a>, kodda dışarıya bağlantı kuran ağ API’lerinin kullanımını denetler. Bir güvenlik açığını özel olarak bildirmek için <a href="https://github.com/onurkat/reclazz/blob/main/SECURITY.md">güvenlik politikasındaki</a> e-posta adresini kullanın.</p>
+        <p class="subtitle">Son güncelleme 12 Aralık 2026.</p>
+    </div>
+</main>
+
+{{SITE_FOOTER}}
+{{SITE_UTILITIES}}
+</body>
+</html>

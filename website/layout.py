@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 
 PUBLIC_PAGES = {'index.html': 'home', 'get-started/index.html': 'start', 'compare/index.html': 'compare',
-                'privacy/index.html': 'privacy', 'license/index.html': 'license', '404.html': '404',
+                'privacy/index.html': 'privacy', 'tr/guven/index.html': 'privacy-tr', 'license/index.html': 'license', '404.html': '404',
                 'tr/sap-commerce-kurulum/index.html': 'setup-tr',
                 'jrebel-alternative/index.html':'alternative', 'tr/jrebel-alternatifi/index.html':'alternative-tr',
                 'hybris-hot-reload/index.html':'hybris', 'tr/hybris-hot-reload/index.html':'hybris-tr'}
@@ -100,7 +100,7 @@ def render_public(text, page, year, version=None):
     for marker in ('SITE_HEAD','SITE_HEADER','SITE_FOOTER','SITE_UTILITIES'):
         if text.count('{{'+marker+'}}') != 1:
             raise ValueError('Public page needs one '+marker+' marker: '+page)
-    bilingual = page in ('home', 'start','alternative','alternative-tr','hybris','hybris-tr')
+    bilingual = page in ('home', 'start','alternative','alternative-tr','hybris','hybris-tr','privacy','privacy-tr')
     for marker, value in [('SITE_HEAD',head(marketing=page not in ('home','start'))),('SITE_HEADER',header(page,bilingual)),
                           ('SITE_FOOTER',footer(year,bilingual,version,setup_tr=page == 'setup-tr')),('SITE_UTILITIES',utilities())]:
         text = text.replace('{{'+marker+'}}',value)

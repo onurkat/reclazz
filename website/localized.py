@@ -7,6 +7,7 @@ import re
 ORIGIN = 'https://reclazz.com'
 PAIRS = {
     '/': '/tr/',
+    '/privacy/': '/tr/guven/',
     '/get-started/': '/tr/baslangic/',
     '/jrebel-alternative/': '/tr/jrebel-alternatifi/',
     '/hybris-hot-reload/': '/tr/hybris-hot-reload/',
@@ -195,7 +196,8 @@ def add_pages(output, sources, repo, renderer):
                     sources[route].add('website/compare.json')
                 if lang == 'tr':
                     text = translate(text,catalog,route)
-                    sources[route].add('website/static/assets/i18n/tr.json')
+                    if route in sources:
+                        sources[route].add('website/static/assets/i18n/tr.json')
                     text = text.replace('href="/"','href="/tr/"').replace('href="/get-started/"','href="/tr/baslangic/"').replace('href="/docs/sap-commerce/"','href="/tr/sap-commerce-kurulum/"').replace('data-sap-setup lang="en"','data-sap-setup lang="tr"')
                     for original,partner in PAIRS.items():
                         text = text.replace('href="'+original+'"','href="'+partner+'"')

@@ -313,7 +313,7 @@ def generate(revision='main'):
             template = output[name].decode('utf-8')
             if name.endswith('index.html'):
                 route = '/' + name[:-len('index.html')]
-                if 'https://reclazz.com' + route in public_urls and route not in ('/license/', '/privacy/'):
+                if 'https://reclazz.com' + route in public_urls and route not in ('/license/', '/privacy/', '/tr/guven/'):
                     page_sources[route] = public_content_sources(name, template, claim_sources)
             output[name] = link_chrome(layout.render_public(template,kind,manifest['reviewed'][:4],manifest['source_version']))
     if (REPO/'website/claims.json').is_file():

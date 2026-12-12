@@ -28,6 +28,35 @@ class DocumentationBuildTest(unittest.TestCase):
         with patch.object(build, 'history_date', date_for_sources, create=True):
             return build.generate('9a9f58e4')
 
+    def test_trust_pages_document_port_files_and_verification(self):
+        repo = Path(__file__).resolve().parents[1]
+        security = (repo / 'SECURITY.md').read_text()
+        for route in ('privacy', 'tr/guven'):
+            page = (repo / 'website/static' / route / 'index.html').read_text()
+            for port_file in ('.idea/reclazz/agent.port', '.reclazz/agent.port'):
+                self.assertIn(port_file, security)
+                self.assertIn(port_file, page)
+            for source in ('SECURITY.md', 'agent/src/test/java/com/onurkat/reclazz/NoOutboundNetworkTest.java',
+                           'agent/src/main/java/com/onurkat/reclazz/agent/StatusServer.java'):
+                self.assertIn('href="https://github.com/onurkat/reclazz/blob/main/' + source + '"', page)
+
+    def test_authored_trust_pages_keep_their_language_and_sitemap_policy(self):
+        output = self.seo_output()
+        origin = 'https://reclazz.com'
+        sentence = 'İzlenen dizine yazabilen biri, çalışan JVM içinde kod çalıştırabilir.'
+        authored = Path(__file__).resolve().parents[1] / 'website/static/tr/guven/index.html'
+        self.assertIn(sentence, authored.read_text())
+        for lang, route, partner in [('tr', '/tr/guven/', '/privacy/'), ('en', '/privacy/', '/tr/guven/')]:
+            page = self.markup(output[route[1:] + 'index.html'])
+            self.assertEqual(lang == 'tr', sentence in page)
+            self.assertIn('<html lang="' + lang + '"', page)
+            self.assertIn('class="site-language" href="' + partner + '"', page)
+            self.assertIn('rel="canonical" href="' + origin + route + '"', page)
+            self.assertIn('name="robots" content="noindex, follow"', page)
+            for code, path in [('en', '/privacy/'), ('tr', '/tr/guven/'), ('x-default', '/privacy/')]:
+                self.assertIn('hreflang="' + code + '" href="' + origin + path + '"', page)
+            self.assertNotIn('<loc>' + origin + route + '</loc>', self.markup(output['sitemap.xml']))
+
     def test_seo_public_heads_and_navigation(self):
         output = self.seo_output()
         home = self.markup(output['index.html'])
