@@ -9,7 +9,6 @@ import com.onurkat.reclazz.platform.PlatformContext;
 import com.onurkat.reclazz.ui.Failures;
 import com.onurkat.reclazz.ui.ReloadEffects;
 import com.onurkat.reclazz.ui.RestartLedger;
-import com.onurkat.reclazz.ui.StatusReporter;
 import com.onurkat.reclazz.util.Reflect;
 import java.lang.reflect.Method;
 import java.util.*;
@@ -18,7 +17,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /** Lifecycle coordination for standard Spring Kafka containers around bean recreation. */
-public final class SpringKafkaReloader {
+public final class SpringKafkaReloader extends SpringMessagingReloader {
+    private static final Broker BROKER = Broker.KAFKA;
     private static final String PROCESSOR = "org.springframework.kafka.annotation.KafkaListenerAnnotationBeanPostProcessor";
     private static final String REGISTRY = "org.springframework.kafka.config.KafkaListenerEndpointRegistry";
     private static final String RECORD_ADAPTER = "org.springframework.kafka.listener.adapter.RecordMessagingMessageListenerAdapter";
@@ -28,31 +28,16 @@ public final class SpringKafkaReloader {
             ADAPTER_PACKAGE + "RetryingMessageListenerAdapter");
     private static final Set<String> STANDARD_ADAPTERS = Set.of(RECORD_ADAPTER,
             "org.springframework.kafka.listener.adapter.BatchMessagingMessageListenerAdapter");
-    private final PlatformContext platform;
-    private static final class OwnerState {
-        volatile boolean registered;
-    }
-    private final ClassValue<OwnerState> owners = new ClassValue<>() {
-        @Override protected OwnerState computeValue(Class<?> type) { return new OwnerState(); }
-    };
-    public SpringKafkaReloader(PlatformContext platform) { this.platform = platform; }
-    private record Infrastructure(Object context, Object processor, Object registry) { }
-    record Container(Object registry, String id, Object instance) { }
+    private static final ListenerAccess LISTENERS = new ListenerAccess(BROKER,
+            SpringKafkaReloader::messageListener, SpringKafkaReloader::listenerBean, AddedKafkaListenerAdapter::ownerOf,
+            STANDARD_ADAPTERS, contexts -> BROKER.registryScopes(contexts, REGISTRY));
 
-    /** Read-only: whether this bean owns or declares Kafka consumers. */
-    synchronized boolean hasListeners(Class<?> type, byte[] bytes) {
-        if (owners.get(type).registered || declaresKafka(type, bytes)) return true;
-        try {
-            for (var scope : infrastructures()) for (var c : containers(scope.registry())) {
-                Object bean = registrationBean(c.instance(), messageListener(c.instance()), scope.processor());
-                if (AddedKafkaListenerAdapter.ownerOf(bean) == type || (bean != null && type.isInstance(bean))) return true;
-            }
-            return false;
-        } catch (Throwable unavailable) {
-            // Uncertain Kafka ownership is treated as ownership, so the bean is
-            // recreated as a listener owner rather than kept.
-            return true;
-        }
+    public SpringKafkaReloader(PlatformContext platform) { super(platform, BROKER); }
+    private record Infrastructure(Object context, Object processor, Object registry) implements Scope { }
+
+    @Override boolean ownsContainer(Class<?> type, Object container, Object processor) throws Exception {
+        Object bean = registrationBean(container, messageListener(container), processor);
+        return AddedKafkaListenerAdapter.ownerOf(bean) == type || (bean != null && type.isInstance(bean));
     }
 
     public synchronized boolean beforeBeanRefresh(Class<?> type) {
@@ -67,7 +52,7 @@ public final class SpringKafkaReloader {
     synchronized ListenerRetirement prepareBeanRefresh(Class<?> type, byte[] bytes) {
         boolean relevant = owners.get(type).registered;
         try {
-            relevant |= declaresKafka(type, bytes);
+            relevant |= BROKER.declares(type, bytes);
             List<Infrastructure> scopes = infrastructures();
             List<Container> selected = new ArrayList<>();
             List<SpringKafkaRetryRegistration> retryGroups = new ArrayList<>();
@@ -80,7 +65,7 @@ public final class SpringKafkaReloader {
                     }
                 Object cache = Reflect.readField(scope.processor(), "nonAnnotatedClasses");
                 if (!(cache instanceof Set<?>)) throw new IllegalStateException("Kafka negative scan cache is inaccessible");
-                for (var c : containers(scope.registry())) {
+                for (var c : BROKER.containers(scope.registry())) {
                     Object listener = messageListener(c.instance());
                     boolean ownedRetry = retryGroups.stream().anyMatch(group -> group.containers().contains(c));
                     // Retry/DLT infrastructure can replace the endpoint receiver with its DLT handler.
@@ -103,34 +88,23 @@ public final class SpringKafkaReloader {
                     selected.add(container);
                 }
             boolean owning = relevant;
-            return ListenerRetirement.of(!selected.isEmpty(), () -> commitBeanRefresh(type, scopes, selected, retryGroups, owning));
+            return ListenerRetirement.of(!selected.isEmpty(), () -> commitBeanRefresh(type, scopes, owning, () -> {
+                stopAndRemove(selected);
+                removeRetryProducts(retryGroups);
+            }));
         } catch (Throwable failure) {
             // An optional unsupported Kafka stack must not stop an unrelated
             // controller/service from following its ordinary reload path.
             if (!relevant) return ListenerRetirement.NONE;
-            report(type, "bean recreation deferred: " + Failures.describe(failure));
+            BROKER.report(type, "bean recreation deferred: " + Failures.describe(failure));
             return ListenerRetirement.REFUSED;
-        }
-    }
-
-    private synchronized boolean commitBeanRefresh(Class<?> type, List<Infrastructure> scopes, List<Container> selected,
-                                                   List<SpringKafkaRetryRegistration> retryGroups, boolean relevant) {
-        try {
-            stopAndRemove(selected);
-            removeRetryProducts(retryGroups);
-            for (var scope : scopes) ((Set<?>) Reflect.readField(scope.processor(), "nonAnnotatedClasses")).remove(type);
-            return true;
-        } catch (Throwable failure) {
-            if (!relevant) return true;
-            report(type, "bean recreation deferred: " + Failures.describe(failure));
-            return false;
         }
     }
 
     public synchronized boolean reloadKafkaListeners(Class<?> type, Set<String> added, byte[] bytes) {
         var plan = AddedKafkaListenerAdapter.inspect(bytes, added);
         if (!plan.refused().isEmpty()) {
-            for (String reason : plan.refused()) report(type, reason);
+            for (String reason : plan.refused()) BROKER.report(type, reason);
             return false;
         }
         if (plan.methods().isEmpty()) {
@@ -150,7 +124,7 @@ public final class SpringKafkaReloader {
                 String name = names[0];
                 if (!(Boolean) factory.getClass().getMethod("isSingleton", String.class).invoke(factory, name))
                     throw new IllegalStateException("only singleton Kafka listener beans are supported");
-                Supplier<Object> current = currentSingleton(factory, name, type);
+                Supplier<Object> current = BROKER.currentSingleton(factory, name, type);
                 Object owner = current.get();
                 if (type.getSuperclass() != Object.class || type.getInterfaces().length != 0)
                     throw new IllegalStateException("listener inheritance/interfaces are unsupported");
@@ -213,7 +187,7 @@ public final class SpringKafkaReloader {
             if (!found) throw new IllegalStateException("no matching singleton with a Kafka listener processor was found");
         } catch (Throwable failure) {
             rollbackRegistrations(created, groups, failure);
-            report(type, Failures.describe(failure));
+            BROKER.report(type, Failures.describe(failure));
             return false;
         }
         if (changed) ReloadEffects.note("added @KafkaListener registered");
@@ -238,23 +212,6 @@ public final class SpringKafkaReloader {
             }
         }
         if (incomplete != null) throw incomplete;
-    }
-
-    private static boolean declaresKafka(Class<?> type, byte[] bytes) {
-        String prefix = "org.springframework.kafka.annotation.";
-        if (bytes == null) {
-            for (var a : type.getDeclaredAnnotations()) if (a.annotationType().getName().startsWith(prefix)) return true;
-            for (var m : type.getDeclaredMethods()) for (var a : m.getDeclaredAnnotations())
-                if (a.annotationType().getName().startsWith(prefix)) return true;
-            return false;
-        }
-        var node = new org.objectweb.asm.tree.ClassNode();
-        new org.objectweb.asm.ClassReader(bytes).accept(node, org.objectweb.asm.ClassReader.SKIP_CODE | org.objectweb.asm.ClassReader.SKIP_DEBUG);
-        String descriptor = "Lorg/springframework/kafka/annotation/";
-        if (node.visibleAnnotations != null) for (var a : node.visibleAnnotations) if (a.desc.startsWith(descriptor)) return true;
-        for (var m : node.methods) if (m.visibleAnnotations != null)
-            for (var a : m.visibleAnnotations) if (a.desc.startsWith(descriptor)) return true;
-        return false;
     }
 
     private static void requireFactory(Infrastructure scope, org.objectweb.asm.tree.MethodNode method) throws Exception {
@@ -291,7 +248,7 @@ public final class SpringKafkaReloader {
         return factory;
     }
 
-    private List<Infrastructure> infrastructures() throws Exception {
+    @Override List<Infrastructure> infrastructures() throws Exception {
         return infrastructures(platform.getAllApplicationContexts());
     }
     private static List<Infrastructure> infrastructures(List<Object> contexts) throws Exception {
@@ -312,19 +269,6 @@ public final class SpringKafkaReloader {
         }
         return result;
     }
-    static Object container(Object registry, String id) throws ReflectiveOperationException {
-        return registry.getClass().getMethod("getListenerContainer", String.class).invoke(registry, id);
-    }
-    private static List<Container> containers(Object registry) throws Exception {
-        Object ids = registry.getClass().getMethod("getListenerContainerIds").invoke(registry);
-        if (!(ids instanceof Set<?> set)) throw new IllegalStateException("Kafka container IDs are inaccessible");
-        List<Container> result = new ArrayList<>();
-        for (Object id : new ArrayList<>(set)) {
-            Object value = container(registry, (String) id);
-            if (value != null) result.add(new Container(registry, (String) id, value));
-        }
-        return result;
-    }
     private static Object messageListener(Object container) throws Exception {
         Object properties = container.getClass().getMethod("getContainerProperties").invoke(container);
         return properties.getClass().getMethod("getMessageListener").invoke(properties);
@@ -334,20 +278,7 @@ public final class SpringKafkaReloader {
      * added delegate of one. A consumer whose receiver cannot be read counts as one.
      */
     static boolean listensFor(List<Object> contexts, List<Object> beans) throws Exception {
-        for (var scope : infrastructures(contexts)) for (var c : containers(scope.registry())) {
-            Object listener = messageListener(c.instance());
-            Object receiver = listenerBean(listener);
-            if (receiver == null) {
-                // A listener this broker cannot read could call one of these
-                // beans, so it counts as one that does.
-                String name = listener == null ? null : listener.getClass().getName();
-                if (name == null || !STANDARD_ADAPTERS.contains(name)) return true;
-                continue;
-            }
-            for (Object bean : beans)
-                if (bean != null && (receiver == bean || AddedKafkaListenerAdapter.ownerOf(receiver) == bean.getClass())) return true;
-        }
-        return false;
+        return LISTENERS.listensFor(infrastructures(contexts), beans);
     }
 
     private static Object registrationBean(Object container, Object adapter, Object processor) throws Exception {
@@ -460,71 +391,9 @@ public final class SpringKafkaReloader {
             }
         }
     }
-    private static Supplier<Object> currentSingleton(Object factory, String name, Class<?> type) throws Exception {
-        Method get = factory.getClass().getMethod("getSingleton", String.class);
-        return () -> {
-            try {
-                Object bean = get.invoke(factory, name);
-                if (bean == null || bean.getClass() != type)
-                    throw new IllegalStateException("Kafka callback requires current plain singleton " + name + "; missing/proxy/subclass receiver refused");
-                return bean;
-            } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Cannot read Kafka singleton " + name, failure); }
-        };
-    }
-    private record RegistryScope(Object context, Object registry) { }
-
-    /** Read native callback ownership without assuming a supported processor configuration. */
-    private static List<RegistryScope> registryScopes(List<Object> contexts) throws Exception {
-        List<RegistryScope> result = new ArrayList<>();
-        for (Object context : contexts) {
-            Object factory = SpringBeans.getBeanFactory(context);
-            if (factory == null) continue;
-            Class<?> registryType;
-            try { registryType = Class.forName(REGISTRY, false, context.getClass().getClassLoader()); }
-            catch (ClassNotFoundException absent) { continue; }
-            String[] names = (String[]) factory.getClass().getMethod("getBeanNamesForType", Class.class, boolean.class, boolean.class)
-                    .invoke(factory, registryType, true, false);
-            for (String name : names) {
-                Object registry = factory.getClass().getMethod("getBean", String.class).invoke(factory, name);
-                if (registry == null) throw new IllegalStateException("Kafka registry ownership is inaccessible");
-                result.add(new RegistryScope(context, registry));
-            }
-        }
-        return result;
-    }
-
-    private static boolean hasDependentConsumers(List<Object> contexts, String root) throws Exception {
-        for (Object context : contexts) {
-            Object factory = SpringBeans.getBeanFactory(context);
-            if (factory == null) continue;
-            String[] dependents = (String[]) factory.getClass().getMethod("getDependentBeans", String.class).invoke(factory, root);
-            if (dependents.length == 0) continue;
-            for (var scope : registryScopes(List.of(context))) for (var container : containers(scope.registry())) {
-                Object receiver = listenerBean(messageListener(container.instance()));
-                for (String name : dependents) {
-                    Object bean = factory.getClass().getMethod("getSingleton", String.class).invoke(factory, name);
-                    if (bean != null && (receiver == bean || AddedKafkaListenerAdapter.ownerOf(receiver) == bean.getClass())) return true;
-                }
-            }
-        }
-        return false;
-    }
-
     /** A direct property target is not a consumer lifecycle transaction. */
     static void requireNoPropertyConsumer(List<Object> contexts, Object context, String name) throws Exception {
-        Object factory = SpringBeans.getBeanFactory(context);
-        if (factory == null) return;
-        Object bean = factory.getClass().getMethod("getSingleton", String.class).invoke(factory, name);
-        if (bean == null) return;
-        boolean owned = declaresKafka(bean.getClass(), null);
-        if (!owned) for (var scope : registryScopes(contexts)) for (var container : containers(scope.registry())) {
-            Object receiver = listenerBean(messageListener(container.instance()));
-            if (receiver == bean || AddedKafkaListenerAdapter.ownerOf(receiver) == bean.getClass()) owned = true;
-        }
-        if (owned) {
-            RestartLedger.note(name, "direct Kafka constructor-property refresh needs a coordinated helper or restart");
-            throw new IllegalStateException("direct Kafka property consumer refused before singleton destruction: " + name);
-        }
+        LISTENERS.requireNoPropertyConsumer(contexts, context, name);
     }
 
     /**
@@ -543,7 +412,7 @@ public final class SpringKafkaReloader {
     private static DependencyRefresh inspectDependencyRefresh(List<Object> contexts, Object context, String root) throws Exception {
         Object factory = SpringBeans.getBeanFactory(context);
         if (factory == null) return null;
-        if (!hasDependentConsumers(contexts, root)) return null;
+        if (!LISTENERS.hasDependentConsumers(contexts, root)) return null;
         List<Infrastructure> scopes = infrastructures(contexts);
         if (scopes.isEmpty()) throw new IllegalStateException("owned Kafka dependency has no standard processor");
         String[] dependents = (String[]) factory.getClass().getMethod("getDependentBeans", String.class).invoke(factory, root);
@@ -554,7 +423,7 @@ public final class SpringKafkaReloader {
             String[] names = (String[]) foreign.getClass().getMethod("getDependentBeans", String.class).invoke(foreign, root);
             for (String name : names) {
                 Object bean = foreign.getClass().getMethod("getSingleton", String.class).invoke(foreign, name);
-                for (var c : containers(scope.registry())) {
+                for (var c : BROKER.containers(scope.registry())) {
                     Object receiver = listenerBean(messageListener(c.instance()));
                     if (bean != null && (receiver == bean || AddedKafkaListenerAdapter.ownerOf(receiver) == bean.getClass()))
                         throw new IllegalStateException("nonlocal Kafka dependent requires a restart");
@@ -571,7 +440,7 @@ public final class SpringKafkaReloader {
             if (bean == null) continue;
             Class<?> type = bean.getClass();
             List<Container> owned = new ArrayList<>();
-            for (var scope : scopes) for (var c : containers(scope.registry())) {
+            for (var scope : scopes) for (var c : BROKER.containers(scope.registry())) {
                 Object adapter = messageListener(c.instance());
                 var retryGroup = retryGroups.stream().filter(group -> group.containers().contains(c)).findFirst().orElse(null);
                 Object receiver = retryGroup != null ? listenerBean(adapter) : registrationBean(c.instance(), adapter, scope.processor());
@@ -646,14 +515,7 @@ public final class SpringKafkaReloader {
                 }
             }
             if (!owned.isEmpty()) {
-                var cache = SpringConstructorDependencies.prepare(contexts, context, name);
-                if (cache == null || type.getSuperclass() != Object.class || type.getInterfaces().length != 0
-                        || !plainCallbacks(type)
-                        || !Arrays.equals(new String[]{name}, SpringBeans.beanNamesForType(context, type))
-                        || ((String[]) factory.getClass().getMethod("getDependentBeans", String.class).invoke(factory, name)).length != 0
-                        || !Set.of((String[]) factory.getClass().getMethod("getDependenciesForBean", String.class).invoke(factory, name)).equals(Set.of(root)))
-                    throw new IllegalStateException("dependent Kafka owner requires one plain local leaf constructor: " + name);
-                owners.add(new DependencyOwner(name, bean, cache));
+                owners.add(BROKER.prepareOwner(contexts, context, factory, root, name, bean));
                 selected.addAll(owned);
             }
         }
@@ -663,14 +525,7 @@ public final class SpringKafkaReloader {
                 throw new IllegalStateException("unverified Kafka processor version");
         }
         if (owners.size() != 1 || callbacks.size() != 1) throw new IllegalStateException("one Kafka leaf owner/callback required in this stage");
-        if (contexts.size() != 1 || contexts.get(0) != context || scopes.size() != 1
-                || scopes.get(0).context() != context || owners.size() != dependents.length)
-            throw new IllegalStateException("Kafka dependency refresh requires one root context and only direct Kafka leaf owners");
-        Object rootBean = factory.getClass().getMethod("getSingleton", String.class).invoke(factory, root);
-        Object raw = factory.getClass().getMethod("getBeanDefinition", String.class).invoke(factory, root);
-        if (rootBean == null || !plainRoot(raw, rootBean)
-                || ((String[]) factory.getClass().getMethod("getDependenciesForBean", String.class).invoke(factory, root)).length != 0)
-            throw new IllegalStateException("Kafka dependency refresh requires a plain directly constructed helper");
+        Object rootBean = BROKER.requireRoot(contexts, context, factory, root, scopes, owners, dependents.length);
         // Other brokers in the same context are independent of this transaction.
         // A helper or owner that also receives JMS or Rabbit messages would need
         // those consumers retired too, which this transaction does not do.
@@ -679,102 +534,39 @@ public final class SpringKafkaReloader {
         for (var owner : owners) involved.add(owner.bean());
         if (SpringJmsReloader.listensFor(contexts, involved) || SpringRabbitReloader.listensFor(contexts, involved))
             throw new IllegalStateException("a Kafka dependency owner that also listens on another broker requires a restart");
-        for (var scope : scopes) for (var c : containers(scope.registry())) {
+        for (var scope : scopes) for (var c : BROKER.containers(scope.registry())) {
             if (AddedKafkaListenerAdapter.ownerOf(listenerBean(messageListener(c.instance()))) == rootBean.getClass())
                 throw new IllegalStateException("a Kafka consumer cannot also be the dependency root");
         }
         Object merged = factory.getClass().getMethod("getMergedBeanDefinition", String.class).invoke(factory, root);
         if (!(Reflect.readField(scopes.get(0).processor(), "nonAnnotatedClasses") instanceof Set<?>))
             throw new IllegalStateException("Kafka negative scan cache is inaccessible");
-        return new DependencyRefresh(List.copyOf(contexts), context, factory, root, rootBean, merged,
-                List.copyOf(owners), List.copyOf(selected), List.copyOf(callbacks));
+        return new DependencyRefresh(contexts, context, factory, root, rootBean, merged, owners, selected, callbacks);
     }
 
-    private static boolean plainCallbacks(Class<?> type) {
-        for (var field : type.getDeclaredFields()) for (var annotation : field.getDeclaredAnnotations())
-            if (!annotation.annotationType().getName().equals("java.lang.Deprecated")) return false;
-        for (var a : type.getDeclaredAnnotations())
-            if (!Set.of("org.springframework.stereotype.Component", "org.springframework.stereotype.Service").contains(a.annotationType().getName())) return false;
-        for (var method : type.getDeclaredMethods()) for (var a : method.getDeclaredAnnotations()) {
-            String name = a.annotationType().getName();
-            if (!name.equals("org.springframework.kafka.annotation.KafkaListener")
-                    && !name.equals("org.springframework.messaging.handler.annotation.SendTo")
-                    && !name.equals("java.lang.Deprecated")) return false;
-        }
-        return true;
-    }
-
-    private static boolean plainRoot(Object definition, Object bean) throws Exception {
-        Class<?> type = bean.getClass();
-        if (type.getSuperclass() != Object.class || type.getInterfaces().length != 0
-                || type.getDeclaredConstructors().length != 1 || !plainCallbacks(type) || declaresKafka(type, null)) return false;
-        if (!Set.of("org.springframework.beans.factory.support.RootBeanDefinition",
-                "org.springframework.beans.factory.support.GenericBeanDefinition",
-                "org.springframework.beans.factory.annotation.AnnotatedGenericBeanDefinition",
-                "org.springframework.context.annotation.ScannedGenericBeanDefinition",
-                "org.springframework.context.support.GenericApplicationContext$ClassDerivedBeanDefinition")
-                .contains(definition.getClass().getName())) return false;
-        if (!type.getName().equals(definition.getClass().getMethod("getBeanClassName").invoke(definition))) return false;
-        for (String getter : List.of("getParentName", "getFactoryBeanName", "getFactoryMethodName", "getInstanceSupplier",
-                "getInitMethodName", "getDestroyMethodName"))
-            if (definition.getClass().getMethod(getter).invoke(definition) != null) return false;
-        for (String getter : List.of("isAbstract", "hasConstructorArgumentValues", "hasMethodOverrides"))
-            if (!Boolean.FALSE.equals(definition.getClass().getMethod(getter).invoke(definition))) return false;
-        return Boolean.TRUE.equals(definition.getClass().getMethod("isSingleton").invoke(definition))
-                && definition.getClass().getMethod("getQualifiers").invoke(definition) instanceof Set<?> set && set.isEmpty();
-    }
-
-    private record DependencyOwner(String name, Object bean, SpringConstructorDependencies.Prepared cache) { }
     private record SavedCallback(Infrastructure scope, Container container, String name, Class<?> type,
-                                 Object receiver, Method method, Object metadata, boolean added, SpringKafkaRetryRegistration retryGroup) { }
+                                 Object receiver, Method method, Object metadata, boolean added, SpringKafkaRetryRegistration retryGroup) implements Callback { }
 
-    static final class DependencyRefresh {
-        private final List<Object> contexts;
-        private final Object context, factory, rootBean, merged;
-        private final String root;
-        private final List<DependencyOwner> owners;
-        private final List<Container> selected;
-        private final List<SavedCallback> callbacks;
+    static final class DependencyRefresh extends PreparedRefresh<SavedCallback> {
 
         private DependencyRefresh(List<Object> contexts, Object context, Object factory, String root, Object rootBean,
                 Object merged, List<DependencyOwner> owners, List<Container> selected, List<SavedCallback> callbacks) {
-            this.contexts = contexts; this.context = context; this.factory = factory; this.root = root;
-            this.rootBean = rootBean; this.merged = merged; this.owners = owners; this.selected = selected; this.callbacks = callbacks;
+            super(BROKER, contexts, context, factory, root, rootBean, merged, owners, selected, callbacks);
         }
 
-        java.util.Set<String> refreshedNames() {
-            var names = new java.util.LinkedHashSet<String>();
-            names.add(root);
-            for (var owner : owners) names.add(owner.name());
-            return java.util.Set.copyOf(names);
+        @Override DependencyRefresh inspectAgain() throws Exception {
+            return prepareDependencyRefresh(contexts, context, root);
         }
 
-        Object[] recreate() throws Exception {
-            var fresh = prepareDependencyRefresh(contexts, context, root);
-            if (fresh == null || fresh.factory != factory || fresh.rootBean != rootBean || fresh.merged != merged
-                    || !fresh.selected.equals(selected) || fresh.owners.size() != owners.size())
-                throw new IllegalStateException("Kafka dependency ownership changed after preflight");
-            for (int i = 0; i < owners.size(); i++) {
-                var a = owners.get(i); var b = fresh.owners.get(i);
-                if (!a.name().equals(b.name()) || a.bean() != b.bean() || a.cache().merged() != b.cache().merged())
-                    throw new IllegalStateException("Kafka dependent singleton changed after preflight");
-            }
-            // Timeout leaves helper/owner singletons intact. An inactive retirement
-            // is refused on later saves, not started concurrently a second time.
-            try {
-                stopAndRemove(selected);
-                removeRetryProducts(callbacks.stream().map(SavedCallback::retryGroup).filter(Objects::nonNull).distinct().toList());
-            } catch (Exception failure) {
-                RestartLedger.note(root, "dependent Kafka shutdown incomplete; helper and owner singletons retained; restart required");
-                throw failure;
-            }
+        @Override void retireSelected() throws Exception {
+            stopAndRemove(selected);
+            removeRetryProducts(callbacks.stream().map(SavedCallback::retryGroup).filter(Objects::nonNull).distinct().toList());
+        }
+
+        @Override Object[] restoreCallbacks() throws Exception {
             var restoredGroups = new ArrayList<SpringKafkaRetryRegistration>();
             try {
-                for (var owner : owners) owner.cache().apply();
-                for (var callback : callbacks)
-                    ((Set<?>) Reflect.readField(callback.scope().processor(), "nonAnnotatedClasses")).remove(callback.type());
-                Object[] result = SpringBeanReloader.destroyAndRefreshBean(context, root);
-                for (var owner : owners) context.getClass().getMethod("getBean", String.class).invoke(context, owner.name());
+                Object[] result = recreateSingletons();
                 for (var callback : callbacks) if (callback.added()) {
                     Object current = factory.getClass().getMethod("getSingleton", String.class).invoke(factory, callback.name());
                     var annotation = Class.forName("org.springframework.kafka.annotation.KafkaListener", false, callback.type().getClassLoader());
@@ -821,10 +613,5 @@ public final class SpringKafkaReloader {
                 throw failure;
             }
         }
-    }
-
-    private static void report(Class<?> type, String reason) {
-        StatusReporter.warn("@KafkaListener reload for " + type.getName() + " could not apply: " + reason);
-        RestartLedger.note(type.getName(), "Kafka listener declaration not applied: " + reason);
     }
 }
