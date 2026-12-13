@@ -13,12 +13,27 @@ final class LayoutProbe {
     static String wizard(JDialog dialog, JScrollPane page) {
         var viewport = page.getViewport();
         if (page.getVerticalScrollBar().isShowing() || page.getHorizontalScrollBar().isShowing()) {
-            return "page scrollbar: viewport=" + viewport.getExtentSize() + " view=" + viewport.getViewSize();
+            return "page scrollbar: viewport=" + viewport.getExtentSize() + " view=" + viewport.getViewSize()
+                    + " bounds=" + page.getBounds() + " preferred=" + page.getPreferredSize() + validity(page, dialog);
         }
-        return check(dialog.getContentPane());
+        return check(dialog.getContentPane(), dialog);
+    }
+
+    private static String validity(Component component, JDialog dialog) {
+        var chain = new java.util.StringJoiner(",", " valid=", "");
+        for (Component current = component; current != null; current = current.getParent()) {
+            String name = current.getClass().getSimpleName();
+            chain.add((name.isEmpty() ? current.getClass().getName() : name) + ":" + current.isValid());
+            if (current == dialog) break;
+        }
+        return chain.toString();
     }
 
     static String check(Component component) {
+        return check(component, null);
+    }
+
+    private static String check(Component component, JDialog dialog) {
         if (!component.isShowing()) return "fits";
         // The Ant console deliberately scrolls its unwrapped output within a capped viewport.
         if (component instanceof JScrollPane scroll && scroll.getViewport().getView() instanceof JTextArea area
@@ -56,13 +71,14 @@ final class LayoutProbe {
                 if (problem != null) {
                     String label = text == null ? "" : text.replaceAll("\\s+", " ").strip();
                     return problem + ": " + c.getClass().getSimpleName() + " " + label.substring(0, Math.min(85, label.length()))
-                            + " bounds=" + bounds + " visible=" + visible + " preferred=" + c.getPreferredSize();
+                            + " bounds=" + bounds + " visible=" + visible + " preferred=" + c.getPreferredSize()
+                            + (dialog == null ? "" : validity(c, dialog));
                 }
             }
         }
         if (component instanceof Container parent) {
             for (Component child : parent.getComponents()) {
-                String result = check(child);
+                String result = check(child, dialog);
                 if (!result.equals("fits")) return result;
             }
         }

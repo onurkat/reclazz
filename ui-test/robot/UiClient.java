@@ -286,8 +286,32 @@ public class UiClient {
         if (!name.equals("reopened-skipped") && !name.equals("updated-notification")) {
             String geometry = act("wizardLayout");
             System.out.println(name + " " + geometry);
-            check(geometry.equals("fits"), "layout at " + name + ": " + geometry);
+            if (!geometry.equals("fits")) {
+                throw new AssertionError("layout at " + name + ": " + geometry + "; " + laterWizardLayout());
+            }
         }
+    }
+
+    private static String laterWizardLayout() {
+        long start = System.nanoTime();
+        long limit = Duration.ofSeconds(5).toNanos();
+        String last = null;
+        try {
+            while (System.nanoTime() - start < limit) {
+                Thread.sleep(250);
+                if (System.nanoTime() - start >= limit) break;
+                last = act("wizardLayout");
+                if ("fits".equals(last)) {
+                    return "later: fits after " + Duration.ofNanos(System.nanoTime() - start).toMillis() + " ms";
+                }
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return "later: observation interrupted";
+        } catch (RuntimeException failure) {
+            return "later: query failed: " + failure;
+        }
+        return last == null ? "later: no sample before timeout" : "later: still " + last;
     }
 
     static void settingsSetup() throws Exception {
