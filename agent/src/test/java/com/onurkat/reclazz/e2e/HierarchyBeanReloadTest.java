@@ -182,36 +182,151 @@ class HierarchyBeanReloadTest {
     }
 
     @Test void aThrowingRemovalDiscardsTheNewDefinitionAndAllowsALaterRetry() throws Exception {
+        rollbackWithPendingReader("retry");
+    }
+
+    @Test void rollbackBeforeTheReaderMergesTheDefinitionAllowsRetry() throws Exception {
+        rollbackWithPendingReader("premerge");
+    }
+
+    @Test void rollbackPreservesAnExternallyRegisteredSingleton() throws Exception {
+        rollbackWithPendingReader("foreign");
+    }
+
+    @Test void aReaderOfTheRolledBackFactorySeesTheReplacementSingleton() throws Exception {
+        rollbackWithPendingReader("replacement");
+    }
+
+    private void rollbackWithPendingReader(String mode) throws Exception {
         String probe = APP.replace("public class App {", """
                 public class App {
                     public static class Registry extends org.springframework.beans.factory.support.DefaultListableBeanFactory {
-                        private boolean reject = true;
+                        final java.util.concurrent.CountDownLatch arrived = new java.util.concurrent.CountDownLatch(1);
+                        final java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+                        final Object foreign = new Object();
+                        Thread reader;
+                        static void await(java.util.concurrent.CountDownLatch latch) {
+                            try {
+                                if (!latch.await(45, java.util.concurrent.TimeUnit.SECONDS)) throw new AssertionError("reader timed out");
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                                throw new AssertionError(e);
+                            }
+                        }
+                        final boolean preMerge = "premerge".equals("ROLLBACK_MODE");
+                        void pauseReader(String name) {
+                            if (name.equals("local") && Thread.currentThread() == reader) {
+                                arrived.countDown();
+                                await(release);
+                            }
+                        }
+                        @Override protected RootBeanDefinition getMergedBeanDefinition(String name,
+                                org.springframework.beans.factory.config.BeanDefinition raw) {
+                            if (preMerge) pauseReader(name);
+                            return super.getMergedBeanDefinition(name, raw);
+                        }
+                        @Override public Object getSingleton(String name, org.springframework.beans.factory.ObjectFactory<?> create) {
+                            if (!preMerge) pauseReader(name);
+                            return super.getSingleton(name, create);
+                        }
                         @Override public void removeBeanDefinition(String name) {
-                            if (reject && name.equals("inherited")) {
-                                reject = false;
+                            if (reader == null && name.equals("inherited")) {
+                                reader = new Thread(() -> {
+                                    try {
+                                        Object value = getBean("local");
+                                        System.out.println("READER value current=" + (value == getSingleton("local"))
+                                                + " foreign=" + (value == foreign) + " defined=" + containsBeanDefinition("local"));
+                                    } catch (org.springframework.beans.factory.BeanCreationException ex) {
+                                        System.out.println("READER BeanCreationException " + ex.getMostSpecificCause().getMessage());
+                                    } catch (Throwable failure) {
+                                        System.out.println("READER unexpected " + failure);
+                                    }
+                                }, "pending-local-reader");
+                                reader.start();
+                                await(arrived);
                                 throw new IllegalStateException("r34-removal");
                             }
                             super.removeBeanDefinition(name);
                         }
                     }
                 """).replace("new AnnotationConfigApplicationContext()", "new AnnotationConfigApplicationContext(new Registry())")
-                .replace("Thread.sleep(40);", """
-                    if (java.nio.file.Files.deleteIfExists(java.nio.file.Path.of(System.getProperty("probe"))))
-                        System.out.println("AFTER-FAIL " + ctx.containsBeanDefinition("inherited") + "/" + ctx.containsBeanDefinition("local"));
-                    Thread.sleep(40);
-                    """);
-        try (var live = app("remove-failure",false,base(""),config(""),probe).start()) {
+                .replace("String last = null;", """
+                        var registry = (Registry) ctx.getBeanFactory();
+                        var path = java.nio.file.Path.of(System.getProperty("probe"));
+                        boolean paused = false;
+                        String last = null;
+                        """)
+                .replace("String line;", """
+                        if (java.nio.file.Files.deleteIfExists(path.resolveSibling("arm"))) {
+                            paused = true;
+                            System.out.println("READER armed");
+                        }
+                        if (paused) {
+                            if (java.nio.file.Files.deleteIfExists(path.resolveSibling("inspect"))) {
+                                System.out.println("ROLLED BACK " + registry.containsBeanDefinition("inherited") + "/"
+                                        + registry.containsBeanDefinition("local") + "/" + registry.containsSingleton("local")
+                                        + "/" + registry.isAlias("local"));
+                                registry.destroySingleton("inherited");
+                                System.out.println("ORIGINAL recreated=" + (ctx.getBean("inherited") instanceof Product));
+                            }
+                            if (java.nio.file.Files.deleteIfExists(path.resolveSibling("foreign"))) {
+                                registry.registerSingleton("local", registry.foreign);
+                                System.out.println("FOREIGN installed");
+                            }
+                            if (java.nio.file.Files.deleteIfExists(path.resolveSibling("release"))) {
+                                registry.release.countDown();
+                                registry.reader.join(15000);
+                                if (registry.reader.isAlive()) throw new AssertionError("reader still running");
+                                System.out.println("AFTER READER singleton=" + registry.containsSingleton("local"));
+                                paused = false;
+                            } else { Thread.sleep(20); continue; }
+                        }
+                        String line;
+                        """);
+        probe = probe.replace("ROLLBACK_MODE", mode);
+        Path controls = tmp.resolve(mode);
+        try (var live = app(mode,false,base(""),config(""),probe).start()) {
             live.awaitOrFail("STATE - - held=true","context ready");
             live.awaitWatcherReady();
             live.rewrite("Base",base(FACTORY));
             if (refusedOnSpringSeven(live, false)) return;
             live.awaitOrFail("STATE first/Base/true/true - held=true","original product");
-            live.rewrite("Base",base(LOCAL));
+            java.nio.file.Files.createFile(controls.resolve("arm"));
+            live.awaitOrFail("READER armed","ordinary polling reader paused");
+            // Keep the Java method callable so a restored definition can create a fresh product.
+            String moved = FACTORY.replace("@Bean ", "") + LOCAL;
+            live.rewrite("Base",base(moved));
             live.awaitOrFail("Added @Bean on app.Base needs a restart","missing failed removal receipt");
-            java.nio.file.Files.createFile(tmp.resolve("remove-failure/probe"));
-            live.awaitOrFail("AFTER-FAIL true/false","new definition escaped rollback");
-            live.rewrite("Base",base(LOCAL + "private int version(){return 3;}"));
-            live.awaitOrFail("STATE - first/Base/true/true held=true","failed removal could not be retried");
+            java.nio.file.Files.createFile(controls.resolve("inspect"));
+            live.awaitOrFail("ROLLED BACK true/false/false/false","native rollback before reader release");
+            live.awaitOrFail("ORIGINAL recreated=true","factory whose removal threw can still create its product");
+            String retry = base(moved + "private int version(){return 3;}");
+            int beforeRetry = live.output().size();
+            if (mode.equals("replacement")) {
+                live.rewrite("Base",retry);
+                live.awaitOrFail("added bean local registered","replacement factory was not initialized");
+            } else if (mode.equals("foreign")) {
+                java.nio.file.Files.createFile(controls.resolve("foreign"));
+                live.awaitOrFail("FOREIGN installed","application registered its own singleton");
+            }
+            java.nio.file.Files.createFile(controls.resolve("release"));
+            live.awaitOrFail("AFTER READER singleton=","reader did not finish");
+            if (mode.equals("foreign")) {
+                assertTrue(live.output().contains("READER value current=true foreign=true defined=false"),live::tail);
+                live.rewrite("Base",retry);
+                live.awaitOrFail("bean name or alias 'local' is already in use","application singleton must block retry");
+                return;
+            }
+            if (mode.equals("retry") || mode.equals("premerge")) {
+                assertTrue(live.output().contains("AFTER READER singleton=false"),live::tail);
+                assertTrue(live.output().contains("READER BeanCreationException Added singleton factory was removed: local"),live::tail);
+                live.rewrite("Base",retry);
+            } else {
+                assertTrue(live.output().contains("READER value current=true foreign=false defined=true"),live::tail);
+            }
+            live.awaitOrFail("STATE - first/Base/true/true held=true","retry did not produce the expected singleton");
+            live.awaitOrFail("added bean local registered","retry receipt did not report registration");
+            assertFalse(live.output().stream().skip(beforeRetry).anyMatch(s -> s.contains("needs a restart")),live::tail);
         }
     }
 

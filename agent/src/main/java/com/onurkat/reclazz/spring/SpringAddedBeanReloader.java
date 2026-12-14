@@ -748,6 +748,7 @@ public final class SpringAddedBeanReloader {
         }
         requireScope(factory, method);
         String targetName = method.proxied() ? method.targetName() : null;
+        if (targetName == null && "singleton".equals(method.scope())) AddedSingletonRetirement.mark(definition, name);
         Object publicDefinition = definition;
         Owned registration = null;
         try {
@@ -837,7 +838,17 @@ public final class SpringAddedBeanReloader {
             }
         } else if (!stillOwned(factory, name, registration)) return false;
         if (registration.jacksonCustomizer()) jacksonChanges.add(factory);
-        removeDefinition(factory, name, registration.aliases(), registration.targetName(), registration.targetDefinition().get());
+        var pending = registration.targetName() == null
+                ? AddedSingletonRetirement.retire(factory, name, registration.definition().get()) : null;
+        try {
+            removeDefinition(factory, name, registration.aliases(), registration.targetName(), registration.targetDefinition().get());
+        } catch (Exception | Error failure) {
+            if (pending != null) {
+                try { pending.restore(factory); }
+                catch (Exception cleanup) { failure.addSuppressed(cleanup); }
+            }
+            throw failure;
+        }
         return true;
     }
 
