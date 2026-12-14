@@ -1833,6 +1833,7 @@ public class StructuralReloader {
             result.setPreviousOperationDescriptors(diff.getPreviousOperationDescriptors());
             result.setMethodsAdded(!diff.getAddedMethods().isEmpty());
             result.setAddedMethodSigs(diff.getAddedMethods());
+            result.setRemovedMethodSigs(diff.getRemovedMethods());
             result.setNewBytecode(newBytecode);
             result.setShape(shape);
             if (diff.isAnnotationOnly()) {

@@ -837,25 +837,28 @@ public final class SpringAddedBeanReloader {
             }
         } else if (!stillOwned(factory, name, registration)) return false;
         if (registration.jacksonCustomizer()) jacksonChanges.add(factory);
-        Map<?, ?> bindings = registration.aliases().isEmpty() ? Map.of() : aliasBindings(factory);
+        removeDefinition(factory, name, registration.aliases(), registration.targetName(), registration.targetDefinition().get());
+        return true;
+    }
+
+    static void removeDefinition(Object factory, String name, List<String> aliases, String target, Object targetDefinition) throws Exception {
+        Map<?, ?> bindings = aliases.isEmpty() ? Map.of() : aliasBindings(factory);
         call(factory, "removeBeanDefinition", name);
-        if (registration.targetName() != null)
-            removeScopedTarget(factory, registration.targetName(), registration.targetDefinition().get());
+        if (target != null) removeScopedTarget(factory, target, targetDefinition);
         // Destruction callbacks may have installed a new owner of this name.
         if (Boolean.TRUE.equals(call(factory, "containsBeanDefinition", name))
-                || call(factory, "getSingleton", name) != null) return true;
+                || call(factory, "getSingleton", name) != null) return;
         // Never hold the alias lock while destroying beans/application callbacks.
         synchronized (bindings) {
-            for (String alias : registration.aliases()) {
+            for (String alias : aliases) {
                 // Comparing the canonical root would wrongly remove an alias
                 // externally retargeted through a different intermediate alias.
                 if (name.equals(bindings.get(alias))) call(factory, "removeAlias", alias);
             }
         }
-        return true;
     }
 
-    private static Map<?, ?> aliasBindings(Object factory) {
+    static Map<?, ?> aliasBindings(Object factory) {
         Object bindings = Reflect.readField(factory, "aliasMap");
         if (!(bindings instanceof Map<?, ?> map))
             throw new IllegalStateException("cannot inspect direct alias bindings for ownership");
@@ -914,7 +917,7 @@ public final class SpringAddedBeanReloader {
         registry.observing = true;
     }
 
-    private static void rejectInfrastructure(Class<?> type, ClassLoader spring) throws ClassNotFoundException {
+    static void rejectInfrastructure(Class<?> type, ClassLoader spring) throws ClassNotFoundException {
         for (String name : List.of("org.springframework.beans.factory.FactoryBean",
                 "org.springframework.beans.factory.config.BeanPostProcessor",
                 "org.springframework.beans.factory.config.BeanFactoryPostProcessor"))

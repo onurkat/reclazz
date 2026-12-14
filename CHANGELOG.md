@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- Deleting an original Spring `@Bean` instance factory retires its unused product and aliases. If another bean still depends on the product, Reclazz names the dependency and requests a restart.
+
 - Failed hot swaps from Java source saves now count in session health. The shared hot-swap failure message preserves the JVM name of a nested class so MCP can match it to the requested class. If registering one newly compiled class fails, Reclazz still processes the other classes from the save.
 
 - MCP tools accept JSON integers and decimal strings for numeric options, including event cursors. Doctor reports the cause of common connection failures. IntelliJ connection previews use plain punctuation.

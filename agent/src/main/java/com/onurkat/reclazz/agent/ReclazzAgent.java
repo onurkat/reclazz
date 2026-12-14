@@ -2325,7 +2325,8 @@ public class ReclazzAgent {
             if (work.result.isSpringBean()) {
                 work.spring.onClassReloaded(work.className, type, work.result.isStructuralReload(),
                         work.result.isAnnotationsChanged(), work.result.isMethodsAdded(),
-                        work.result.getAddedMethodSigs(), work.result.getNewBytecode(), work.keepInput, work.result.hasRepositoryOperations());
+                        work.result.getAddedMethodSigs(), work.result.getNewBytecode(), work.keepInput, work.result.hasRepositoryOperations(),
+                        work.result.getRemovedMethodSigs());
             } else {
                 work.spring.onHelperReloaded(work.className, type, work.result.isStructuralReload(),
                         work.result.isAnnotationsChanged(), work.result.isMethodsAdded(),

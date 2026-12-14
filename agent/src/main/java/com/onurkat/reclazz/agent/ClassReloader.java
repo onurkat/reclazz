@@ -360,6 +360,7 @@ public class ClassReloader {
         public java.util.Set<String> getPreviousOperationDescriptors() { return previousOperationDescriptors; }
         private boolean methodsAdded;
         private java.util.Set<String> addedMethodSigs = java.util.Set.of();
+        private java.util.Set<String> removedMethodSigs = java.util.Set.of();
         private byte[] newBytecode;
         /**
          * What the change was, in the words the one reload line prints: "v1,
@@ -430,6 +431,8 @@ public class ClassReloader {
         public void setAddedMethodSigs(java.util.Set<String> sigs) { this.addedMethodSigs = sigs; }
 
         public java.util.Set<String> getAddedMethodSigs() { return addedMethodSigs; }
+        public java.util.Set<String> getRemovedMethodSigs() { return removedMethodSigs; }
+        public void setRemovedMethodSigs(java.util.Set<String> sigs) { removedMethodSigs = sigs; }
 
         /** The compiled class as saved, which is where the added methods can still be read. */
         public void setNewBytecode(byte[] bytes) { this.newBytecode = bytes; }

@@ -217,8 +217,8 @@ final class SpringProxyRecreation {
         for(Saved s:removed)for(String dependency:s.dependencies())try{call(s.bean().factory(),"registerDependentBean",dependency,s.bean().name());}catch(Exception|LinkageError rollback){failure.addSuppressed(rollback);}
         for(var handler:handlers)try{handler.restore();}catch(Exception|LinkageError rollback){failure.addSuppressed(rollback);}
     }
-    @FunctionalInterface private interface Action { void run()throws Exception; }
-    private static void locked(Object factory,Action action)throws Exception {
+    @FunctionalInterface interface Action { void run()throws Exception; }
+    static void locked(Object factory,Action action)throws Exception {
         Object lock=Reflect.readField(factory,"singletonLock");
         if(lock instanceof Lock nativeLock){nativeLock.lock();try{action.run();}finally{nativeLock.unlock();}}
         else {Object mutex=call(factory,"getSingletonMutex");if(mutex==null)throw new IllegalStateException("native creation lock unavailable");synchronized(mutex){action.run();}}

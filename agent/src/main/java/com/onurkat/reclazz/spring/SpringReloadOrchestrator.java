@@ -320,10 +320,27 @@ public class SpringReloadOrchestrator {
         }
     }
 
+    public void onClassReloaded(String className, Class<?> type, boolean structural, boolean annotationsChanged,
+                                boolean addedMethods, java.util.Set<String> added, byte[] bytes,
+                                KeepBaseline.Input input, boolean repositoryOperations, java.util.Set<String> removed) {
+        if (removed.isEmpty()) {
+            onClassReloaded(className, type, structural, annotationsChanged, addedMethods, added, bytes, input, repositoryOperations);
+        } else {
+            applyClassReload(className, type, structural, annotationsChanged, addedMethods, added, bytes, input, repositoryOperations, removed);
+        }
+    }
+
+    private void applyClassReload(String className, Class<?> type, boolean structural, boolean annotationsChanged,
+                                  boolean addedMethods, java.util.Set<String> added, byte[] bytes,
+                                  KeepBaseline.Input input, boolean repositoryOperations) {
+        applyClassReload(className, type, structural, annotationsChanged, addedMethods, added, bytes, input, repositoryOperations, java.util.Set.of());
+    }
+
     private void applyClassReload(String className, Class<?> reloadedClass,
                                   boolean isStructural, boolean annotationsChanged,
                                   boolean addedMethods, java.util.Set<String> addedMethodSigs,
-                                  byte[] newBytecode, KeepBaseline.Input keepInput, boolean repositoryOperationsInstalled) {
+                                  byte[] newBytecode, KeepBaseline.Input keepInput, boolean repositoryOperationsInstalled,
+                                  java.util.Set<String> removedMethods) {
         if (reloadedClass == null) return;
         operationSourceReloader.beginReload(reloadedClass,isStructural||annotationsChanged);
         if (addedMethods) classesWithAddedMembers.add(className);
@@ -346,8 +363,15 @@ public class SpringReloadOrchestrator {
         }
         JacksonMapperRefresh.NativeCapture nativeJackson = null;
         if (isSpringBean(reloadedClass)) {
+            NativeFactoryRetirement retirement = null;
             if (java.util.Arrays.stream(reloadedClass.getDeclaredAnnotations()).anyMatch(a ->
                     a.annotationType().getName().equals("org.springframework.context.annotation.Configuration"))) {
+                try {
+                    retirement = NativeFactoryRetirement.prepare(reloadedClass, keepInput, removedMethods, newBytecode == null, platformContext);
+                } catch (Exception | LinkageError failure) {
+                    NativeFactoryRetirement.refuse(reloadedClass, failure);
+                    return;
+                }
                 try {
                     nativeJackson = JacksonMapperRefresh.captureNative(reloadedClass,
                             newBytecode != null ? newBytecode : keepInput == null ? null : keepInput.newRaw(),
@@ -395,6 +419,14 @@ public class SpringReloadOrchestrator {
                     ListenerRetirement.broker("Rabbit", () -> rabbitReloader.prepareBeanRefresh(reloadedClass, newBytecode, addedMethodSigs)))))
                 return;
             if (!lifecycle.install()) return;
+            if (retirement != null) {
+                try {
+                    retirement.apply();
+                } catch (Exception | LinkageError failure) {
+                    NativeFactoryRetirement.refuse(reloadedClass, failure);
+                    return;
+                }
+            }
             // Repository products have one refresh owner, including when their
             // interface also carries the ordinary Spring @Repository stereotype.
             if (keptListenerOwners != null) {
@@ -403,7 +435,7 @@ public class SpringReloadOrchestrator {
                     StatusReporter.detail("Proxied listener bean " + name
                             + " kept with its consumers: only method bodies changed");
                 }
-            } else if (!SpringDataReloader.isRepository(reloadedClass)) {
+            } else if ((retirement == null || retirement.needsConfigurationRefresh()) && !SpringDataReloader.isRepository(reloadedClass)) {
                 beanReloader.refreshBean(className, reloadedClass, raw, keepInput, listenerOwner, security == null);
                 operationSourceReloader.nativeRecreated(reloadedClass,beanReloader.nativeProxyReceipts());
             }
