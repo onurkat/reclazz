@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- Adding a field and setter to a Spring Boot configuration properties class binds the configured value on save. Existing consumers see the new value, including for nested settings.
 - Deleting an original Spring `@Bean` instance factory retires its unused product and aliases. If another bean still depends on the product, Reclazz names the dependency and requests a restart.
 
 - Failed hot swaps from Java source saves now count in session health. The shared hot-swap failure message preserves the JVM name of a nested class so MCP can match it to the requested class. If registering one newly compiled class fails, Reclazz still processes the other classes from the save.

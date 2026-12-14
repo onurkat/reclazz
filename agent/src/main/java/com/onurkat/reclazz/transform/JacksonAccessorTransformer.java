@@ -10,15 +10,25 @@ import org.objectweb.asm.*;
 import java.lang.instrument.ClassFileTransformer;
 import java.security.ProtectionDomain;
 
-/** Equal-stack-effect reflection rewrites confined to Jackson databind. */
+/** Logical member access for Jackson databind and Spring Boot JavaBean binding. */
 public final class JacksonAccessorTransformer implements ClassFileTransformer {
     private static final String BRIDGE = "com/onurkat/reclazz/bootstrap/JacksonBridge";
+
+    private static final String BINDER = "org/springframework/boot/context/properties/bind/JavaBeanBinder$";
+
+    private static final String HV = "org/hibernate/validator/internal/";
 
     @Override
     public byte[] transform(ClassLoader loader, String name, Class<?> redefining,
                             ProtectionDomain domain, byte[] bytes) {
         if (name == null || (!name.startsWith("com/fasterxml/jackson/databind/")
-                && !name.startsWith("tools/jackson/databind/"))) return null;
+                && !name.startsWith("tools/jackson/databind/")
+                && !name.equals(BINDER + "Bean") && !name.equals(BINDER + "BeanProperties")
+                && !name.equals(BINDER + "BeanProperty")
+                && !name.equals(HV + "util/privilegedactions/GetDeclaredFields")
+                && !name.equals(HV + "util/actions/GetDeclaredFields")
+                && !name.equals(HV + "properties/javabean/JavaBeanField")
+                && !name.equals(HV + "util/ReflectionHelper"))) return null;
         try {
             ClassReader reader = new ClassReader(bytes);
             ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
@@ -27,6 +37,21 @@ public final class JacksonAccessorTransformer implements ClassFileTransformer {
                 @Override public MethodVisitor visitMethod(int access, String name, String desc,
                                                            String signature, String[] exceptions) {
                     return new MethodVisitor(Opcodes.ASM9, super.visitMethod(access, name, desc, signature, exceptions)) {
+                        @Override public void visitInvokeDynamicInsn(String call, String desc, Handle bootstrap, Object... args) {
+                            if (reader.getClassName().startsWith(BINDER)) {
+                                // Boot sorts fields through the method reference Class::getDeclaredFields.
+                                for (int i = 0; i < args.length; i++) {
+                                    if (args[i] instanceof Handle h && h.getTag() == Opcodes.H_INVOKEVIRTUAL
+                                            && h.getOwner().equals("java/lang/Class") && h.getName().equals("getDeclaredFields")
+                                            && h.getDesc().equals("()[Ljava/lang/reflect/Field;")) {
+                                        args[i] = new Handle(Opcodes.H_INVOKESTATIC, BRIDGE, h.getName(),
+                                                "(Ljava/lang/Class;)[Ljava/lang/reflect/Field;", false);
+                                        changed[0] = true;
+                                    }
+                                }
+                            }
+                            super.visitInvokeDynamicInsn(call, desc, bootstrap, args);
+                        }
                         @Override public void visitInsn(int opcode) {
                             if (opcode == Opcodes.RETURN && name.equals("<init>")
                                     && (reader.getClassName().equals("com/fasterxml/jackson/databind/ObjectMapper")
@@ -42,6 +67,18 @@ public final class JacksonAccessorTransformer implements ClassFileTransformer {
                         @Override public void visitMethodInsn(int opcode, String owner, String method,
                                                               String descriptor, boolean isInterface) {
                             String replacement = null;
+                            String bridgeMethod = method;
+                            boolean validator = reader.getClassName().startsWith(HV);
+                            if (validator && owner.equals("java/lang/Class") && method.equals("getDeclaredFields")) {
+                                bridgeMethod = "getValidationFields";
+                            }
+                            // Hibernate retrieves a fresh accessible Field from the metadata carrier in getAccessible.
+                            if (validator && !(bridgeMethod.equals("getValidationFields")
+                                    || (owner.equals("java/lang/reflect/Field") && (method.equals("get")
+                                    || (method.equals("getDeclaringClass") && !name.equals("getAccessible")))))) {
+                                super.visitMethodInsn(opcode, owner, method, descriptor, isInterface);
+                                return;
+                            }
                             if (opcode == Opcodes.INVOKEVIRTUAL
                                     && reader.getClassName().startsWith("tools/jackson/databind/")
                                     && owner.equals("java/lang/invoke/MethodHandles$Lookup")) {
@@ -80,7 +117,7 @@ public final class JacksonAccessorTransformer implements ClassFileTransformer {
                             if (replacement == null) super.visitMethodInsn(opcode, owner, method, descriptor, isInterface);
                             else {
                                 changed[0] = true;
-                                super.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE, method, replacement, false);
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC, BRIDGE, bridgeMethod, replacement, false);
                             }
                         }
                     };

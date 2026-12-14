@@ -29,6 +29,7 @@ final class JacksonAddedGetters {
 
     static Set<String> publish(Class<?> owner, byte[] bytes,
                                MethodHandles.Lookup lookup, Map<String, MethodHandle> targets) throws IllegalAccessException {
+        boolean serializationLibrary = true;
         try {
             Class.forName("com.fasterxml.jackson.databind.ObjectMapper", false, owner.getClassLoader());
         } catch (ClassNotFoundException | LinkageError unavailable) {
@@ -39,9 +40,13 @@ final class JacksonAddedGetters {
                 // R35: Gson reads the same added-field metadata (GsonAccessorTransformer).
                 Class.forName("com.google.gson.Gson", false, owner.getClassLoader());
               } catch (ClassNotFoundException | LinkageError noGson) {
-                // Without either Jackson family, retain the ordinary visibility diagnostic.
-                JacksonBridge.replace(owner, null, Map.of());
-                return Set.of();
+                try {
+                    Class.forName("org.springframework.boot.context.properties.bind.JavaBeanBinder", false, owner.getClassLoader());
+                    serializationLibrary = false;
+                } catch (ClassNotFoundException | LinkageError noBinder) {
+                    JacksonBridge.replace(owner, null, Map.of());
+                    return Set.of();
+                }
               }
             }
         }
@@ -117,7 +122,7 @@ final class JacksonAddedGetters {
             }
         }
         JacksonBridge.replace(owner, schema, invokers, fieldAccess);
-        return Set.copyOf(covered);
+        return serializationLibrary ? Set.copyOf(covered) : Set.of();
     }
 
     private static boolean candidate(MethodNode method) {

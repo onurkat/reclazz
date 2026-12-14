@@ -91,11 +91,15 @@ public final class SpringValidatorReloader {
     }
 
     static int clearConstraintCaches(Object target) {
-        return clearConstraintCaches(target, 0,
+        return clearConstraintCaches(target, null);
+    }
+
+    static int clearConstraintCaches(Object target, Class<?> reloaded) {
+        return clearConstraintCaches(target, reloaded, 0,
                 java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>()));
     }
 
-    private static int clearConstraintCaches(Object target, int depth,
+    private static int clearConstraintCaches(Object target, Class<?> reloaded, int depth,
                                              java.util.Set<Object> visited) {
         if (target == null || depth > MAX_DEPTH) return 0;
         if (!owned(target)) return 0;
@@ -110,7 +114,9 @@ public final class SpringValidatorReloader {
 
                 if (value instanceof Map<?, ?> map) {
                     if (METADATA_CACHE.equals(field.getName())) {
-                        if (!map.isEmpty()) {
+                        if (reloaded != null) {
+                            if (map.remove(reloaded) != null) cleared++;
+                        } else if (!map.isEmpty()) {
                             map.clear();
                             cleared++;
                         }
@@ -121,11 +127,11 @@ public final class SpringValidatorReloader {
                     int seen = 0;
                     for (Object entry : map.values()) {
                         if (++seen > MAX_MAP_VALUES) break;
-                        cleared += clearConstraintCaches(entry, depth + 1, visited);
+                        cleared += clearConstraintCaches(entry, reloaded, depth + 1, visited);
                     }
                     continue;
                 }
-                cleared += clearConstraintCaches(value, depth + 1, visited);
+                cleared += clearConstraintCaches(value, reloaded, depth + 1, visited);
             }
         }
         return cleared;

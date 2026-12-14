@@ -2280,6 +2280,7 @@ public class ReclazzAgent {
 
     private static void completeFramework(FrameworkReload work, boolean deferred) {
         if (deferred) ReloadEffects.begin(work.className);
+        boolean rebindingProperties = false;
         try {
             Class<?> type = work.owner;
             StructuralReloader structural = structuralReloader;
@@ -2334,6 +2335,12 @@ public class ReclazzAgent {
                 work.spring.refreshAddedInjectionPoints(type, work.keepInput);
             }
             }
+            if (!ownedConfiguration && platformContext != null && SpringPropertyRebinder.addedBindableMember(work.keepInput.old(),
+                    com.onurkat.reclazz.transform.KeepBaseline.get(type))) {
+                rebindingProperties = true;
+                new SpringPropertyRebinder(platformContext.getAllApplicationContexts()).rebindAddedMember(type);
+                rebindingProperties = false;
+            }
             } finally { work.spring.setPreviousOperationDescriptors(null); }
             if (interceptor != null && interceptor.complete()) {
                 ReloadEffects.note("interceptor re-registered");
@@ -2352,8 +2359,9 @@ public class ReclazzAgent {
                 nativeSave.failure("framework refresh " + work.className, why);
             else if(work.nativeRepair)nativeFrameworkFailure(work.owner,"framework refresh "+work.className,why);
             StatusReporter.error("Reload of " + work.className + " did not finish: " + why);
-            recordOutcome(work.className, true, kindOf(work.result)
+            recordOutcome(work.className, !rebindingProperties, kindOf(work.result)
                     + "; the framework refresh after it did not finish: " + why, work.source);
+            if (rebindingProperties) ReloadEvents.failed(work.className, why, work.source);
         } finally {
             if (!deferred) work.spring.clearUnbatchedHierarchy();
             ReloadEffects.end();

@@ -18,11 +18,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Jackson-only metadata and invocation routing. Bootstrap class: JDK dependencies only. */
+/** Logical JavaBean metadata and invocation routing for supported framework callers. */
 public final class JacksonBridge {
     private JacksonBridge() { }
 
-    private static final class Members { volatile Class<?> schema; }
+    private static final class Members { volatile Class<?> schema; volatile boolean boundProperties; }
     private static final class Route { volatile Schema schema; }
     public record FieldAccess(MethodHandle getter, MethodHandle setter) { }
     private record Schema(Class<?> owner, Map<Method, MethodHandle> targets, Map<Field, FieldAccess> fields) { }
@@ -40,6 +40,12 @@ public final class JacksonBridge {
 
     static Class<?> schema(Class<?> owner) { return members.get(owner).schema; }
 
+    public static void registerBoundProperties(Class<?> type) { members.get(type).boundProperties = true; }
+
+    public static Field[] getValidationFields(Class<?> type) {
+        return members.get(type).boundProperties ? getDeclaredFields(type) : ReflectionBridge.getDeclaredFields(type);
+    }
+
     /** Publish routes before making their metadata discoverable. */
     public static void replace(Class<?> owner, Class<?> schema, Map<Method, MethodHandle> targets) {
         replace(owner, schema, targets, Map.of());
@@ -51,7 +57,7 @@ public final class JacksonBridge {
         members.get(owner).schema = targets.isEmpty() && fields.isEmpty() ? null : schema;
     }
 
-    /** Called only from Jackson, never from an application's ordinary reflection. */
+    /** Framework call sites use the logical inventory, including virtual accessors. */
     public static Method[] getDeclaredMethods(Class<?> owner) {
         Method[] original = ReflectionBridge.getDeclaredMethods(owner);
         Class<?> schema = members.get(owner).schema;
@@ -71,7 +77,7 @@ public final class JacksonBridge {
         return method.getName() + Arrays.toString(method.getParameterTypes());
     }
 
-    /** Field metadata is visible only to Jackson's ordinary reflective path. */
+    /** Framework field inventory, with the saved declaration for virtual fields. */
     public static Field[] getDeclaredFields(Class<?> owner) {
         Field[] original = ReflectionBridge.getDeclaredFields(owner);
         Class<?> schema = members.get(owner).schema;

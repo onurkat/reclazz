@@ -668,54 +668,186 @@ public final class SpringPropertyRebinder {
             String prefix = prefixOf(context, bean.getKey(), bean.getValue(), annotation);
             if (!affects(changed.keySet(), prefix)) continue;
 
-            // Asked to rebind one of these, the post-processor returns without
-            // complaint and without doing anything, so the check has to happen
-            // here. There is nothing to write a new value into, but there is a
-            // bean definition to build a new instance from: the Environment
-            // already holds the changed keys at this point, so destroying and
-            // re-creating the singleton binds the new values through the same
-            // constructor path startup used, and the stale-reference sweep
-            // re-points the fields that held the old instance.
-            Boolean constructorBound = boundThroughConstructor(context, bean.getKey(), bean.getValue());
-            if (constructorBound == null) {
-                // Neither Boot's own record of the bind method nor the class
-                // shape says how this bean was bound. Rebinding it anyway could
-                // report a value it never took, so it is left to a restart.
-                failures.add(bean.getKey() + ": could not tell how Spring Boot binds this bean; "
-                        + "a restart applies the change");
-                RestartLedger.note(bean.getKey(),
-                        "properties under \"" + prefix + "\" that only a restart can bind");
-                StatusReporter.warn("Could not tell how Spring Boot binds " + bean.getKey()
-                        + ". A restart is what applies the change.");
-                continue;
-            }
-            // Read before the rebind: rebuilding the bean scrubs these edges.
-            List<String> consumers = creationConsumers(context, bean.getKey(), bean.getValue());
-            if (constructorBound) {
-                String problem = recreateConstructorBound(context, bean.getKey(), prefix);
-                if (problem == null) {
-                    rebound.add(bean.getKey());
-                    for (String consumer : consumers) consumedAtCreation.put(consumer, new Consumer(context, bean.getKey(), prefix));
-                } else failures.add(bean.getKey() + (problem.startsWith("is ") ? " " : ": ") + problem);
-                continue;
-            }
-
-            try {
-                if (resets.containsKey(bean.getKey())) {
-                    Class.forName("org.springframework.beans.BeanUtils", true, loader)
-                            .getMethod("copyProperties", Object.class, Object.class)
-                            .invoke(null, resets.get(bean.getKey()), unwrapAopProxy(bean.getValue()));
-                } else rebindMethod.invoke(postProcessor, bean.getValue(), bean.getKey());
-                rebound.add(bean.getKey());
-                for (String consumer : consumers) consumedAtCreation.put(consumer, new Consumer(context, bean.getKey(), prefix));
-            } catch (Throwable t) {
-                failures.add(bean.getKey() + ": " + Failures.describe(t));
-                RestartLedger.note(bean.getKey(),
-                        "properties under \"" + prefix + "\" that could not be rebound");
-                StatusReporter.warn("Could not rebind " + bean.getKey() + ": " + Failures.describe(t));
-            }
+            rebindBean(context, bean, prefix, postProcessor, rebindMethod, resets, failures, consumedAtCreation, rebound);
         }
         return rebound;
+    }
+
+    private static void rebindBean(Object context, Map.Entry<String, Object> bean, String prefix, Object postProcessor,
+                                   Method rebindMethod, Map<String, Object> resets, List<String> failures,
+                                   Map<String, Consumer> consumedAtCreation, List<String> rebound) throws Exception {
+        ClassLoader loader = context.getClass().getClassLoader();
+        // Asked to rebind one of these, the post-processor returns without
+        // complaint and without doing anything, so the check has to happen
+        // here. There is nothing to write a new value into, but there is a
+        // bean definition to build a new instance from: the Environment
+        // already holds the changed keys at this point, so destroying and
+        // re-creating the singleton binds the new values through the same
+        // constructor path startup used, and the stale-reference sweep
+        // re-points the fields that held the old instance.
+        Boolean constructorBound = boundThroughConstructor(context, bean.getKey(), bean.getValue());
+        if (constructorBound == null) {
+            // Neither Boot's own record of the bind method nor the class
+            // shape says how this bean was bound. Rebinding it anyway could
+            // report a value it never took, so it is left to a restart.
+            failures.add(bean.getKey() + ": could not tell how Spring Boot binds this bean; "
+                    + "a restart applies the change");
+            RestartLedger.note(bean.getKey(),
+                    "properties under \"" + prefix + "\" that only a restart can bind");
+            StatusReporter.warn("Could not tell how Spring Boot binds " + bean.getKey()
+                    + ". A restart is what applies the change.");
+            return;
+        }
+        // Read before the rebind: rebuilding the bean scrubs these edges.
+        List<String> consumers = creationConsumers(context, bean.getKey(), bean.getValue());
+        if (constructorBound) {
+            String problem = recreateConstructorBound(context, bean.getKey(), prefix);
+            if (problem == null) {
+                rebound.add(bean.getKey());
+                for (String consumer : consumers) consumedAtCreation.put(consumer, new Consumer(context, bean.getKey(), prefix));
+            } else failures.add(bean.getKey() + (problem.startsWith("is ") ? " " : ": ") + problem);
+            return;
+        }
+
+        try {
+            if (resets.containsKey(bean.getKey())) {
+                Class.forName("org.springframework.beans.BeanUtils", true, loader)
+                        .getMethod("copyProperties", Object.class, Object.class)
+                        .invoke(null, resets.get(bean.getKey()), unwrapAopProxy(bean.getValue()));
+            } else rebindMethod.invoke(postProcessor, bean.getValue(), bean.getKey());
+            rebound.add(bean.getKey());
+            for (String consumer : consumers) consumedAtCreation.put(consumer, new Consumer(context, bean.getKey(), prefix));
+        } catch (Throwable t) {
+            String detail = bindingFailure(t);
+            failures.add(bean.getKey() + ": " + detail);
+            RestartLedger.note(bean.getKey(),
+                    "properties under \"" + prefix + "\" that could not be rebound");
+            StatusReporter.warn("Could not rebind " + bean.getKey() + ": " + detail + ". A restart is required.");
+        }
+    }
+
+    private static String bindingFailure(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause.getClass().getName().equals("org.springframework.boot.context.properties.bind.validation.BindValidationException")) {
+                try {
+                    var validation = (Iterable<?>) PropertyChangeCheck.call(cause, "getValidationErrors");
+                    List<String> errors = new ArrayList<>();
+                    for (Object error : validation) {
+                        Method field = Reflect.findMethod(error.getClass(), "getField");
+                        String subject = field == null ? "bean" : String.valueOf(field.invoke(error));
+                        errors.add(subject + " (" + PropertyChangeCheck.call(error, "getCode") + ")");
+                    }
+                    return "validation failed for " + String.join(", ", errors);
+                } catch (Exception unknown) { break; }
+            }
+            if (cause.getCause() == cause) break;
+        }
+        return Failures.describe(failure);
+    }
+
+    /** Both fingerprints describe user bytecode, including on consecutive virtual saves. */
+    public static boolean addedBindableMember(com.onurkat.reclazz.transform.KeepBaseline.Fingerprint old,
+                                              com.onurkat.reclazz.transform.KeepBaseline.Fingerprint current) {
+        if (old == null || current == null) return false;
+        if (!old.fields().containsAll(current.fields())) return true;
+        if (old.methods().keySet().containsAll(current.methods().keySet())) return false;
+        for (String method : current.methods().keySet()) {
+            if (method.startsWith("set") && method.indexOf(':') > 3 && method.endsWith(")V")
+                    && !old.methods().containsKey(method)
+                    && org.objectweb.asm.Type.getArgumentTypes(method.substring(method.indexOf(':') + 1)).length == 1) return true;
+        }
+        return false;
+    }
+
+    public void rebindAddedMember(Class<?> changed) throws Exception {
+        List<String> failures = new ArrayList<>();
+        for (Object context : applicationContexts) {
+            ClassLoader loader = context.getClass().getClassLoader();
+            Class<?> annotation;
+            try { annotation = Class.forName(ANNOTATION, false, loader); }
+            catch (ClassNotFoundException noBoot) { continue; }
+            var factory = SpringBeans.getBeanFactory(context);
+            if (!Boolean.TRUE.equals(PropertyChangeCheck.call(factory, "containsSingleton", BINDING_POST_PROCESSOR))) continue;
+            String[] names = (String[]) context.getClass().getMethod("getBeanNamesForAnnotation", Class.class)
+                    .invoke(context, annotation);
+            List<String> rebound = new ArrayList<>();
+            Map<String, Consumer> consumers = new LinkedHashMap<>();
+            Map<String, Object> owners = new LinkedHashMap<>();
+            for (String name : names) {
+                Object bean = PropertyChangeCheck.call(factory, "getSingleton", name);
+                if (bean != null && reaches(userClass(unwrapAopProxy(bean).getClass()), changed, new java.util.HashSet<>())) {
+                    owners.put(name, bean);
+                }
+            }
+            if (owners.isEmpty()) continue;
+            Object processor = context.getClass().getMethod("getBean", String.class).invoke(context, BINDING_POST_PROCESSOR);
+            Object binder = Reflect.readField(processor, "binder");
+            clearCachedBinderType(loader, changed, binder);
+            com.onurkat.reclazz.bootstrap.JacksonBridge.registerBoundProperties(changed);
+            // Boot creates its own validator factory, outside the context's Validator beans.
+            Object validator = Reflect.readField(binder, "jsr303Validator");
+            Object delegate = Reflect.readField(validator, "delegate");
+            Object validatorFactory = Reflect.readField(delegate, "validatorFactory");
+            if (validatorFactory != null) SpringValidatorReloader.clearConstraintCaches(validatorFactory, changed);
+            Method bind = processor.getClass().getMethod("postProcessBeforeInitialization", Object.class, String.class);
+            for (var owner : owners.entrySet()) {
+                rebindBean(context, owner, prefixOf(context, owner.getKey(), owner.getValue(), annotation),
+                        processor, bind, Map.of(), failures, consumers, rebound);
+            }
+            staleConsumerNotices(consumers, rebound, List.of());
+            if (!rebound.isEmpty()) com.onurkat.reclazz.ui.ReloadEffects.note("configuration properties rebound: " + String.join(", ", rebound));
+        }
+        if (!failures.isEmpty()) throw new IllegalStateException(String.join(", ", failures));
+    }
+
+    /** Walk declared property types without calling application getters or creating a nested object. */
+    private static boolean reaches(Class<?> type, Class<?> changed, java.util.Set<Class<?>> visited) {
+        if (changed.isAssignableFrom(type)) return true;
+        if (type.getClassLoader() == null || type.isEnum() || type.isArray() || !visited.add(type)) return false;
+        for (Method getter : type.getMethods()) {
+            if (java.lang.reflect.Modifier.isStatic(getter.getModifiers()) || getter.getParameterCount() != 0
+                    || getter.getReturnType() == void.class || getter.getDeclaringClass() == Object.class) continue;
+            String name = getter.getName();
+            boolean property = (name.startsWith("get") && name.length() > 3)
+                    || (name.startsWith("is") && name.length() > 2 && getter.getReturnType() == boolean.class);
+            if (property && reaches(getter.getReturnType(), changed, visited)) return true;
+        }
+        return false;
+    }
+
+    private static void clearCachedBinderType(ClassLoader loader, Class<?> changed, Object propertiesBinder) throws Exception {
+        Class<?> bean = Class.forName("org.springframework.boot.context.properties.bind.JavaBeanBinder$Bean", false, loader);
+        var resolvedType = Reflect.findField(bean, "resolvedType");
+        if (resolvedType == null) throw new NoSuchFieldException("JavaBeanBinder cached bean type");
+        java.lang.reflect.Field cachedField;
+        try { cachedField = bean.getDeclaredField("cached"); }
+        catch (NoSuchFieldException noStaticCache) {
+            // Boot 4's Context shares the owning Binder's cache across binds.
+            Object binder = Reflect.readField(propertiesBinder, "binder");
+            if (binder == null) return;
+            if (!(Reflect.readField(binder, "cache") instanceof Map<?, ?> cache)) {
+                throw new IllegalStateException("Spring Boot Binder cache is unavailable");
+            }
+            Object descriptions = cache.get(bean);
+            if (descriptions == null) return;
+            if (!(descriptions instanceof Map<?, ?> entries)) {
+                throw new IllegalStateException("Spring Boot JavaBeanBinder cache has an unknown shape");
+            }
+            for (var entry : entries.entrySet()) {
+                Object description = entry.getValue();
+                if (resolvedType.get(description) instanceof Class<?> type && changed.isAssignableFrom(type)) {
+                    entries.remove(entry.getKey(), description);
+                }
+            }
+            return;
+        }
+        var cached = java.lang.invoke.MethodHandles.privateLookupIn(bean, java.lang.invoke.MethodHandles.lookup())
+                .unreflectVarHandle(cachedField);
+        Object entry = cached.getVolatile();
+        if (entry == null) return;
+        if (resolvedType.get(entry) instanceof Class<?> type && changed.isAssignableFrom(type)) {
+            cached.compareAndSet(entry, null);
+        }
     }
 
     /**
