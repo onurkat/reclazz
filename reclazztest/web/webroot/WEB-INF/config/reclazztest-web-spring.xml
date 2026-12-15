@@ -38,4 +38,7 @@
             </list>
         </constructor-arg>
     </bean>
+    <bean id="workflowParticipantFilter" class="com.onurkat.reclazztest.controllers.WorkflowParticipantFilter">
+        <constructor-arg ref="authenticationService"/>
+    </bean>
 </beans>

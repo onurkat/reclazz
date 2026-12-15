@@ -72,4 +72,7 @@
         <property name="typeCode" value="Product"/>
     </bean>
     <bean id="reclazzProbeOccErrorService" class="com.onurkat.reclazztest.batch.ProbeOccErrorService"/>
+    <bean id="reclazzWorkflowChoiceProbe" class="com.onurkat.reclazztest.batch.WorkflowChoiceProbe"/>
+    <bean id="reclazzWorkflowControlProbe" class="com.onurkat.reclazztest.batch.WorkflowControlProbe"/>
+    <bean id="reclazzWorkflowParticipantSetup" class="com.onurkat.reclazztest.batch.WorkflowParticipantSetup"/>
 </beans>

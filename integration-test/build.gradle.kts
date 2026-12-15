@@ -166,3 +166,11 @@ tasks.register("nestedDtoCodegenLiveTest", JavaExec::class) {
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set("com.onurkat.reclazz.inttest.tests.NestedDtoCodegenLiveTestKt")
 }
+
+tasks.register("workflowActionLiveTest", JavaExec::class) {
+    group = "verification"
+    description = "Check a saved workflow decision on a prepared local SAP Commerce installation"
+    dependsOn(tasks.classes)
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.onurkat.reclazz.inttest.tests.WorkflowActionLiveTestKt")
+}

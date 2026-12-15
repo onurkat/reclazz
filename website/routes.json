@@ -616,6 +616,7 @@
       "platform-logger-levels": "platform-logger-levels",
       "business-process-xml": "business-process-xml",
       "business-process-action-body": "business-process-action-body",
+      "workflow-automated-action": "workflow-automated-action",
       "stored-database-scripts": "stored-database-scripts",
       "velocity-database-templates": "velocity-database-templates",
       "cronjobs-and-native-events": "cronjobs-and-native-events",

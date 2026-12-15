@@ -42,11 +42,14 @@ class HttpVerifier(private val baseUrl: String, timeoutMs: Long) {
             .build()
     }
 
-    fun post(path: String, parameters: Map<String, String> = emptyMap(), budgetMs: Long? = null): HttpResult {
+    fun post(path: String, parameters: Map<String, String> = emptyMap(), budgetMs: Long? = null,
+             headers: Map<String, String> = emptyMap()): HttpResult {
         val absolute = if (path.startsWith("http")) path else "$baseUrl$path"
         val form = FormBody.Builder()
         parameters.forEach { (key, value) -> form.add(key, value) }
-        val request = Request.Builder().url(absolute).post(form.build()).build()
+        val request = Request.Builder().url(absolute).post(form.build())
+            .apply { headers.forEach { (name, value) -> header(name, value) } }
+            .build()
         val call = client.newCall(request)
         if (budgetMs != null) call.timeout().timeout(budgetMs.coerceAtLeast(1), TimeUnit.MILLISECONDS)
         return call.execute().use { response ->

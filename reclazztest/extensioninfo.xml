@@ -4,6 +4,7 @@
                usemaven="false">
         <requires-extension name="commercewebservicescommons"/>
         <requires-extension name="commercewebservices"/>
+        <requires-extension name="workflow"/>
         <coremodule generated="true" manager="de.hybris.platform.jalo.extension.GenericManager" packageroot="com.onurkat.reclazztest"/>
         <webmodule jspcompile="false" webroot="/reclazztest"/>
     </extension>

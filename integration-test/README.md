@@ -772,3 +772,17 @@ bean-refresh failures and zero model-listener attachment errors. Pre-existing
 mapping-registration ClassNotFoundException warnings in other contexts were also
 observed; this acceptance does not claim those warnings are fixed. Full
 `:agent:test` remains release-only.
+
+### Workflow automated action
+
+On an exclusively owned local SAP Commerce installation with the workflow extension,
+use a unique `RECLAZZ_WORKFLOW_FIXTURE_UID` of the form `reclazz-workflow-<32 lowercase hex digits>`.
+Create a private directory containing a randomly generated UTF-8 `password` file with mode 0600 and no trailing newline.
+With the server stopped, export the UID and point `RECLAZZ_WORKFLOW_FIXTURE_SETUP` at that directory for a
+project-data update limited to the reclazztest extension. Keep the generated `participant.ids`.
+Start the server with the UID and the fixture agent. Set `RECLAZZ_TEST_BASE_URL` (loopback HTTPS),
+`RECLAZZ_TEST_EXT_PATH`, `RECLAZZ_TEST_HYBRIS_HOME` (containing `log/tomcat`), and `RECLAZZ_WORKFLOW_PASSWORD_FILE`.
+Run `./gradlew --no-watch-fs :integration-test:workflowActionLiveTest`.
+To remove the dedicated employee and group, stop the server, create an empty `cleanup` file
+in the setup directory and repeat the same scoped update. Check `participant.removed` contains 2
+before disposing of the private directory.

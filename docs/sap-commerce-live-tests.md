@@ -448,6 +448,24 @@ not every protected-member or classloader shape.
 Retry, error and split branches are outside this case. The case takes about
 84 s. See [action and in-flight process](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/ProcessActionLiveTest.kt).
 
+## Workflow automated action
+
+With Reclazz, changing the decision returned by an automated Java workflow action takes effect
+on its next execution, including an instance already waiting at its manual predecessor. Without
+Reclazz the running server keeps the old decision until a restart.
+
+| Boundary | Newly started workflow | Workflow held before the edit |
+|---|---|---|
+| Native source save A to B | A | A |
+| Native Ant build in the same JVM | A | A |
+| Fresh native JVM with compiled edit | B | Not measured |
+| One save with Reclazz | B | B |
+| Undo with Reclazz in the same JVM | A | A |
+
+The [workflow action live test](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/WorkflowActionLiveTest.kt)
+reads the persisted decisions after completion and checks the instance identity, serving JVM and an
+unrelated action's decision. The template and both choice branches are fixed throughout the run.
+
 ## Stored database scripts
 
 **You edit:** The content of one owned Groovy `Script` through a watched ImpEx
@@ -713,10 +731,9 @@ oracle, cleanup and independent review before it can move into the tested list.
 If SAP Commerce already handles an edit, its test records that existing behavior.
 
 1. Backoffice widget handler calls per click in an open or newly composed view
-2. Workflow action/decision
-3. TaskRunner retry/condition lifecycle
-4. Solr config/facet slice
-5. One commerce service, then bounded remaining domains
+2. TaskRunner retry/condition lifecycle
+3. Solr config/facet slice
+4. One commerce service, then bounded remaining domains
 
 The other scopes of the earlier queue are either in the tested list above or
 were closed without new work: SAP Commerce already applies data changes made through
