@@ -555,6 +555,15 @@ scopes are outside this retention decision. On Spring Framework 7, completed
 recreation also invalidates stale resolved MVC singleton handlers under their
 registry lock, so later requests can resolve the current controller graph.
 
+### Editing a condition on an existing configuration
+
+If you add, remove or edit a Spring condition on a loaded configuration class
+or an existing `@Bean` method, the save receipt names the annotation and the
+affected declaration. For example, changing a property condition can produce
+`@ConditionalOnProperty changed on app.Config#item: restart to apply`.
+The running context keeps its previous registration decision until restart.
+You can also find the reason in `PENDING`.
+
 ### New component classes after startup
 
 A new class with a direct or composed Spring component stereotype can register

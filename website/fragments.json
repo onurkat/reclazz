@@ -359,6 +359,7 @@
     "refreshing-a-custom-cache-after-a-helper-reload",
     "xml-singleton-recreation",
     "singleton-state-across-class-saves",
+    "editing-a-condition-on-an-existing-configuration",
     "new-component-classes-after-startup",
     "lifecycle-methods-added-after-startup",
     "bean-methods-added-after-startup",

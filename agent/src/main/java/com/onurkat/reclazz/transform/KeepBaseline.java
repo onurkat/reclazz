@@ -26,11 +26,25 @@ public final class KeepBaseline {
             this(constructors,methods,injection,lifecycle,fields,publicMethods,annotations,memberAnnotations,initializers,Map.of());
         }
     }
-    public record Input(Fingerprint old, byte[] newRaw) { }
+    public record Input(Fingerprint old, byte[] newRaw, ConditionSnapshot conditions) {
+        public Input(Fingerprint old, byte[] newRaw) { this(old, newRaw, null); }
+    }
+    public static synchronized Input input(Class<?> type, byte[] raw) {
+        Entry entry = entry(type);
+        return new Input(entry == null ? null : entry.fingerprint, raw, entry == null ? null : entry.conditions);
+    }
+    public static synchronized ConditionSnapshot conditions(Class<?> type) {
+        Entry entry = entry(type);
+        return entry == null ? null : entry.conditions;
+    }
+    private static Entry entry(Class<?> type) {
+        return type == null ? null : owners(type.getClassLoader(),false).get(type.getName().replace('.','/'));
+    }
     private static final ReferenceQueue<ClassLoader> COLLECTED = new ReferenceQueue<>();
     private static final Map<LoaderKey,Map<String,Entry>> OWNERS = new HashMap<>();
     private static final class Entry {
         Fingerprint fingerprint;
+        ConditionSnapshot conditions;
         String recordMetadata;
         Map<String,Long> physicalConstructors;
         Map<String,Long> physicalInitializers;
@@ -83,15 +97,20 @@ public final class KeepBaseline {
     /** Never throws: it runs inside class definition, and missing evidence already selects recreation. */
     public static void capture(ClassLoader loader,String internalName,byte[] raw) {
         if(loader==null)return;
-        Fingerprint print; String metadata;
-        try { print=fingerprint(raw); metadata=recordMetadataToken(raw); } catch(RuntimeException|LinkageError unavailable) { return; }
+        Fingerprint print; String metadata; ConditionSnapshot conditions;
+        try {
+            ClassNode node = read(raw);
+            print = fingerprint(node);
+            metadata = recordMetadataToken(raw);
+            conditions = ConditionSnapshot.from(loader, node);
+        } catch(RuntimeException|LinkageError unavailable) { return; }
         synchronized(KeepBaseline.class) {
-            Entry entry=new Entry(print); entry.recordMetadata=metadata;
+            Entry entry=new Entry(print); entry.recordMetadata=metadata; entry.conditions=conditions;
             owners(loader,true).putIfAbsent(internalName,entry);
         }
     }
     public static synchronized Fingerprint get(Class<?> type) {
-        Entry entry=type==null ? null : owners(type.getClassLoader(),false).get(type.getName().replace('.','/'));
+        Entry entry=entry(type);
         return entry==null ? null : entry.fingerprint;
     }
     /** A reload-created fingerprint must not turn a pre-watch class into a watched-load admission. */
@@ -249,11 +268,17 @@ public final class KeepBaseline {
         synchronized(KeepBaseline.class) {
             owners(type.getClassLoader(),true).computeIfAbsent(name,k->new Entry(null)).reloads++;
         }
-        Fingerprint print; String metadata;
-        try { print=fingerprint(raw); metadata=recordMetadataToken(raw); } catch(RuntimeException|LinkageError unavailable) { print=null; metadata=null; }
+        Fingerprint print; String metadata; ConditionSnapshot conditions;
+        try {
+            ClassNode node = read(raw);
+            print = fingerprint(node);
+            metadata = recordMetadataToken(raw);
+            conditions = ConditionSnapshot.from(type.getClassLoader(), node);
+        } catch(RuntimeException|LinkageError unavailable) { print=null; metadata=null; conditions=null; }
         synchronized(KeepBaseline.class) {
             var owned=owners(type.getClassLoader(),true);
-            owned.get(name).fingerprint=print; owned.get(name).recordMetadata=metadata;
+            Entry entry = owned.get(name);
+            entry.fingerprint=print; entry.recordMetadata=metadata; entry.conditions=conditions;
         }
     }
     /** Byte-only metadata comparison: erased descriptors alone cannot describe a record contract. */
@@ -290,8 +315,8 @@ public final class KeepBaseline {
     public static ClassNode read(byte[] raw) {
         ClassNode c=new ClassNode(); new ClassReader(raw).accept(c,ClassReader.SKIP_DEBUG|ClassReader.SKIP_FRAMES); return c;
     }
-    public static Fingerprint fingerprint(byte[] raw) {
-        ClassNode c=read(raw);
+    public static Fingerprint fingerprint(byte[] raw) { return fingerprint(read(raw)); }
+    private static Fingerprint fingerprint(ClassNode c) {
         Map<String,Long> ctors=new TreeMap<>(), methods=new TreeMap<>(), initializers=new TreeMap<>();
         Map<String,String> members=new TreeMap<>();
         // Generic signatures: erasure hides a List<A> -> List<B> parameter edit that listener adapters infer types from.

@@ -1,0 +1,9 @@
+/*
+ * Copyright 2026 Onur Kat
+ * SPDX-License-Identifier: Apache-2.0
+ */
+package com.onurkat.reclazz.e2e;
+
+import com.onurkat.reclazz.e2e.harness.ConditionReceiptCases;
+
+class ExistingConditionEditReceiptTest extends ConditionReceiptCases { }

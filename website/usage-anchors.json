@@ -198,6 +198,20 @@
       "introduced_by": "keep-singleton-state"
     },
     {
+      "key": "editing-a-condition-on-an-existing-configuration",
+      "identity": [
+        "Option 1: Manual Setup",
+        "Editing a condition on an existing configuration"
+      ],
+      "occurrence": 0,
+      "level": 3,
+      "title": "Editing a condition on an existing configuration",
+      "id": "editing-a-condition-on-an-existing-configuration",
+      "body_sha256": "39458896a4c4e34a54ae541f9a5107c10527e82d2d943ebfd4c42e9194c21aef",
+      "heading": "### Editing a condition on an existing configuration\n",
+      "introduced_by": "condition-edit-note"
+    },
+    {
       "key": "new-component-classes-after-startup",
       "identity": [
         "Option 1: Manual Setup",

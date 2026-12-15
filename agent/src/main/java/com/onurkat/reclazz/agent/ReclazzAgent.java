@@ -1893,8 +1893,7 @@ public class ReclazzAgent {
                 owner = findLoadedClass(name);
             }
 
-            var keepInput = new com.onurkat.reclazz.transform.KeepBaseline.Input(
-                    com.onurkat.reclazz.transform.KeepBaseline.get(owner), input.bytes());
+            var keepInput = com.onurkat.reclazz.transform.KeepBaseline.input(owner, input.bytes());
             result = reloadWithCacheBoundary(name, internalName, input.bytes(), reloader, owner);
             recordOutcome(name, result.isSuccess(), result.isSuccess() ? kindOf(result) : result.getError(), input.source());
             if (!result.isSuccess()) {
@@ -2376,6 +2375,15 @@ public class ReclazzAgent {
             if(save!=null&&save.batch.names().contains(work.className)&&!save.repairFailures.isEmpty()) {
                 String reason="native changes are installed; post-native repairs did not finish: "+String.join(", ",save.repairFailures.keySet());
                 StatusReporter.warn(reason);recordOutcome(work.className,true,reason,work.source);return;
+            }
+            if (work.wasLoaded && work.keepInput.conditions() != null) {
+                var next = com.onurkat.reclazz.transform.KeepBaseline.conditions(type);
+                var changes = work.keepInput.conditions().changes(work.className, next);
+                for (String reason : changes) RestartLedger.noteOnce(work.className, reason);
+                if (!changes.isEmpty()) {
+                    String detail = String.join(", ", changes);
+                    work.effects = work.effects == null || work.effects.isEmpty() ? detail : work.effects + ", " + detail;
+                }
             }
             reloadLanded(work.className, work.owner, work.result.isStructuralReload(),
                     work.timed ? System.currentTimeMillis() - work.started : -1,
