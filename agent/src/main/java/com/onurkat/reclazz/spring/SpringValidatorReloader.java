@@ -4,7 +4,9 @@
  */
 package com.onurkat.reclazz.spring;
 
+import com.onurkat.reclazz.bootstrap.TrackedInstances;
 import com.onurkat.reclazz.platform.ApplicationContextHolder;
+import com.onurkat.reclazz.util.Reflect;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
@@ -78,6 +80,10 @@ public final class SpringValidatorReloader {
      * @return how many constraint caches held something and were emptied
      */
     public static int flush() {
+        return flush(null);
+    }
+
+    public static int flush(Class<?> reloaded) {
         int cleared = 0;
         for (Object appContext : ApplicationContextHolder.getAllContexts()) {
             for (String factoryType : VALIDATOR_FACTORIES)
@@ -85,6 +91,15 @@ public final class SpringValidatorReloader {
                 Object validator = SpringBeans.getBean(appContext, name);
                 if (validator == null) continue;
                 cleared += clearConstraintCaches(validator);
+            }
+        }
+        // A previously issued Validator can outlive the Spring factory's current
+        // metadata manager. Evict the edited type from those still-live managers too.
+        if (reloaded != null) {
+            for (Object manager : TrackedInstances.live("validation")) {
+                if (!owned(manager)) continue;
+                Object cache = Reflect.readField(manager, METADATA_CACHE);
+                if (cache instanceof Map<?, ?> map && map.remove(reloaded) != null) cleared++;
             }
         }
         return cleared;

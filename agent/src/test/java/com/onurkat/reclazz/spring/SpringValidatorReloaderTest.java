@@ -5,6 +5,7 @@
 package com.onurkat.reclazz.spring;
 
 import org.junit.jupiter.api.Test;
+import com.onurkat.reclazz.bootstrap.TrackedInstances;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -35,6 +36,20 @@ class SpringValidatorReloaderTest {
         assertEquals(1, SpringValidatorReloader.clearConstraintCaches(factory),
                 "the managers are values in a map, which is where a field-only walk stops");
         assertTrue(manager.cache().isEmpty());
+    }
+
+    @Test
+    void anOlderLiveManagerDropsOnlyTheEditedType() {
+        class EditedForm {}
+        class UnrelatedForm {}
+        var manager = new org.hibernate.validator.internal.ValidatorShapes.MetaDataManager();
+        manager.cache().put(EditedForm.class, "old");
+        manager.cache().put(UnrelatedForm.class, "keep");
+        TrackedInstances.track(manager, "validation");
+
+        SpringValidatorReloader.flush(EditedForm.class);
+
+        assertEquals(Map.of(UnrelatedForm.class, "keep"), manager.cache());
     }
 
     @Test

@@ -9,7 +9,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 ### Fixed
 
 - Saving a changed Spring condition on an existing configuration or bean factory now identifies the declaration that needs a restart.
-
+- When one factory calls another in a full Spring configuration, the call returns the Spring-managed singleton. This also works when the configuration is present at startup. Validators obtained before a Spring factory is reinitialized also pick up changed constraints on the edited class.
+- Saving an active new Spring configuration guarded by a property, expression or profile registers its ordinary singleton factories and aliases. An unsupported configuration reports the reason a restart is required.
 - A save that retries a rolled-back Spring `@Bean` addition can register the bean even if an application thread looked it up during rollback.
 - Adding a field and setter to a Spring Boot configuration properties class binds the configured value on save. Existing consumers see the new value, including for nested settings.
 - Deleting an original Spring `@Bean` instance factory retires its unused product and aliases. If another bean still depends on the product, Reclazz names the dependency and requests a restart.

@@ -1122,7 +1122,7 @@ New component conditions use the live application context before class initializ
 
 New lazy singleton waits for first lookup.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `8af96972fbca62893b1e7d3a0e96c59d67170783822d71aaa918e7b032304860`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `8fd439238d5cd88c03b74e5001a25045ed736b246053b1a6d93dfad700f257e0`); this block (digest in JSON).
 
 **Default/opt-in:** Default after explicit startup agent attachment and compiled class save; no additional P2 flag.
 
@@ -1144,7 +1144,7 @@ New lazy singleton waits for first lookup.
 
 New prototype lookup creates a fresh instance; native prototype cleanup belongs to caller.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `8af96972fbca62893b1e7d3a0e96c59d67170783822d71aaa918e7b032304860`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `8fd439238d5cd88c03b74e5001a25045ed736b246053b1a6d93dfad700f257e0`); this block (digest in JSON).
 
 **Default/opt-in:** Default after explicit startup agent attachment and compiled class save; no additional P2 flag.
 
@@ -1166,7 +1166,7 @@ New prototype lookup creates a fresh instance; native prototype cleanup belongs 
 
 A custom component stereotype and AliasFor bean name register through native naming.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `8af96972fbca62893b1e7d3a0e96c59d67170783822d71aaa918e7b032304860`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `8fd439238d5cd88c03b74e5001a25045ed736b246053b1a6d93dfad700f257e0`); this block (digest in JSON).
 
 **Default/opt-in:** Default after explicit startup agent attachment and compiled class save; no additional P2 flag.
 
@@ -2354,7 +2354,7 @@ Security chain replacement preserves the rebuilt chain identity.
 
 Spring 6 added factory conditions match native startup and saved metadata.
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `8af96972fbca62893b1e7d3a0e96c59d67170783822d71aaa918e7b032304860`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `8fd439238d5cd88c03b74e5001a25045ed736b246053b1a6d93dfad700f257e0`); this block (digest in JSON).
 
 **Default/opt-in:** Default after explicit startup agent attachment and compiled class save; no additional P2 flag.
 
@@ -10187,7 +10187,7 @@ Claude audit gate.
 
 ### SPRING-DATA-ADDED-QUERY
 
-**Shipped surfaces:** `docs/usage.md` (block SHA-256 `ce21a427120973dbc0eec94255549f1a586402313ce39115cac46718ebeca842`); `docs/reload-support.md` (block SHA-256 `bacc8c92f723684cd6137ed61a3c002b021eb4cef4dd3b674fe5a29ae334d81b`); this block (digest in JSON).
+**Shipped surfaces:** `docs/usage.md` (block SHA-256 `ce21a427120973dbc0eec94255549f1a586402313ce39115cac46718ebeca842`); `docs/reload-support.md` (block SHA-256 `2e666c25c4bf7e8700531d488bf92d5f31691bb7e92bfa9c9a2abb5712874184`); this block (digest in JSON).
 
 `SpringDataDerivedCallerReloadTest` saves a repository and its watched caller
 together. The new JPQL query counts two of three rows. Editing only its predicate

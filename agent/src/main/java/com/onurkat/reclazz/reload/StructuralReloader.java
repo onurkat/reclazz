@@ -113,7 +113,7 @@ public class StructuralReloader {
                 JacksonAddedGetters.publish(owner,bytes,lookup,targets);LibraryCaches.flushIfMembersChanged(owner);
                 com.onurkat.reclazz.bootstrap.OrikaBridge.reloaded(owner,com.onurkat.reclazz.bootstrap.JacksonBridge.hasGetters(owner)?bytes:null);
                 AddedExceptionHandlers.publish(owner,bytes,lookup,targets);AddedMvcBindingMethods.publish(owner,bytes,lookup,targets);
-                JacksonEnumCaches.flush();SpringValidatorReloader.flush();JaxbContextCaches.evict(owner);
+                JacksonEnumCaches.flush();SpringValidatorReloader.flush(owner);JaxbContextCaches.evict(owner);
                 ClassReloader.ReloadResult nativeResult=ordinaryAftermath.get();
                 ClassReloader.ReloadResult result=ClassReloader.ReloadResult.structuralSuccess(nativeResult.isSpringBean(),nativeResult.isInterceptor(),structural);
                 result.setAnnotationsChanged(diff.isAnnotationsChanged());result.setPreviousOperationDescriptors(diff.getPreviousOperationDescriptors());
@@ -1659,7 +1659,7 @@ public class StructuralReloader {
                 // request that should now be rejected was still accepted. Here
                 // rather than in the Spring orchestrator, because that runs
                 // only for classes that are beans and a request body is not.
-                int constraints = SpringValidatorReloader.flush();
+                int constraints = SpringValidatorReloader.flush(targetClass);
 
                 // SAP Commerce's OCC converters keep a MOXy context per
                 // response type, with the type's properties fixed in it.

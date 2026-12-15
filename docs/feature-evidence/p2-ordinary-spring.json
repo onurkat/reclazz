@@ -2185,12 +2185,12 @@
         {
           "path": "docs/usage.md",
           "quote": "Registration itself creates neither.",
-          "block_sha256": "8af96972fbca62893b1e7d3a0e96c59d67170783822d71aaa918e7b032304860"
+          "block_sha256": "8fd439238d5cd88c03b74e5001a25045ed736b246053b1a6d93dfad700f257e0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-COMPONENT-LAZY",
-          "block_sha256": "e229056876940a79fbba296a4fcf12ae1f6498dcbfe2de09d2a5684b25fcbb73"
+          "block_sha256": "365f0e34e92e4cf924b1623995b88646834112743854a05b7386714e7f3520c4"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2223,12 +2223,12 @@
         {
           "path": "docs/usage.md",
           "quote": "prototype cleanup remains the caller",
-          "block_sha256": "8af96972fbca62893b1e7d3a0e96c59d67170783822d71aaa918e7b032304860"
+          "block_sha256": "8fd439238d5cd88c03b74e5001a25045ed736b246053b1a6d93dfad700f257e0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-COMPONENT-PROTOTYPE",
-          "block_sha256": "4fa380a4f742dbb670d2e97f98821ff921e6cde43bc50393bdd52825b93cdab2"
+          "block_sha256": "a30706e3cc1091e45410986fa8de956d741930dcfbd702b7dd7453d515b18530"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -2261,12 +2261,12 @@
         {
           "path": "docs/usage.md",
           "quote": "A new class with a direct or composed",
-          "block_sha256": "8af96972fbca62893b1e7d3a0e96c59d67170783822d71aaa918e7b032304860"
+          "block_sha256": "8fd439238d5cd88c03b74e5001a25045ed736b246053b1a6d93dfad700f257e0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-BEAN-COMPOSED-STEREOTYPE",
-          "block_sha256": "1ac54985cbbe854e34e6ea51dc36093c54f1ebe1ec010f199f00c7448fb2597f"
+          "block_sha256": "e83e7008e6a1d04c5d94f4e59ef7b599b8636372027e4b155df71fe1de83bc0f"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",
@@ -4512,12 +4512,12 @@
         {
           "path": "docs/usage.md",
           "quote": "The condition contract is tested on Spring 5.3.39 and 6.1.14.",
-          "block_sha256": "8af96972fbca62893b1e7d3a0e96c59d67170783822d71aaa918e7b032304860"
+          "block_sha256": "8fd439238d5cd88c03b74e5001a25045ed736b246053b1a6d93dfad700f257e0"
         },
         {
           "path": "docs/feature-evidence.md",
           "quote": "### P2-SPRING6-BEAN-CONDITION-METADATA",
-          "block_sha256": "a1e2260bf7c7623d3430fcbc0e37b5b99719929714f42ff1c20b0901c2139f19"
+          "block_sha256": "5ad4175800ad6ef30f4f089921e8b600b5e2d360ed7f734e2c3d2af187405f99"
         }
       ],
       "opt_in": "Default after explicit startup agent attachment and compiled class save; no additional P2 flag.",

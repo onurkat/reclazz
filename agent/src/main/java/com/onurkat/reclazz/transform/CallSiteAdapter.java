@@ -139,7 +139,7 @@ public class CallSiteAdapter extends MethodVisitor implements Opcodes {
             // Prepend receiver type: (Owner, args...) -> retType
             String indyDesc = "(L" + owner + ";" + descriptor.substring(1);
             Handle bsm = new Handle(H_INVOKESTATIC, BOOTSTRAP_CLASS,
-                    "bootstrapMethod",
+                    owner.equals(currentClass) ? "bootstrapSelfVirtual" : "bootstrapMethod",
                     "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;" +
                             "Ljava/lang/invoke/MethodType;Ljava/lang/String;Ljava/lang/String;)" +
                             "Ljava/lang/invoke/CallSite;",

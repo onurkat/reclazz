@@ -575,6 +575,14 @@ An eager singleton still initializes immediately, and a failed eager creation
 removes its definition. On context close, Spring destroys created singletons;
 prototype cleanup remains the caller's responsibility.
 
+When a new configuration uses `@Profile`, `@ConditionalOnProperty` or
+`@ConditionalOnExpression`, its active singleton factory methods and their
+aliases register together in the owning context. Full configurations preserve
+Spring's singleton identity across calls between factory methods. An inactive
+configuration or factory contributes no bean. Configuration inheritance, nested
+configuration, imports, component scans, scoped proxies and infrastructure
+factories require a restart. A diagnostic identifies the unsupported feature.
+
 New controllers in an already loaded plain XML `context:component-scan` use the
 captured scan's owning contexts, including SAP Commerce OCC web contexts. The
 scan must use literal package names and default scanner settings, without

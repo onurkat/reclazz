@@ -17,6 +17,7 @@ import java.util.Map;
  */
 public final class CacheOwnerTransformer implements ClassFileTransformer {
     static final Map<String, String> OWNERS = Map.of(
+            "org/hibernate/validator/internal/metadata/BeanMetaDataManagerImpl", "validation",
             "com/google/gson/Gson", "gson",
             "org/springframework/expression/spel/support/ReflectivePropertyAccessor", "spel",
             "jakarta/el/BeanELResolver", "el",

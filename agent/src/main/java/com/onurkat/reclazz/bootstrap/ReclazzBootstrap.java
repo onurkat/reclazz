@@ -38,6 +38,23 @@ public final class ReclazzBootstrap {
         return methodCall(lookup, name, type, targetClass, descHash, true);
     }
 
+    /** An original invokevirtual in a method body must observe a receiver override, including a proxy. */
+    public static CallSite bootstrapSelfVirtual(MethodHandles.Lookup caller, String name,
+                                                MethodType type, String targetClass, String descHash) throws Throwable {
+        Class<?> owner = type.parameterType(0);
+        try {
+            MethodHandle virtual = caller.findVirtual(owner, name, type.dropParameterTypes(0, 1));
+            if (caller.revealDirect(virtual).getDeclaringClass() == owner) {
+                // The original entry point is itself a reloadable trampoline. Its own bootstrap
+                // continues to enter the current body when an override invokes super.
+                return new ConstantCallSite(virtual.asType(type));
+            }
+        } catch (NoSuchMethodException absent) {
+            // A structurally added method has no corresponding JVM entry point.
+        }
+        return bootstrapMethod(caller, name, type, targetClass, descHash);
+    }
+
     /** Body consumers bypass bean references; nested calls still use their own boundaries. */
     public static CallSite bootstrapBody(MethodHandles.Lookup lookup, String name,
                                                 MethodType type, String targetClass,

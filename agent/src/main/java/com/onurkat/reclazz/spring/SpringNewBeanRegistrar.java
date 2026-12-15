@@ -45,6 +45,7 @@ public final class SpringNewBeanRegistrar {
         FILTERED("component conditions did not match", true),
         CONDITION_FAILED("component condition evaluation failed", false),
         OWNER_FAILED("scan-owner controller registration failed", false),
+        CONFIGURATION_REFUSED("new configuration requires restart", false),
         NOT_A_COMPONENT(null, false), DECLINED(null, false);
 
         private final String description;
@@ -137,6 +138,8 @@ public final class SpringNewBeanRegistrar {
             }
 
             Object factory=SpringBeans.getBeanFactory(home);
+            NewConfigurationFactories configuration = NewConfigurationFactories.forType(clazz, factory.getClass().getClassLoader());
+            if (configuration != null) return configuration.apply(clazz, bytecode, home, factory);
             Stereotype candidate=resolveStereotype(clazz,factory,factory.getClass().getClassLoader());
             if(candidate!=null&&candidate.controller) {
                 var owners=SpringComponentScanOwners.find(className,contexts);
