@@ -633,9 +633,13 @@ body edits use class reload; a newly composed view can bind an added handler.
 view through three edit/revert cycles without a server restart. Native widget
 dispatch handles the added method, the same view executes its edited body,
 and a fresh view has no handler after removal. Configuration media is restored.
-The F4-equivalent reset also resets UI-made config changes; it does not reset
-widgets. Open views retain bindings. Broader routing/MVVM and duplicate config
-dispatch are not resolved by this acceptance.
+On a running SAP Commerce test instance, one atomic config XML save produced
+one watcher notification, one reload receipt and one native `resetToDefaults()`
+call. The persisted configuration changed. With Reclazz off, the same save
+produced zero reset calls and the persisted configuration kept its previous value.
+The F4-equivalent config reset also resets configuration edited in the UI.
+Widgets retain their bindings in open views. The number of handler calls per
+click in an open or newly composed view, and broader routing/MVVM, remain unverified.
 See [Backoffice conditions](usage.md#backoffice-java-modules)
 and the [live profile driver](../scripts/test-sap-backoffice-live.py).
 
@@ -691,7 +695,7 @@ support claim. Each scope needs a concrete plan, native baseline, application
 oracle, cleanup and independent review before it can move into the tested list.
 If SAP Commerce already handles an edit, its test records that existing behavior.
 
-1. Duplicate Backoffice F4 dispatch (a bug investigation)
+1. Backoffice widget handler calls per click in an open or newly composed view
 2. Nested/list DTO conversion slice
 3. Locale/fallback missing slice
 4. Workflow action/decision
