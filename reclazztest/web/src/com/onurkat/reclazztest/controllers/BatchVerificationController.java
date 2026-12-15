@@ -187,4 +187,7 @@ public class BatchVerificationController {
     }
     @GetMapping("/localization")
     public String localization() { return Localization.getLocalizedString("reclazz.fixture.text"); }
+
+    @GetMapping("/localization/added")
+    public String addedLocalization() { return Localization.getLocalizedString("reclazz.fixture.locale.new"); }
 }

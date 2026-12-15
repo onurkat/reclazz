@@ -349,10 +349,16 @@ service keep their state too. The Java agent event after that save explicitly co
 **Reclazz does:** Refreshes the relevant localization cache or applies changed
 platform configuration keys.
 
-**The test proves:** A cached localization lookup returns the edited label;
-application HTTP reads the changed property while a control key stays stable.
-This does not certify every startup-only consumer, logger backend, locale
-fallback or stored type-name update. See [localization](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/LocalizationLiveTest.kt)
+**The test proves:** One save updates a cached English label and supplies a
+translation for a previously missing key. Undo restores the old label and the
+missing key again returns its name. With the agent off, both lookups kept their
+previous values after a source save and an `ant build` in the running JVM.
+A fresh boot loaded both changes. Configured language fallback remains
+uncertified because the clean install has no configured fallback language.
+
+The property test reads the changed value over HTTP while a control key stays
+stable. Startup-only consumers, logger backends and stored type-name updates
+are outside these two tests. See [localization](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/LocalizationLiveTest.kt)
 and [properties](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/PlatformConfigLiveTest.kt).
 
 ## Platform logger levels
@@ -697,11 +703,10 @@ If SAP Commerce already handles an edit, its test records that existing behavior
 
 1. Backoffice widget handler calls per click in an open or newly composed view
 2. Nested/list DTO conversion slice
-3. Locale/fallback missing slice
-4. Workflow action/decision
-5. TaskRunner retry/condition lifecycle
-6. Solr config/facet slice
-7. One commerce service, then bounded remaining domains
+3. Workflow action/decision
+4. TaskRunner retry/condition lifecycle
+5. Solr config/facet slice
+6. One commerce service, then bounded remaining domains
 
 The other scopes of the earlier queue are either in the tested list above or
 were closed without new work: SAP Commerce already applies data changes made through
