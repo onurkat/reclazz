@@ -157,3 +157,12 @@ val removeHarnessContractTest = tasks.register("removeHarnessContractTest", Java
 }
 
 sourceSets.main { java.srcDir(rootProject.file("status-protocol/src/main/java")) }
+
+
+// One opt-in live scenario on an already prepared, exclusively owned codegen installation.
+tasks.register("nestedDtoCodegenLiveTest", JavaExec::class) {
+    group = "verification"
+    dependsOn(tasks.classes)
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.onurkat.reclazz.inttest.tests.NestedDtoCodegenLiveTestKt")
+}

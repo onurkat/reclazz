@@ -16,7 +16,7 @@ public class ReclazzPopulatorOccController {
     @Resource(name = "dataMapper") private DataMapper dataMapper;
     @Resource(name = "reclazzProbeConverter") private Converter<String, ReclazzProbeData> converter;
     @GetMapping @ResponseBody
-    public ReclazzProbeWsDTO probe() {
-        return dataMapper.map(converter.convert("stable-label"), ReclazzProbeWsDTO.class, "DEFAULT");
+    public ReclazzProbeWsDTO probe(@RequestParam(defaultValue = "DEFAULT") final String fields) {
+        return dataMapper.map(converter.convert("stable-label"), ReclazzProbeWsDTO.class, fields);
     }
 }

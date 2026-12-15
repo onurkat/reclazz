@@ -523,6 +523,17 @@ the new value appears in the FULL OCC response and stays absent from BASIC.
 Restoration removes the generated property again. Generation alone is not the
 oracle. See [DTO codegen](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/BeansCodegenLiveTest.kt).
 
+The nested/list regression test saves both generated parent definitions, the
+typed populator and the FULL field mapping together. A native Ant build
+created the new classes, but the running server returned the scalar response
+until restart. With Reclazz the existing JVM returned the expected nested
+object and ordered list on three consecutive FULL reads. On five fresh boots, BASIC continued to return only the code and
+DEFAULT kept its original fields. Undoing the edit restored
+the original OCC responses and parent accessors. The generated child class
+files remained on disk after source removal; a clean platform build clears
+the generated outputs.
+See the [nested and list DTO test](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/NestedDtoCodegenLiveTest.kt).
+
 ## Persistent attributes from items.xml
 
 **You edit:** One additive persistent attribute in the isolated schema profile.
@@ -702,11 +713,10 @@ oracle, cleanup and independent review before it can move into the tested list.
 If SAP Commerce already handles an edit, its test records that existing behavior.
 
 1. Backoffice widget handler calls per click in an open or newly composed view
-2. Nested/list DTO conversion slice
-3. Workflow action/decision
-4. TaskRunner retry/condition lifecycle
-5. Solr config/facet slice
-6. One commerce service, then bounded remaining domains
+2. Workflow action/decision
+3. TaskRunner retry/condition lifecycle
+4. Solr config/facet slice
+5. One commerce service, then bounded remaining domains
 
 The other scopes of the earlier queue are either in the tested list above or
 were closed without new work: SAP Commerce already applies data changes made through

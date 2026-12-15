@@ -13,6 +13,9 @@ import org.springframework.context.support.GenericApplicationContext;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -87,6 +90,31 @@ class SapFieldSetRefresherTest {
             assertTrue(failures.isEmpty(), failures.toString());
             assertEquals(0, loader.loadClass(mappingType.getPackageName() + ".UnloadableMapping").getField("created").getInt(null));
         }
+    }
+
+    public static class LevelTable {
+        private Map<Class<?>, Map<String, String>> levels = new HashMap<>();
+        public Map<Class<?>, Map<String, String>> getLevelMap() { return levels; }
+        public void setLevelMap(Map<Class<?>, Map<String, String>> value) { levels = value; }
+    }
+
+    @Test void eachHelperOwnsItsInstalledLevelTable() throws ReflectiveOperationException {
+        var scratch = new LevelTable();
+        var first = new LevelTable();
+        var second = new LevelTable();
+        var configured = Map.of("BASIC", "code", "DEFAULT", "label");
+        scratch.getLevelMap().put(String.class, new HashMap<>(configured));
+
+        SapFieldSetRefresher.installLevels(scratch, List.of(first, second));
+
+        assertEquals(scratch.getLevelMap(), first.getLevelMap());
+        assertEquals(scratch.getLevelMap(), second.getLevelMap());
+        first.getLevelMap().get(String.class).put("DEFAULT", "other");
+        assertEquals(configured, scratch.getLevelMap().get(String.class));
+        assertEquals(configured, second.getLevelMap().get(String.class));
+        scratch.getLevelMap().clear();
+        assertEquals("code", first.getLevelMap().get(String.class).get("BASIC"));
+        assertEquals(configured, second.getLevelMap().get(String.class));
     }
 
     @Test void aContextInspectionFailureIsReportedRatherThanSwallowed() {

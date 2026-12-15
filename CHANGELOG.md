@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- Saving nested or list DTO fields for SAP Commerce OCC preserves the configured BASIC and DEFAULT field selections when FULL gains the new fields.
+
 - Saving a changed Spring condition on an existing configuration or bean factory now identifies the declaration that needs a restart.
 - When one factory calls another in a full Spring configuration, the call returns the Spring-managed singleton. This also works when the configuration is present at startup. Validators obtained before a Spring factory is reinitialized also pick up changed constraints on the edited class.
 - Saving an active new Spring configuration guarded by a property, expression or profile registers its ordinary singleton factories and aliases. An unsupported configuration reports the reason a restart is required.

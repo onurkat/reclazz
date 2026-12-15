@@ -90,8 +90,7 @@ final class SapFieldSetRefresher {
                     call(mapping, "setLevelMapping", Map.class, copy);
                     add.invoke(scratch, mapping);
                 }
-                Object prepared = call(scratch, "getLevelMap");
-                for (Object helper : helpers) call(helper, "setLevelMap", Map.class, prepared);
+                installLevels(scratch, helpers);
                 updated.addAll(helpers);
                 Class<?> managerApi = Class.forName("org.springframework.cache.CacheManager", false, loader);
                 boolean cacheFound = false;
@@ -109,6 +108,16 @@ final class SapFieldSetRefresher {
             }
         }
         return failures;
+    }
+
+    static void installLevels(Object scratch, List<Object> helpers) throws ReflectiveOperationException {
+        @SuppressWarnings("unchecked")
+        var prepared = (Map<Class<?>, Map<String, String>>) call(scratch, "getLevelMap");
+        for (Object helper : helpers) {
+            Map<Class<?>, Map<String, String>> levels = new HashMap<>();
+            prepared.forEach((type, fields) -> levels.put(type, new HashMap<>(fields)));
+            call(helper, "setLevelMap", Map.class, levels);
+        }
     }
 
     private static boolean mergeEnabled(Object value) {

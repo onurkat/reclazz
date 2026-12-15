@@ -244,6 +244,13 @@ coverage/feasibility review.
 
 ## Serialized beans codegen profile
 
+On the prepared codegen installation, run the nested/list converter scenario alone
+with `./gradlew :integration-test:nestedDtoCodegenLiveTest --no-watch-fs`. Set
+`RECLAZZ_TEST_BASE_URL`, `RECLAZZ_TEST_EXT_PATH` and `RECLAZZ_TEST_HYBRIS_HOME`
+to the same exclusively owned installation. The scenario warms the real OCC
+converter, saves three fixture files, checks all field views and restores the
+sources and running responses before returning.
+
 The default suite retains all 65 registered scenarios, including Orika rollback
 and the native PrepareInterceptor save, InitDefaultsInterceptor create and LoadInterceptor load.
 The slow profile is opt-in and cannot be combined with `RECLAZZ_TEST_ONLY`:
