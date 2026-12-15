@@ -466,6 +466,28 @@ The [workflow action live test](../integration-test/src/main/kotlin/com/onurkat/
 reads the persisted decisions after completion and checks the instance identity, serving JVM and an
 unrelated action's decision. The template and both choice branches are fixed throughout the run.
 
+## TaskRunner body
+
+With Reclazz, a saved Java task runner body is used by the next execution, including a task
+that was already scheduled and waiting on a condition. Without Reclazz the running server keeps
+the old body until a restart. The native worker writes its own
+task PK and the selected value to a separate persistent marker. An independent runner keeps
+writing the same control value.
+
+| Boundary | Task already waiting on a condition | Newly scheduled task |
+|---|---|---|
+| Native source save A to B | A | A |
+| Native Ant build in the same JVM | A | A |
+| Fresh native JVM with compiled edit | B | B |
+| One save with Reclazz | B | B |
+| Undo with Reclazz in the same JVM | A | A |
+
+The [TaskRunner live test](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/TaskRunnerLiveTest.kt)
+checks the new runner body by reading each marker after the engine completes the task. For each
+save or undo, the held task exists before the edit and executes after its condition is released.
+The fresh native baseline used tasks scheduled after that boot. Retry delay and attempt count
+remain in the coverage queue.
+
 ## Stored database scripts
 
 **You edit:** The content of one owned Groovy `Script` through a watched ImpEx
@@ -731,7 +753,7 @@ oracle, cleanup and independent review before it can move into the tested list.
 If SAP Commerce already handles an edit, its test records that existing behavior.
 
 1. Backoffice widget handler calls per click in an open or newly composed view
-2. TaskRunner retry/condition lifecycle
+2. TaskRunner retry delay and attempt count
 3. Solr config/facet slice
 4. One commerce service, then bounded remaining domains
 

@@ -174,3 +174,11 @@ tasks.register("workflowActionLiveTest", JavaExec::class) {
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set("com.onurkat.reclazz.inttest.tests.WorkflowActionLiveTestKt")
 }
+
+tasks.register("taskRunnerLiveTest", JavaExec::class) {
+    group = "verification"
+    description = "Exercise saved task runner bodies on an exclusively owned SAP Commerce installation"
+    dependsOn(tasks.classes)
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.onurkat.reclazz.inttest.tests.TaskRunnerLiveTestKt")
+}

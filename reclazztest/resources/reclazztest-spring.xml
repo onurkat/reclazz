@@ -75,4 +75,10 @@
     <bean id="reclazzWorkflowChoiceProbe" class="com.onurkat.reclazztest.batch.WorkflowChoiceProbe"/>
     <bean id="reclazzWorkflowControlProbe" class="com.onurkat.reclazztest.batch.WorkflowControlProbe"/>
     <bean id="reclazzWorkflowParticipantSetup" class="com.onurkat.reclazztest.batch.WorkflowParticipantSetup"/>
+    <bean id="reclazzTaskChoiceProbe" class="com.onurkat.reclazztest.batch.TaskChoiceProbe">
+        <constructor-arg ref="modelService"/>
+    </bean>
+    <bean id="reclazzTaskControlProbe" class="com.onurkat.reclazztest.batch.TaskControlProbe">
+        <constructor-arg ref="modelService"/>
+    </bean>
 </beans>

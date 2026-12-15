@@ -617,6 +617,7 @@
       "business-process-xml": "business-process-xml",
       "business-process-action-body": "business-process-action-body",
       "workflow-automated-action": "workflow-automated-action",
+      "taskrunner-body": "taskrunner-body",
       "stored-database-scripts": "stored-database-scripts",
       "velocity-database-templates": "velocity-database-templates",
       "cronjobs-and-native-events": "cronjobs-and-native-events",

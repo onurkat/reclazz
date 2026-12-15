@@ -786,3 +786,12 @@ Run `./gradlew --no-watch-fs :integration-test:workflowActionLiveTest`.
 To remove the dedicated employee and group, stop the server, create an empty `cleanup` file
 in the setup directory and repeat the same scoped update. Check `participant.removed` contains 2
 before disposing of the private directory.
+
+### TaskRunner body
+
+On an exclusively owned loopback HTTPS installation with the native task engine running,
+supply the same randomly generated 64-character lowercase hex `RECLAZZ_TASK_FIXTURE_TOKEN` to
+the server and test process. The fixture requires this credential and an exclusive run ID.
+Set `RECLAZZ_TEST_BASE_URL`, `RECLAZZ_TEST_EXT_PATH` and `RECLAZZ_TEST_HYBRIS_HOME` as above.
+Run `./gradlew --no-watch-fs :integration-test:taskRunnerLiveTest`. The test restores the Java
+source and checks removal of its recorded task, condition and marker PKs.

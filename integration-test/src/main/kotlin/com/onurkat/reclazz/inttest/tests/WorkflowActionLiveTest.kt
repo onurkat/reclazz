@@ -1,7 +1,6 @@
 package com.onurkat.reclazz.inttest.tests
 
 import com.fasterxml.jackson.databind.JsonNode
-import java.io.RandomAccessFile
 import com.onurkat.reclazz.inttest.http.HttpVerifier
 import okhttp3.Credentials
 import java.net.URI
@@ -46,35 +45,9 @@ class WorkflowActionLiveTest(
     private fun waitingWorkflowUsesSavedDecisionAfterRelease(instance: JsonNode, expected: String, jvm: Long) =
         finish(instance, expected, jvm)
 
-    private fun save(file: Path, bytes: ByteArray) {
-        val offsets = Files.newDirectoryStream(console, "console-*.log").use { logs ->
-            logs.associateWith { Files.size(it) }.toMutableMap()
-        }
-        if (!writeChanged(file, bytes)) return
-        val deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(60)
-        while (System.nanoTime() < deadline) {
-            Files.newDirectoryStream(console, "console-*.log").use { logs ->
-                for (log in logs) RandomAccessFile(log.toFile(), "r").use { reader ->
-                    val offset = offsets.getOrDefault(log, 0L)
-                    check(reader.length() >= offset) { "Console truncated during workflow save" }
-                    reader.seek(offset)
-                    while (reader.filePointer < reader.length()) {
-                        val line = reader.readLine() ?: break
-                        val end = reader.filePointer
-                        reader.seek(end - 1)
-                        if (reader.read() != 10) break
-                        offsets[log] = end
-                        if ("[Reclazz]" in line && "[SWAP] Reloaded com.onurkat.reclazztest.batch.WorkflowChoiceProbe (" in line) return
-                    }
-                }
-            }
-            Thread.sleep(200)
-        }
-        error("Missing workflow action reload after source save")
-    }
-
     fun run() {
         val relative = "src/com/onurkat/reclazztest/batch/WorkflowChoiceProbe.java"
+        val owner = "com.onurkat.reclazztest.batch.WorkflowChoiceProbe"
         val file = extension.resolve(relative)
         val original = requireNotNull(javaClass.getResourceAsStream("/templates/batch/$relative")).use { it.readBytes() }
         check(Files.readAllBytes(file).contentEquals(original))
@@ -89,12 +62,12 @@ class WorkflowActionLiveTest(
             val beforeSave = held()
             var beforeUndo: JsonNode? = null
             withRestore({
-                save(file, edited)
+                saveAndAwaitProbeReload(console, file, edited, owner)
                 waitingWorkflowUsesSavedDecisionAfterRelease(beforeSave, "choice-B", jvm)
                 newWorkflowUsesSavedDecision("choice-B", jvm)
                 beforeUndo = held()
             }) {
-                save(file, original)
+                saveAndAwaitProbeReload(console, file, original, owner)
                 beforeUndo?.let { waitingWorkflowUsesSavedDecisionAfterRelease(it, "choice-A", jvm) }
                 newWorkflowUsesSavedDecision("choice-A", jvm)
             }
