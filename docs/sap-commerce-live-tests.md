@@ -579,6 +579,17 @@ Task identity and timestamp ordering are checked; the native scheduling offset
 is recorded rather than overridden. Owned tasks, triggers, job/history/log
 rows and probe observations are removed. In the default suite the case takes
 about 71 s, because SAP Commerce schedules each one-shot task after its activation time.
+The [recurring trigger case](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/RecurringTriggerLiveTest.kt)
+keeps one CronJob and one active native Trigger on a 30-second Quartz grid with
+10-second polling. Without Reclazz, a Java save during a running call left both
+that call and the next three fires on the old body. A fresh compiled boot used
+the edited body. With Reclazz, the running call finished on the body it started
+with and the very next fire used the saved body. Undo behaved the same way.
+Both 10-fire runs recorded one invocation per slot, SUCCESS/FINISHED each time,
+and an unchanged control job. In a separate agent-off 15-second trial the first
+call started 18.381 seconds after activation; this case establishes the measured
+30-second schedule. It does not establish exact wall-clock dispatch.
+
 This records existing body reload through SAP Commerce scheduling; it adds no scheduler
 adapter. Listener registration lifecycle remains open. See
 [native Trigger firing](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/TriggerFiringLiveTest.kt),
@@ -797,8 +808,7 @@ Complete storefront rendering, CMS template inheritance/overrides, search
 restriction visibility through CMS page services, precompiled/deployed-copy
 JSP setups and tag/include invalidation remain open. The focused cases above
 must not be read as their acceptance.
-Recurring Trigger lifecycle, broader
-Backoffice bindings and the scenarios in the [coverage order](#coverage-order)
+Broader Backoffice bindings and the scenarios in the [coverage order](#coverage-order)
 also need their own live oracles.
 
 Positive destructive ImpEx REMOVE and automatic conversion-directive replay

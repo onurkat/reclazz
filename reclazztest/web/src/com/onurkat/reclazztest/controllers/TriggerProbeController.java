@@ -1,6 +1,7 @@
 package com.onurkat.reclazztest.controllers;
 
 import com.onurkat.reclazztest.batch.ExecutionProbe;
+import com.onurkat.reclazztest.batch.RecurringFireLedger;
 import de.hybris.platform.core.PK;
 import de.hybris.platform.core.model.ItemModel;
 import de.hybris.platform.cronjob.model.CronJobModel;
@@ -26,6 +27,18 @@ public class TriggerProbeController {
     @Autowired private CronJobService cronJobService;
     @Autowired private TaskService taskService;
     @Autowired private UserService userService;
+    @Autowired private jakarta.servlet.http.HttpServletRequest request;
+
+    private void requireRecurringToken() {
+        String expected = System.getenv("RECLAZZ_RECURRING_FIXTURE_TOKEN");
+        String supplied = request.getHeader("X-Recurring-Fixture");
+        if (!request.isSecure() || expected == null || !expected.matches("[a-f0-9]{64}") || supplied == null
+                || !java.security.MessageDigest.isEqual(expected.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
+                        supplied.getBytes(java.nio.charset.StandardCharsets.US_ASCII))) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+        }
+    }
+
     private final Map<String, Scope> scopes = new HashMap<>();
     private static final class Scope {
         final String code;
@@ -34,6 +47,7 @@ public class TriggerProbeController {
         ServicelayerJobModel job;
         CronJobModel cron;
         Map<String, Object> admission = Map.of();
+        boolean recurring;
         int phase;
         boolean woke;
         long executionDate;
@@ -46,6 +60,7 @@ public class TriggerProbeController {
     private Scope scope(String nonce) {
         code(nonce); Scope s = scopes.get(nonce);
         if (s == null) throw new IllegalStateException("No owned scope");
+        if (s.recurring) requireRecurringToken();
         return s;
     }
     private void save(Scope s, ItemModel item) {
@@ -61,15 +76,18 @@ public class TriggerProbeController {
     }
     @PostMapping("/begin")
     public synchronized Map<String, Object> begin(@RequestParam("nonce") String nonce) {
+        return beginScope(nonce, false);
+    }
+    private Map<String,Object> beginScope(String nonce, boolean recurring) {
         String code = code(nonce);
         if (!taskService.getEngine().isRunning()) throw new IllegalStateException("Native task engine is stopped");
         if (scopes.containsKey(nonce) || ExecutionProbe.calls(code) != 0
                 || !rows("SELECT {pk} FROM {CronJob} WHERE {code}=?code", "code", code).isEmpty()
                 || !rows("SELECT {pk} FROM {Job} WHERE {code}=?code", "code", code).isEmpty())
             throw new IllegalStateException("Nonce already used");
-        Scope s = new Scope(code); scopes.put(nonce, s); // Keep partial setup reachable by cleanup.
+        Scope s = new Scope(code); s.recurring = recurring; scopes.put(nonce, s); // Keep partial setup reachable by cleanup.
         s.job = modelService.create(ServicelayerJobModel.class);
-        s.job.setCode(code); s.job.setSpringId("reclazzNativeProbeJob"); save(s, s.job);
+        s.job.setCode(code); s.job.setSpringId(recurring ? "reclazzRecurringProbeJob" : "reclazzNativeProbeJob"); save(s, s.job);
         s.cron = modelService.create(CronJobModel.class);
         s.cron.setCode(code); s.cron.setJob(s.job); s.cron.setSessionUser(userService.getAdminUser());
         s.cron.setLogToDatabase(false); s.cron.setLogToFile(false); save(s, s.cron);
@@ -79,6 +97,7 @@ public class TriggerProbeController {
     public synchronized Map<String, Object> arm(@RequestParam("nonce") String nonce, @RequestParam("phase") int phase) {
         Scope s = scope(nonce);
         modelService.refresh(s.cron);
+        if (s.recurring) throw new IllegalStateException("One-shot scope required");
         if (phase != s.phase + 1 || phase > 3 || ExecutionProbe.calls(s.code) != phase - 1 || cronJobService.isRunning(s.cron))
             throw new IllegalStateException("Previous owned firing incomplete");
         long due = (System.currentTimeMillis() / 1000 + 3) * 1000;
@@ -129,10 +148,57 @@ public class TriggerProbeController {
         }
         return Map.of("nonce", nonce, "phase", s.phase, "woke", s.woke);
     }
+    @PostMapping("/recurring/begin")
+    public synchronized Map<String,Object> recurringBegin(@RequestParam("nonce") String nonce) {
+        requireRecurringToken();
+        if (!nonce.matches("[0-9a-f]{32}") || scopes.values().stream().anyMatch(it -> it.recurring)) {
+            throw new IllegalStateException("An exclusive recurring run is required");
+        }
+        beginScope(nonce, true);
+        Scope s = scope(nonce);
+        RecurringFireLedger.open(s.code);
+        long due = (System.currentTimeMillis()/30000 + 2)*30000;
+        TriggerModel trigger = modelService.create(TriggerModel.class);
+        s.triggers.add(trigger);
+        trigger.setCronJob(s.cron); trigger.setCronExpression("0/30 * * * * ?");
+        trigger.setActivationTime(new Date(due)); trigger.setActive(true); save(s,trigger);
+        return recurringRead(nonce);
+    }
+    @GetMapping("/recurring/read")
+    public synchronized Map<String,Object> recurringRead(@RequestParam("nonce") String nonce) {
+        Scope s=scope(nonce);
+        var trigger=s.triggers.get(0);
+        modelService.refresh(trigger); modelService.refresh(s.cron);
+        var linked=tasks(trigger);
+        var rows = new ArrayList<Map<String,Object>>();
+        for (var task : linked) {
+            modelService.refresh(task);
+            rows.add(Map.of("pk",task.getPk().toString(),"trigger",task.getTrigger().getPk().toString(),
+                    "runner",task.getRunnerBean(),"due",task.getExecutionDate().getTime()));
+        }
+        return Map.ofEntries(Map.entry("code",s.code),Map.entry("cron",s.cron.getPk().toString()),
+                Map.entry("trigger",trigger.getPk().toString()),Map.entry("active",trigger.getActive()),
+                Map.entry("activation",trigger.getActivationTime().getTime()),Map.entry("tasks",rows),
+                Map.entry("fires",RecurringFireLedger.forCode(s.code).view()),Map.entry("status",String.valueOf(s.cron.getStatus())),
+                Map.entry("result",String.valueOf(s.cron.getResult())),Map.entry("now",System.currentTimeMillis()),
+                Map.entry("jvm",java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime()));
+    }
+    @PostMapping("/recurring/hold")
+    public synchronized void recurringHold(@RequestParam("nonce") String nonce,@RequestParam("ordinal") int ordinal) {
+        RecurringFireLedger.forCode(scope(nonce).code).hold(ordinal);
+    }
+    @PostMapping("/recurring/release")
+    public synchronized void recurringRelease(@RequestParam("nonce") String nonce) {
+        RecurringFireLedger.forCode(scope(nonce).code).release();
+    }
     @PostMapping("/cleanup")
     public synchronized Map<String, Object> cleanup(@RequestParam("nonce") String nonce) throws InterruptedException {
         String code = code(nonce); Scope s = scopes.get(nonce);
         if (s == null) return Map.of("nonce", nonce, "ownedRemaining", 0L, "calls", ExecutionProbe.calls(code), "firedAt", ExecutionProbe.time(code));
+        if (s.recurring) {
+            requireRecurringToken();
+            RecurringFireLedger.releaseIfPresent(code);
+        }
         for (var trigger : s.triggers) if (!modelService.isNew(trigger) && !modelService.isRemoved(trigger)) {
             trigger.setActive(false); save(s, trigger);
         }
@@ -159,7 +225,7 @@ public class TriggerProbeController {
         long remaining = s.saved.isEmpty() ? 0 : rows("SELECT {pk} FROM {Item} WHERE {pk} IN (?owned)", "owned", s.saved).size();
         for (var trigger : s.triggers) if (trigger.getPk() != null) remaining += tasks(trigger).size();
         if (remaining != 0) throw new IllegalStateException("Owned rows remain: " + remaining);
-        ExecutionProbe.clear(code); scopes.remove(nonce);
+        ExecutionProbe.clear(code); RecurringFireLedger.clear(code); scopes.remove(nonce);
         return Map.of("nonce", nonce, "ownedRemaining", remaining, "calls", ExecutionProbe.calls(code), "firedAt", ExecutionProbe.time(code));
     }
 }

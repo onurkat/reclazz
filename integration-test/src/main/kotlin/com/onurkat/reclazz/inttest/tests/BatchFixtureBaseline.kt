@@ -14,6 +14,8 @@ class BatchFixtureBaseline(private val config:TestConfig) {
         "web/src/com/onurkat/reclazztest/controllers/ProcessActionProbeController.java","src/com/onurkat/reclazztest/services/ProbeScheduledMetadataJob.java",
         "src/com/onurkat/reclazztest/batch/ProbeScheduledMetadataState.java",
         "web/src/com/onurkat/reclazztest/controllers/ScheduledMetadataProbeController.java","web/src/com/onurkat/reclazztest/controllers/TriggerProbeController.java",
+        "src/com/onurkat/reclazztest/batch/RecurringProbeJob.java",
+        "src/com/onurkat/reclazztest/batch/RecurringFireLedger.java",
         "src/com/onurkat/reclazztest/batch/ExecutionProbe.java","src/com/onurkat/reclazztest/batch/ProbeOccDateParser.java",
         "src/com/onurkat/reclazztest/occ/OccDateProbeController.java","src/com/onurkat/reclazztest/batch/ProbeImpexCellDecorator.java",
         "src/com/onurkat/reclazztest/batch/ProbeImpexState.java",

@@ -813,3 +813,12 @@ value before creating carts. Start the server and the runner with the same uniqu
 as for the TaskRunner case. Run `./gradlew --no-watch-fs :integration-test:cartValidationLiveTest`.
 The test expects one warning after save, the original warning after undo, a stable
 native control and verified removal of both saved carts.
+
+### Recurring native Trigger
+
+On an exclusively owned loopback HTTPS installation, start both the server and
+runner with the same random 64-character lowercase hex `RECLAZZ_RECURRING_FIXTURE_TOKEN`.
+Use the normal batch fixture, set `RECLAZZ_TEST_HYBRIS_HOME` to the directory
+containing `log/tomcat`, and select `RECLAZZ_TEST_PROFILE=recurring-trigger-attempt`.
+The test observes ten native fires on a 30-second grid, restores its performable
+source, and disables and removes its owned trigger and job.

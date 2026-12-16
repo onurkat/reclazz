@@ -851,6 +851,7 @@ fun main() {
     cases += com.onurkat.reclazz.inttest.tests.runStoredScriptHarnessContracts()
     cases += com.onurkat.reclazz.inttest.tests.runVelocityTemplateHarnessContracts()
     cases += com.onurkat.reclazz.inttest.tests.runScheduledMetadataHarnessContracts()
+    com.onurkat.reclazz.inttest.tests.recurringTriggerContracts(::case)
     cases += com.onurkat.reclazz.inttest.tests.runTriggerFiringHarnessContracts()
     cases += com.onurkat.reclazz.inttest.tests.runOccDateParsingHarnessContracts()
     println("HARNESS: $cases cases, $failures failures")
