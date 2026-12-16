@@ -445,8 +445,26 @@ native case passes with the direct field, including the held process and source
 restoration. This proves this inherited SAP Commerce helper field in the tested subclass,
 not every protected-member or classloader shape.
 
-Retry, error and split branches are outside this case. The case takes about
+The action-body case takes about
 84 s. See [action and in-flight process](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/ProcessActionLiveTest.kt).
+
+A second live case, `savedDecisionRoutesHeldAndFreshProcesses`, changes only
+the Java decision returned by an `AbstractSimpleDecisionAction` in a fixed
+process definition. It runs with `RECLAZZ_TEST_PROFILE=process-decision-attempt`.
+The test reads the persisted wait task selected by the engine before it releases
+that task to the declared end. The independent action process still writes its
+original result and succeeds.
+
+| Runtime and decision edit | Process held before the edit | Fresh process |
+|---|---|---|
+| Without Reclazz, save OK to NOK | okReached, SUCCEEDED | okReached, SUCCEEDED |
+| Without Reclazz, compile NOK and restart | Not measured | nokReached, FAILED |
+| With Reclazz, save OK to NOK | nokReached, FAILED | nokReached, FAILED |
+| With Reclazz, undo to OK | okReached, SUCCEEDED | okReached, SUCCEEDED |
+
+FAILED is the declared end of the NOK branch. A process exception or premature
+failure cannot satisfy the node check. Retry handling, error recovery and split
+or join decisions remain untested by this case.
 
 ## Workflow automated action
 
@@ -779,7 +797,7 @@ Complete storefront rendering, CMS template inheritance/overrides, search
 restriction visibility through CMS page services, precompiled/deployed-copy
 JSP setups and tag/include invalidation remain open. The focused cases above
 must not be read as their acceptance.
-Recurring Trigger lifecycle, process actions held across an edit, broader
+Recurring Trigger lifecycle, broader
 Backoffice bindings and the scenarios in the [coverage order](#coverage-order)
 also need their own live oracles.
 

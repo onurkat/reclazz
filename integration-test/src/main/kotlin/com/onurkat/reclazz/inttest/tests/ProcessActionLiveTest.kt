@@ -7,8 +7,10 @@ import com.onurkat.reclazz.inttest.http.HttpVerifier
 import java.util.UUID
 
 /** The native process engine, including a process held across the save, executes the action. */
-class ProcessActionLiveTest(c:TestConfig,a:AgentEventClient,h:HttpVerifier):BatchLiveTest("Process action body and in-flight process",c,a,h) {
+class ProcessActionLiveTest(c:TestConfig,a:AgentEventClient,h:HttpVerifier, private val decisionOnly: Boolean = false):BatchLiveTest(
+    if (decisionOnly) "savedDecisionRoutesHeldAndFreshProcesses" else "Process action body and in-flight process",c,a,h) {
     override fun scenario() {
+        if (decisionOnly) return savedDecisionRoutesHeldAndFreshProcesses()
         val path="$endpoint/process-action"
         val owned=mutableListOf<String>()
         var graphVersion:String?=null
@@ -65,4 +67,106 @@ class ProcessActionLiveTest(c:TestConfig,a:AgentEventClient,h:HttpVerifier):Batc
         }
         println("PROCESS_ACTION_OUTCOME PERSISTED_ACTION_ROUND_TRIP")
     }
+
+    private fun savedDecisionRoutesHeldAndFreshProcesses() {
+        val owned = mutableListOf<Pair<String, String>>()
+        val seenPks = mutableSetOf<String>()
+        val versions = mutableMapOf<String, String>()
+        var jvm: Long? = null
+        fun hold(kind: String): JsonNode {
+            val nonce = UUID.randomUUID().toString().replace("-", "")
+            val path = "$endpoint/process-$kind"
+            owned += kind to nonce
+            val params = mapOf("nonce" to nonce)
+            val started = json(post("$path/start", params))
+            val pk = started.required("pk").asText()
+            val version = started.required("version").asText()
+            val start = started.required("jvmStart").asLong()
+            check(pk.matches(Regex("[0-9]+")) && seenPks.add(pk))
+            check(start > 0 && (jvm == null || jvm == start))
+            jvm = start
+            check(version.isNotBlank() && version != "null" && versions.getOrPut(kind) { version } == version)
+            check(started.required("nonce").asText() == nonce && started.required("code").asText() == "reclazz-$kind-$nonce")
+            check(started.required("definition").asText() == "reclazz-process-$kind")
+            val held = pollJson("$path/read", params) { it.path("state").asText() == "RUNNING" && it.path("actions").map { task -> task.asText() } == listOf("held") }
+            requireProcessIdentity(started, held)
+            check(held.required("result").asText().isEmpty())
+            return held
+        }
+        fun finish(held: JsonNode, branch: String?) {
+            val kind = if (branch == null) "action" else "decision"
+            val path = "$endpoint/process-$kind"
+            val nonce = held.required("nonce").asText()
+            val params = mapOf("nonce" to nonce)
+            val current = json(get("$path/read", params))
+            requireProcessIdentity(held, current)
+            requireDecisionNode(current, "held")
+            fun signal(operation: String) {
+                val ack = json(post("$path/$operation", params))
+                check(ack.required("nonce").asText() == nonce && ack.required("released") == batchJson.nodeFactory.booleanNode(true))
+            }
+            signal("release")
+            if (branch != null) {
+                val reached = pollJson("$path/read", params) { row ->
+                    row.path("state").asText() in terminalStates || row.path("actions").any { it.asText() in decisionNodes }
+                }
+                requireProcessIdentity(held, reached)
+                requireDecisionNode(reached, branch)
+                signal("finish")
+            }
+            val end = pollJson("$path/read", params) { it.path("state").asText() in terminalStates }
+            requireProcessIdentity(held, end)
+            requireProcessTerminal(end, branch)
+        }
+
+        val relative = "src/com/onurkat/reclazztest/batch/ProbeProcessDecision.java"
+        val edited = replaceOnce(original(relative).decodeToString(), "return Transition.OK;", "return Transition.NOK;")
+        fun pair(held: JsonNode, node: String) {
+            finish(held, node)
+            finish(hold("decision"), node)
+            finish(hold("action"), null)
+        }
+        withRestore({
+            finish(hold("decision"), "okReached")
+            finish(hold("action"), null)
+            val beforeSave = hold("decision")
+            var beforeUndo: JsonNode? = null
+            javaEdit(relative, edited, afterRestore = {
+                beforeUndo?.let { pair(it, "okReached") }
+            }) {
+                pair(beforeSave, "nokReached")
+                beforeUndo = hold("decision")
+            }
+        }) {
+            restoreAll(*owned.map { (kind, nonce) -> {
+                val clean = post("$endpoint/process-$kind/cleanup", mapOf("nonce" to nonce))
+                requireOwnedCleanup(clean)
+                check(json(clean).required("nonce").asText() == nonce)
+            } }.toTypedArray())
+        }
+        check(owned.size == 8)
+        println("PASS savedDecisionRoutesHeldAndFreshProcesses; verified cleanup for ${owned.size} processes")
+    }
+}
+
+private val terminalStates = setOf("SUCCEEDED", "FAILED", "ERROR")
+private val decisionNodes = setOf("okReached", "nokReached")
+
+internal fun requireProcessIdentity(held: JsonNode, current: JsonNode) {
+    for (key in listOf("pk", "code", "nonce", "definition", "version", "jvmStart")) {
+        check(held.required(key) == current.required(key)) { "Process $key changed" }
+    }
+}
+
+internal fun requireDecisionNode(current: JsonNode, expected: String) {
+    val tasks = current.required("actions")
+    check(current.required("state").asText() == "RUNNING" && tasks.isArray && tasks.size() == 1 && tasks[0].asText() == expected) {
+        "Expected one native task $expected, found $tasks in ${current.path("state")}"
+    }
+}
+
+internal fun requireProcessTerminal(current: JsonNode, branch: String?) {
+    val expected = if (branch == "nokReached") "FAILED" else "SUCCEEDED"
+    check(current.required("state").asText() == expected)
+    check(current.required("result").asText() == if (branch == null) "action-v1" else "")
 }

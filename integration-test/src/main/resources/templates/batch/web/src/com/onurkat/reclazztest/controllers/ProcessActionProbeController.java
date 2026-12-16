@@ -13,21 +13,28 @@ import java.util.concurrent.TimeUnit;
 
 /** Nonce-owned native process operations; never invokes an action directly. */
 @RestController
-@RequestMapping("/test/batch/process-action")
+@RequestMapping("/test/batch/process-{kind:action|decision}")
 public class ProcessActionProbeController {
-    private static final String DEFINITION = "reclazz-process-action";
+    private String definition(String kind) {
+        return switch (kind) {
+            case "action" -> "reclazz-process-action";
+            case "decision" -> "reclazz-process-decision";
+            default -> throw new IllegalArgumentException("Invalid fixture");
+        };
+    }
     @Autowired private BusinessProcessService businessProcessService;
     @Autowired private ModelService modelService;
     @Autowired private FlexibleSearchService searchService;
 
-    private String code(String nonce) {
+    private String code(String kind, String nonce) {
         if (!nonce.matches("[a-z0-9-]{1,60}")) throw new IllegalArgumentException("Invalid owned nonce");
-        return "reclazz-action-" + nonce;
+        if ("decision".equals(kind) && !nonce.matches("[a-f0-9]{32}")) throw new IllegalArgumentException("Invalid decision nonce");
+        return "reclazz-" + kind + "-" + nonce;
     }
-    private BusinessProcessModel owned(String nonce) {
-        BusinessProcessModel p = businessProcessService.getProcess(code(nonce));
+    private BusinessProcessModel owned(String kind, String nonce) {
+        BusinessProcessModel p = businessProcessService.getProcess(code(kind, nonce));
         modelService.refresh(p);
-        if (!DEFINITION.equals(p.getProcessDefinitionName())) throw new IllegalStateException("Owned definition mismatch");
+        if (!definition(kind).equals(p.getProcessDefinitionName())) throw new IllegalStateException("Owned definition mismatch");
         return p;
     }
     private long remaining(String code) {
@@ -39,31 +46,44 @@ public class ProcessActionProbeController {
         return Set.of("SUCCEEDED", "FAILED", "ERROR").contains(String.valueOf(p.getState()));
     }
     @PostMapping("/start")
-    public Map<String, Object> start(@RequestParam("nonce") String nonce) {
-        if (remaining(code(nonce)) != 0) throw new IllegalStateException("Owned nonce already exists");
-        BusinessProcessModel p = businessProcessService.createProcess(code(nonce), DEFINITION);
+    public Map<String, Object> start(@PathVariable("kind") String kind, @RequestParam("nonce") String nonce) {
+        if (remaining(code(kind, nonce)) != 0) throw new IllegalStateException("Owned nonce already exists");
+        BusinessProcessModel p = businessProcessService.createProcess(code(kind, nonce), definition(kind));
         businessProcessService.startProcess(p);
-        return read(nonce);
+        return read(kind, nonce);
     }
     @GetMapping("/read")
-    public Map<String, Object> read(@RequestParam("nonce") String nonce) {
-        var p = owned(nonce);
+    public Map<String, Object> read(@PathVariable("kind") String kind, @RequestParam("nonce") String nonce) {
+        var p = owned(kind, nonce);
         var rows = p.getContextParameters().stream().filter(v -> "reclazzActionResult".equals(v.getName())).toList();
         if (rows.size() > 1) throw new IllegalStateException("Duplicate owned action result");
         return Map.of("nonce", nonce, "code", p.getCode(), "pk", p.getPk().toString(),
-            "version", String.valueOf(p.getProcessDefinitionVersion()), "state", String.valueOf(p.getState()),
+            "jvmStart", java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime(),
+            "definition", p.getProcessDefinitionName(), "version", String.valueOf(p.getProcessDefinitionVersion()), "state", String.valueOf(p.getState()),
             "actions", p.getCurrentTasks().stream().map(t -> t.getAction()).toList(),
             "result", rows.isEmpty() ? "" : String.valueOf(rows.get(0).getValue()));
     }
     @PostMapping("/release")
-    public Map<String, Object> release(@RequestParam("nonce") String nonce) {
-        businessProcessService.triggerEvent(owned(nonce), "reclazzActionContinue");
+    public Map<String, Object> release(@PathVariable("kind") String kind, @RequestParam("nonce") String nonce) {
+        businessProcessService.triggerEvent(owned(kind, nonce), "reclazzActionContinue");
         return Map.of("nonce", nonce, "released", true);
     }
+    @PostMapping("/finish")
+    public Map<String, Object> finish(@PathVariable("kind") String kind, @RequestParam("nonce") String nonce) {
+        if (!"decision".equals(kind)) throw new IllegalArgumentException("Decision fixture required");
+        var p = owned(kind, nonce);
+        var tasks = p.getCurrentTasks();
+        if (tasks.size() != 1 || !Set.of("okReached", "nokReached").contains(tasks.iterator().next().getAction())) {
+            throw new IllegalStateException("Expected selected decision node");
+        }
+        businessProcessService.triggerEvent(p, "reclazzDecisionFinish");
+        return Map.of("nonce", nonce, "released", true);
+    }
+
     @PostMapping("/cleanup")
-    public Map<String, Object> cleanup(@RequestParam("nonce") String nonce) throws InterruptedException {
-        if (remaining(code(nonce)) == 0) return Map.of("nonce", nonce, "ownedRemaining", 0L);
-        var p = owned(nonce);
+    public Map<String, Object> cleanup(@PathVariable("kind") String kind, @RequestParam("nonce") String nonce) throws InterruptedException {
+        if (remaining(code(kind, nonce)) == 0) return Map.of("nonce", nonce, "ownedRemaining", 0L);
+        var p = owned(kind, nonce);
         var children = new ArrayList<ItemModel>();
         children.addAll(p.getCurrentTasks()); children.addAll(p.getTaskLogs()); children.addAll(p.getContextParameters());
         if (!terminal(p)) {
@@ -85,7 +105,7 @@ public class ProcessActionProbeController {
             modelService.removeAll(searchService.search(q).getResult());
         }
         modelService.remove(p);
-        long residue = remaining(code(nonce));
+        long residue = remaining(code(kind, nonce));
         if (!children.isEmpty()) {
             var q = new FlexibleSearchQuery("SELECT COUNT({pk}) FROM {Item} WHERE {pk} IN (?owned)");
             q.addQueryParameter("owned", children.stream().map(ItemModel::getPk).distinct().toList());

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<process xmlns="http://www.hybris.de/xsd/processdefinition" name="reclazz-process-decision" start="held"
+         processClass="de.hybris.platform.processengine.model.BusinessProcessModel">
+    <wait id="held" then="decision" prependProcessCode="true"><event>reclazzActionContinue</event></wait>
+    <action id="decision" bean="reclazzProbeProcessDecision">
+        <transition name="OK" to="okReached"/>
+        <transition name="NOK" to="nokReached"/>
+    </action>
+    <wait id="okReached" then="accepted" prependProcessCode="true"><event>reclazzDecisionFinish</event></wait>
+    <wait id="nokReached" then="declined" prependProcessCode="true"><event>reclazzDecisionFinish</event></wait>
+    <end id="accepted" state="SUCCEEDED">decision-accepted</end>
+    <end id="declined" state="FAILED">decision-declined</end>
+    <end id="cleanup" state="FAILED">owned-cleanup</end>
+</process>

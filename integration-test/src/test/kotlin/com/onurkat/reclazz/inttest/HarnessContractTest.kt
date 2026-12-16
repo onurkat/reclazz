@@ -846,6 +846,7 @@ fun main() {
     cases += com.onurkat.reclazz.inttest.tests.runValidationConstraintsHarnessContracts()
     case("defaultMembershipRejectsMissingNativeTrigger") {check(runCatching {requireDefaultMembership((committedDefaultMembership-"TriggerFiringLiveTest").toList())}.isFailure)}
     case("defaultMembershipRejectsMissingScheduledMetadata") {check(runCatching {requireDefaultMembership((committedDefaultMembership-"ScheduledMetadataLiveTest").toList())}.isFailure)}
+    com.onurkat.reclazz.inttest.tests.processDecisionContracts(::case)
     cases += com.onurkat.reclazz.inttest.tests.runProcessActionHarnessContracts()
     cases += com.onurkat.reclazz.inttest.tests.runStoredScriptHarnessContracts()
     cases += com.onurkat.reclazz.inttest.tests.runVelocityTemplateHarnessContracts()

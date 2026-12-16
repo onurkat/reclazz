@@ -11,4 +11,11 @@
     <bean id="reclazzActionProcessResource" class="de.hybris.platform.processengine.definition.ProcessDefinitionResource">
         <property name="resource" value="classpath:/process/reclazz-process-action.xml"/>
     </bean>
+    <bean id="reclazzProbeProcessDecision" class="com.onurkat.reclazztest.batch.ProbeProcessDecision">
+        <property name="modelService" ref="modelService"/>
+        <property name="processParameterHelper" ref="processParameterHelper"/>
+    </bean>
+    <bean id="reclazzDecisionProcessResource" class="de.hybris.platform.processengine.definition.ProcessDefinitionResource">
+        <property name="resource" value="classpath:/process/reclazz-process-decision.xml"/>
+    </bean>
 </beans>
