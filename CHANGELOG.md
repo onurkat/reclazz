@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- IDE and MCP clients can connect to the running agent when a launcher overrides the Java user name.
+
 - Saving nested or list DTO fields for SAP Commerce OCC preserves the configured BASIC and DEFAULT field selections when FULL gains the new fields.
 
 - Saving a changed Spring condition on an existing configuration or bean factory now identifies the declaration that needs a restart.

@@ -34,15 +34,18 @@ final class PrivatePortFile {
         Path target = directory.resolve(absolute.getFileName());
         var publication = new PrivatePortFile(target, port + "\ntoken=" + credential + "\n");
         boolean posix = Files.getFileStore(directory).supportsFileAttributeView("posix");
-        UserPrincipal owner = directory.getFileSystem().getUserPrincipalLookupService()
-                .lookupPrincipalByName(System.getProperty("user.name"));
+        UserPrincipal windowsUser = posix ? null : directory.getFileSystem().getUserPrincipalLookupService()
+                .lookupPrincipalByName(ProcessHandle.current().info().user()
+                        .orElseThrow(() -> new IOException("Cannot determine the process account for the status port file")));
         claim(publication.guard);
         try {
             if (Files.isSymbolicLink(target)) throw new IOException("Refusing a symbolic status port file");
             Path temporary = directory.resolve(".reclazz-status-" + java.util.UUID.randomUUID() + ".tmp");
-            SeekableByteChannel channel = createPrivate(temporary, owner, posix);
+            SeekableByteChannel channel = createPrivate(temporary, windowsUser, posix);
             try {
+                UserPrincipal owner;
                 try (channel) {
+                    owner = posix ? posixOwner(temporary, System.getProperty("user.name")) : windowsUser;
                     if (!posix) Files.getFileAttributeView(temporary, AclFileAttributeView.class, NOFOLLOW_LINKS)
                             .setAcl(List.of(ownerEntry(owner)));
                     verifyPrivate(temporary, owner, posix);
@@ -105,6 +108,15 @@ final class PrivatePortFile {
             return System.currentTimeMillis() - Files.getLastModifiedTime(guard, NOFOLLOW_LINKS).toMillis() >= STALE_GUARD_MILLIS;
         } catch (IOException unreadable) {
             return false;
+        }
+    }
+
+    static UserPrincipal posixOwner(Path temporary, String account) throws IOException {
+        try {
+            return temporary.getFileSystem().getUserPrincipalLookupService()
+                    .lookupPrincipalByName(account);
+        } catch (UserPrincipalNotFoundException unknownAccount) {
+            return Files.getOwner(temporary, NOFOLLOW_LINKS);
         }
     }
 

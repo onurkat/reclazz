@@ -10,9 +10,18 @@ import com.onurkat.reclazz.e2e.harness.WatchedApp;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.attribute.AclEntryPermission;
+import java.nio.file.attribute.AclEntryType;
+import java.nio.file.attribute.AclFileAttributeView;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.nio.file.attribute.UserPrincipal;
 import java.util.ArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.List;
@@ -99,6 +108,55 @@ class StartupSaysWhatMattersTest {
             assertTrue(lines.get(ready).replace("\u001B[0m", "").endsWith("Reclazz is active. Watching for changes..."), lines.get(ready));
             assertTrue(lines.subList(0, ready).stream().anyMatch(line -> line.contains("] Watching 1 director")));
         }
+    }
+
+    @Test
+    void publishesPrivateStatusWhenJavaUserNameIsOverridden() throws Exception {
+        Path port = tmp.resolve("agent.port");
+        String label = "reclazz-" + java.util.UUID.randomUUID();
+        String probe = """
+                package app;
+                public class App {
+                    public static void main(String[] args) throws Exception {
+                        System.out.println("APP_USER=" + System.getProperty("user.name"));
+                        Thread.sleep(120_000);
+                    }
+                }
+                """;
+        try (WatchedApp app = WatchedApp.in(tmp).jvmArgs("-Duser.name=" + label)
+                .agentArgs("startupDelaySec=1,statusPort=0,portFile=" + port)
+                .with("App", probe).start()) {
+            app.awaitOrFail("APP_USER=" + label, "child JVM did not start with the override");
+            app.awaitOrFail("Reclazz is active", "agent did not start");
+            assertTrue(Files.isRegularFile(port, LinkOption.NOFOLLOW_LINKS),
+                    () -> "Missing private status file; account lookup failed: "
+                            + app.output().stream().anyMatch(line -> line.contains("UserPrincipalNotFoundException")));
+            if (Files.getFileStore(tmp).supportsFileAttributeView("posix")) {
+                assertEquals(Files.getOwner(tmp), Files.getOwner(port, LinkOption.NOFOLLOW_LINKS));
+                assertEquals(PosixFilePermissions.fromString("rw-------"),
+                        Files.getPosixFilePermissions(port, LinkOption.NOFOLLOW_LINKS));
+            } else {
+                UserPrincipal user = port.getFileSystem().getUserPrincipalLookupService()
+                        .lookupPrincipalByName(System.getProperty("user.name"));
+                var acl = Files.getFileAttributeView(port, AclFileAttributeView.class, LinkOption.NOFOLLOW_LINKS).getAcl();
+                assertTrue(trustedStatusPrincipal(Files.getOwner(port, LinkOption.NOFOLLOW_LINKS), user));
+                assertTrue(acl.stream().filter(entry -> entry.type() == AclEntryType.ALLOW)
+                        .allMatch(entry -> trustedStatusPrincipal(entry.principal(), user)));
+                assertTrue(acl.stream().anyMatch(entry -> entry.principal().equals(user)
+                        && entry.type() == AclEntryType.ALLOW && entry.permissions().contains(AclEntryPermission.READ_DATA)));
+            }
+            try (Socket socket = StatusTestClient.connect(port)) {
+                socket.setSoTimeout(4000);
+                var reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+                String reply = reader.readLine();
+                assertTrue(reply != null && reply.contains("CONNECTED"), "agent did not acknowledge the authenticated client");
+            }
+        }
+    }
+
+    private static boolean trustedStatusPrincipal(UserPrincipal principal, UserPrincipal user) {
+        return principal.equals(user) || principal.getName().equalsIgnoreCase("NT AUTHORITY\\SYSTEM")
+                || principal.getName().equalsIgnoreCase("BUILTIN\\Administrators");
     }
 
     @Test

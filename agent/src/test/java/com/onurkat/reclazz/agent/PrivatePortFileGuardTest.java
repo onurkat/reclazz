@@ -15,6 +15,13 @@ class PrivatePortFileGuardTest {
     @TempDir Path dir;
 
     @Test
+    void aResolvablePosixAccountDoesNotConsultTheTemporaryFile() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(Files.getFileStore(dir).supportsFileAttributeView("posix"));
+        var expected = Files.getOwner(dir);
+        assertEquals(expected, PrivatePortFile.posixOwner(dir.resolve("not-created"), expected.getName()));
+    }
+
+    @Test
     void aGuardLeftByAKilledJvmDoesNotBlockTheNextPublication() throws Exception {
         Path port = dir.resolve("agent.port");
         Path guard = dir.resolve(".agent.port.publishing");
