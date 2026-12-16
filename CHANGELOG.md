@@ -6,32 +6,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+## [1.16.4] - 2026-12-16
+
+### Now applies without a restart
+
+- **A removed or replaced SAP Commerce event listener takes effect on the next event.** Delete the listener bean from Spring XML and save: the next event no longer reaches it, including listeners created at startup. Change its class under the same bean ID and the next event goes once to the new class.
+- **A field added to a `@ConfigurationProperties` class gets its configured value.** Add the field and its setter and save. The value from your properties is bound and existing consumers see it, nested settings included, on Spring Boot 2, 3 and 4.
+- **A new `@Configuration` guarded by a property, expression or profile registers its beans.** When the condition holds, its `@Bean` methods and aliases are live after the save.
+- **A deleted `@Bean` method removes its bean.** The bean and its aliases are retired when nothing else uses them.
+
+### Clearer restart messages
+
+- **A changed `@Conditional` on an existing configuration is named.** Editing a condition on a configuration class or a `@Bean` method used to keep the old decision without a word. The save receipt now names the declaration and asks for a restart.
+- **A deleted `@Bean` that is still in use names its user.** Reclazz says which bean depends on it and asks for a restart.
+
 ### Fixed
 
-- Removing a supported SAP Commerce event listener from Spring XML stops the next event reaching it, including for listeners created at startup. Changing its class under the same bean ID delivers the next event once to the replacement.
-
-- IDE and MCP clients can connect to the running agent when a launcher overrides the Java user name.
-
-- Listing Spring beans by type during a save no longer leaves a removed bean visible to later lookups.
-
-- Saving nested or list DTO fields for SAP Commerce OCC preserves the configured BASIC and DEFAULT field selections when FULL gains the new fields.
-
-- Saving a changed Spring condition on an existing configuration or bean factory now identifies the declaration that needs a restart.
-- When one factory calls another in a full Spring configuration, the call returns the Spring-managed singleton. This also works when the configuration is present at startup. Validators obtained before a Spring factory is reinitialized also pick up changed constraints on the edited class.
-- Saving an active new Spring configuration guarded by a property, expression or profile registers its ordinary singleton factories and aliases. An unsupported configuration reports the reason a restart is required.
-- A save that retries a rolled-back Spring `@Bean` addition can register the bean even if an application thread looked it up during rollback.
-- Adding a field and setter to a Spring Boot configuration properties class binds the configured value on save. Existing consumers see the new value, including for nested settings.
-- Deleting an original Spring `@Bean` instance factory retires its unused product and aliases. If another bean still depends on the product, Reclazz names the dependency and requests a restart.
-
-- Failed hot swaps from Java source saves now count in session health. The shared hot-swap failure message preserves the JVM name of a nested class so MCP can match it to the requested class. If registering one newly compiled class fails, Reclazz still processes the other classes from the save.
-
-- MCP tools accept JSON integers and decimal strings for numeric options, including event cursors. Doctor reports the cause of common connection failures. IntelliJ connection previews use plain punctuation.
-
-- A missing Spring MVC request hook now refuses the edit and frees the reload queue. Active requests still finish before an edit is applied.
-- Incremental Java compilation preserves UTF-8 source literals on machines using other default encodings and respects known project encodings.
-- Reload diagnostics now report incomplete constant scans, Hibernate cache invalidation failures, high metaspace usage and new pending restarts at ledger capacity. Startup failures record their stack traces. Invalid settings report which defaults remain active.
-- IntelliJ now chooses launch flags for the run configuration's Java runtime and warns when Java 17 or later is needed for hot reload. Relative port files resolve from the project, and status messages preserve escaped characters and large numbers.
-- Maven safe-build selects the Windows Maven launcher. The standalone MCP jar carries its bundled dependency notices, and agent-created diagnostic and code generation directories ignore runtime files by default.
+- **OCC `fields=BASIC` and `fields=DEFAULT` stay as configured after adding nested or list fields to a DTO.** After such a save, these levels could occasionally return every field of the DTO until a restart.
+- **Calls between `@Bean` methods return the Spring-managed bean.** With the agent attached, one `@Bean` method calling another in a `@Configuration` class could get a second instance. It now gets the singleton, including for configurations present at startup.
+- **Validators created before a save see the edited constraints.** A Bean Validation validator obtained earlier used to keep the old rules for the edited class.
+- **A `@Bean` added again after a rolled-back save registers.** If the application looked the bean up during the rollback, every later save of that bean was refused until a restart.
+- **Listing Spring beans by type during a save no longer leaves a removed bean behind.** Later lookups of that type no longer fail on the removed name.
+- **One failed class no longer stops the rest of a save.** The other classes from the same save are still reloaded, and failed hot swaps show in session health.
+- **A Spring MVC edit that cannot be applied safely no longer blocks later saves.** Reclazz refuses that edit and keeps processing the next ones; requests in flight still finish first.
+- **Java source with non-ASCII text compiles correctly** on machines whose default encoding is not UTF-8.
+- **IntelliJ and AI assistant (MCP) clients connect when the launcher changes the Java user name.**
+- **IntelliJ picks launch flags for the run configuration's Java version,** and warns when Java 17 or later is needed for hot reload.
+- **Maven safe build works on Windows.**
+- **AI assistant (MCP) tools accept numbers written as text,** and the doctor check explains common connection failures.
+- **Diagnostics say more when something goes wrong:** startup failures keep their stack trace, invalid settings name the defaults still in use, and high metaspace use is reported.
 
 ## [1.16.3] - 2026-12-11
 

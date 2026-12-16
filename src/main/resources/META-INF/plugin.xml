@@ -113,6 +113,28 @@
     ]]></description>
 
     <change-notes><![CDATA[
+        <h3>1.16.4</h3>
+        <ul>
+            <li><b>A removed or replaced SAP Commerce event listener takes effect on the next event.</b> Delete the listener bean from Spring XML and save: the next event no longer reaches it, including listeners created at startup. Change its class under the same bean ID and the next event goes once to the new class.</li>
+            <li><b>A field added to a <code>@ConfigurationProperties</code> class gets its configured value.</b> Add the field and its setter and save. The value from your properties is bound and existing consumers see it, nested settings included, on Spring Boot 2, 3 and 4.</li>
+            <li><b>A new <code>@Configuration</code> guarded by a property, expression or profile registers its beans.</b> When the condition holds, its <code>@Bean</code> methods and aliases are live after the save.</li>
+            <li><b>A deleted <code>@Bean</code> method removes its bean.</b> The bean and its aliases are retired when nothing else uses them.</li>
+            <li><b>A changed <code>@Conditional</code> on an existing configuration is named.</b> Editing a condition on a configuration class or a <code>@Bean</code> method used to keep the old decision without a word. The save receipt now names the declaration and asks for a restart.</li>
+            <li><b>A deleted <code>@Bean</code> that is still in use names its user.</b> Reclazz says which bean depends on it and asks for a restart.</li>
+            <li><b>OCC <code>fields=BASIC</code> and <code>fields=DEFAULT</code> stay as configured after adding nested or list fields to a DTO.</b> After such a save, these levels could occasionally return every field of the DTO until a restart.</li>
+            <li><b>Calls between <code>@Bean</code> methods return the Spring-managed bean.</b> With the agent attached, one <code>@Bean</code> method calling another in a <code>@Configuration</code> class could get a second instance. It now gets the singleton, including for configurations present at startup.</li>
+            <li><b>Validators created before a save see the edited constraints.</b> A Bean Validation validator obtained earlier used to keep the old rules for the edited class.</li>
+            <li><b>A <code>@Bean</code> added again after a rolled-back save registers.</b> If the application looked the bean up during the rollback, every later save of that bean was refused until a restart.</li>
+            <li><b>Listing Spring beans by type during a save no longer leaves a removed bean behind.</b> Later lookups of that type no longer fail on the removed name.</li>
+            <li><b>One failed class no longer stops the rest of a save.</b> The other classes from the same save are still reloaded, and failed hot swaps show in session health.</li>
+            <li><b>A Spring MVC edit that cannot be applied safely no longer blocks later saves.</b> Reclazz refuses that edit and keeps processing the next ones; requests in flight still finish first.</li>
+            <li><b>Java source with non-ASCII text compiles correctly</b> on machines whose default encoding is not UTF-8.</li>
+            <li><b>IntelliJ and AI assistant (MCP) clients connect when the launcher changes the Java user name.</b></li>
+            <li><b>IntelliJ picks launch flags for the run configuration's Java version,</b> and warns when Java 17 or later is needed for hot reload.</li>
+            <li><b>Maven safe build works on Windows.</b></li>
+            <li><b>AI assistant (MCP) tools accept numbers written as text,</b> and the doctor check explains common connection failures.</li>
+            <li><b>Diagnostics say more when something goes wrong:</b> startup failures keep their stack trace, invalid settings name the defaults still in use, and high metaspace use is reported.</li>
+        </ul>
         <h3>1.16.3</h3>
         <ul>
             <li><b>A removed interceptor stops running.</b> Deleting an interceptor's class, bean and mapping in one save left it running on every model save until a restart. It is now removed from SAP Commerce's interceptor registry as well, and adding an interceptor no longer reports its type as missing.</li>

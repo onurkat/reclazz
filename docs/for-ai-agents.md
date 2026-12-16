@@ -67,7 +67,7 @@ below supply different evidence; an attachment check is not a reload receipt.
   ```
 
   ```json
-  {"attached":true,"agent":"1.16.3","protocol":2,"port":54123,"health":["Reloads: 3, failures: 0, median 12ms"]}
+  {"attached":true,"agent":"1.16.4","protocol":2,"port":54123,"health":["Reloads: 3, failures: 0, median 12ms"]}
   ```
 
   `{"attached":false,"reason":"..."}` when nothing is running. See
