@@ -81,6 +81,21 @@ class BackofficeDriverTest(unittest.TestCase):
         self.assertEqual(original,d.socket_shape(original))
         self.assertEqual(1,v1.count(b'@SocketEvent'))
 
+    def test_socket_handler_appends_one_segment_per_call(self):
+        v1=d.socket_shape(d.CONTROLLER.read_bytes(),'v1')
+        self.assertIn(b'status.setValue(status.getValue() + " | handled v1: " + value);',v1)
+        self.assertEqual(1,v1.count(b'status.setValue('+b'status.getValue()'))
+
+    def test_socket_steps_add_edit_undo_remove_in_order(self):
+        original=d.CONTROLLER.read_bytes();v1=d.socket_shape(original,'v1');v2=d.socket_shape(original,'v2')
+        self.assertEqual(v1,d.socket_step(original,original,'socket-add'))
+        self.assertEqual(v2,d.socket_step(original,v1,'socket-edit'))
+        self.assertEqual(v1,d.socket_step(original,v2,'socket-undo'))
+        self.assertEqual(original,d.socket_step(original,v1,'socket-remove'))
+        self.assertEqual(original,d.socket_step(original,v2,'socket-remove'))
+        for current,operation in [(v1,'socket-add'),(original,'socket-edit'),(v1,'socket-undo'),(original,'socket-remove')]:
+            with self.assertRaises(RuntimeError):d.socket_step(original,current,operation)
+
     def test_snapshots_cover_all_native_build_outputs_without_overlap(self):
         roots=d.targets();self.assertEqual(9,len(roots));self.assertIn('native-backoffice',roots);self.assertIn('native-temp',roots)
         for path in roots.values():self.assertFalse(any(path!=other and path in other.parents for other in roots.values()))

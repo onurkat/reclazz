@@ -230,7 +230,7 @@ def socket_shape(original, marker=None):
     if text.count(anchor) != 1 or not text.endswith('}\n'):
         raise RuntimeError('Unexpected owned controller baseline')
     text = text.replace(anchor, anchor + '\nimport com.hybris.cockpitng.annotations.SocketEvent;')
-    method = '\n\t@SocketEvent(socketId = "probeInput")\n\tpublic void onProbe(final String value)\n\t{\n\t\tstatus.setValue("handled ' + marker + ': " + value);\n\t}\n'
+    method = '\n\t@SocketEvent(socketId = "probeInput")\n\tpublic void onProbe(final String value)\n\t{\n\t\tstatus.setValue(status.getValue() + " | handled ' + marker + ': " + value);\n\t}\n'
     return (text[:-2] + method + '}\n').encode()
 
 
@@ -292,6 +292,15 @@ def check_sources(state):
         raise RuntimeError('Profile source membership changed')
 
 
+def socket_step(original, current, operation):
+    # add v1, edit to v2, undo back to v1, remove from either body.
+    v1 = socket_shape(original, 'v1'); v2 = socket_shape(original, 'v2')
+    allowed, data = {'socket-add': ([original], v1), 'socket-edit': ([v1], v2),
+                     'socket-undo': ([v2], v1), 'socket-remove': ([v1, v2], original)}[operation]
+    if current not in allowed:
+        raise RuntimeError('Socket step out of order')
+    return data
+
 def edit(folder, state, operation):
     if state.get('phase') != 'prepared':
         raise RuntimeError('Profile is not prepared')
@@ -309,11 +318,7 @@ def edit(folder, state, operation):
     if operation.startswith('config-'):
         write_and_wait(folder, state, CONFIG, config if operation == 'config-v1' else changed_config, 'config')
     else:
-        expected = {'socket-add': original, 'socket-edit': socket_shape(original,'v1'), 'socket-remove': socket_shape(original,'v2')}[operation]
-        if CONTROLLER.read_bytes() != expected:
-            raise RuntimeError('Socket step out of order')
-        data = {'socket-add': socket_shape(original,'v1'), 'socket-edit': socket_shape(original,'v2'), 'socket-remove': original}[operation]
-        write_and_wait(folder, state, CONTROLLER, data, operation)
+        write_and_wait(folder, state, CONTROLLER, socket_step(original, CONTROLLER.read_bytes(), operation), operation)
 
 
 def restore_profile(folder, state):
@@ -404,7 +409,7 @@ def prepare():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation',choices=['prepare','status','config-v1','config-v2','socket-add','socket-edit','socket-remove','restore'])
+    parser.add_argument('operation',choices=['prepare','status','config-v1','config-v2','socket-add','socket-edit','socket-undo','socket-remove','restore'])
     parser.add_argument('--state',type=Path)
     args=parser.parse_args()
     if args.operation=='prepare':

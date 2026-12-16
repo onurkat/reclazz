@@ -762,8 +762,11 @@ one watcher notification, one reload receipt and one native `resetToDefaults()`
 call. The persisted configuration changed. With Reclazz off, the same save
 produced zero reset calls and the persisted configuration kept its previous value.
 The F4-equivalent config reset also resets configuration edited in the UI.
-Widgets retain their bindings in open views. The number of handler calls per
-click in an open or newly composed view, and broader routing/MVVM, remain unverified.
+Widgets retain their bindings in open views. The handler appends one label
+segment per call: after add, edit to v2 and undo to v1, every click in the
+open view and in a newly loaded view showed exactly one segment, always from
+the body saved last, never two calls and never old and new together.
+Broader routing and MVVM remain unverified.
 See [Backoffice conditions](usage.md#backoffice-java-modules)
 and the [live profile driver](../scripts/test-sap-backoffice-live.py).
 
@@ -833,9 +836,7 @@ support claim. Each scope needs a concrete plan, native baseline, application
 oracle, cleanup and independent review before it can move into the tested list.
 If SAP Commerce already handles an edit, its test records that existing behavior.
 
-1. Backoffice widget handler calls per click in an open or newly composed view
-
-The other scopes of the earlier queue are either in the tested list above or
+The queue is empty. The scopes of the earlier queue are either in the tested list above or
 were closed without new work: SAP Commerce already applies data changes made through
 ImpEx or Backoffice (saved queries, rules, Solr properties), AddOn staging is
 done by SAP Commerce's own `ant build`, and native region caches and Backoffice label

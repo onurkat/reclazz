@@ -4008,7 +4008,9 @@ The class was prepared at startup. Adding a public one-parameter SocketEvent
 handler through `backoffice/src` triggered autoCompile and reload: the already
 open view retained its no-handler binding, while a newly composed view in a
 second tab showed `handled v1: ping-1`. A handler body edit updated that view to
-`handled v2: ping-2`. After removal, the held listener raised `NoSuchMethodError`
+`handled v2: ping-2`. A later run with a handler that appends one label
+segment per call counted exactly one call per click through add, edit and
+undo, in the open view and in a newly loaded one. After removal, the held listener raised `NoSuchMethodError`
 and did not run the stale body; a view composed afterwards had no handler.
 This acceptance does not extend to arbitrary widget definitions/connections,
 MVVM binding, static handlers or other live platform/JDK combinations. See the

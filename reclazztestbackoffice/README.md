@@ -63,16 +63,21 @@ Log in to Backoffice and open the "Reclazz probe" perspective.
    @SocketEvent(socketId = "probeInput")
    public void onProbe(final String value)
    {
-       status.setValue("handled v1: " + value);
+       status.setValue(status.getValue() + " | handled v1: " + value);
    }
    ```
 
-   (`import com.hybris.cockpitng.annotations.SocketEvent;`). The agent compiles
-   it and reports a structural reload with one added method. A view that was
-   already open keeps its old binding; open the perspective in a new tab and
-   click: `handled v1: ping-1`.
-3. Change `v1` to `v2` and save; the same new view answers `handled v2: ping-2`.
-4. Remove the handler and save; a held listener gets a `NoSuchMethodError`
+   (`import com.hybris.cockpitng.annotations.SocketEvent;`). The handler
+   appends to the label, so each call adds one `| handled` segment and a
+   click that ran the handler twice would show two. The agent compiles it and
+   reports a structural reload with one added method. A view that was already
+   open keeps its old binding; reload the page (one Backoffice tab per session)
+   and click: `sent 1, no handler | handled v1: ping-1`.
+3. Change `v1` to `v2` and save; the same view answers
+   `sent 2, no handler | handled v2: ping-2`, one segment and no v1.
+4. Change `v2` back to `v1` and save; the next click shows one `handled v1`
+   segment.
+5. Remove the handler and save; a held listener gets a `NoSuchMethodError`
    naming the removed method, and a newly composed view answers
    `sent 1, no handler`.
 

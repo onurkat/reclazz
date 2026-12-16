@@ -586,17 +586,24 @@ Claude's exact assertions, three config cycles and one socket cycle:
    receipt. Record the restored baseline UI and checksum.
 3. Run `socket-add` with the same `--state`. It adds exactly one public String
    `@SocketEvent(socketId="probeInput")` handler and waits for exact controller
-   COMPILE/STRUCTURAL_RELOAD. Open a newly composed widget; first **Send probe** must
-   show `handled v1: ping-1`. Record the native added-handler advice and screenshot.
+   COMPILE/STRUCTURAL_RELOAD. The handler appends ` | handled v1: <value>` to the
+   label, so every call is one visible segment. A click in the view opened before
+   the add must still show no segment. Reload the page (keep one Backoffice tab:
+   a second tab in the same session resets the first) and click twice; each click
+   must show exactly one `handled v1` segment, for example
+   `sent 2, no handler | handled v1: ping-2`.
    The particular reopen action is verified in Chrome, not assumed by the helper.
-4. Run `socket-edit`; await its exact COMPILE/reload. Click the same composed view;
-   require `handled v2: ping-2` (record the actual counter if additional clicks).
+4. Run `socket-edit`; await its exact COMPILE/reload. Click the same composed view
+   twice; each click must show exactly one `handled v2` segment and no v1.
+   Run `socket-undo`; the next click in the same view and in a freshly loaded view
+   must show exactly one `handled v1` segment. Two segments on one click, or old
+   and new together, is FAIL.
 5. Run `socket-remove`; await exact RELOAD or STRUCTURAL_RELOAD for the owner. Held old listeners may give
    the documented NoSuchMethodError. A fresh composed widget must show `sent 1,
    no handler`. Old views are not required to rebind. Never replay the whole native
    binding helper: the SDK duplicate control shows existing listeners would double.
 6. Complete three config v1/v2/restore cycles, with fresh view proof each time,
-   and one socket add/edit/remove cycle. Retain screenshots/events/media
+   and one socket add/edit/undo/remove cycle. Retain screenshots/events/media
    for every failure; a stale view or media value is FAIL, never PASS/SKIP.
 7. Close the experiment's Chrome views and run `restore --state "$RECLAZZ_BO_STATE"`.
    The driver refuses unowned fixture differences or surviving writers. It restores
