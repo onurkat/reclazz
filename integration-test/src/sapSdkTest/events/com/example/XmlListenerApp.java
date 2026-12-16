@@ -171,8 +171,159 @@ public class XmlListenerApp {
         }
     }
 
+    private static final String NATIVE_CASTER = "<bean id='applicationEventMulticaster' "
+            + "class='de.hybris.platform.servicelayer.event.impl.HybrisApplicationEventMulticaster'/>";
+    private static final Map<String,Integer> replacementCalls = new HashMap<>();
+
+    public static class Replacement extends AbstractEventListener<ProbeEvent> {
+        protected void onEvent(ProbeEvent event) { replacementCalls.merge(event.nonce, 1, Integer::sum); }
+    }
+
+    private static void deliveries(GenericApplicationContext context, int a, int b) {
+        String nonce = UUID.randomUUID().toString();
+        context.publishEvent(new ProbeEvent(nonce));
+        int actualA = added.getOrDefault(nonce, 0);
+        int actualB = replacementCalls.getOrDefault(nonce, 0);
+        int control = controls.getOrDefault(nonce, 0);
+        check(actualA == a && actualB == b && control == 1, "expected A/B/control " + a + "/" + b
+                + "/1, observed " + actualA + "/" + actualB + "/" + control);
+    }
+
+    public static class TenantAware extends AbstractEventListener<ProbeEvent> implements de.hybris.platform.core.TenantListener {
+        public void afterTenantStartUp(de.hybris.platform.core.Tenant tenant) { }
+        public void beforeTenantShutDown(de.hybris.platform.core.Tenant tenant) { }
+        public void afterSetActivateSession(de.hybris.platform.core.Tenant tenant) { }
+        public void beforeUnsetActivateSession(de.hybris.platform.core.Tenant tenant) { }
+        protected void onEvent(ProbeEvent event) { added.merge(event.nonce, 1, Integer::sum); }
+    }
+
+    public static class Holder {
+        private Listener listener;
+        public void setListener(Listener listener) { this.listener = listener; }
+        public Listener getListener() { return listener; }
+    }
+
+    private static void referencedStartupListenerSurvives(Path xml) throws Exception {
+        String a = definition(Listener.class);
+        for (String reason : List.of("alias", "dependent", "foreign registration", "foreign multicaster", "custom init", "custom destroy", "lazy", "prototype", "tenant listener", "custom caster")) {
+            String bean = switch (reason) {
+                case "custom init" -> a.replace("<bean ", "<bean init-method='startupOnly' ");
+                case "tenant listener" -> definition(TenantAware.class);
+                case "custom destroy" -> a.replace("<bean ", "<bean destroy-method='startupOnly' ");
+                case "prototype" -> a.replace("<bean ", "<bean scope='prototype' ");
+                case "lazy" -> a.replace("<bean ", "<bean lazy-init='true' ");
+                default -> a;
+            };
+            String caster = reason.equals("custom caster") ? "" : NATIVE_CASTER;
+            String alias = reason.equals("alias") ? "<alias name='newListener' alias='alternative'/>" : "";
+            String holder = reason.equals("dependent") ? "<bean id='holder' class='" + Holder.class.getName()
+                    + "'><property name='listener' ref='newListener'/></bean>" : "";
+            var factory = new DefaultListableBeanFactory();
+            try (var owner = baseline(xml, true, factory, caster + bean + alias + holder);
+                 var other = new GenericApplicationContext()) {
+                other.refresh();
+                Object original = factory.getSingleton("newListener");
+                if (reason.equals("dependent"))
+                    check(((Holder) factory.getSingleton("holder")).getListener() == original, "holder not wired");
+                var registry = Class.forName("com.onurkat.reclazz.platform.ApplicationContextHolder");
+                if (reason.startsWith("foreign ")) {
+                    if (reason.equals("foreign registration")) other.addApplicationListener((Listener) original);
+                    else other.getBean("applicationEventMulticaster", org.springframework.context.event.ApplicationEventMulticaster.class)
+                            .addApplicationListener((Listener) original);
+                    registry.getMethod("register", Object.class).invoke(null, other);
+                }
+                try {
+                    Files.writeString(xml, Files.readString(xml).replace(bean, ""));
+                    reload(owner, xml, true);
+                    check(factory.containsBeanDefinition("newListener") && factory.getSingleton("newListener") == original,
+                            "unsupported " + reason + " removal mutated the listener");
+                    deliveries(owner, 1, 0);
+                } finally {
+                    if (reason.startsWith("foreign ")) registry.getMethod("clear").invoke(null);
+                }
+            }
+        }
+    }
+
+    private static void failedReplacementCreationRestoresStartupListener(Path xml) throws Exception {
+        String a = definition(Listener.class);
+        var factory = new DefaultListableBeanFactory();
+        try (var owner = baseline(xml, true, factory, NATIVE_CASTER + a)) {
+            Object original = factory.getSingleton("newListener");
+            processors(owner, false, true);
+            Files.writeString(xml, Files.readString(xml).replace(a, definition(Replacement.class)));
+            reload(owner, xml, true);
+            check(factory.getSingleton("newListener") == original, "failed new creation lost startup listener");
+            deliveries(owner, 1, 0);
+        }
+    }
+
+    private static void listenerSwapFailureRestoresOriginalDelivery(Path xml) throws Exception {
+        String a = definition(Listener.class);
+        var firstFactory = new DefaultListableBeanFactory();
+        var secondFactory = new FailingRemovalFactory();
+        var registry = Class.forName("com.onurkat.reclazz.platform.ApplicationContextHolder");
+        try (var first = baseline(xml, true, firstFactory, NATIVE_CASTER + a);
+             var second = baseline(xml, true, secondFactory, NATIVE_CASTER + a)) {
+            registry.getMethod("register", Object.class).invoke(null, first);
+            registry.getMethod("register", Object.class).invoke(null, second);
+            Object oldFirst = firstFactory.getSingleton("newListener"), oldSecond = secondFactory.getSingleton("newListener");
+            secondFactory.failOnce = true;
+            Files.writeString(xml, Files.readString(xml).replace(a, definition(Replacement.class)));
+            reload(first, xml, true);
+            check(!secondFactory.failOnce, "second owner rollback not exercised");
+            check(firstFactory.getSingleton("newListener") == oldFirst && secondFactory.getSingleton("newListener") == oldSecond,
+                    "rollback lost the original singleton");
+            deliveries(first, 1, 0);
+            deliveries(second, 1, 0);
+            reload(first, xml, true);
+            deliveries(first, 0, 1);
+            deliveries(second, 0, 1);
+        } finally {
+            registry.getMethod("clear").invoke(null);
+        }
+    }
+
+    private static void startupListenerRemovalStopsDelivery(Path xml) throws Exception {
+        String a = definition(Listener.class);
+        try (var owner = baseline(xml, true, new DefaultListableBeanFactory(), NATIVE_CASTER + a)) {
+            deliveries(owner, 1, 0);
+            Files.writeString(xml, Files.readString(xml).replace(a, ""));
+            reload(owner, xml, true);
+            deliveries(owner, 0, 0);
+            absent(owner);
+        }
+    }
+
+    private static void startupListenerReplacementPublishesOnlyB(Path xml) throws Exception {
+        String a = definition(Listener.class);
+        try (var owner = baseline(xml, true, new DefaultListableBeanFactory(), NATIVE_CASTER + a)) {
+            deliveries(owner, 1, 0);
+            Files.writeString(xml, Files.readString(xml).replace(a, definition(Replacement.class)));
+            reload(owner, xml, true);
+            deliveries(owner, 0, 1);
+            Object b = owner.getBeanFactory().getSingleton("newListener");
+            check(b instanceof Replacement, "replacement singleton missing");
+            Files.writeString(xml, Files.readString(xml));
+            reload(owner, xml, true);
+            deliveries(owner, 0, 1);
+            check(b == owner.getBeanFactory().getSingleton("newListener"), "resave replaced listener");
+        }
+    }
+
     public static void main(String[] args)throws Exception{
         Path xml=Path.of(args[0]);int cases=0;
+        List<String> failures = new ArrayList<>();
+        try { startupListenerRemovalStopsDelivery(xml); }
+        catch (AssertionError failure) { failures.add("startupListenerRemovalStopsDelivery: " + failure.getMessage()); }
+        try { startupListenerReplacementPublishesOnlyB(xml); }
+        catch (AssertionError failure) { failures.add("startupListenerReplacementPublishesOnlyB: " + failure.getMessage()); }
+        check(failures.isEmpty(), String.join(System.lineSeparator(), failures));
+        cases += 2;
+        referencedStartupListenerSurvives(xml);
+        listenerSwapFailureRestoresOriginalDelivery(xml);
+        failedReplacementCreationRestoresStartupListener(xml);
+        cases += 12;
         try {
             try(var context=baseline(xml,true)){
                 append(xml,definition(Listener.class));reload(context,xml,true);publish(context,1);

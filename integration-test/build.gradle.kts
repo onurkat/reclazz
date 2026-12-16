@@ -190,3 +190,11 @@ tasks.register("cartValidationLiveTest", JavaExec::class) {
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set("com.onurkat.reclazz.inttest.tests.CartValidationLiveTestKt")
 }
+
+tasks.register("listenerLifecycleLiveTest", JavaExec::class) {
+    group = "verification"
+    description = "Publish SAP events across Spring XML listener registration edits"
+    dependsOn(tasks.classes)
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.onurkat.reclazz.inttest.tests.ListenerLifecycleLiveTestKt")
+}

@@ -822,3 +822,13 @@ Use the normal batch fixture, set `RECLAZZ_TEST_HYBRIS_HOME` to the directory
 containing `log/tomcat`, and select `RECLAZZ_TEST_PROFILE=recurring-trigger-attempt`.
 The test observes ten native fires on a 30-second grid, restores its performable
 source, and disables and removes its owned trigger and job.
+
+
+### Event listener registration
+
+On an exclusively owned local SAP Commerce installation with the batch fixtures
+built and Reclazz watching, set `RECLAZZ_TEST_BASE_URL` to the loopback HTTPS
+base and `RECLAZZ_TEST_EXT_PATH` to the deployed reclazztest extension source.
+Run `./gradlew --no-watch-fs :integration-test:listenerLifecycleLiveTest`. The
+case publishes through the native EventService, checks each target and control
+delivery, restores the XML and verifies delivery again.

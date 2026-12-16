@@ -227,6 +227,7 @@ fun main() {
             try { client.clearEvents(); action(server, client) } finally { server.close(); client.disconnect() }
         }
     }
+    com.onurkat.reclazz.inttest.tests.listenerDeliveryContracts(::case)
     com.onurkat.reclazz.inttest.tests.cartServiceOracleContracts(::case)
     val owner = "com.example.TestService"
     case("ownBeanRefreshFailureFailsTheScenario") {

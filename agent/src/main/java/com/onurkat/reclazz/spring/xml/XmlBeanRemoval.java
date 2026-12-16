@@ -71,6 +71,8 @@ final class XmlBeanRemoval {
             var entries = new ArrayList<Entry>();
             var removed = new ArrayList<Entry>();
             var unregistered = new ArrayList<Entry>();
+            var replacements = new IdentityHashMap<Entry,Object>();
+            boolean swapping = owners.stream().anyMatch(owner -> owner.listeners.containsKey(name));
             var undos = new IdentityHashMap<Entry, SapPopulatorDirectives.Undo>();
             var undone = new ArrayList<SapPopulatorDirectives.Undo>();
             try {
@@ -82,7 +84,11 @@ final class XmlBeanRemoval {
                     require(owner.observed && definition != null, "removal ownership differs across contexts");
                     Object instance = SpringReflection.getExistingSingleton(owner.factory, name);
                     XmlBeanLifecycle.Removal registration = SapXmlEventListeners.prepareRemoval(owner.context,
-                            owner.factory, name, definition, instance);
+                            owner.factory, name, definition, instance, owner.sapListenerXml);
+                    if (registration instanceof SapXmlEventListeners.ListenerRemoval listener)
+                        listener.requireSingleContext(contexts);
+                    if (swapping) require(registration instanceof SapXmlEventListeners.ListenerRemoval
+                            && owner.listeners.containsKey(name), "listener replacement not supported in every owner");
                     if (registration == null) registration = lifecycle.prepareRemoval(owner.context, instance);
                     Entry entry = new Entry(owner, definition, instance, registration);
                     eligibleShape(entry, name);
@@ -118,11 +124,16 @@ final class XmlBeanRemoval {
                         call(entry.owner.factory, "removeBeanDefinition", name);
                         require(!Boolean.TRUE.equals(call(entry.owner.factory, "containsBeanDefinition", name)),
                                 "definition remained registered");
+                        if (swapping) {
+                            SapXmlEventListeners.create(name, entry.owner.listeners.get(name), lifecycle);
+                            replacements.put(entry, SpringReflection.getExistingSingleton(entry.owner.factory, name));
+                        }
                     });
                 }
                 undone.forEach(SapPopulatorDirectives.Undo::committed);
                 owners.forEach(o -> o.applied++);
-                StatusReporter.info(undos.isEmpty() ? "Spring XML removed unused singleton '" + name + "'"
+                if (swapping) StatusReporter.info("Spring XML replaced listener '" + name + "'");
+                else StatusReporter.info(undos.isEmpty() ? "Spring XML removed unused singleton '" + name + "'"
                         : "Spring XML removed list directive '" + name + "' and took its addition out of the list");
             } catch (Exception | LinkageError failure) {
                 String reason = SpringReflection.rootCause(failure);
@@ -136,6 +147,17 @@ final class XmlBeanRemoval {
                     try {
                         entry.owner.activate();
                         fenced(entry.owner.factory, () -> {
+                            if (replacements.containsKey(entry)) {
+                                var admission = entry.owner.listeners.get(name);
+                                require(SpringReflection.getExistingSingleton(entry.owner.factory, name) == replacements.get(entry)
+                                        && SpringReflection.getBeanDefinition(entry.owner.factory, name) == admission.definition(),
+                                        "replacement changed before rollback");
+                                var removal = SapXmlEventListeners.prepareRemoval(entry.owner.context, entry.owner.factory,
+                                        name, admission.definition(), replacements.get(entry), entry.owner.sapListenerXml);
+                                require(removal != null, "replacement registration changed before rollback");
+                                removal.apply();
+                                call(entry.owner.factory, "removeBeanDefinition", name);
+                            }
                             Object current = SpringReflection.getBeanDefinition(entry.owner.factory, name);
                             if (current != entry.definition) {
                                 require(current == null, "another definition now owns the name");
@@ -162,7 +184,7 @@ final class XmlBeanRemoval {
                 Class<?> pending = pendingInjection(failure);
                 for (var owner : owners) {
                     if (pending != null) owner.diff.heldRemovals.put(name, pending);
-                    else owner.diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(name, "bean removed from XML; " + reason + ", restart required"));
+                    else owner.diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(name, (swapping ? "listener replacement refused; " : "bean removed from XML; ") + reason + ", restart required"));
                 }
             }
         }

@@ -49,9 +49,9 @@ class BatchFixtureBaseline(private val config:TestConfig) {
         "web/src/com/onurkat/reclazztest/controllers/StaticProbeController.java","resources/reclazztest-items.xml")+
         listOf("StaticProbe","ProbePopulator","NativeProbeJob","NativeProbeListener","ProbeValidator","ValidatedPayload","OrikaRollbackData","OrikaRollbackWsDTO","KeepStateProbe")
             .map {"src/com/onurkat/reclazztest/batch/$it.java"}+
-        listOf("WorkflowChoiceProbe","WorkflowControlProbe","WorkflowParticipantSetup","TaskChoiceProbe","TaskControlProbe","TaskRetryDelayProbe","CartValidationProbe")
+        listOf("WorkflowChoiceProbe","WorkflowControlProbe","WorkflowParticipantSetup","TaskChoiceProbe","TaskControlProbe","TaskRetryDelayProbe","CartValidationProbe","LifecycleListenerA","LifecycleListenerB","LifecycleDelivery")
             .map {"src/com/onurkat/reclazztest/batch/$it.java"}+
-        listOf("WorkflowParticipantFilter","WorkflowStudyController","TaskStudyController","CartValidationStudyController")
+        listOf("WorkflowParticipantFilter","WorkflowStudyController","TaskStudyController","CartValidationStudyController","LifecycleStudyController")
             .map {"web/src/com/onurkat/reclazztest/controllers/$it.java"}
     private val constraints=listOf("src/com/onurkat/reclazztest/batch/ProbeConstraintGroups.java",
         "src/com/onurkat/reclazztest/batch/ProbeValidationState.java",

@@ -59,6 +59,10 @@ final class XmlSafetyClassifier {
             if (newBd == null) continue;
 
             Object existing = SpringReflection.getBeanDefinition(liveFactory, beanName);
+            if (listeners.containsKey(beanName) && XmlBeanRecreator.changesClass(existing, newBd)) {
+                out.removals.put(beanName, existing);
+                continue;
+            }
             if (SapConverterLists.classify(liveFactory, tempFactory, beanName, existing, newBd, out)) continue;
             if (XmlDefinitionTransaction.classifyColdPolicy(liveFactory,tempFactory,beanName,existing,newBd,xmlPath,out)) continue;
             if (XmlDefinitionTransaction.classifyPrototype(liveFactory,tempFactory,beanName,existing,newBd,xmlPath,out)) continue;

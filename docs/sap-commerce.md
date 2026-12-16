@@ -436,7 +436,7 @@ constructor and setters run when the listener is created. Extra properties must 
 literal values or references to beans that already exist. Custom constructors and
 field initializers, lifecycle overrides, annotated callbacks, init/destroy methods,
 application advice, parents other than the platform template, factory construction
-and changes to existing listeners retain restart guidance. A
+and edits to existing listener dependencies retain restart guidance. A
 processor that returns a proxy is refused; failed creation removes the exact
 object registered by Spring, even if a later processor throws before `getBean`
 returns.
@@ -447,8 +447,11 @@ Other registered listeners, including instances of the same class, keep receivin
 removing the definition fails, the original registration is restored and each
 fresh event reaches it once. Removal requires the original definition, the
 same live singleton, identity-based equality, and an active registration in
-that context. Startup listeners, changed registration ownership and
-dependency/lifecycle changes retain restart guidance.
+that context. On a running SAP Commerce tenant, deleting an eligible eager
+listener created at startup also stops its callbacks. You can switch to another
+eligible compiled listener class under the same bean ID. The next event reaches
+only the replacement. Other consumers of the original singleton, a shared
+registration, or a custom lifecycle require a restart.
 
 The opt-in SDK regression uses the installed SDK without changing a running
 installation:

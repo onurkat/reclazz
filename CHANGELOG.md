@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- Removing a supported SAP Commerce event listener from Spring XML stops the next event reaching it, including for listeners created at startup. Changing its class under the same bean ID delivers the next event once to the replacement.
+
 - IDE and MCP clients can connect to the running agent when a launcher overrides the Java user name.
 
 - Listing Spring beans by type during a save no longer leaves a removed bean visible to later lookups.

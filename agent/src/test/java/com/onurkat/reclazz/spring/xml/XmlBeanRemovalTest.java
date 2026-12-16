@@ -80,6 +80,24 @@ public class XmlBeanRemovalTest {
         assertTrue(RestartLedger.digest().stream().anyMatch(v -> v.contains("unused")),save.events.toString());
     }
 
+    public static class PlainListener implements org.springframework.context.ApplicationListener<org.springframework.context.ApplicationEvent> {
+        @Override public void onApplicationEvent(org.springframework.context.ApplicationEvent event) { }
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {true, false})
+    void plainSpringListenerRemovalRetainsDefinitionAndInstance(boolean lazy) throws Exception {
+        Path xml = save.write("beans.xml", bean(PlainListener.class, "lazy-init='" + lazy + "'"));
+        var context = save.context(xml);
+        var factory = context.getDefaultListableBeanFactory();
+        Object definition = factory.getBeanDefinition("unused");
+        Object instance = factory.getSingleton("unused");
+        save.write("beans.xml", "");
+        save.reload(xml, context);
+        assertSame(definition, factory.getBeanDefinition("unused"));
+        assertSame(instance, factory.getSingleton("unused"));
+        assertTrue(RestartLedger.digest().stream().anyMatch(message -> message.contains("unused")));
+    }
+
     public static class AnnotatedKeeper {
         @org.springframework.beans.factory.annotation.Qualifier("keep") Object dependency;
     }

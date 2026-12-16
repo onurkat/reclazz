@@ -88,4 +88,6 @@
     <bean id="reclazzCartValidationService" parent="defaultCommerceCartService">
         <property name="cartValidationStrategy" ref="reclazzCartValidationProbe"/>
     </bean>
+    <bean id="reclazzLifecycleScalar" class="com.onurkat.reclazztest.batch.XmlProbe"><property name="value" value="scalar-1"/></bean>
+    <bean id="reclazzLifecycleListener" class="com.onurkat.reclazztest.batch.LifecycleListenerA" parent="abstractEventListener"/>
 </beans>

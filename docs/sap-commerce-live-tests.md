@@ -591,10 +591,19 @@ call started 18.381 seconds after activation; this case establishes the measured
 30-second schedule. It does not establish exact wall-clock dispatch.
 
 This records existing body reload through SAP Commerce scheduling; it adds no scheduler
-adapter. Listener registration lifecycle remains open. See
+adapter. See
 [native Trigger firing](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/TriggerFiringLiveTest.kt),
 [CronJob](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/CronJobLiveTest.kt)
 and [events](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/SapEventLiveTest.kt).
+
+In the focused listener registration case, the native EventService publishes once per
+edit. Without Reclazz the original A instance kept receiving events after deletion
+or replacement in XML. A fresh boot with the edited file delivered once to B or
+zero times to the removed listener. With Reclazz an identical save and an unrelated
+property edit kept A, deletion stopped delivery, re-adding created a new A, and a
+same-ID class change delivered only to B. An unchanged control received every
+event once. The fixture used the local HybrisApplicationEventMulticaster.
+
 
 ## Generated DTOs from beans.xml
 
@@ -787,6 +796,7 @@ no installation.
 | Append an ordinary singleton with `InitializingBean` or `init-method` | The bean is created once through Spring's own initialization; an identical save keeps the same instance | Java agent tests (`XmlNewInitializingBeanTest`) |
 | A `project.properties` value used as an exact `${key}` bean property | The existing bean receives the new value and keeps its identity | Java agent tests (`XmlPlaceholderPropertiesTest`) |
 | `add` or `remove` populator of an existing `ModifyPopulatorList` | The running converter uses the new populator list; the edit can be reverted | `scripts/test-sap-directives-sdk.py` |
+| Delete, re-add or replace a supported singleton SAP event listener in its owning XML | The next event reaches only the currently declared instance once. Deleting it leaves only the control | `:integration-test:listenerLifecycleLiveTest` and `scripts/test-sap-events-xml-sdk.py` |
 | Append a plain SAP Commerce `AbstractEventListener` bean | The new listener receives the next event once; failed creation removes it | `scripts/test-sap-events-xml-sdk.py` |
 | The `converter` of an existing hot-folder converter mapping | The next ingested file is converted by the new converter | `scripts/test-sap-hotfolder-sdk.py` |
 | `filename-regex` or `fixed-rate` of an explicit-id file inbound adapter | The next poll uses the new pattern and rate; files already seen are not delivered again | Java agent tests (`SpringIntegrationPollingAdapterReloadTest`) |

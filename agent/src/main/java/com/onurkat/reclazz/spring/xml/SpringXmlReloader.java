@@ -317,6 +317,7 @@ public final class SpringXmlReloader {
         final BeanDefinitionDiff diff = new BeanDefinitionDiff();
         final java.util.Set<Object> changedMappings = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         java.util.Map<String, SapXmlEventListeners.Admission> listeners = java.util.Map.of();
+        Path sapListenerXml;
         int applied;
         final List<Success> successes = new ArrayList<>();
         SapHotFolderMappings.Prepared hotFolder;
@@ -384,8 +385,10 @@ public final class SpringXmlReloader {
             if(change.securityHandled)continue;
             if (change.observed) {
                 try {
-                    if (platformContext.getPlatformId() == PlatformContext.Platform.HYBRIS)
+                    if (platformContext.getPlatformId() == PlatformContext.Platform.HYBRIS) {
+                        change.sapListenerXml = xmlPath;
                         change.listeners = SapXmlEventListeners.inspect(change.context, change.factory, change.temporary, xmlPath);
+                    }
                 } catch (RuntimeException unavailable) {
                     // An unavailable optional platform identity denies only the SAP allowance.
                     // Ordinary XML classification must still run for generic adapters.
@@ -395,6 +398,7 @@ public final class SpringXmlReloader {
             XmlAliasDiagnostics.classify(change.context, change.factory, change.temporary, xmlPath, change.diff,
                     change.endpoints.derivedAliases());
         }
+        SapXmlEventListeners.preflightReplacements(changes, owners.size());
         XmlClassConsumers.preflight(changes, owners, candidates);
         XmlSelectionPolicy.apply(changes, owners.size(), candidates, beanLifecycle);
         if (changes.stream().anyMatch(owner -> !owner.diff.lazyPolicies.isEmpty()))

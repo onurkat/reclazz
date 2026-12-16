@@ -2,6 +2,7 @@
 package com.onurkat.reclazz.spring.xml;
 
 import com.onurkat.reclazz.platform.XmlBeanLifecycle;
+import com.onurkat.reclazz.util.Reflect;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.*;
 import java.nio.file.Path;
@@ -30,30 +31,51 @@ final class SapXmlEventListeners {
     }
 
     static synchronized ListenerRemoval prepareRemoval(Object owner, Object factory, String name, Object definition,
-                                                        Object listener) throws Exception {
+                                                        Object listener, Path startupXml) throws Exception {
         Published record = published.getOrDefault(factory, Map.of()).get(name);
-        if (listener == null || record == null || record.owner().get() != owner
-                || record.definition().get() != definition || record.listener().get() != listener) return null;
+        if (listener == null) return null;
+        if (record == null) {
+            Class<?> parent = listener.getClass().getSuperclass();
+            if (startupXml == null || parent == null || !BASE.equals(parent.getName())) return null;
+            Object caster = singleton(factory, "applicationEventMulticaster");
+            if (caster == null || !caster.getClass().getName().equals(
+                    "de.hybris.platform.servicelayer.event.impl.HybrisApplicationEventMulticaster")) return null;
+            Admission startup = admit(owner, factory, definition, startupXml);
+            if (startup == null || startup.type() != listener.getClass()
+                    || Boolean.TRUE.equals(call(XmlAliasPublication.call(factory, "getMergedBeanDefinition", name), "isLazyInit"))) return null;
+        } else if (record.owner().get() != owner || record.definition().get() != definition
+                || record.listener().get() != listener) return null;
         // Spring's listener collection uses equality. Removal must only match this instance.
-        if (listener.getClass().getMethod("equals", Object.class).getDeclaringClass() != Object.class
-                || listener.getClass().getMethod("hashCode").getDeclaringClass() != Object.class) return null;
+        if (!identityEquality(listener.getClass())) return null;
         Object multicaster = singleton(factory, "applicationEventMulticaster");
         if (multicaster == null) return null;
-        return new ListenerRemoval(owner, factory, name, record, listener, multicaster);
+        return new ListenerRemoval(owner, factory, name, definition, record, listener, multicaster);
+    }
+
+    private static boolean identityEquality(Class<?> type) throws NoSuchMethodException {
+        return type.getMethod("equals", Object.class).getDeclaringClass() == Object.class
+                && type.getMethod("hashCode").getDeclaringClass() == Object.class;
     }
 
     static final class ListenerRemoval implements XmlBeanLifecycle.Removal {
-        private final Object owner, factory, listener, multicaster;
+        private final Object owner, factory, definition, listener, multicaster, disposable;
+        private final String[] dependencies;
+        private boolean registeredByName;
         private final String name;
         private final Published record;
         private final Method remove, add;
         private boolean attempted;
 
-        ListenerRemoval(Object owner, Object factory, String name, Published record, Object listener,
+        ListenerRemoval(Object owner, Object factory, String name, Object definition, Published record, Object listener,
                         Object multicaster) throws Exception {
             this.owner = owner;
             this.factory = factory;
             this.name = name;
+            this.definition = definition;
+            Object callbacks = Reflect.readField(factory, "disposableBeans");
+            if (!(callbacks instanceof Map<?,?> map)) throw new IllegalStateException("disposal registry unavailable");
+            synchronized (map) { disposable = map.get(name); }
+            dependencies = (String[]) XmlAliasPublication.call(factory, "getDependenciesForBean", name);
             this.record = record;
             this.listener = listener;
             this.multicaster = multicaster;
@@ -61,6 +83,31 @@ final class SapXmlEventListeners {
                     factory.getClass().getClassLoader());
             remove = owner.getClass().getMethod("removeApplicationListener", contract);
             add = owner.getClass().getMethod("addApplicationListener", contract);
+        }
+
+        void requireSingleContext(List<Object> contexts) throws Exception {
+            for (Object context : contexts) {
+                if (context == owner) continue;
+                Object otherFactory = SpringReflection.getBeanFactory(context);
+                Object caster = singleton(otherFactory, "applicationEventMulticaster");
+                if (caster != null) {
+                    Object retriever = Reflect.readField(caster, "defaultRetriever");
+                    if (retriever == null) throw new IllegalStateException("cannot verify another multicaster's listeners");
+                    synchronized (retriever) {
+                        Object instances = Reflect.readField(retriever, "applicationListeners");
+                        Object names = Reflect.readField(retriever, "applicationListenerBeans");
+                        if (!(instances instanceof Set<?> receivers) || !(names instanceof Set<?> beanNames))
+                            throw new IllegalStateException("cannot verify another multicaster's registrations");
+                        if (receivers.stream().anyMatch(receiver -> receiver == listener)
+                                || (beanNames.contains(name) && (singleton(otherFactory, name) == listener
+                                || !Boolean.TRUE.equals(XmlAliasPublication.call(otherFactory, "containsLocalBean", name)))))
+                            throw new IllegalStateException("listener is registered on another multicaster");
+                    }
+                }
+                if (call(context, "getApplicationListeners") instanceof Collection<?> listeners
+                        && listeners.stream().anyMatch(other -> other == listener))
+                    throw new IllegalStateException("listener is also registered in another context");
+            }
         }
 
         @Override public boolean manages(Object receiver) { return receiver == multicaster; }
@@ -71,21 +118,40 @@ final class SapXmlEventListeners {
                 throw new IllegalStateException("listener is no longer registered on its original context");
             synchronized (SapXmlEventListeners.class) {
                 if (published.getOrDefault(factory, Map.of()).get(name) != record
-                        || singleton(factory, name) != listener || singleton(factory, "applicationEventMulticaster") != multicaster)
+                        || singleton(factory, name) != listener || SpringReflection.getBeanDefinition(factory, name) != definition
+                        || singleton(factory, "applicationEventMulticaster") != multicaster)
                     throw new IllegalStateException("listener registration changed during removal");
-                published.get(factory).remove(name);
+                Object retriever = Reflect.readField(multicaster, "defaultRetriever");
+                if (retriever == null) throw new IllegalStateException("listener registry unavailable");
+                synchronized (retriever) {
+                    Object names = Reflect.readField(retriever, "applicationListenerBeans");
+                    Object instances = Reflect.readField(retriever, "applicationListeners");
+                    if (!(names instanceof Set<?> beanNames) || !(instances instanceof Set<?> registeredInstances)
+                            || !registeredInstances.contains(listener))
+                        throw new IllegalStateException("listener registration no longer matches the multicaster");
+                    registeredByName = beanNames.contains(name);
+                }
+                if (record != null) published.get(factory).remove(name);
                 attempted = true;
             }
             remove.invoke(owner, listener);
+            if (registeredByName) XmlAliasPublication.call(multicaster, "removeApplicationListenerBean", name);
         }
 
         @Override public void restore() throws Exception {
             if (!attempted) return;
-            if (singleton(factory, name) != listener || SpringReflection.getBeanDefinition(factory, name) != record.definition().get())
+            if (singleton(factory, name) != listener || SpringReflection.getBeanDefinition(factory, name) != definition)
                 throw new IllegalStateException("listener definition or singleton changed during rollback");
+            if (disposable != null) {
+                Class<?> callback = Class.forName("org.springframework.beans.factory.DisposableBean", false,
+                        factory.getClass().getClassLoader());
+                factory.getClass().getMethod("registerDisposableBean", String.class, callback).invoke(factory, name, disposable);
+            }
+            for (String dependency : dependencies) XmlAliasPublication.call(factory, "registerDependentBean", dependency, name);
+            if (registeredByName) XmlAliasPublication.call(multicaster, "addApplicationListenerBean", name);
             add.invoke(owner, listener);
             synchronized (SapXmlEventListeners.class) {
-                published.computeIfAbsent(factory, key -> new HashMap<>()).put(name, record);
+                if (record != null) published.computeIfAbsent(factory, key -> new HashMap<>()).put(name, record);
             }
         }
     }
@@ -94,70 +160,98 @@ final class SapXmlEventListeners {
         Map<String, Admission> result = new HashMap<>();
         for (String name : SpringReflection.getBeanDefinitionNames(parsed)) {
             try {
-                if (SpringReflection.containsBeanDefinition(factory, name) || singleton(factory, name) != null) continue;
                 Object bd = SpringReflection.getBeanDefinition(parsed, name);
-                if (!XmlBeanRecreator.owns(bd, path)) continue;
-                if (!Set.of("org.springframework.beans.factory.support.GenericBeanDefinition",
-                        "org.springframework.beans.factory.support.RootBeanDefinition").contains(bd.getClass().getName())) continue;
-                String parent = (String) call(bd, "getParentName");
-                if (!(Boolean) call(bd, "isSingleton") || (Boolean) call(bd, "isAbstract")
-                        || (parent != null && !listenerTemplate(factory, parent)) || (Integer) call(bd, "getRole") != 0
-                        || (Boolean) call(bd, "isSynthetic") || (Integer) call(bd, "getAutowireMode") != 0
-                        || call(bd, "getDependsOn") != null || call(bd, "getInstanceSupplier") != null
-                        || !(Boolean) call(call(bd, "getMethodOverrides"), "isEmpty")
-                        || XmlBeanRecreator.handles(null, bd)) continue;
-                ClassLoader loader = (ClassLoader) call(factory, "getBeanClassLoader");
-                String className = SpringReflection.getBeanClassName(bd);
-                if (className == null) continue;
-                Class<?> type = Class.forName(className, false, loader);
-                Class<?> nativeBase = Class.forName(BASE, false, loader);
-                if (type.getSuperclass() != nativeBase || !Modifier.isPublic(type.getModifiers())
-                        || Modifier.isAbstract(type.getModifiers()) || type.getInterfaces().length != 0
-                        || !plainConstructor(type)) continue;
-                // Inherited callbacks only; extra methods/annotations/field initialization
-                // are rejected by the bytecode check rather than guessed safe.
-                if (type.getMethod("afterPropertiesSet").getDeclaringClass() != nativeBase) continue;
-                Set<String> properties = new HashSet<>();
-                boolean services = true;
-                // The platform's abstractEventListener template supplies the two services; a
-                // project listener adds its own properties next to them.
-                List<Object> values = new ArrayList<>();
-                if (parent != null) values.addAll(List.of(SpringReflection.getPropertyValueArray(SpringReflection.getPropertyValues(
-                        XmlAliasPublication.call(factory, "getMergedBeanDefinition", parent)))));
-                for (Object pv : SpringReflection.getPropertyValueArray(SpringReflection.getPropertyValues(bd))) {
-                    String property = SpringReflection.getPropertyName(pv);
-                    values.removeIf(v -> SpringReflection.getPropertyName(v).equals(property));
-                    values.add(pv);
-                }
-                for (Object pv : values) {
-                    String property = SpringReflection.getPropertyName(pv);
-                    if (!Set.of("tenantService", "clusterService").contains(property)) {
-                        if (!plainValue(factory, SpringReflection.getPropertyValue(pv))) { services = false; break; }
-                        continue;
-                    }
-                    Object value = SpringReflection.getPropertyValue(pv);
-                    if (!value.getClass().getName().equals("org.springframework.beans.factory.config.RuntimeBeanReference")
-                            || (Boolean) call(value, "isToParent")) { services = false; break; }
-                    String reference = (String) call(value, "getBeanName");
-                    if (!reference.equals(property)) { services = false; break; }
-                    Object service = singleton(factory, reference);
-                    String contract = property.equals("tenantService")
-                            ? "de.hybris.platform.servicelayer.tenant.TenantService"
-                            : "de.hybris.platform.servicelayer.cluster.ClusterService";
-                    if (service == null || !Class.forName(contract, false, loader).isInstance(service)) { services = false; break; }
-                    properties.add(property);
-                }
-                if (!services || !properties.equals(Set.of("tenantService", "clusterService"))) continue;
-                // Verify rollback/publication APIs without resolving any listener bean.
-                processors(factory);
-                Class<?> listener = Class.forName("org.springframework.context.ApplicationListener", false, factory.getClass().getClassLoader());
-                owner.getClass().getMethod("removeApplicationListener", listener);
-                result.put(name, new Admission(owner, factory, bd, type));
+                Object existing = SpringReflection.getBeanDefinition(factory, name);
+                if (existing != null && (!XmlBeanRecreator.changesClass(existing, bd)
+                        || !XmlBeanRecreator.owns(existing, path) || Boolean.TRUE.equals(call(bd, "isLazyInit")))) continue;
+                if (existing == null && singleton(factory, name) != null) continue;
+                Admission admission = admit(owner, factory, bd, path);
+                if (admission != null && (existing == null || identityEquality(admission.type()))) result.put(name, admission);
             } catch (Exception | LinkageError unavailable) {
                 // Keep the original lifecycle refusal when any evidence is unavailable.
             }
         }
         return result;
+    }
+
+    // All owners must agree before a missing owner can take the ordinary addition path.
+    static void preflightReplacements(List<SpringXmlReloader.OwnerChange> owners, int expectedOwners) {
+        Set<String> swaps = new HashSet<>();
+        for (var owner : owners)
+            for (String name : owner.diff.removals.keySet())
+                if (owner.listeners.containsKey(name)) swaps.add(name);
+        for (String name : swaps) {
+            if (owners.size() == expectedOwners && owners.stream().allMatch(owner ->
+                    owner.listeners.containsKey(name) && owner.diff.removals.containsKey(name))) continue;
+            for (var owner : owners) {
+                owner.diff.removals.remove(name);
+                owner.diff.added.removeIf(add -> add.beanName.equals(name));
+                owner.diff.addedNames.remove(name);
+                owner.diff.recreated.removeIf(change -> change.name().equals(name));
+                owner.diff.unsafe.add(new BeanDefinitionDiff.UnsafeChange(name,
+                        "listener replacement differs between owning contexts; restart required"));
+            }
+        }
+    }
+
+    private static Admission admit(Object owner, Object factory, Object bd, Path path) throws Exception {
+        if (!XmlBeanRecreator.owns(bd, path)) return null;
+        if (!Set.of("org.springframework.beans.factory.support.GenericBeanDefinition",
+                "org.springframework.beans.factory.support.RootBeanDefinition").contains(bd.getClass().getName())) return null;
+        String parent = (String) call(bd, "getParentName");
+        if (!(Boolean) call(bd, "isSingleton") || (Boolean) call(bd, "isAbstract")
+                || (parent != null && !listenerTemplate(factory, parent)) || (Integer) call(bd, "getRole") != 0
+                || (Boolean) call(bd, "isSynthetic") || (Integer) call(bd, "getAutowireMode") != 0
+                || call(bd, "getDependsOn") != null || call(bd, "getInstanceSupplier") != null
+                || !(Boolean) call(call(bd, "getMethodOverrides"), "isEmpty")
+                || XmlBeanRecreator.handles(null, bd)) return null;
+        ClassLoader loader = (ClassLoader) call(factory, "getBeanClassLoader");
+        String className = SpringReflection.getBeanClassName(bd);
+        if (className == null) return null;
+        Class<?> type = Class.forName(className, false, loader);
+        Class<?> nativeBase = Class.forName(BASE, false, loader);
+        if (type.getSuperclass() != nativeBase || !Modifier.isPublic(type.getModifiers())
+                || Modifier.isAbstract(type.getModifiers()) || type.getInterfaces().length != 0
+                || !plainConstructor(type)) return null;
+        // Inherited callbacks only; extra methods/annotations/field initialization
+        // are rejected by the bytecode check rather than guessed safe.
+        if (type.getMethod("afterPropertiesSet").getDeclaringClass() != nativeBase) return null;
+        Set<String> properties = new HashSet<>();
+        boolean services = true;
+        // The platform's abstractEventListener template supplies the two services; a
+        // project listener adds its own properties next to them.
+        List<Object> values = new ArrayList<>();
+        if (parent != null) values.addAll(List.of(SpringReflection.getPropertyValueArray(SpringReflection.getPropertyValues(
+                XmlAliasPublication.call(factory, "getMergedBeanDefinition", parent)))));
+        for (Object pv : SpringReflection.getPropertyValueArray(SpringReflection.getPropertyValues(bd))) {
+            String property = SpringReflection.getPropertyName(pv);
+            values.removeIf(v -> SpringReflection.getPropertyName(v).equals(property));
+            values.add(pv);
+        }
+        for (Object pv : values) {
+            String property = SpringReflection.getPropertyName(pv);
+            if (!Set.of("tenantService", "clusterService").contains(property)) {
+                if (!plainValue(factory, SpringReflection.getPropertyValue(pv))) { services = false; break; }
+                continue;
+            }
+            Object value = SpringReflection.getPropertyValue(pv);
+            if (!value.getClass().getName().equals("org.springframework.beans.factory.config.RuntimeBeanReference")
+                    || (Boolean) call(value, "isToParent")) { services = false; break; }
+            String reference = (String) call(value, "getBeanName");
+            if (!reference.equals(property)) { services = false; break; }
+            Object service = singleton(factory, reference);
+            String contract = property.equals("tenantService")
+                    ? "de.hybris.platform.servicelayer.tenant.TenantService"
+                    : "de.hybris.platform.servicelayer.cluster.ClusterService";
+            if (service == null || !Class.forName(contract, false, loader).isInstance(service)) { services = false; break; }
+            properties.add(property);
+        }
+        if (!services || !properties.equals(Set.of("tenantService", "clusterService"))) return null;
+        // Verify rollback/publication APIs without resolving any listener bean.
+        processors(factory);
+        Class<?> listener = Class.forName("org.springframework.context.ApplicationListener", false, factory.getClass().getClassLoader());
+        owner.getClass().getMethod("removeApplicationListener", listener);
+        return new Admission(owner, factory, bd, type);
     }
 
     /** The platform's abstract listener template: AbstractEventListener with only its two services. */
