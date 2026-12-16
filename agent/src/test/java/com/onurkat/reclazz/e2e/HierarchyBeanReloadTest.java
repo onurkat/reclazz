@@ -197,6 +197,10 @@ class HierarchyBeanReloadTest {
         rollbackWithPendingReader("replacement");
     }
 
+    @Test void aTypeScanAcrossRetryDoesNotLeaveStaleProductNames() throws Exception {
+        rollbackWithPendingReader("scan");
+    }
+
     private void rollbackWithPendingReader(String mode) throws Exception {
         String probe = APP.replace("public class App {", """
                 public class App {
@@ -205,6 +209,66 @@ class HierarchyBeanReloadTest {
                         final java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
                         final Object foreign = new Object();
                         Thread reader;
+                        volatile boolean forceScan;
+                        final Thread probeThread = Thread.currentThread();
+                        int productMatches;
+                        Thread scanning;
+                        final java.util.concurrent.CountDownLatch matched = new java.util.concurrent.CountDownLatch(1);
+                        final java.util.concurrent.CountDownLatch publish = new java.util.concurrent.CountDownLatch(1);
+
+                        @Override protected boolean isTypeMatch(String name, org.springframework.core.ResolvableType type,
+                                boolean init) {
+                            boolean result = super.isTypeMatch(name, type, init);
+                            if (Thread.currentThread() == probeThread && type.resolve() == Product.class) productMatches++;
+                            if (Thread.currentThread() == scanning && name.equals("inherited") && result) {
+                                matched.countDown();
+                                await(publish);
+                            }
+                            return result;
+                        }
+                        @Override public void registerBeanDefinition(String name,
+                                org.springframework.beans.factory.config.BeanDefinition definition) {
+                            super.registerBeanDefinition(name, definition);
+                            if (!forceScan || !name.equals("local")) return;
+                            scanning = new Thread(() -> {
+                                String[] names = getBeanNamesForType(Product.class);
+                                System.out.println("OVERLAP names=" + java.util.Arrays.toString(names));
+                            }, "application-type-query");
+                            scanning.start();
+                            await(matched);
+                            System.out.println("OVERLAP matched inherited before removal");
+                        }
+                        void inspectStableState() {
+                            System.out.println("POST registry inherited=" + containsBeanDefinition("inherited")
+                                    + " alias=" + isAlias("inherited") + " singleton=" + containsSingleton("inherited")
+                                    + " local=" + containsBeanDefinition("local") + " alias=" + isAlias("local")
+                                    + " singleton=" + containsSingleton("local"));
+                            String operation = "local by name";
+                            try {
+                                Object named = getBean("local");
+                                operation = "resolved local factory";
+                                var def = (RootBeanDefinition)getMergedBeanDefinition("local");
+                                System.out.println("POST local owner=" + def.getFactoryBeanName()
+                                        + " method=" + def.getResolvedFactoryMethod().getName()
+                                        + " singletonIdentity=" + (named == getSingleton("local")));
+                                operation = "product names";
+                                System.out.println("POST names=" + java.util.Arrays.toString(getBeanNamesForType(Product.class)));
+                                if ("scan".equals("ROLLBACK_MODE")) {
+                                    int before = productMatches;
+                                    var other = new org.springframework.beans.factory.support.DefaultListableBeanFactory();
+                                    other.freezeConfiguration();
+                                    other.registerSingleton("independent", new Object());
+                                    getBeanNamesForType(Product.class);
+                                    System.out.println("POST warm query scanned=" + (before != productMatches));
+                                }
+                                operation = "products by type";
+                                System.out.println("POST byTypeIdentity=" + (getBeansOfType(Product.class).get("local") == named));
+                            } catch (Throwable ex) {
+                                System.out.println("POST failure at " + operation + ": " + ex);
+                                ex.printStackTrace(System.out);
+                            }
+                            System.out.println("POST inspected");
+                        }
                         static void await(java.util.concurrent.CountDownLatch latch) {
                             try {
                                 if (!latch.await(45, java.util.concurrent.TimeUnit.SECONDS)) throw new AssertionError("reader timed out");
@@ -279,8 +343,19 @@ class HierarchyBeanReloadTest {
                                 if (registry.reader.isAlive()) throw new AssertionError("reader still running");
                                 System.out.println("AFTER READER singleton=" + registry.containsSingleton("local"));
                                 paused = false;
+                                registry.forceScan = "scan".equals("ROLLBACK_MODE");
                             } else { Thread.sleep(20); continue; }
                         }
+                        if (java.nio.file.Files.deleteIfExists(path.resolveSibling("post-retry"))) {
+                            if (registry.forceScan) {
+                                registry.publish.countDown();
+                                registry.scanning.join(15000);
+                                if (registry.scanning.isAlive()) throw new AssertionError("type query did not finish");
+                                registry.forceScan = false;
+                            }
+                            registry.inspectStableState();
+                        }
+                        if (registry.forceScan) { Thread.sleep(20); continue; }
                         String line;
                         """);
         probe = probe.replace("ROLLBACK_MODE", mode);
@@ -317,15 +392,21 @@ class HierarchyBeanReloadTest {
                 live.awaitOrFail("bean name or alias 'local' is already in use","application singleton must block retry");
                 return;
             }
-            if (mode.equals("retry") || mode.equals("premerge")) {
+            if (mode.equals("retry") || mode.equals("premerge") || mode.equals("scan")) {
                 assertTrue(live.output().contains("AFTER READER singleton=false"),live::tail);
                 assertTrue(live.output().contains("READER BeanCreationException Added singleton factory was removed: local"),live::tail);
                 live.rewrite("Base",retry);
             } else {
                 assertTrue(live.output().contains("READER value current=true foreign=false defined=true"),live::tail);
             }
-            live.awaitOrFail("STATE - first/Base/true/true held=true","retry did not produce the expected singleton");
             live.awaitOrFail("added bean local registered","retry receipt did not report registration");
+            if (mode.equals("scan"))
+                live.awaitOrFail("OVERLAP matched inherited before removal", "type scan did not overlap the retry");
+            java.nio.file.Files.createFile(controls.resolve("post-retry"));
+            live.awaitOrFail("POST inspected", "ordinary probe did not acknowledge completed retry");
+            assertTrue(live.output().contains("POST byTypeIdentity=true"), live::tail);
+            if (mode.equals("scan")) assertTrue(live.output().contains("POST warm query scanned=false"), live::tail);
+            live.awaitOrFail("STATE - first/Base/true/true held=true","retry did not produce the expected singleton");
             assertFalse(live.output().stream().skip(beforeRetry).anyMatch(s -> s.contains("needs a restart")),live::tail);
         }
     }
