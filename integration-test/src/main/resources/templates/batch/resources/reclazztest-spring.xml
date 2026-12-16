@@ -78,6 +78,9 @@
     <bean id="reclazzTaskChoiceProbe" class="com.onurkat.reclazztest.batch.TaskChoiceProbe">
         <constructor-arg ref="modelService"/>
     </bean>
+    <bean id="reclazzTaskRetryDelayProbe" class="com.onurkat.reclazztest.batch.TaskRetryDelayProbe">
+        <constructor-arg ref="modelService"/>
+    </bean>
     <bean id="reclazzTaskControlProbe" class="com.onurkat.reclazztest.batch.TaskControlProbe">
         <constructor-arg ref="modelService"/>
     </bean>

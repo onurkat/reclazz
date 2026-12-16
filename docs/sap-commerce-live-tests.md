@@ -485,8 +485,23 @@ writing the same control value.
 The [TaskRunner live test](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/TaskRunnerLiveTest.kt)
 checks the new runner body by reading each marker after the engine completes the task. For each
 save or undo, the held task exists before the edit and executes after its condition is released.
-The fresh native baseline used tasks scheduled after that boot. Retry delay and attempt count
-remain in the coverage queue.
+The fresh native baseline used tasks scheduled after that boot.
+
+With Reclazz, a source edit also changes the delay the runner requests when it next
+throws `RetryLaterException`; without Reclazz the old delay stays until a restart. A retry already scheduled in the database keeps its exact
+deadline. The same task uses the new delay when its worker runs again. The table
+shows milliseconds from worker entry to the persisted deadline. SAP Commerce adds
+jitter to the requested LINEAR delay.
+
+| Same-JVM edit | Already scheduled deadline | Same task, next retry | New task, first retry |
+|---|---|---:|---:|
+| Native source save from 20 s to 45 s | Unchanged | 21829 ms | 21237 ms |
+| Save with Reclazz from 20 s to 45 s | Unchanged | 48068 ms | 48049 ms |
+| Undo with Reclazz from 45 s to 20 s | Unchanged | 20011 ms | 21984 ms |
+
+The independent control kept its value throughout. The runner stopped after two
+retries in every case. Editing the attempt limit uses the runner-body mechanism
+described above. A separate live measurement of that edit is still outstanding.
 
 ## Stored database scripts
 
@@ -753,9 +768,8 @@ oracle, cleanup and independent review before it can move into the tested list.
 If SAP Commerce already handles an edit, its test records that existing behavior.
 
 1. Backoffice widget handler calls per click in an open or newly composed view
-2. TaskRunner retry delay and attempt count
-3. Solr config/facet slice
-4. One commerce service, then bounded remaining domains
+2. Solr config/facet slice
+3. One commerce service, then bounded remaining domains
 
 The other scopes of the earlier queue are either in the tested list above or
 were closed without new work: SAP Commerce already applies data changes made through

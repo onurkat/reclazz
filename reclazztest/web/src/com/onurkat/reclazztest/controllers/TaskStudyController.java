@@ -25,7 +25,7 @@ public class TaskStudyController {
     @Autowired @Qualifier("taskService") private TaskService tasks;
     private static final class Run {
         PK marker, task, condition;
-        boolean released;
+        boolean released, retryDelay;
     }
     private final Map<String, Run> runs = new HashMap<>();
 
@@ -56,10 +56,11 @@ public class TaskStudyController {
     @PostMapping("/schedule")
     public synchronized Map<String,Object> schedule(@RequestParam("run") String runId, @RequestParam("mode") String mode) {
         requireRun(runId);
-        if (!Set.of("held","new","control").contains(mode) || runs.size() >= 16 || !tasks.getEngine().isRunning())
+        if (!Set.of("held","new","control","retry-delay").contains(mode) || runs.size() >= 16 || !tasks.getEngine().isRunning())
             throw new IllegalStateException("Fixture or engine unavailable");
         String id = "reclazz-task-study-" + UUID.randomUUID();
         Run run = new Run();
+        run.retryDelay = mode.equals("retry-delay");
         runs.put(id,run);
         TitleModel marker = models.create(TitleModel.class);
         marker.setCode(id);
@@ -68,7 +69,8 @@ public class TaskStudyController {
         finally { run.marker = marker.getPk(); }
         TaskModel task = models.create(TaskModel.class);
         task.setContextItem(marker);
-        task.setRunnerBean(mode.equals("control") ? "reclazzTaskControlProbe" : "reclazzTaskChoiceProbe");
+        String runner = mode.equals("control") ? "reclazzTaskControlProbe" : "reclazzTaskChoiceProbe";
+        task.setRunnerBean(run.retryDelay ? "reclazzTaskRetryDelayProbe" : runner);
         TaskConditionModel condition = null;
         if (mode.equals("held")) {
             condition = models.create(TaskConditionModel.class);
@@ -100,11 +102,23 @@ public class TaskStudyController {
         TitleModel marker = models.get(run.marker);
         models.refresh(marker);
         if (!id.equals(marker.getCode())) throw new IllegalStateException("Marker identity changed");
-        return Map.of("id",id, "task",run.task.toString(), "marker",run.marker.toString(),
+        var result = new LinkedHashMap<String,Object>(Map.of("id",id, "task",run.task.toString(), "marker",run.marker.toString(),
                 "condition",run.condition == null ? "" : run.condition.toString(),
                 "present",exists(run.task), "conditionPresent",exists(run.condition),
                 "jvmStart",java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime(),
-                "value",marker.getName(Locale.ENGLISH));
+                "value",marker.getName(Locale.ENGLISH)));
+        if (run.retryDelay && Boolean.TRUE.equals(result.get("present"))) {
+            try {
+                TaskModel task = models.get(run.task);
+                models.refresh(task);
+                result.put("retry", task.getRetry());
+                result.put("due", task.getExecutionTimeMillis());
+                result.put("observedAt", System.currentTimeMillis());
+            } catch (ModelLoadingException completed) {
+                result.put("present", false);
+            }
+        }
+        return result;
     }
 
     @PostMapping("/release")
@@ -118,9 +132,23 @@ public class TaskStudyController {
         return read(runId, id);
     }
 
+    private boolean retryStillRunning(Run run) {
+        if (!run.retryDelay || run.task == null) return false;
+        try {
+            TaskModel task = models.get(run.task);
+            models.refresh(task);
+            return !Boolean.TRUE.equals(task.getFailed());
+        } catch (ModelLoadingException completed) {
+            return false;
+        }
+    }
+
     @PostMapping("/cleanup")
     public synchronized Map<String,Integer> cleanup(@RequestParam("run") String runId) {
         requireRun(runId);
+        if (runs.values().stream().anyMatch(this::retryStillRunning)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Waiting for owned retry tasks");
+        }
         Set<PK> recorded = new LinkedHashSet<>();
         for (Run run : runs.values()) {
             for (PK pk : new PK[]{run.task,run.condition,run.marker}) {

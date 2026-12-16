@@ -796,6 +796,25 @@ fun main() {
             check(CmsFixtureBaseline.relatives.none { "commonwebsrc" in it || it.endsWith(".jar") })
         } finally { root.toFile().deleteRecursively() }
     }
+    case("retryDelayRequiresOneNativeWindow") {
+        val start = 1_000_000L
+        check(retryDelayMillis(start, start + 500, start + 21_000) == 20_000L)
+        check(retryDelayMillis(start, start + 500, start + 47_000) == 45_000L)
+        check(runCatching { retryDelayMillis(start, start + 22_000, start + 42_000) }.isFailure)
+        check(runCatching { retryDelayMillis(start, start + 500, start + 30_000) }.isFailure)
+        check(runCatching { retryDelayMillis(start, start + 21_000, start + 20_000) }.isFailure)
+    }
+    case("retrySavePreservesTheSamePendingDeadlineAndTask") {
+        val mapper = com.fasterxml.jackson.databind.ObjectMapper()
+        val before = mapper.createObjectNode().put("id", "run-task").put("task", "1").put("marker", "2")
+            .put("condition", "").put("jvmStart", 42).put("retry", 1).put("present", true)
+            .put("due", 30_000).put("observedAt", 10_000)
+        requireSamePendingRetry(before, before.deepCopy().put("observedAt", 11_000))
+        check(runCatching { requireSamePendingRetry(before, before.deepCopy().put("task", "3")) }.isFailure)
+        check(runCatching { requireSamePendingRetry(before, before.deepCopy().put("due", 31_000)) }.isFailure)
+        check(runCatching { requireSamePendingRetry(before, before.deepCopy().put("retry", 2)) }.isFailure)
+        check(runCatching { requireSamePendingRetry(before, before.deepCopy().put("observedAt", 30_000)) }.isFailure)
+    }
     cases += com.onurkat.reclazz.inttest.tests.runBatchHarnessContracts()
     cases += com.onurkat.reclazz.inttest.tests.runDaoHarnessContracts()
     cases += com.onurkat.reclazz.inttest.tests.runDynamicHarnessContracts()
