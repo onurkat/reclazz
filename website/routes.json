@@ -616,6 +616,7 @@
       "platform-logger-levels": "platform-logger-levels",
       "business-process-xml": "business-process-xml",
       "business-process-action-body": "business-process-action-body",
+      "cart-validation-through-the-commerce-service": "cart-validation-through-the-commerce-service",
       "workflow-automated-action": "workflow-automated-action",
       "taskrunner-body": "taskrunner-body",
       "stored-database-scripts": "stored-database-scripts",

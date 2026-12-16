@@ -84,4 +84,8 @@
     <bean id="reclazzTaskControlProbe" class="com.onurkat.reclazztest.batch.TaskControlProbe">
         <constructor-arg ref="modelService"/>
     </bean>
+    <bean id="reclazzCartValidationProbe" parent="defaultCartValidationStrategy" class="com.onurkat.reclazztest.batch.CartValidationProbe"/>
+    <bean id="reclazzCartValidationService" parent="defaultCommerceCartService">
+        <property name="cartValidationStrategy" ref="reclazzCartValidationProbe"/>
+    </bean>
 </beans>

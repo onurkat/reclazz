@@ -729,6 +729,20 @@ click in an open or newly composed view, and broader routing/MVVM, remain unveri
 See [Backoffice conditions](usage.md#backoffice-java-modules)
 and the [live profile driver](../scripts/test-sap-backoffice-live.py).
 
+## Cart validation through the commerce service
+
+A saved Java body change in a custom cart validation strategy changes the warning
+returned by the next `CommerceCartService.validateCart` call on the same empty
+basket. With Reclazz off, a source save left the old warning in place until a
+fresh compiled boot. With Reclazz on, the same service and JVM returned A, B
+after save, and A after undo. An independent default service returned no warnings.
+
+The [cart validation live case](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/CartValidationLiveTest.kt)
+creates two empty baskets, verifies the native calculation flag changes from false to
+true on their first validation, and removes both baskets by exact code and PK.
+The minimal batch installation uses SAP Commerce's legacy promotions service with
+`promotions.legacy.mode=true`. The test covers this validation rule on empty carts.
+
 ## Focused checks outside the default suite
 
 These changes were measured on a running SAP Commerce 2211 installation, but
@@ -782,7 +796,6 @@ oracle, cleanup and independent review before it can move into the tested list.
 If SAP Commerce already handles an edit, its test records that existing behavior.
 
 1. Backoffice widget handler calls per click in an open or newly composed view
-2. One commerce service, then bounded remaining domains
 
 The other scopes of the earlier queue are either in the tested list above or
 were closed without new work: SAP Commerce already applies data changes made through

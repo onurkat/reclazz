@@ -182,3 +182,11 @@ tasks.register("taskRunnerLiveTest", JavaExec::class) {
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass.set("com.onurkat.reclazz.inttest.tests.TaskRunnerLiveTestKt")
 }
+
+tasks.register("cartValidationLiveTest", JavaExec::class) {
+    group = "verification"
+    description = "Check a saved cart rule through the full SAP Commerce cart service"
+    dependsOn(tasks.classes)
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass.set("com.onurkat.reclazz.inttest.tests.CartValidationLiveTestKt")
+}

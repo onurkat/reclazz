@@ -800,3 +800,16 @@ the server and test process. The fixture requires this credential and an exclusi
 Set `RECLAZZ_TEST_BASE_URL`, `RECLAZZ_TEST_EXT_PATH` and `RECLAZZ_TEST_HYBRIS_HOME` as above.
 Run `./gradlew --no-watch-fs :integration-test:taskRunnerLiveTest`. The test restores the Java
 source and checks removal of its recorded task, condition and marker PKs.
+
+### Cart validation through the commerce service
+
+Use an exclusively owned loopback HTTPS batch installation. Its fixture configures
+`promotions.legacy.mode=true` for SAP's installed legacy promotions service.
+A local.properties override takes precedence, so the live case checks the running
+value before creating carts. Start the server and the runner with the same unique
+`RECLAZZ_CART_STUDY_RUN` (32 random lowercase hex digits) and secret
+`RECLAZZ_CART_STUDY_TOKEN` (64 random lowercase hex digits). Set
+`RECLAZZ_TEST_BASE_URL`, `RECLAZZ_TEST_EXT_PATH` and `RECLAZZ_TEST_HYBRIS_HOME`
+as for the TaskRunner case. Run `./gradlew --no-watch-fs :integration-test:cartValidationLiveTest`.
+The test expects one warning after save, the original warning after undo, a stable
+native control and verified removal of both saved carts.
