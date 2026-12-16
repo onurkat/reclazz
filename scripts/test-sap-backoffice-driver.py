@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Portable Backoffice edit/setup/restore contracts; no native or browser writes."""
 from pathlib import Path
-from sap_suite_contract import DEFAULT_CASES, DEFAULT_OUTCOME, DEFAULT_TEST_NAMES, NORMAL_FIXTURE_FILES
+from sap_suite_contract import DEFAULT_CASES, DEFAULT_OUTCOME, DEFAULT_TEST_NAMES, NORMAL_FIXTURE_FILES, SOLR_PROFILE_FILES, CMS_PROFILE_FILES
 import importlib.util
 import tempfile
 import unittest
@@ -89,8 +89,8 @@ class BackofficeDriverTest(unittest.TestCase):
         with self.assertRaises(RuntimeError):d.load(Path('/private/tmp/unowned'))
 
     def test_profile_is_separate_and_normal_memberships_unchanged(self):
-        self.assertEqual(NORMAL_FIXTURE_FILES+10,len(d.solr.fixture_hashes()))
-        self.assertEqual(NORMAL_FIXTURE_FILES+21,len(d.cms.fixture_hashes()))
+        self.assertEqual(NORMAL_FIXTURE_FILES+SOLR_PROFILE_FILES,len(d.solr.fixture_hashes()))
+        self.assertEqual(NORMAL_FIXTURE_FILES+SOLR_PROFILE_FILES+CMS_PROFILE_FILES,len(d.cms.fixture_hashes()))
         self.assertEqual(3,len(d.profile_hashes()))
         self.assertNotIn('reclazz_regression_v1',(d.NORMAL_EXT/'resources/reclazztestbackoffice-backoffice-config.xml').read_text())
 

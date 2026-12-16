@@ -3,7 +3,10 @@ import re
 
 DEFAULT_CASES = 65
 DEFAULT_OUTCOME = {'PASS': 65, 'FAIL': 0, 'ERROR': 0, 'SKIP': 0}
-NORMAL_FIXTURE_FILES = 129
+NORMAL_FIXTURE_FILES = 138
+# Files in the optional Solr and CMS profile templates (integration-test/src/main/resources/templates).
+SOLR_PROFILE_FILES = 12
+CMS_PROFILE_FILES = 11
 # Report labels from the committed Kotlin scenario constructors; replacements cannot pass by count.
 DEFAULT_TEST_NAMES = (
     'Method body change',

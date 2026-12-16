@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Owned Solr boot layer; acceptance includes stopped full-tree recovery and default suite."""
 from pathlib import Path
-from sap_suite_contract import DEFAULT_CASES, DEFAULT_OUTCOME, NORMAL_FIXTURE_FILES, default_result
+from sap_suite_contract import DEFAULT_CASES, DEFAULT_OUTCOME, NORMAL_FIXTURE_FILES, SOLR_PROFILE_FILES, default_result
 import argparse
 import hashlib
 import http.cookiejar
@@ -57,8 +57,8 @@ def fixture_hashes():
             if path.read_bytes() != template.read_bytes():
                 raise RuntimeError('Dirty profile fixture: ' + str(relative))
             result[str(path.relative_to(REPO))] = support.digest(path)
-    if len(result) != NORMAL_FIXTURE_FILES + 10:
-        raise RuntimeError(f'Expected{NORMAL_FIXTURE_FILES} normal +10 profile fixture files')
+    if len(result) != NORMAL_FIXTURE_FILES + SOLR_PROFILE_FILES:
+        raise RuntimeError(f'Expected {NORMAL_FIXTURE_FILES} normal + {SOLR_PROFILE_FILES} Solr profile fixture files, found {len(result)}')
     return result
 
 

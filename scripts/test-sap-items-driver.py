@@ -200,7 +200,8 @@ class NewTypeDriverTest(unittest.TestCase):
         roots = driver.new_type_roots()
         self.assertEqual(driver.REPO / 'reclazztest', roots['fixture'])
         self.assertEqual(driver.PLATFORM / 'bootstrap', roots['bootstrap'])
-        self.assertEqual(8, len(roots))
+        self.assertEqual(driver.SAP_HOME / 'data/media', roots['media'])
+        self.assertEqual(9, len(roots))
 
     def test_experiment_absence_probe_does_not_seed_native_negative_class_cache(self):
         native = {'collisions': 0, 'matchingTables': [], 'baselinePresent': True, 'tenant': 'master'}

@@ -2,7 +2,7 @@
 """Serialized clean-install setup/edit/restore steps; Claude supplies Chrome evidence."""
 from reclazz_status import connect_status
 from pathlib import Path
-from sap_suite_contract import DEFAULT_CASES, DEFAULT_OUTCOME, NORMAL_FIXTURE_FILES, default_result
+from sap_suite_contract import DEFAULT_CASES, DEFAULT_OUTCOME, NORMAL_FIXTURE_FILES, SOLR_PROFILE_FILES, CMS_PROFILE_FILES, default_result
 import argparse
 import fcntl
 import hashlib
@@ -74,7 +74,7 @@ def preflight():
     if not normal.get('reclazztestbackoffice'):
         raise RuntimeError('Backoffice fixture not loaded')
     validate_custom(False); require_profile_absent(); profile_hashes()
-    if len(cms.fixture_hashes()) != NORMAL_FIXTURE_FILES + 10 + 11 or len(solr.fixture_hashes()) != NORMAL_FIXTURE_FILES + 10:
+    if len(cms.fixture_hashes()) != NORMAL_FIXTURE_FILES + SOLR_PROFILE_FILES + CMS_PROFILE_FILES or len(solr.fixture_hashes()) != NORMAL_FIXTURE_FILES + SOLR_PROFILE_FILES:
         raise RuntimeError('Normal fixture membership mismatch')
     props = (HOME / 'config/local.properties').read_bytes()
     if re.search(rb'(?m)^\s*backoffice\.cockpitng\.reset\.(?:triggers|scope)\s*=', props):

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Serialized native CMS request-component/JSP profile, never general CMS coverage."""
 from pathlib import Path
-from sap_suite_contract import DEFAULT_CASES, DEFAULT_OUTCOME, NORMAL_FIXTURE_FILES, default_result
+from sap_suite_contract import DEFAULT_CASES, DEFAULT_OUTCOME, NORMAL_FIXTURE_FILES, SOLR_PROFILE_FILES, CMS_PROFILE_FILES, default_result
 import argparse
 import http.cookiejar
 import importlib.util
@@ -99,8 +99,8 @@ def fixture_hashes():
             if source.read_bytes() != actual.read_bytes():
                 raise RuntimeError('Dirty CMS fixture: ' + str(relative))
             result[str(actual.relative_to(REPO))] = support.digest(actual)
-    if len(result) != NORMAL_FIXTURE_FILES + 10 + 11:
-        raise RuntimeError(f'Expected{NORMAL_FIXTURE_FILES + 10} normal/Solr +11 owned CMS fixture files')
+    if len(result) != NORMAL_FIXTURE_FILES + SOLR_PROFILE_FILES + CMS_PROFILE_FILES:
+        raise RuntimeError(f'Expected {NORMAL_FIXTURE_FILES + SOLR_PROFILE_FILES} normal/Solr + {CMS_PROFILE_FILES} owned CMS fixture files, found {len(result)}')
     return result
 
 
