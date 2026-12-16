@@ -406,6 +406,11 @@ full diagnostic cycle. Only `SOLR_PROFILE PASS` includes native results,
 complete stopped recovery and the final 65 PASS, 0 SKIP. Internal
 `solr-attempt` is not acceptance by itself.
 
+For the query-side Java display provider, run
+`python3 scripts/test-sap-solr-live.py --facet-display --runs 1`.
+`SOLR_FACET_PROFILE PASS` covers one native label save and undo, stable buckets
+and index identity, and recovery of the original installation.
+
 The normal installation must have no running Solr, Solr facet configuration,
 indexed type/index or `ReclazzSchemaProbe` rows; both normal fixtures and the
 nonce-only synthetic type must already be deployed. Actual launched/config

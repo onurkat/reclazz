@@ -154,6 +154,16 @@ class DriverTest(unittest.TestCase):
             native.assert_not_called()
 
 
+    def test_facet_display_runs_one_owned_profile_without_the_default_suite(self):
+        import sys
+        with tempfile.TemporaryDirectory() as folder, patch.object(sys, 'argv', ['driver', '--facet-display', '--runs', '1']), \
+                patch.object(driver, 'preflight'), patch.object(driver.tempfile, 'mkdtemp', return_value=folder), \
+                patch.dict(driver.os.environ), patch.object(driver, 'profile', return_value={'verdict': 'PASS'}) as profile, \
+                patch.object(driver, 'runner') as runner:
+            self.assertEqual(driver.main(), 0)
+            profile.assert_called_once_with(Path(folder), 1, False, True)
+            runner.assert_not_called()
+
     def test_default_report_requires_exact_membership_and_outcome(self):
         runner = driver
         rows = [(name, 'PASS') for name in DEFAULT_TEST_NAMES]

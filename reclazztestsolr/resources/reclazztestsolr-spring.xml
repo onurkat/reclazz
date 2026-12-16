@@ -10,4 +10,6 @@
     <bean id="reclazzSolrControlProvider" class="com.onurkat.reclazztestsolr.ReclazzControlValueProvider">
         <property name="fieldNameProvider" ref="solrFieldNameProvider"/>
     </bean>
+    <bean id="ReclazzFacetLabelProbe" class="com.onurkat.reclazztestsolr.ReclazzFacetLabelProbe"/>
+    <bean id="ReclazzFacetControlProbe" class="com.onurkat.reclazztestsolr.ReclazzFacetControlProbe"/>
 </beans>

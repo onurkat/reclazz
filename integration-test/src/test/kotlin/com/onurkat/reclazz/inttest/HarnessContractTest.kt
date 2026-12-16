@@ -707,6 +707,24 @@ fun main() {
         val changed=proof("v2").toString().replace("changedValue_string","other_string")
         check(runCatching {requireSolrStored(batchJson.readTree(changed),solrNonce,"v2",proof("v1"))}.isFailure)
     }
+    case("facetDisplayTracksLabelsWithoutChangingTheIndexOrControl") {
+        val stored = proof("v1").required("target")
+        val sample = batchJson.readTree("""{"nonce":"$solrNonce","start":23,"results":1,"stored":$stored,
+            "facets":{"changedValue":[{"raw":"v1","label":"label-B/v1","count":1}],
+            "stableValue":[{"raw":"stable-v1","label":"control/stable-v1","count":1}]}}""")
+        fun verifyFacet(value:com.fasterxml.jackson.databind.JsonNode) = requireFacetLabels(value, solrNonce, "label-B/v1", stored, 23)
+        verifyFacet(sample)
+        val text = sample.toString()
+        for ((old, new) in listOf("label-B/v1" to "label-A/v1", "control/stable-v1" to "wrong-control",
+            "\"raw\":\"v1\"" to "\"raw\":\"other\"", "\"count\":1" to "\"count\":2",
+            "\"stableValue\":[" to "\"missingControl\":[", "\"facets\":{" to "\"facets\":{\"extra\":[],",
+            "\"core\":\"$solrNonce-target\"" to "\"core\":\"different-index\"",
+            "\"documentId\":\"target-id\"" to "\"documentId\":\"different-document\"",
+            "\"start\":23" to "\"start\":24")) {
+            check(old in text)
+            check(runCatching { verifyFacet(batchJson.readTree(text.replace(old, new))) }.isFailure) { old }
+        }
+    }
     case("solrFixtureTemplatesAreImmutable") {
         val root=Files.createTempDirectory("reclazz-solr-contract-")
         try {

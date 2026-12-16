@@ -194,20 +194,62 @@ public class SolrFactsController {
         if (matches.size() != 1) throw new IllegalStateException("Owned indexed type missing/ambiguous");
         return matches.get(0);
     }
-    @GetMapping("/facts")
-    public Map<String, Object> facts(@RequestParam("nonce") String nonce) throws Exception {
+    @Autowired @Qualifier("facetSearchService")
+    private de.hybris.platform.solrfacetsearch.search.FacetSearchService facetSearchService;
+
+    private record OwnedSetup(SolrFacetSearchConfigModel config, ItemModel probe) {}
+
+    private OwnedSetup ownedSetup(String nonce) {
         owned(nonce);
         var configs = this.<SolrFacetSearchConfigModel>rows("SolrFacetSearchConfig");
         var probes = this.<ItemModel>rows("ReclazzSchemaProbe");
         if (configs.size() != 1 || !nonce.equals(configs.get(0).getName()) || probes.size() != 1 ||
                 !nonce.equals(modelService.getAttributeValue(probes.get(0), "nonce"))) throw new IllegalStateException("Owned profile metadata mismatch");
+        return new OwnedSetup(configs.get(0), probes.get(0));
+    }
+
+    @GetMapping("/facet-labels")
+    public Map<String,Object> facetLabels(@RequestParam("nonce") String nonce,
+            @RequestHeader("X-Facet-Study") String credential) throws Exception {
+        String expected = System.getenv("RECLAZZ_SOLR_FACET_TOKEN");
+        if (expected == null || !expected.matches("[a-f0-9]{64}") || !java.security.MessageDigest.isEqual(
+                expected.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
+                credential.getBytes(java.nio.charset.StandardCharsets.US_ASCII))) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+        }
+        var setup = ownedSetup(nonce);
+        var config = facetSearchConfigService.getConfiguration(nonce);
+        var type = ownedIndexedType(config, nonce + "-target");
+        var query = facetSearchService.createSearchQuery(config, type);
+        for (var pair : Map.of("changedValue","ReclazzFacetLabelProbe","stableValue","ReclazzFacetControlProbe").entrySet()) {
+            var field = new de.hybris.platform.solrfacetsearch.search.FacetField(pair.getKey(),
+                    de.hybris.platform.solrfacetsearch.config.FacetType.MULTISELECTOR);
+            field.setDisplayNameProvider(pair.getValue());
+            query.addFacet(field);
+        }
+        var result = facetSearchService.search(query);
+        var facets = new TreeMap<String,Object>();
+        for (var facet : result.getFacets()) {
+            var values = new ArrayList<Object>();
+            for (var bucket : facet.getFacetValues()) {
+                values.add(Map.of("raw",bucket.getName(),"label",bucket.getDisplayName(),"count",bucket.getCount()));
+            }
+            if (facets.put(facet.getName(),values) != null) throw new IllegalStateException("Duplicate native facet");
+        }
+        return Map.of("nonce",nonce,"start",ManagementFactory.getRuntimeMXBean().getStartTime(),
+                "results",result.getNumberOfResults(),"facets",facets,
+                "stored",stored(config,type,nonce,setup.probe().getPk().toString()));
+    }
+    @GetMapping("/facts")
+    public Map<String, Object> facts(@RequestParam("nonce") String nonce) throws Exception {
+        var setup = ownedSetup(nonce);
         var config = facetSearchConfigService.getConfiguration(nonce);
         if (config.getIndexConfig().isIgnoreErrors() || config.getIndexConfig().isDistributedIndexing()) throw new IllegalStateException("Unsafe native index flags");
         var target = ownedIndexedType(config, nonce + "-target");
         var control = ownedIndexedType(config, nonce + "-control");
-        String pk = probes.get(0).getPk().toString();
+        String pk = setup.probe().getPk().toString();
         var a = stored(config, target, nonce, pk); var b = stored(config, control, nonce, pk);
         if (a.get("core").equals(b.get("core"))) throw new IllegalStateException("Shared physical core");
-        return Map.of("nonce", nonce, "pk", pk, "tag", tag(configs.get(0)), "target", a, "control", b, "gates", gates());
+        return Map.of("nonce", nonce, "pk", pk, "tag", tag(setup.config()), "target", a, "control", b, "gates", gates());
     }
 }

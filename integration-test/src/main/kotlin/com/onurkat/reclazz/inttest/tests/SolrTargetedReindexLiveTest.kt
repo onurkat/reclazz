@@ -44,8 +44,29 @@ internal fun requireSolrStored(proof:JsonNode,nonce:String,value:String,baseline
     }
 }
 
-class SolrTargetedReindexLiveTest(c:TestConfig,a:AgentEventClient,h:HttpVerifier):
-    BaseTest("Solr targeted reindex attempt (outer recovery required)",c,a,h) {
+internal fun requireFacetLabels(
+    response: JsonNode, nonce: String, targetLabel: String, stored: JsonNode, jvmStart: Long
+) {
+    check(jvmStart > 0 && response.required("start").isIntegralNumber && response.required("start").asLong() == jvmStart)
+    check(response.required("nonce").asText() == nonce && response.required("stored") == stored)
+    check(response.required("results").isIntegralNumber && response.required("results").asLong() == 1L)
+    val facets = response.required("facets")
+    check(facets.isObject && facets.fieldNames().asSequence().toSet() == setOf("changedValue", "stableValue"))
+    fun checkBucket(field: String, raw: String, label: String) {
+        val buckets = facets.required(field)
+        check(buckets.isArray && buckets.size() == 1) { "Expected one native bucket for $field" }
+        val bucket = buckets[0]
+        check(bucket.required("raw").asText() == raw && bucket.required("label").asText() == label) {
+            "Unexpected raw value or display label for $field"
+        }
+        check(bucket.required("count").isIntegralNumber && bucket.required("count").asLong() == 1L)
+    }
+    checkBucket("changedValue", "v1", targetLabel)
+    checkBucket("stableValue", "stable-v1", "control/stable-v1")
+}
+
+class SolrTargetedReindexLiveTest(c:TestConfig,a:AgentEventClient,h:HttpVerifier, private val facetDisplay:Boolean = false):
+    BaseTest(if (facetDisplay) "savedFacetDisplayProviderChangesNextQueryLabel" else "Solr targeted reindex attempt (outer recovery required)",c,a,h) {
     private val endpoint="/reclazztestsolr/v2/test/batch/solr"
     private val relative="src/com/onurkat/reclazztestsolr/ReclazzChangedValueProvider.java"
     private val owner="com.onurkat.reclazztestsolr.ReclazzChangedValueProvider"
@@ -86,7 +107,35 @@ class SolrTargetedReindexLiveTest(c:TestConfig,a:AgentEventClient,h:HttpVerifier
         baseline=facts();requireSolrStored(baseline,nonce,"v1")
         return null
     }
-    override fun run():TestResult=runGatedProfile(name,::preflight,::scenario)
+    override fun run():TestResult = runGatedProfile(name, ::preflight) {
+        if (facetDisplay) savedFacetDisplayProviderChangesNextQueryLabel() else scenario()
+    }
+
+    private fun savedFacetDisplayProviderChangesNextQueryLabel() {
+        val token = requireNotNull(System.getenv("RECLAZZ_SOLR_FACET_TOKEN"))
+        require(token.matches(Regex("[a-f0-9]{64}")))
+        val owner = "com.onurkat.reclazztestsolr.ReclazzFacetLabelProbe"
+        val path = "src/${owner.replace('.', '/')}.java"
+        val file = fixture.root.resolve(path)
+        val original = SolrFixtureBaseline.original(path)
+        val edited = replaceOnce(original.toString(Charsets.UTF_8), "\"label-A/\"", "\"label-B/\"").toByteArray()
+        val console = Path.of(System.getenv("RECLAZZ_TEST_HYBRIS_HOME"), "log/tomcat")
+        val headers = mapOf("X-Facet-Study" to token)
+        fun search() = json(httpVerifier.get("$endpoint/facet-labels", mapOf("nonce" to nonce), config.httpTimeoutMs, headers))
+        val first = search()
+        val jvm = first.required("start").asLong()
+        val stored = baseline.required("target")
+        requireFacetLabels(first, nonce, "label-A/v1", stored, jvm)
+        withRestore({
+            saveAndAwaitProbeReload(console, file, edited, owner)
+            requireFacetLabels(search(), nonce, "label-B/v1", stored, jvm)
+        }) {
+            saveAndAwaitProbeReload(console, file, original, owner)
+            requireFacetLabels(search(), nonce, "label-A/v1", stored, jvm)
+            fixture.checkBytes()
+        }
+    }
+
     private fun scenario() {
         deadline=System.nanoTime()+TimeUnit.MINUTES.toNanos(3)
         val source=fixture.root.resolve(relative);val original=SolrFixtureBaseline.original(relative)

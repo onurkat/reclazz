@@ -9,6 +9,7 @@ import importlib.util
 import json
 import os
 import re
+import secrets
 import shlex
 import socket
 import subprocess
@@ -280,18 +281,20 @@ def post_setup(nonce):
         return json.load(response)
 
 
-def runner(folder, label, nonce=None, inject=False):
+def runner(folder, label, nonce=None, inject=False, facet_display=False):
     env = {k: v for k, v in os.environ.items() if not k.startswith(('RECLAZZ_TEST_', 'RECLAZZ_SOLR_', 'RECLAZZ_ITEMS_', 'RECLAZZ_STATICS_'))}
     env.update(JAVA_HOME=str(support.JAVA_HOME), RECLAZZ_TEST_BASE_URL=support.BASE,
                RECLAZZ_TEST_PORT_FILE=str(support.PORT_FILE), RECLAZZ_TEST_EXT_PATH=str(REPO / 'reclazztest'),
                RECLAZZ_TEST_HYBRIS_HOME=str(SAP_HOME))
     if nonce:
-        env.update(RECLAZZ_TEST_PROFILE='solr-attempt', RECLAZZ_SOLR_NONCE=nonce, RECLAZZ_SOLR_RECOVERY=str(folder))
+        env.update(RECLAZZ_TEST_PROFILE='solr-facet-attempt' if facet_display else 'solr-attempt', RECLAZZ_SOLR_NONCE=nonce, RECLAZZ_SOLR_RECOVERY=str(folder))
+    if facet_display:
+        env['RECLAZZ_SOLR_FACET_TOKEN'] = os.environ['RECLAZZ_SOLR_FACET_TOKEN']
     if inject:
         env['RECLAZZ_SOLR_INJECT_FAILURE'] = 'true'
     log = folder / (label + '.log')
     with log.open('w') as output:
-        process = subprocess.Popen(['./gradlew', ':integration-test:run', '--console=plain'], cwd=REPO, env=env,
+        process = subprocess.Popen(['./gradlew', '--no-watch-fs', ':integration-test:run', '--console=plain'], cwd=REPO, env=env,
                                    stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
         try:
             code = process.wait(900)
@@ -308,7 +311,7 @@ def remove_owned_link(link=LINK, target=EXT):
     link.unlink()
 
 
-def profile(folder, number, inject):
+def profile(folder, number, inject, facet_display=False):
     root = folder / ('cycle-' + str(number)); root.mkdir()
     wrapper = PLATFORM / 'tomcat/conf/wrapper.conf'; wrapper_original = wrapper.read_bytes()
     profile_wrapper = wrapper_bytes(wrapper_original)
@@ -353,7 +356,7 @@ def profile(folder, number, inject):
         nonce = 'reclazz-solr-' + str(uuid.uuid4()); result['nonce'] = nonce
         result['seed'] = post_setup(nonce)
         (root / 'seed.json').write_text(json.dumps(result['seed'], indent=2) + '\n')
-        result['attempt'] = runner(root, 'attempt', nonce, inject)
+        result['attempt'] = runner(root, 'attempt', nonce, inject, facet_display)
         attempt = result['attempt']
         expected = {'PASS': 0, 'FAIL': 1, 'ERROR': 0, 'SKIP': 0} if inject else {'PASS': 1, 'FAIL': 0, 'ERROR': 0, 'SKIP': 0}
         if attempt['counts'] != expected or (inject and (attempt['exitCode'] == 0 or not attempt['injectedFailure'])) or (not inject and attempt['exitCode'] != 0):
@@ -414,7 +417,12 @@ def profile(folder, number, inject):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runs', type=int, default=3); parser.add_argument('--failure-control', action='store_true')
+    parser.add_argument('--facet-display', action='store_true', help='Run only the native facet label save and undo in each profile cycle')
     args = parser.parse_args()
+    if args.facet_display and args.failure_control:
+        parser.error('--failure-control exercises the indexing value provider')
+    if args.facet_display:
+        os.environ['RECLAZZ_SOLR_FACET_TOKEN'] = secrets.token_hex(32)
     if args.runs < 1:
         parser.error('--runs must be positive')
     try:
@@ -425,13 +433,17 @@ def main():
     print('Recovery/evidence directory: ' + str(folder), flush=True)
     results = []
     for number in range(args.runs + int(args.failure_control)):
-        result = profile(folder, number + 1, args.failure_control and number == 0); results.append(result)
+        result = profile(folder, number + 1, args.failure_control and number == 0, args.facet_display); results.append(result)
         if result['verdict'] != 'PASS':
             break
-    baseline = runner(folder, 'normal-default') if all(r['verdict'] == 'PASS' for r in results) else {'unrun': 'profile/recovery failed'}
-    passed = len(results) == args.runs + int(args.failure_control) and all(r['verdict'] == 'PASS' for r in results) and baseline.get('exitCode') == 0 and baseline.get('defaultSuite') is True and baseline.get('counts') == DEFAULT_OUTCOME
+    passed = len(results) == args.runs + int(args.failure_control) and all(r['verdict'] == 'PASS' for r in results)
+    baseline = {'unrun': 'targeted facet profile' if args.facet_display else 'profile/recovery failed'}
+    if passed and not args.facet_display:
+        baseline = runner(folder, 'normal-default')
+        passed = baseline.get('exitCode') == 0 and baseline.get('defaultSuite') is True and baseline.get('counts') == DEFAULT_OUTCOME
     (folder / 'summary.json').write_text(json.dumps({'verdict': 'PASS' if passed else 'FAIL', 'cycles': results, 'default': baseline}, indent=2) + '\n')
-    print('SOLR_PROFILE ' + ('PASS' if passed else 'FAIL') + '; recovery evidence: ' + str(folder), flush=True)
+    profile_name = 'SOLR_FACET_PROFILE' if args.facet_display else 'SOLR_PROFILE'
+    print(profile_name + ' ' + ('PASS' if passed else 'FAIL') + '; recovery evidence: ' + str(folder), flush=True)
     return 0 if passed else 1
 
 

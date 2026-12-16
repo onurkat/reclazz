@@ -623,8 +623,22 @@ coverage. See [statics profile](../integration-test/src/main/kotlin/com/onurkat/
 
 **The test proves:** The actual local Solr document's stored field changes,
 with one targeted property/document; its stable field and a control document
-stay unchanged. This does not certify Solr schema/facet changes, a remote
-cluster or a different search backend.
+stay unchanged. This indexing case covers a local Solr instance with the fixture schema.
+The query-side display provider runs on the next facet search over the same index.
+With Reclazz, saving its Java body changes the label returned for that value.
+Without Reclazz, the running server kept the previous label after the source edit.
+The native query returned the same raw values and counts throughout the test.
+
+| Query boundary | Target label for `v1` | Independent label for `stable-v1` |
+|---|---|---|
+| Without Reclazz, before and after saving B | `label-A/v1` | `control/stable-v1` |
+| Without Reclazz, fresh boot with compiled B | `label-B/v1` | `control/stable-v1` |
+| With Reclazz, same JVM after saving B | `label-B/v1` | `control/stable-v1` |
+| With Reclazz, same JVM after undo | `label-A/v1` | `control/stable-v1` |
+
+The native facet search returned one document and one match for each bucket.
+The stored document and active index stayed identical across the edits.
+Separate measurements would be needed for sort providers or facet configuration changes.
 See [Solr profile](../integration-test/src/main/kotlin/com/onurkat/reclazz/inttest/tests/SolrTargetedReindexLiveTest.kt).
 
 ## CMS component rendering
@@ -768,8 +782,7 @@ oracle, cleanup and independent review before it can move into the tested list.
 If SAP Commerce already handles an edit, its test records that existing behavior.
 
 1. Backoffice widget handler calls per click in an open or newly composed view
-2. Solr config/facet slice
-3. One commerce service, then bounded remaining domains
+2. One commerce service, then bounded remaining domains
 
 The other scopes of the earlier queue are either in the tested list above or
 were closed without new work: SAP Commerce already applies data changes made through
