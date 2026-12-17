@@ -203,12 +203,12 @@ dependencies {
     // Boot 2.7 YAML regression fixtures only; not shipped in the agent.
     testImplementation("org.yaml:snakeyaml:1.30")
     // Real DTO serialization regressions; never included in the agent jar.
-    testImplementation("com.fasterxml.jackson.core:jackson-databind:2.23.0")
-    testImplementation("com.google.code.gson:gson:2.11.0")
+    testImplementation("com.fasterxml.jackson.core:jackson-databind:2.23.1")
+    testImplementation("com.google.code.gson:gson:2.15.0")
     // R35: commons-beanutils 1 descriptor cache; logging comes from spring-jcl on the test classpath.
-    testImplementation("commons-beanutils:commons-beanutils:1.9.4") { exclude(group = "commons-logging") }
+    testImplementation("commons-beanutils:commons-beanutils:1.11.0") { exclude(group = "commons-logging") }
     // Optional<P> retained native-record codecs; test-only, absent from agent artifacts.
-    testImplementation("com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.23.0")
+    testImplementation("com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.23.1")
     testImplementation("org.hibernate.validator:hibernate-validator:6.2.5.Final")
     testImplementation("org.glassfish:jakarta.el:3.0.4")
     // Native cached-template evidence only; never packaged with the agent.
@@ -385,8 +385,8 @@ dependencies {
         exclude(group = "org.apache.tomcat", module = "tomcat-annotations-api")
     }
     // Real Jakarta constraint reload acceptance; test-only, never shipped.
-    add(springSixTests.implementationConfigurationName, "com.fasterxml.jackson.core:jackson-databind:2.23.0")
-    add(springSixTests.implementationConfigurationName, "com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.23.0")
+    add(springSixTests.implementationConfigurationName, "com.fasterxml.jackson.core:jackson-databind:2.23.1")
+    add(springSixTests.implementationConfigurationName, "com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.23.1")
     add(springSixTests.implementationConfigurationName, "org.hibernate.validator:hibernate-validator:8.0.2.Final")
     add(springSixTests.implementationConfigurationName, "org.glassfish.expressly:expressly:5.0.0")
     // Native modern method authorization; isolated from Spring 5 and never packaged.
@@ -446,10 +446,10 @@ dependencies {
         exclude(group = "org.apache.tomcat", module = "tomcat-annotations-api")
     }
     // Legacy Jackson 2 fixture sidecar; this does not exercise Jackson 3 defaults.
-    add(springSevenTests.implementationConfigurationName, "com.fasterxml.jackson.core:jackson-databind:2.23.0")
-    add(springSevenTests.implementationConfigurationName, "com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.23.0")
+    add(springSevenTests.implementationConfigurationName, "com.fasterxml.jackson.core:jackson-databind:2.23.1")
+    add(springSevenTests.implementationConfigurationName, "com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.23.1")
     // Real Jackson 3 reload coverage; isolated test graph only.
-    add(springSevenTests.implementationConfigurationName, "tools.jackson.core:jackson-databind:3.3.0")
+    add(springSevenTests.implementationConfigurationName, "tools.jackson.core:jackson-databind:3.3.1")
     add(springSevenTests.implementationConfigurationName, "org.hibernate.validator:hibernate-validator:9.1.5.Final")
     add(springSevenTests.implementationConfigurationName, "org.glassfish.expressly:expressly:6.0.0")
     // Native modern method authorization; isolated from Spring 5 and never packaged.
