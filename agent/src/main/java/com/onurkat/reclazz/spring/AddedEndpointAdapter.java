@@ -155,11 +155,37 @@ public final class AddedEndpointAdapter {
         return writer.toByteArray();
     }
 
+    /**
+     * The generic signature, so Spring reads a {@code List<Dto>} body or return type as it
+     * does on the controller. A signature naming the controller's own type variables
+     * means nothing on the stand-in class, so that handler keeps its erased types,
+     * which is what Spring resolves for a type variable the bean class leaves open.
+     */
+    static String signature(MethodNode handler) {
+        String signature = handler.signature;
+        if (signature == null) return null;
+        var declared = new java.util.HashSet<String>();
+        var used = new java.util.LinkedHashSet<String>();
+        new org.objectweb.asm.signature.SignatureReader(signature).accept(
+                new org.objectweb.asm.signature.SignatureVisitor(Opcodes.ASM9) {
+                    @Override public void visitFormalTypeParameter(String name) { declared.add(name); }
+                    @Override public void visitTypeVariable(String name) { used.add(name); }
+                });
+        used.removeAll(declared);
+        return used.isEmpty() ? signature : null;
+    }
+
     private static void writeDelegate(ClassWriter writer, String adapterInternal,
                                       String controllerInternal, String targetDesc,
                                       MethodNode handler) {
-        var mv = writer.visitMethod(Opcodes.ACC_PUBLIC, handler.name, handler.desc, null,
+        var mv = writer.visitMethod(Opcodes.ACC_PUBLIC, handler.name, handler.desc, signature(handler),
                 handler.exceptions == null ? null : handler.exceptions.toArray(new String[0]));
+        // Parameter names as the compiler wrote them (SAP Commerce builds with -parameters):
+        // Spring names an unnamed @PathVariable or @RequestParam from them, and without
+        // them the request fails where a restart serves it.
+        if (handler.parameters != null) {
+            for (var parameter : handler.parameters) mv.visitParameter(parameter.name, parameter.access);
+        }
 
         // The annotations are the whole point: Spring reads them here to build
         // the mapping, so they are copied exactly as the developer wrote them.

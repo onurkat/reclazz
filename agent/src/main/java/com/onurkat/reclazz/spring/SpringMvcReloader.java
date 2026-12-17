@@ -103,9 +103,9 @@ public class SpringMvcReloader {
             }
 
             if (SapCommerceMappings.supports(handlerMapping)) {
-                boolean result = addedHandlers.isEmpty()
-                        ? rescan(handlerMapping, beanName, controllerClass)
-                        : SapCommerceMappings.addedHandlers(handlerMapping, controllerClass);
+                // The controller's own methods first; its added handlers, if the saved
+                // class still has any, are mapped next by registerAddedEndpoints.
+                boolean result = rescan(handlerMapping, beanName, controllerClass);
                 sapFailure[0] |= !result;
                 return result;
             }
@@ -132,8 +132,18 @@ public class SpringMvcReloader {
      * read against, the swap runs as before, with the window.
      */
     boolean rescan(Object handlerMapping, String beanName, Class<?> controllerClass) throws Exception {
+        return rescan(handlerMapping, beanName, controllerClass, true);
+    }
+
+    /**
+     * {@code controllerSaved} is false for a rescan that no save of the controller
+     * follows (a stale handler cache): its added endpoints stay mapped, since nothing
+     * would map them again.
+     */
+    boolean rescan(Object handlerMapping, String beanName, Class<?> controllerClass,
+                   boolean controllerSaved) throws Exception {
         if (SapCommerceMappings.supports(handlerMapping)) {
-            return SapCommerceMappings.rescan(handlerMapping, controllerClass);
+            return SapCommerceMappings.rescan(handlerMapping, controllerClass, controllerSaved);
         }
         // detectHandlerMethods is declared on AbstractHandlerMethodMapping,
         // not on RequestMappingHandlerMapping, and getDeclaredMethod does
@@ -377,7 +387,12 @@ public class SpringMvcReloader {
             Object handlerMapping = findHandlerMapping(appContext);
             if (handlerMapping == null) return false;
             if (SapCommerceMappings.supports(handlerMapping)) {
-                return SapCommerceMappings.addedHandlers(handlerMapping, controllerClass);
+                // Built before the registry is locked: generating the class takes time.
+                Object adapter = AddedEndpointAdapter.create(controllerClass, controllerBean,
+                        newBytecode, addedMethods, ADAPTER_VERSION.incrementAndGet());
+                if (adapter == null) return false;
+                return SapCommerceMappings.addEndpoints(handlerMapping, controllerClass, adapter,
+                        () -> unregisterMappings(handlerMapping, controllerClass, false));
             }
 
             // The previous stand-in still holds the paths added before this

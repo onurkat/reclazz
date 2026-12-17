@@ -63,12 +63,22 @@ with tempfile.TemporaryDirectory(prefix='reclazz-occ-mappings-sdk-') as temporar
     controller('High', '@GetMapping("/moved") @RequestMappingOverride(priorityProperty="20")',
                extra='@GetMapping("/added") public String added(){return "added";}')
     run(['javac', '-proc:none', '-cp', classpath, '-d', str(out / 'addedMethod'), str(src / 'High.java')])
+    # Added handler methods next to High's startup shape (/item with override priority 20).
+    initial_high = '@GetMapping("/item") @RequestMappingOverride(priorityProperty="20")'
+    for variant, extra in [
+            ('addOne', '@GetMapping("/added") public String added(){return "a1";}'),
+            ('addTwo', '@GetMapping("/added") public String added(){return "a2";}'),
+            ('addCollide', '@GetMapping("/item") public String added(){return "collide";}'),
+            ('addOverride', '@GetMapping("/added") @RequestMappingOverride(priorityProperty="30") public String added(){return "o";}'),
+            ('addDuplicate', '@GetMapping("/fresh") public String added(){return "f";} @GetMapping("/other") public String added2(){return "d";}')]:
+        controller('High', initial_high, extra=extra)
+        run(['javac', '-proc:none', '-cp', classpath, '-d', str(out / variant), str(src / 'High.java')])
 
     sources = [str(repo / 'integration-test/src/sapSdkTest/java/com/onurkat/reclazz/spring/OccRequestMappingSdkProbe.java')]
     if args.disable_refresh:
         production = repo / 'agent/src/main/java/com/onurkat/reclazz/spring/SpringMvcReloader.java'
         hook = ('        if (SapCommerceMappings.supports(handlerMapping)) {\n'
-                '            return SapCommerceMappings.rescan(handlerMapping, controllerClass);\n        }')
+                '            return SapCommerceMappings.rescan(handlerMapping, controllerClass, controllerSaved);\n        }')
         source = production.read_text()
         if source.count(hook) != 1:
             parser.error('Expected exactly one SDK rescan hook for negative control')

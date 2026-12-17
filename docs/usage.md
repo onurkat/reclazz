@@ -3758,12 +3758,16 @@ priority table and reports a restart requirement. This restores routing registra
 not the already redefined controller class or bean state. Missing reflection hooks
 or the registry lock cause refusal before registrations change.
 
-Synthetic endpoints added through companion methods are outside this support. Such
-an attempt leaves the registry unchanged, reports `SAP Commerce OCC mappings need a restart`,
-and prevents further rebuilds of that registry until its context is replaced or the
-application restarts. Existing instance registrations, including generated endpoint
-adapters, also cause refusal. Acceptance covers SDK bean discovery; custom handler
-mapping lifecycle overrides and programmatic bean-name registrations are outside it.
+An endpoint method added to an existing OCC controller is mapped through the same
+registry and answers after the save: path variables, request bodies, `@Secured` or
+`@PreAuthorize` checks and the controller's exception handlers apply as after a restart,
+and later saves edit, remove and add it again. It leaves the priority table alone, so
+the save asks for a restart, naming the method, when the added method carries
+`@RequestMappingOverride`, has the mapping of an existing override handler, or
+duplicates another mapping; nothing of that save's added endpoints is then mapped. A
+controller for another API version gets no mapping, as at startup. Acceptance covers
+SDK bean discovery; custom handler mapping lifecycle overrides and programmatic
+bean-name registrations are outside it.
 Priority values are read through the application's configuration service. Ordinary Spring MVC retains its
 existing controller rescan and added-endpoint behavior.
 

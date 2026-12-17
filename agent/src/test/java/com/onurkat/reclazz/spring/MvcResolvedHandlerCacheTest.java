@@ -49,7 +49,9 @@ class MvcResolvedHandlerCacheTest {
         handler.resolvedBeanHandlerMethod = null; mapping.methods.put("/probe", handler);
         var rescanned = new ArrayList<String>();
         var fallback = new SpringMvcReloader(null) {
-            @Override boolean rescan(Object target, String name, Class<?> type) {
+            @Override boolean rescan(Object target, String name, Class<?> type, boolean controllerSaved) {
+                // No save of the controller follows this rescan, so its added endpoints stay.
+                assertFalse(controllerSaved);
                 assertSame(mapping, target); assertEquals(Object.class, type); rescanned.add(name); return true;
             }
         };
@@ -60,7 +62,7 @@ class MvcResolvedHandlerCacheTest {
         var mapping = new MissingLockMapping(); var handler = new Handler(new Object());
         mapping.methods.put("/probe", handler); var rescanned = new ArrayList<String>();
         var fallback = new SpringMvcReloader(null) {
-            @Override boolean rescan(Object target, String name, Class<?> type) { rescanned.add(name); return true; }
+            @Override boolean rescan(Object target, String name, Class<?> type, boolean controllerSaved) { rescanned.add(name); return true; }
         };
         assertEquals(0, MvcResolvedHandlerCache.invalidate(new Factory(), mapping, fallback, true));
         assertEquals(List.of("endpoint"), rescanned);

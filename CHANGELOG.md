@@ -8,12 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Now applies without a restart
 
-- **A `@PreAuthorize` or `@Secured` method added to a SAP Commerce OCC bean is checked by OCC's own security.** OCC's `<aop:config>`, its XML aspects such as the site channel check, and JSR-107 caching no longer refuse every added method with transaction, cache or security advice; an aspect that could apply to the added method still asks for a restart. A new request mapping on an existing OCC controller still needs a restart.
+- **A new endpoint on an existing SAP Commerce OCC controller answers after the save.** Add a `@GetMapping` or `@PostMapping` method and save: it is served with its path variables, request body, `@Secured` roles and the controller's exception handling, as after a restart, and later saves edit or remove it. An added method that would change OCC's `@RequestMappingOverride` priority choice asks for a restart by name.
+- **A `@PreAuthorize` or `@Secured` method added to a SAP Commerce OCC bean is checked by OCC's own security.** OCC's `<aop:config>`, its XML aspects such as the site channel check, and JSR-107 caching no longer refuse every added method with transaction, cache or security advice; an aspect that could apply to the added method still asks for a restart.
 - **A `@Secured` method or endpoint added to an existing bean is checked by the application's own `@Secured` security.** With Spring Security 6 or later and secured support enabled (`securedEnabled`, or `secured-enabled` in Spring XML as in SAP Commerce OCC), the added method answers the listed roles and is denied to others, and a changed role list applies on the next call. Without that support the save asks for a restart.
 - A `@PreAuthorize` or `@PostAuthorize` endpoint added to an existing controller is served and checked like the controller's other secured endpoints, also when the controller extends a shared base class or carries an application marker annotation. It used to be refused on every call until a restart.
 
 ### Fixed
 
+- An endpoint added after startup with an unnamed `@PathVariable` or `@RequestParam` takes its name from the compiled parameter, as after a restart, in projects built with `-parameters` such as SAP Commerce. A generic request body such as `List<Item>` binds its element type. Both used to fail the request until a restart.
 - A method added after startup that Reclazz cannot run through the application's own transaction, cache or security advice now asks for a restart on the save itself. The refusal used to appear only when the method was first called, after a successful save receipt.
 - An added `@PreAuthorize` or `@PostAuthorize` service method is checked by the application's own security when `@Secured` or JSR-250 support is also enabled (`securedEnabled`, `jsr250Enabled`, or `secured-enabled` in Spring XML as in SAP Commerce OCC). Such a method was refused on every call until a restart.
 

@@ -103,10 +103,24 @@ public class OccRequestMappingSdkProbe {
     private static SpringMvcReloader reloader(List<GenericApplicationContext> contexts) {
         return new SpringMvcReloader(platform(contexts));
     }
+    private static byte[] bytes(String variant) throws Exception {
+        return Files.readAllBytes(variants.resolve(variant + "/com/example/High.class"));
+    }
+    private static void standIn(RequestMappingHandlerMapping mapping, String path) throws Exception {
+        require(selected(mapping, path).startsWith("High$$ReclazzEndpoints$v"), path + " expected the added endpoint got " + selected(mapping, path));
+    }
+    private static final StringBuilder OUTPUT = new StringBuilder();
     private static void unchanged(Map<?, ?> before, Mapping mapping) {
         require(before.equals(mapping.getHandlerMethods()), "previous mappings changed on refusal/rollback");
     }
     public static void main(String[] args) throws Exception {
+        var console = System.out;
+        System.setOut(new java.io.PrintStream(new java.io.OutputStream() {
+            @Override public void write(int b) { console.write(b); synchronized (OUTPUT) { OUTPUT.append((char) b); } }
+            @Override public void write(byte[] b, int off, int len) {
+                console.write(b, off, len); synchronized (OUTPUT) { OUTPUT.append(new String(b, off, len, java.nio.charset.StandardCharsets.UTF_8)); }
+            }
+        }, true));
         variants = Path.of(args[0]); high = Class.forName("com.example.High");
         low = Class.forName("com.example.Low"); base = Class.forName("com.example.Base");
         other = Class.forName("com.example.Other");
@@ -159,51 +173,67 @@ public class OccRequestMappingSdkProbe {
                 unchanged(before, mapping);
             }
         }
-        // An already registered generated adapter must never disappear in a bean-only rebuild.
-        try (var context = context()) {
-            Mapping mapping = initialize(new Mapping(), context);
-            Object adapter;
-            try { adapter = AddedEndpointAdapter.create(high, context.getBean("high"),
-                    Files.readAllBytes(variants.resolve("addedMethod/com/example/High.class")), Set.of("added:()Ljava/lang/String;"), 900); }
-            catch (Throwable failure) { throw new RuntimeException(failure); }
-            var detect = Reflect.findMethod(mapping.getClass(), "detectHandlerMethods", Object.class);
-            detect.setAccessible(true); detect.invoke(mapping, adapter);
-            var before = Map.copyOf(mapping.getHandlerMethods());
-            require(!new SpringMvcReloader(null).rescan(mapping, "high", high), "existing adapter must prevent rebuild");
-            unchanged(before, mapping); winner(mapping, "/added", "High$$ReclazzEndpoints$v900");
-        }
-        // Refuse before the first rescan; remember suppressed/unregistered attempts too.
-        try (var context = context(); var healthy = context()) {
-            Mapping mapping = initialize(new Mapping(), context);
-            Mapping healthyMapping = initialize(new Mapping(), healthy);
-            context.getBeanFactory().registerSingleton("mapping", mapping);
-            healthy.getBeanFactory().registerSingleton("mapping", healthyMapping);
-            var before = Map.copyOf(mapping.getHandlerMethods());
-            RestartLedger.clear();
-            require(!reloader(List.of(context)).reloadMappings(high, Set.of("added:()Ljava/lang/String;")), "new synthetic handler accepted");
-            unchanged(before, mapping);
-            require(!reloader(List.of(context)).registerAddedEndpoints(high, Set.of("added:()Ljava/lang/String;"),
-                    Files.readAllBytes(variants.resolve("addedMethod/com/example/High.class"))), "adapter installation accepted");
-            require(!reloader(List.of(context, healthy)).reloadMappings(high), "partial context success hides SAP refusal");
-            unchanged(before, mapping); winner(healthyMapping, "/item", "High");
-            require(RestartLedger.size() == 1, "healthy context cleared another registry concern");
-        }
-        // Exercise the production coordinator: it must pass added signatures BEFORE
-        // rescanning, otherwise the visible path change has already removed /item.
+        String added = "added:()Ljava/lang/String;";
+        // An added endpoint is mapped through the registry's own filter, survives a priority
+        // rebuild, and leaves with a rebuild for a save of its controller (mapped again only
+        // when the saved class still has it).
         try (var context = context()) {
             Mapping mapping = initialize(new Mapping(), context);
             context.getBeanFactory().registerSingleton("mapping", mapping);
-            var before = Map.copyOf(mapping.getHandlerMethods());
             RestartLedger.clear();
-            redefine(high, "moved");
-            new SpringReloadOrchestrator(platform(List.of(context))).onClassReloaded(
-                    high.getName(), high, true, true, true, Set.of("added:()Ljava/lang/String;"),
-                    Files.readAllBytes(variants.resolve("addedMethod/com/example/High.class")));
-            unchanged(before, mapping);
-            winner(mapping, "/item", "High"); winner(mapping, "/moved", "none");
+            require(reloader(List.of(context)).registerAddedEndpoints(high, Set.of(added), bytes("addOne")), "added endpoint refused");
+            standIn(mapping, "/added"); winner(mapping, "/item", "High"); winner(mapping, "/other", "Other");
+            require(SapCommerceMappings.rescan(mapping, high, false), "priority rebuild refused with an added endpoint");
+            standIn(mapping, "/added"); winner(mapping, "/item", "High");
+            require(new SpringMvcReloader(null).rescan(mapping, "high", high), "controller rebuild refused with an added endpoint");
+            winner(mapping, "/added", "none"); winner(mapping, "/item", "High");
+            require(RestartLedger.size() == 0, "added endpoint noted a restart: " + RestartLedger.digest());
+        }
+        // The production coordinator across five saves: add, edit, remove, add again, remove.
+        try (var context = context()) {
+            Mapping mapping = initialize(new Mapping(), context);
+            context.getBeanFactory().registerSingleton("mapping", mapping);
+            RestartLedger.clear();
+            var coordinator = new SpringReloadOrchestrator(platform(List.of(context)));
+            String[][] stages = {{"addOne", added}, {"addTwo", added}, {"initial", null}, {"addOne", added}, {"initial", null}};
+            for (String[] stage : stages) {
+                coordinator.onClassReloaded(high.getName(), high, true, true, stage[1] != null,
+                        stage[1] == null ? Set.of() : Set.of(stage[1]), bytes(stage[0]));
+                if (stage[1] != null) standIn(mapping, "/added"); else winner(mapping, "/added", "none");
+                winner(mapping, "/item", "High"); winner(mapping, "/other", "Other");
+                require(mapping.getHandlerMethods().values().stream().filter(h -> h.getBeanType().getName().contains("$$Reclazz")).count()
+                        == (stage[1] == null ? 0 : 1), "stand-ins left behind at stage " + stage[0]);
+            }
+            require(RestartLedger.digest().stream().noneMatch(s -> s.contains("OCC mappings need a restart")),
+                    "coordinator noted a restart: " + RestartLedger.digest());
+        }
+        // Refused by name, nothing of the added class left registered, startup winners kept:
+        // an added method on an override's mapping (dropped by the filter, as at startup, but
+        // then never findable again), an added override, and a duplicate of a plain mapping.
+        for (String[] refusal : new String[][]{{"addCollide", "has the mapping of an OCC @RequestMappingOverride handler"},
+                {"addOverride", "added @RequestMappingOverride endpoint"}, {"addDuplicate", "added endpoints not mapped"}}) {
+            try (var context = context()) {
+                Mapping mapping = initialize(new Mapping(), context);
+                context.getBeanFactory().registerSingleton("mapping", mapping);
+                var before = Map.copyOf(mapping.getHandlerMethods());
+                RestartLedger.clear(); synchronized (OUTPUT) { OUTPUT.setLength(0); }
+                var signatures = refusal[0].equals("addDuplicate") ? Set.of(added, "added2:()Ljava/lang/String;") : Set.of(added);
+                require(!reloader(List.of(context)).registerAddedEndpoints(high, signatures, bytes(refusal[0])), refusal[0] + " accepted");
+                unchanged(before, mapping);
+                winner(mapping, "/item", "High"); winner(mapping, "/fresh", "none"); winner(mapping, "/other", "Other");
+                require(RestartLedger.size() == 1, refusal[0] + " not noted");
+                require(OUTPUT.toString().contains(refusal[1]), refusal[0] + " reason missing: " + refusal[1]);
+            }
+        }
+        // A controller this registry does not handle (another API version) gets no mapping, as at startup.
+        redefine(high, "apiVersion");
+        try (var context = context()) {
+            Mapping mapping = initialize(new Mapping(), context);
+            context.getBeanFactory().registerSingleton("mapping", mapping);
+            RestartLedger.clear();
+            require(reloader(List.of(context)).registerAddedEndpoints(high, Set.of(added), bytes("addOne")), "other API version refused");
             winner(mapping, "/added", "none");
-            require(RestartLedger.digest().stream().anyMatch(s -> s.contains("SAP Commerce OCC mappings need a restart")),
-                    "coordinator did not report the added-endpoint boundary");
+            require(RestartLedger.size() == 0, "other API version noted a restart");
         }
         redefine(high, "initial");
         // Request lookups cannot observe the unregistered interval during the complete rebuild.

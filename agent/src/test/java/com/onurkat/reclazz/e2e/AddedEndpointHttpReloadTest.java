@@ -6,6 +6,7 @@ package com.onurkat.reclazz.e2e;
 
 import com.onurkat.reclazz.e2e.harness.WatchedApp;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import java.net.URI;
@@ -55,6 +56,48 @@ class AddedEndpointHttpReloadTest {
                         if (System.nanoTime() >= settled) throw notSettled;
                         Thread.sleep(25);
                     }
+                }
+            }
+        }
+    }
+    /**
+     * Built with -parameters as SAP Commerce builds: an unnamed {@code @PathVariable} takes
+     * its name from the compiled parameter, and a {@code List<Item>} body binds items, not
+     * maps. A restart serves both; the added endpoint must too.
+     */
+    @Test void addedEndpointKeepsParameterNamesAndGenericBodyTypes() throws Exception {
+        String item = """
+                package app;
+                public class Item { public String name; }
+                """;
+        var builder = WatchedApp.in(tmp).classpath(ValidationConstraintReloadTest.nativeClasspath())
+                .javacOptions("-parameters").agentArgs("startupDelaySec=1,debounceMs=100,verbose=true")
+                .jvmArgs("-Dprobe.dir=" + tmp).with("App", APP).with("Item", item).with("Controller", controller(0));
+        var client = HttpClient.newHttpClient();
+        try (var app = builder.start()) {
+            app.awaitOrFail("PORT=", "native servlet did not start");
+            app.awaitWatcherReady();
+            int port = Integer.parseInt(app.latest("PORT=").substring(5));
+            app.rewrite("Controller", controller(0).replace("@GetMapping(\"/existing\")", """
+                    @GetMapping("/item/{code}") public String item(@PathVariable String code) { return "code:" + code; }
+                    @PostMapping("/items") public String items(@RequestBody java.util.List<Item> items) {
+                        return "items:" + items.stream().map(i -> i.name).collect(java.util.stream.Collectors.joining(","));
+                    }
+                    @GetMapping("/existing")"""));
+            long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(25);
+            while (true) {
+                try {
+                    check(client, port, "/item/abc", null, 200, "code:abc");
+                    var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/items"))
+                            .timeout(Duration.ofSeconds(10)).header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString("[{\"name\":\"a\"},{\"name\":\"b\"}]")).build();
+                    var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                    assertEquals(200, response.statusCode(), response.body());
+                    assertEquals("items:a,b", response.body());
+                    break;
+                } catch (AssertionError notSettled) {
+                    if (System.nanoTime() >= until) throw new AssertionError(app.tail(), notSettled);
+                    Thread.sleep(25);
                 }
             }
         }

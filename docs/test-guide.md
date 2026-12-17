@@ -233,7 +233,10 @@ initialization after mapping removal/move, override addition/removal, lower prio
 base fallback and API-version changes, including repeated saves and unrelated routes.
 
 It also checks registration-failure rollback, missing-lock/inspection refusal,
-generated-adapter preservation, sticky added-method refusal across saves, independent
+added endpoints across five saves through the production coordinator (kept by a
+priority rebuild, dropped and mapped again by a save of their controller), refusal by
+name with nothing left registered for an added override, an added method on an
+override's mapping and a duplicate mapping, other-API-version controllers, independent
 context diagnostics, lookup locking during rebuild and ordinary Spring MVC behavior.
 Add `--disable-refresh` to compile a temporary copy without the SDK rescan hook;
 the removed-winner fallback assertion must fail. SDK jars and sources are not copied

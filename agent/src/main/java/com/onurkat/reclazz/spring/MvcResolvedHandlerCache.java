@@ -91,7 +91,7 @@ final class MvcResolvedHandlerCache {
             }
             for (var entry : rescans.entrySet()) {
                 try {
-                    if (fallback == null || !fallback.rescan(mapping, entry.getKey(), entry.getValue())) warn(entry.getKey());
+                    if (fallback == null || !fallback.rescan(mapping, entry.getKey(), entry.getValue(), false)) warn(entry.getKey());
                 } catch (Exception failure) { warn(entry.getKey()); }
             }
             return cleared;
