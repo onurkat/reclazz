@@ -49,6 +49,7 @@ final class AddedOperationMetadata {
         boolean classCache = caches.has(source.visibleAnnotations);
         boolean composedClassCache = caches.composed(source.visibleAnnotations);
         var securityAnnotations = new ComposedSecurityAnnotations(owner.getClassLoader());
+        var inert = new InertAnnotations(owner.getClassLoader());
         boolean classSecurity = SpringSecurityAdvice.hasSecurity(source.visibleAnnotations, owner.getClassLoader());
         // Class-level @Async (direct or meta-annotated) makes every public method asynchronous.
         boolean classAsync = asyncAnnotated(source.visibleAnnotations, owner.getClassLoader());
@@ -86,11 +87,11 @@ final class AddedOperationMetadata {
                 reason = "generic operation metadata";
             if ((source.access & Opcodes.ACC_FINAL) != 0 || (method.access & Opcodes.ACC_FINAL) != 0) reason = "final class or method";
             if (advised && source.visibleAnnotations != null) for (var a : source.visibleAnnotations)
-                if (!transactions.supported(a.desc) && !caches.supported(a.desc) && !securityAnnotations.supported(a.desc) && !CLASS_METADATA.contains(a.desc))
+                if (!transactions.supported(a.desc) && !caches.supported(a.desc) && !securityAnnotations.supported(a.desc) && !a.desc.equals(SECURED) && !CLASS_METADATA.contains(a.desc) && !inert.inert(a.desc))
                     reason = "unsupported class annotation " + a.desc;
             if (advised && method.visibleAnnotations != null) for (var a : method.visibleAnnotations)
-                if (!transactions.supported(a.desc) && !a.desc.equals(ASYNC) && !securityAnnotations.supported(a.desc) && !caches.supported(a.desc) && !a.desc.equals("Ljava/lang/Deprecated;")
-                        && !OTHER_ADAPTERS.contains(a.desc)
+                if (!transactions.supported(a.desc) && !a.desc.equals(ASYNC) && !securityAnnotations.supported(a.desc) && !a.desc.equals(SECURED) && !caches.supported(a.desc) && !a.desc.equals("Ljava/lang/Deprecated;")
+                        && !OTHER_ADAPTERS.contains(a.desc) && !inert.inert(a.desc)
                         && !(a.desc.equals("Lorg/springframework/core/annotation/Order;")
                         && has(method.visibleAnnotations, Set.of("Lorg/springframework/context/event/EventListener;"))))
                     reason = "unsupported method annotation " + a.desc;
@@ -114,8 +115,10 @@ final class AddedOperationMetadata {
                 reason = "multiple security annotations declare the same pre/post policy";
             if (security && (has(method.visibleAnnotations, OTHER_ADAPTERS) || has(method.visibleAnnotations, Set.of(ASYNC))))
                 reason = "security requires an ordinary synchronous service method";
-            if (security && (!"java/lang/Object".equals(source.superName) || !source.interfaces.isEmpty()))
-                reason = "security requires a direct Object subclass without interfaces";
+            if (security) {
+                String hierarchy = supertypeRefusal(owner, source);
+                if (hierarchy != null) reason = hierarchy;
+            }
             if (reason != null) reasons.put(method.name + method.desc, reason);
             MethodVisitor mv = writer.visitMethod(Opcodes.ACC_PUBLIC, method.name, method.desc,
                     signatureMetadata(method, classTx || methodTx, classCache || methodCache) ? method.signature : null,
@@ -271,6 +274,43 @@ final class AddedOperationMetadata {
     private static boolean has(List<AnnotationNode> annotations, Set<String> names) {
         return annotations != null && annotations.stream().anyMatch(a -> names.contains(a.desc));
     }
+    /**
+     * The security source reads the hidden schema, whose superclass is Object.
+     * That equals Spring's lookup on the real class only while no superclass
+     * adds a class-level security policy (found by Spring whether or not it is
+     * @Inherited) and no interface takes part. Inherited methods never reach
+     * this path: an added method cannot override one (see alreadyResolvable).
+     * The MVC copy carries only the owner's own class annotations, so a
+     * superclass's class-level mapping, body or CORS metadata is refused too.
+     */
+    /** Checked by the native modern @Secured interceptor; classic @Secured is refused when saved. */
+    static final String SECURED = "Lorg/springframework/security/access/annotation/Secured;";
+
+    static String supertypeRefusal(Class<?> owner, ClassNode source) {
+        if (!source.interfaces.isEmpty()) return "security requires a class without interfaces";
+        for (Class<?> type = owner.getSuperclass(); type != null && type != Object.class; type = type.getSuperclass()) {
+            if (type.getInterfaces().length != 0) return "security requires a superclass without interfaces: " + type.getName();
+            if (type.getTypeParameters().length != 0 || owner.getGenericSuperclass() instanceof java.lang.reflect.ParameterizedType)
+                return "generic operation metadata";
+            for (var annotation : type.getDeclaredAnnotations()) {
+                Class<?> kind = annotation.annotationType();
+                if (SpringSecurityAdvice.securityAnnotation(kind))
+                    return "security annotation on superclass " + type.getName();
+                if (webClassMetadata(kind, new HashSet<>()))
+                    return "MVC class metadata on superclass " + type.getName();
+            }
+        }
+        return null;
+    }
+    private static final Set<String> WEB_CLASS = Set.of("org.springframework.web.bind.annotation.RequestMapping",
+            "org.springframework.web.bind.annotation.ResponseBody", "org.springframework.web.bind.annotation.CrossOrigin");
+    private static boolean webClassMetadata(Class<?> type, Set<Class<?>> seen) {
+        if (WEB_CLASS.contains(type.getName())) return true;
+        if (!seen.add(type) || type.getName().startsWith("java.")) return false;
+        for (var meta : type.getDeclaredAnnotations()) if (webClassMetadata(meta.annotationType(), seen)) return true;
+        return false;
+    }
+
     private static boolean alreadyResolvable(Class<?> owner, MethodHandles.Lookup lookup, MethodNode method) {
         try {
             // An inherited method follows the bootstrap's existing-method path;

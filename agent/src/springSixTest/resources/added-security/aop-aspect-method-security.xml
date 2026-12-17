@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SAP Commerce OCC shape: an XML <aop:aspect> on an application annotation and an
+     <aop:advisor> on another class's execution, next to method security. -->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:aop="http://www.springframework.org/schema/aop"
+       xmlns:security="http://www.springframework.org/schema/security"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/aop https://www.springframework.org/schema/aop/spring-aop.xsd
+           http://www.springframework.org/schema/security https://www.springframework.org/schema/security/spring-security.xsd">
+    <bean id="channelAspect" class="com.onurkat.reclazz.spring.SpringSixAddedMethodSecurityTest$ChannelAspect"/>
+    <bean id="countingAdvice" class="com.onurkat.reclazz.spring.SpringSixAddedMethodSecurityTest$CountingAdvice"/>
+    <aop:config proxy-target-class="true">
+        <aop:advisor advice-ref="countingAdvice" pointcut="execution(* java.lang.String.trim(..))"/>
+        <aop:aspect ref="channelAspect">
+            <aop:around method="check" pointcut="@annotation(com.onurkat.reclazz.spring.SpringSixAddedMethodSecurityTest$Channel)"/>
+        </aop:aspect>
+    </aop:config>
+    <security:method-security pre-post-enabled="true" proxy-target-class="true" secured-enabled="true"/>
+</beans>

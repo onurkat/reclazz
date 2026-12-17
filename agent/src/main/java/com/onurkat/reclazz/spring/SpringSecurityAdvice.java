@@ -37,6 +37,8 @@ final class SpringSecurityAdvice {
         }
         return false;
     }
+    /** Whether this annotation type is, or is composed from, a security annotation. */
+    static boolean securityAnnotation(Class<?> type) { return securityType(type, new HashSet<>()); }
     private static boolean securityType(Class<?> type, Set<Class<?>> seen) {
         if (securityName(type.getName())) return true;
         if (!seen.add(type) || type.getName().startsWith("java.")) return false;

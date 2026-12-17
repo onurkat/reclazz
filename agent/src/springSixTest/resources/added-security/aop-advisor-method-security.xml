@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- An application <aop:advisor> whose pointcut matches the added method by name. -->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:aop="http://www.springframework.org/schema/aop"
+       xmlns:security="http://www.springframework.org/schema/security"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/aop https://www.springframework.org/schema/aop/spring-aop.xsd
+           http://www.springframework.org/schema/security https://www.springframework.org/schema/security/spring-security.xsd">
+    <bean id="countingAdvice" class="com.onurkat.reclazz.spring.SpringSixAddedMethodSecurityTest$CountingAdvice"/>
+    <aop:config proxy-target-class="true">
+        <aop:advisor advice-ref="countingAdvice" pointcut="execution(* com.onurkat.reclazz.spring.SpringAddedMethodSecurityTest.Owner.work(..))"/>
+    </aop:config>
+    <security:method-security pre-post-enabled="true" proxy-target-class="true" secured-enabled="true"/>
+</beans>

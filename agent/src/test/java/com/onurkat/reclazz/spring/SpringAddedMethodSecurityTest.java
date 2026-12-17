@@ -177,8 +177,15 @@ class SpringAddedMethodSecurityTest {
         try(var scope=new Scope(Config.class)) {
             login("WRITE");
             for(Class<?> metadata:List.of(Async.class,Callback.class,Filter.class,MixedComposed.class)) {
-                scope.publish(metadata); assertThrows(IllegalStateException.class,()->scope.invoke("alice"),metadata.getName());
+                com.onurkat.reclazz.ui.RestartLedger.clear();
+                scope.publish(metadata);
+                // The save itself asks for the restart, before any call reaches the method.
+                assertEquals(1,com.onurkat.reclazz.ui.RestartLedger.size(),metadata.getName());
+                assertTrue(com.onurkat.reclazz.ui.RestartLedger.reasonsFor(Owner.class.getName()+".work [owner]").size()==1,
+                        metadata.getName()+" "+com.onurkat.reclazz.ui.RestartLedger.digest());
+                assertThrows(IllegalStateException.class,()->scope.invoke("alice"),metadata.getName());
                 assertEquals(0,scope.target.calls);
+                assertEquals(1,com.onurkat.reclazz.ui.RestartLedger.size(),"call adds no second entry");
             }
         }
     }

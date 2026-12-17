@@ -399,4 +399,43 @@ class SpringAddedOperationsTest {
         void publish(Class<?> metadata) throws Exception { SpringAddedOperationsTest.publish(metadata, context); }
         @Override public void close() throws Exception { context.close(); anchor.close(); }
     }
+
+    public static class CustomInfrastructureCreator extends org.springframework.aop.framework.autoproxy.InfrastructureAdvisorAutoProxyCreator { }
+
+    @Test void aPlainAddedMethodRefusedByTheCreatorCheckAsksForARestartOnSave() throws Throwable {
+        try (var scope = new Scope(false)) {
+            scope.context.getBeanFactory().registerSingleton("secondCreator", new CustomInfrastructureCreator());
+            com.onurkat.reclazz.ui.RestartLedger.clear();
+            scope.publish(Plain.class);
+            org.junit.jupiter.api.Assertions.assertEquals(1, com.onurkat.reclazz.ui.RestartLedger.size(),
+                    com.onurkat.reclazz.ui.RestartLedger.digest().toString());
+            var site = site("value", MethodType.methodType(String.class, Owner.class, String.class));
+            var failure = org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> invoke(site, scope.bean, "a"));
+            org.junit.jupiter.api.Assertions.assertTrue(failure.getMessage().contains("expected one operation auto-proxy creator"), failure.getMessage());
+            org.junit.jupiter.api.Assertions.assertEquals(0, scope.target.calls);
+            org.junit.jupiter.api.Assertions.assertEquals(1, com.onurkat.reclazz.ui.RestartLedger.size(), "the call adds no second entry");
+        } finally { com.onurkat.reclazz.ui.RestartLedger.clear(); }
+    }
+    @Test void saveTimeCreatorCheckMatchesTheCallTimeOne() {
+        for (boolean advice : new boolean[]{true, false}) {
+            for (var creator : java.util.List.<Object>of(new org.springframework.aop.framework.autoproxy.InfrastructureAdvisorAutoProxyCreator(),
+                    new org.springframework.aop.aspectj.autoproxy.AspectJAwareAdvisorAutoProxyCreator(),
+                    new org.springframework.aop.aspectj.annotation.AnnotationAwareAspectJAutoProxyCreator())) {
+                var factory = new org.springframework.beans.factory.support.DefaultListableBeanFactory();
+                factory.registerSingleton("creator", creator);
+                org.junit.jupiter.api.Assertions.assertNull(SpringAddedOperations.creatorRefusal(factory, advice), creator.getClass().getName());
+            }
+            // A plain added method also calls through the single creator: a custom one or two refuse it too.
+            var custom = new org.springframework.beans.factory.support.DefaultListableBeanFactory();
+            custom.registerSingleton("creator", new CustomInfrastructureCreator());
+            org.junit.jupiter.api.Assertions.assertEquals("custom auto-proxy creator", SpringAddedOperations.creatorRefusal(custom, advice));
+            var two = new org.springframework.beans.factory.support.DefaultListableBeanFactory();
+            two.registerSingleton("a", new org.springframework.aop.framework.autoproxy.InfrastructureAdvisorAutoProxyCreator());
+            two.registerSingleton("b", new org.springframework.aop.aspectj.autoproxy.AspectJAwareAdvisorAutoProxyCreator());
+            org.junit.jupiter.api.Assertions.assertEquals("expected one operation auto-proxy creator", SpringAddedOperations.creatorRefusal(two, advice));
+        }
+        var none = new org.springframework.beans.factory.support.DefaultListableBeanFactory();
+        org.junit.jupiter.api.Assertions.assertNull(SpringAddedOperations.creatorRefusal(none, false));
+        org.junit.jupiter.api.Assertions.assertEquals("expected one operation auto-proxy creator", SpringAddedOperations.creatorRefusal(none, true));
+    }
 }

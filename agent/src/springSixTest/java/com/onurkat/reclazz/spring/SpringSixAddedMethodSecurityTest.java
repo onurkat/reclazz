@@ -33,6 +33,42 @@ class SpringSixAddedMethodSecurityTest {
     static class PlainConfig { }
     @Configuration(proxyBeanMethods=false) @EnableMethodSecurity(prePostEnabled=false,securedEnabled=true,proxyTargetClass=true)
     static class Disabled { @Bean Owner owner() { return new Owner(); } }
+    // SAP Commerce 2211 OCC and many Boot apps enable @Secured/JSR-250 next to pre/post.
+    @Configuration(proxyBeanMethods=false) @EnableMethodSecurity(securedEnabled=true,jsr250Enabled=true,proxyTargetClass=true)
+    static class AllStandard { @Bean Owner owner() { return new Owner(); } }
+    @Configuration(proxyBeanMethods=false) @org.springframework.context.annotation.ImportResource("classpath:added-security/method-security.xml")
+    static class XmlStandard { @Bean Owner owner() { return new Owner(); } }
+    public static class SecuredAdded {
+        @org.springframework.security.access.annotation.Secured("ROLE_ADMIN") public String work(String name) { return null; }
+    }
+    @Configuration(proxyBeanMethods=false) @org.springframework.context.annotation.ImportResource("classpath:added-security/aop-method-security.xml")
+    static class AopXml { @Bean Owner owner() { return new Owner(); } }
+    @Configuration(proxyBeanMethods=false) @org.springframework.context.annotation.ImportResource("classpath:added-security/aop-advisor-method-security.xml")
+    static class AopAdvisorXml { @Bean Owner owner() { return new Owner(); } }
+    @Configuration(proxyBeanMethods=false) @org.springframework.context.annotation.ImportResource("classpath:added-security/aop-aspect-method-security.xml")
+    static class AopAspectXml { @Bean Owner owner() { return new Owner(); } }
+    @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME) @java.lang.annotation.Target(java.lang.annotation.ElementType.METHOD)
+    public @interface Channel { }
+    public static class ChannelAspect {
+        static int calls;
+        public Object check(org.aspectj.lang.ProceedingJoinPoint point) throws Throwable { calls++; return point.proceed(); }
+    }
+    public static class SecuredChannel {
+        @Channel @org.springframework.security.access.annotation.Secured("ROLE_ADMIN") public String work(String name) { return null; }
+    }
+    public static class CountingAdvice implements org.aopalliance.intercept.MethodInterceptor {
+        static int calls;
+        public Object invoke(org.aopalliance.intercept.MethodInvocation invocation) throws Throwable { calls++; return invocation.proceed(); }
+    }
+    public static class SecuredOps {
+        @org.springframework.security.access.annotation.Secured("ROLE_OPS") public String work(String name) { return null; }
+    }
+    @org.springframework.security.access.annotation.Secured("ROLE_ADMIN") public static class SecuredClass {
+        public String work(String name) { return null; }
+    }
+    public static class RolesAdded {
+        @jakarta.annotation.security.RolesAllowed("ADMIN") public String work(String name) { return null; }
+    }
     public static class Both {
         @PreAuthorize("hasAuthority('WRITE')") @PostAuthorize("returnObject == authentication.name")
         public String work(String name) { return null; }
@@ -144,6 +180,94 @@ class SpringSixAddedMethodSecurityTest {
             login("READ"); assertThrows(AccessDeniedException.class,()->scope.invoke("alice")); assertThrows(AccessDeniedException.class,()->scope.invoke("bob"));
             login("WRITE"); assertEquals("rollback",assertThrows(Exception.class,()->scope.invoke("fail")).getMessage());
             assertEquals(1,jdbc.queryForObject("select count(*) from entries",Integer.class)); assertEquals(2,scope.target.calls);
+        }
+    }
+    @Test void securedAndJsr250InterceptorsDoNotBlockAddedPreAuthorize() throws Throwable {
+        try(var scope=new Scope(AllStandard.class)) {
+            scope.publish(Before.class);
+            assertThrows(AuthenticationCredentialsNotFoundException.class,()->scope.invoke("alice"));
+            login("READ"); assertThrows(AccessDeniedException.class,()->scope.invoke("alice")); assertEquals(0,scope.target.calls);
+            login("WRITE"); assertEquals("alice",scope.invoke("alice")); assertEquals(1,scope.target.calls);
+        }
+    }
+    @Test void xmlMethodSecurityWithSecuredEnabledChecksAddedPreAuthorize() throws Throwable {
+        try(var scope=new Scope(XmlStandard.class)) {
+            scope.publish(Before.class);
+            login("READ"); assertThrows(AccessDeniedException.class,()->scope.invoke("alice")); assertEquals(0,scope.target.calls);
+            login("WRITE"); assertEquals("alice",scope.invoke("alice")); assertEquals(1,scope.target.calls);
+        }
+    }
+    @Test void addedSecuredMethodRunsTheNativeSecuredCheck() throws Throwable {
+        for (Class<?> config : List.of(AllStandard.class, XmlStandard.class)) try(var scope=new Scope(config)) {
+            SecurityContextHolder.clearContext(); com.onurkat.reclazz.ui.RestartLedger.clear();
+            scope.publish(SecuredAdded.class);
+            assertEquals(0,com.onurkat.reclazz.ui.RestartLedger.size(),config+" "+com.onurkat.reclazz.ui.RestartLedger.digest());
+            assertThrows(AuthenticationCredentialsNotFoundException.class,()->scope.invoke("alice"));
+            login("ROLE_USER"); assertThrows(AccessDeniedException.class,()->scope.invoke("alice")); assertEquals(0,scope.target.calls);
+            login("ROLE_ADMIN"); assertEquals("alice",scope.invoke("alice")); assertEquals(1,scope.target.calls);
+            // A changed role list is read again on the next call.
+            scope.publish(SecuredOps.class);
+            assertThrows(AccessDeniedException.class,()->scope.invoke("alice")); assertEquals(1,scope.target.calls);
+            login("ROLE_OPS"); assertEquals("alice",scope.invoke("alice")); assertEquals(2,scope.target.calls);
+            scope.publish(SecuredClass.class);
+            assertThrows(AccessDeniedException.class,()->scope.invoke("alice"));
+            login("ROLE_ADMIN"); assertEquals("alice",scope.invoke("alice")); assertEquals(3,scope.target.calls);
+        }
+    }
+    @Test void aClosedContextDoesNotDecideTheSaveReport() throws Throwable {
+        try(var closed=new Scope(Config.class)) { closed.publish(SecuredAdded.class); }
+        com.onurkat.reclazz.ui.RestartLedger.clear();
+        try(var scope=new Scope(AllStandard.class)) {
+            scope.publish(SecuredAdded.class);
+            assertEquals(0,com.onurkat.reclazz.ui.RestartLedger.size(),com.onurkat.reclazz.ui.RestartLedger.digest().toString());
+        }
+    }
+    @Test void aopConfigAutoProxyCreatorRunsTheNativeChecks() throws Throwable {
+        try(var scope=new Scope(AopXml.class)) {
+            assertEquals("org.springframework.aop.aspectj.autoproxy.AspectJAwareAdvisorAutoProxyCreator",
+                    scope.context.getBean("org.springframework.aop.config.internalAutoProxyCreator").getClass().getName());
+            for (Class<?> metadata : List.of(SecuredAdded.class, Before.class)) {
+                SecurityContextHolder.clearContext(); com.onurkat.reclazz.ui.RestartLedger.clear();
+                scope.publish(metadata);
+                assertEquals(0,com.onurkat.reclazz.ui.RestartLedger.size(),com.onurkat.reclazz.ui.RestartLedger.digest().toString());
+                int before=scope.target.calls;
+                assertThrows(AuthenticationCredentialsNotFoundException.class,()->scope.invoke("alice"));
+                login("ROLE_USER"); assertThrows(AccessDeniedException.class,()->scope.invoke("alice")); assertEquals(before,scope.target.calls);
+            }
+            login("ROLE_ADMIN"); scope.publish(SecuredAdded.class); assertEquals("alice",scope.invoke("alice"));
+            login("WRITE"); scope.publish(Before.class); assertEquals("alice",scope.invoke("alice"));
+        }
+    }
+    // The negative proof for an XML aspect needs the reloaded owner's own added method,
+    // so the positive case is covered over HTTP by XmlAspectAddedEndpointHttpReloadTest.
+    @Test void xmlAspectMatchingTheAddedMethodsAnnotationIsNeverSkipped() throws Throwable {
+        try(var scope=new Scope(AopAspectXml.class)) {
+            ChannelAspect.calls=0; scope.publish(SecuredChannel.class); login("ROLE_ADMIN");
+            assertThrows(IllegalStateException.class,()->scope.invoke("alice"));
+            assertEquals(0,scope.target.calls); assertEquals(0,ChannelAspect.calls);
+        }
+    }
+    @Test void matchingAopConfigAdvisorIsNeverSkipped() throws Throwable {
+        try(var scope=new Scope(AopAdvisorXml.class)) {
+            CountingAdvice.calls=0; scope.publish(SecuredAdded.class); login("ROLE_ADMIN");
+            assertThrows(IllegalStateException.class,()->scope.invoke("alice"));
+            assertEquals(0,scope.target.calls); assertEquals(0,CountingAdvice.calls);
+        }
+    }
+    @Test void matchingJsr250InterceptorIsNeverSkipped() throws Throwable {
+        try(var scope=new Scope(AllStandard.class)) {
+            scope.publish(RolesAdded.class); login("ROLE_ADMIN");
+            assertThrows(IllegalStateException.class,()->scope.invoke("alice")); assertEquals(0,scope.target.calls);
+        }
+    }
+    @Test void securedWithoutSecuredSupportAsksForRestartOnSave() throws Throwable {
+        try(var scope=new Scope(Config.class)) {
+            com.onurkat.reclazz.ui.RestartLedger.clear();
+            scope.publish(SecuredAdded.class);
+            assertTrue(com.onurkat.reclazz.ui.RestartLedger.digest().toString().contains("secured support"),
+                    com.onurkat.reclazz.ui.RestartLedger.digest().toString());
+            login("ROLE_ADMIN");
+            assertThrows(IllegalStateException.class,()->scope.invoke("alice")); assertEquals(0,scope.target.calls);
         }
     }
     @Test void disabledSecurityDoesNotMakeAnnotationsOptional() throws Throwable {

@@ -31,6 +31,49 @@ final class SpringModernSecurityAdvice {
             } catch (ReflectiveOperationException failure) { throw refused("standard security pointcut unavailable", failure); }
         }
     };
+    // Native before-interceptors that @EnableMethodSecurity(securedEnabled/jsr250Enabled)
+    // or <method-security secured-enabled/jsr250-enabled> add next to pre-authorization.
+    // They share one interceptor class, so only their standard pointcut tells them apart.
+    private static final ClassValue<List<Object>> otherBeforePointcuts = new ClassValue<>() {
+        @Override protected List<Object> computeValue(Class<?> type) {
+            var pointcuts = new java.util.ArrayList<Object>();
+            for (String factory : List.of("secured", "jsr250")) {
+                try {
+                    pointcuts.add(pointcut(type.getMethod(factory).invoke(null)));
+                } catch (NoSuchMethodException absent) {
+                    // Older Security without this factory cannot have configured it either.
+                } catch (ReflectiveOperationException failure) {
+                    throw refused("standard security pointcut unavailable", failure);
+                }
+            }
+            return List.copyOf(pointcuts);
+        }
+    };
+    /** Policy bit of the native {@code @Secured} interceptor, next to pre (1) and post (2). */
+    static final int SECURED = 4;
+    private static final String SECURED_ANNOTATION = "org.springframework.security.access.annotation.Secured";
+    private static final ClassValue<Object> securedPointcuts = new ClassValue<>() {
+        @Override protected Object computeValue(Class<?> type) {
+            try { return pointcut(type.getMethod("secured").invoke(null)); }
+            catch (NoSuchMethodException absent) { return new Object(); }
+            catch (ReflectiveOperationException failure) { throw refused("standard security pointcut unavailable", failure); }
+        }
+    };
+    private static Object securedPointcut(Class<?> before) { return securedPointcuts.get(before); }
+
+    /**
+     * Whether this bean is the native {@code @Secured} advisor, read from its
+     * pointcut so a deferred interceptor is not created by asking.
+     */
+    static boolean securedAdvisor(Object bean) {
+        if (!isAdvisor(bean)) return false;
+        try {
+            Class<?> before = Class.forName(BEFORE, false, bean.getClass().getClassLoader());
+            return pointcut(bean).equals(securedPointcut(before));
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException unreadable) {
+            return false;
+        }
+    }
     private SpringModernSecurityAdvice() { }
     static boolean isAdvisor(Object advisor) { return TYPES.contains(advisor.getClass().getName()); }
     record Advice(Object interceptor, int policies, boolean inactiveOnly) { }
@@ -54,6 +97,28 @@ final class SpringModernSecurityAdvice {
         int policies = type.equals(BEFORE) ? 1 : type.equals(AFTER) ? 2 : 0;
         if (!Set.of(BEFORE, AFTER, PRE_FILTER, POST_FILTER, RETURN_OBJECT).contains(type))
             throw refused("custom modern security interceptor", null);
+        if (type.equals(BEFORE) && !standardPointcuts.get(interceptor.getClass()).equals(pointcut(interceptor))) {
+            // A native secured or JSR-250 interceptor. It never runs for an added
+            // method here: it may stay only while its pointcut does not match.
+            Object own = pointcut(interceptor);
+            if (!otherBeforePointcuts.get(interceptor.getClass()).contains(own) || !own.equals(pointcut(advisor)))
+                throw refused("custom modern security pointcut", null);
+            if (own.equals(securedPointcut(interceptor.getClass()))) {
+                // The native @Secured check runs as configured: its manager reads
+                // the copied annotation from the saved schema like pre-authorization.
+                Object manager = field(interceptor, "authorizationManager");
+                if (manager.getClass().getName().equals("org.springframework.security.authorization.ObservationAuthorizationManager")) {
+                    // SecuredAuthorizationManager has no denial handler of its own, so the
+                    // observed wrapper falls back to the throwing one.
+                    exact(field(manager, "handler"), ROOT + "ThrowingMethodAuthorizationDeniedHandler");
+                    manager = field(manager, "delegate");
+                }
+                exact(manager, ROOT + "SecuredAuthorizationManager");
+                exact(field(interceptor, "defaultHandler"), ROOT + "ThrowingMethodAuthorizationDeniedHandler");
+                return new Advice(advice(advisor), SECURED, false);
+            }
+            return new Advice(advice(advisor), 0, true);
+        }
         // Filter/return-object candidates are present by default. They can remain
         // only when they do not match; this path never executes their advice.
         if (!type.equals(RETURN_OBJECT)) {
@@ -77,7 +142,8 @@ final class SpringModernSecurityAdvice {
         var annotations = new ComposedSecurityAnnotations(metadata.getDeclaringClass().getClassLoader());
         for (var element : List.of(metadata, metadata.getDeclaringClass())) {
             for (var annotation : element.getDeclaredAnnotations()) {
-                flags |= annotations.policies(annotation.annotationType());
+                flags |= annotation.annotationType().getName().equals(SECURED_ANNOTATION) ? SECURED
+                        : annotations.policies(annotation.annotationType());
             }
         }
         return flags;
@@ -89,7 +155,15 @@ final class SpringModernSecurityAdvice {
         int flags = interceptor.getClass().getName().equals(BEFORE) ? 1
                 : interceptor.getClass().getName().equals(AFTER) ? 2 : 0;
         if (flags == 0) return;
-        Object manager = manager(interceptor);
+        Object manager = field(interceptor, "authorizationManager");
+        if (manager.getClass().getName().equals("org.springframework.security.authorization.ObservationAuthorizationManager"))
+            manager = field(manager, "delegate");
+        if (manager.getClass().getName().equals(ROOT + "SecuredAuthorizationManager")) {
+            // Keyed by the invoked Method: drop only the saved schema's methods.
+            if (field(manager, "cachedAuthorities") instanceof Map<?, ?> cached) cached.keySet().removeIf(methods::contains);
+            return;
+        }
+        manager = manager(interceptor);
         if (!manager.getClass().getName().equals(ROOT + (flags == 1 ? "Pre" : "Post") + "AuthorizeAuthorizationManager")) return;
         Object registry = field(manager, "registry");
         Object cache = field(registry, "cachedAttributes");

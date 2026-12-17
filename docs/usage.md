@@ -1573,11 +1573,17 @@ without a Spring stereotype retain their existing bean-refresh behavior.
 
 Supported calls require a captured live singleton, a direct target or mutable
 CGLIB proxy with `SingletonTargetSource`, and one standard Spring
-`InfrastructureAdvisorAutoProxyCreator` or `AnnotationAwareAspectJAutoProxyCreator`.
+`InfrastructureAdvisorAutoProxyCreator`, `AspectJAwareAdvisorAutoProxyCreator` (what
+`<aop:config>` registers, as in SAP Commerce core and OCC contexts) or
+`AnnotationAwareAspectJAutoProxyCreator`.
 The configured candidate/proxy advisor sets must contain only the standard
 transaction/cache advisors, interceptors and annotation sources, plus the classic or modern
-security infrastructure described below. Additional aspect or custom advisors
-are refused, including candidate
+security infrastructure described below. Other advisors may be present only when
+they cannot match the added method: an `@Aspect` method, `<aop:aspect>` advice or
+`<aop:advisor>` whose static AspectJ expression never matches it, or the standard
+JCache advisor (`<cache:annotation-driven>` with JSR-107 on the classpath) when the
+method declares no `javax.cache.annotation` operation. Any other aspect or custom
+advisor that could match is refused, including candidate
 advisors that have not been attached to this proxy. Missing infrastructure,
 unknown receivers and unsupported metadata also cause an explicit exception
 before the operation body runs. No unmanaged/prototype instance is assumed to
@@ -1625,6 +1631,19 @@ Verified configurations:
 - Spring 6.1.14 / Security 6.3.4 with `@EnableMethodSecurity(proxyTargetClass=true)`
   and its default pre/post support. Native `AuthorizationManager` interception,
   lazy advisor wrappers and standard Micrometer authorization observations are preserved.
+  Verified on SAP Commerce 2211 OCC (Spring Security 6.5): a `@Secured` and a
+  `@PreAuthorize` method added to an existing OCC controller and called from an
+  existing endpoint answered 401 for anonymous and wrong-role tokens and 200 for the
+  listed role, a changed role applied on the next call, and a restart gave the same
+  answers. A new request mapping on an existing OCC controller still needs a restart
+  (OCC's priority-based handler selection).
+  With `securedEnabled` (or `secured-enabled` in Spring XML, as SAP Commerce OCC
+  configures it), an added method or class carrying `@Secured` is checked by the
+  application's own `@Secured` interceptor, and a changed role list applies on the
+  next call. Where `@Secured` support is not enabled, or under the classic
+  `@EnableGlobalMethodSecurity`, saving such a method asks for a restart. The JSR-250
+  interceptor that `jsr250Enabled` adds may be present; an added method it matches
+  is refused.
 
 Supported class defaults and method overrides follow Spring's precedence. Saved parameter
 names compiled with `-parameters`, indexed arguments such as `#p0`, authentication,
@@ -1639,7 +1658,14 @@ normal Spring interception. Same-class self-invocation retains its existing advi
 bypass; this feature is an external added-method boundary.
 
 The transaction/cache singleton and proxy restrictions above still apply. For
-security, the service must directly extend `Object` without interfaces. Classic
+security, the class and its superclasses must not implement interfaces. A
+superclass may hold shared code and stereotype annotations, but not a class-level
+security policy or a class-level `@RequestMapping`, `@ResponseBody` or
+`@CrossOrigin`: such a save asks for a restart. Web mapping, stereotype and
+OpenAPI annotations, and application annotations built only from those or from
+startup conditions, may sit next to the security annotation on the added method
+or its class, so a secured endpoint added to an existing controller answers
+allowed users and is denied to others like its neighbours. Classic
 security requires the standard shared pre/post annotation source, affirmative
 decision manager/voters and default expression handlers. Modern security requires
 the native pre/post managers, standard pointcuts and expression handlers; a method

@@ -7,6 +7,7 @@ package com.onurkat.reclazz.spring;
 import com.onurkat.reclazz.bootstrap.AddedOperationBridge;
 import com.onurkat.reclazz.ui.RestartLedger;
 import com.onurkat.reclazz.ui.StatusReporter;
+import com.onurkat.reclazz.util.Reflect;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.ref.WeakReference;
@@ -17,8 +18,12 @@ import java.util.*;
 public final class SpringAddedOperations {
     static final String TX_ADVISOR = "org.springframework.transaction.interceptor.BeanFactoryTransactionAttributeSourceAdvisor";
     static final String CACHE_ADVISOR = "org.springframework.cache.interceptor.BeanFactoryCacheOperationSourceAdvisor";
+    // AspectJAware is what <aop:config> registers (SAP Commerce core and OCC contexts);
+    // AnnotationAware extends it. Their extra XML/aspect advisors are candidates like any
+    // other: one that matches an added method refuses it before the body runs.
     private static final Set<String> CREATORS = Set.of(
             "org.springframework.aop.framework.autoproxy.InfrastructureAdvisorAutoProxyCreator",
+            "org.springframework.aop.aspectj.autoproxy.AspectJAwareAdvisorAutoProxyCreator",
             "org.springframework.aop.aspectj.annotation.AnnotationAwareAspectJAutoProxyCreator");
     private static final ClassValue<State> states = new ClassValue<>() {
         @Override protected State computeValue(Class<?> type) { return new State(type); }
@@ -49,7 +54,84 @@ public final class SpringAddedOperations {
         });
         state.keys = Set.copyOf(routes.keySet());
         AddedOperationBridge.publish(owner, routes);
+        reportAtSave(owner, plan, state);
         return Set.copyOf(covered);
+    }
+
+    /**
+     * A refusal the saved bytes or the captured bean already decide belongs on
+     * this save's receipt, not on the first call: the developer sees "restart"
+     * when saving instead of a success followed by a failing request. The
+     * subject and reason match the call-time note, so the ledger keeps one entry.
+     */
+    private static void reportAtSave(Class<?> owner, AddedOperationMetadata.Plan plan, State state) {
+        List<Binding> bindings;
+        synchronized (state) { bindings = List.copyOf(state.bindings); }
+        for (var entry : plan.entries()) {
+            boolean bound = false;
+            for (Binding binding : bindings) {
+                Object context = binding.context.get();
+                if (binding.bean.get() == null || context == null || !active(context)) continue;
+                bound = true;
+                String reason = binding.reason != null ? binding.reason : entry.reason();
+                if (reason == null)
+                    reason = creatorRefusal(binding.factory.get(), entry.transaction() || entry.cache() || entry.security());
+                if (reason == null && secured(entry) && !hasSecuredAdvisor(binding.factory.get()))
+                    reason = "@Secured on an added method needs Spring Security 6 method security with secured support (securedEnabled or secured-enabled)";
+                if (reason != null) noteAtSave(owner.getName() + "." + entry.method().getName() + " [" + binding.name + "]", reason);
+            }
+            if (!bound && entry.reason() != null) noteAtSave(owner.getName() + "." + entry.method().getName(), entry.reason());
+        }
+    }
+    // A closed context (a stopped or reloaded web application) is kept until
+    // collected; nothing calls through it, so it decides nothing about this save.
+    private static boolean active(Object context) {
+        try { return (boolean) call(context, "isActive"); } catch (Exception unreadable) { return false; }
+    }
+    private static boolean secured(AddedOperationMetadata.Entry entry) {
+        return (SpringModernSecurityAdvice.requiredPolicies(entry.method()) & SpringModernSecurityAdvice.SECURED) != 0;
+    }
+    /**
+     * The call-time auto-proxy creator checks, read once when saving: a method with no
+     * operation advice runs without a creator, anything else needs exactly one standard one.
+     */
+    static String creatorRefusal(Object factory, boolean operationAdvice) {
+        if (factory == null) return null;
+        try {
+            Class<?> creatorType = Class.forName("org.springframework.aop.framework.autoproxy.AbstractAdvisorAutoProxyCreator",
+                    false, factory.getClass().getClassLoader());
+            String[] names = (String[]) call(factory, "getBeanNamesForType",
+                    new Class<?>[]{Class.class, boolean.class, boolean.class}, creatorType, false, false);
+            if (names.length == 0 && !operationAdvice) return null;
+            if (names.length != 1) return "expected one operation auto-proxy creator";
+            Object creator = call(factory, "getBean", new Class<?>[]{String.class}, names[0]);
+            return CREATORS.contains(creator.getClass().getName()) ? null : "custom auto-proxy creator";
+        } catch (Exception | LinkageError unreadable) {
+            return null; // the call-time checks still refuse it
+        }
+    }
+    private static boolean hasSecuredAdvisor(Object factory) {
+        if (factory == null) return true; // gone: nothing will call it
+        try {
+            // The candidate advisors the call itself is matched against, as the
+            // application's auto-proxy creator finds them (an advisor a FactoryBean
+            // makes, as Spring XML <method-security> does, included).
+            Class<?> creatorType = Class.forName("org.springframework.aop.framework.autoproxy.AbstractAdvisorAutoProxyCreator",
+                    false, factory.getClass().getClassLoader());
+            String[] names = (String[]) call(factory, "getBeanNamesForType",
+                    new Class<?>[]{Class.class, boolean.class, boolean.class}, creatorType, false, false);
+            if (names.length != 1) return true; // the call-time checks refuse it with their own reason
+            Object creator = call(factory, "getBean", new Class<?>[]{String.class}, names[0]);
+            for (Object advisor : (List<?>) inherited(creator, "findCandidateAdvisors").invoke(creator))
+                if (SpringModernSecurityAdvice.securedAdvisor(advisor)) return true;
+            return false;
+        } catch (Exception unreadable) {
+            return true; // the call-time checks still refuse it
+        }
+    }
+    private static void noteAtSave(String subject, String reason) {
+        if (RestartLedger.noteOnce(subject, reason))
+            StatusReporter.warn("Added Spring operation refused for " + subject + ": " + reason);
     }
 
     /**
@@ -382,13 +464,23 @@ public final class SpringAddedOperations {
         }
     }
 
+    // Reflection on the added method and the saved schema need not list annotations in
+    // the same order; a type appears at most once per element, so compare them as sets.
+    private static boolean sameAnnotations(java.lang.annotation.Annotation[] a, java.lang.annotation.Annotation[] b) {
+        return a.length == b.length && Set.of(a).equals(Set.of(b));
+    }
+    private static boolean sameParameterAnnotations(java.lang.annotation.Annotation[][] a, java.lang.annotation.Annotation[][] b) {
+        if (a.length != b.length) return false;
+        for (int i = 0; i < a.length; i++) if (!sameAnnotations(a[i], b[i])) return false;
+        return true;
+    }
     private static Method logicalMethod(Class<?> owner, Method saved) {
         for (Method method : com.onurkat.reclazz.bootstrap.ReflectionBridge.addedMethods(owner)) {
             if (method.getDeclaringClass() == owner && method.getName().equals(saved.getName())
                     && method.getReturnType() == saved.getReturnType()
                     && Arrays.equals(method.getParameterTypes(), saved.getParameterTypes())
-                    && Arrays.equals(method.getDeclaredAnnotations(), saved.getDeclaredAnnotations())
-                    && Arrays.deepEquals(method.getParameterAnnotations(), saved.getParameterAnnotations())
+                    && sameAnnotations(method.getDeclaredAnnotations(), saved.getDeclaredAnnotations())
+                    && sameParameterAnnotations(method.getParameterAnnotations(), saved.getParameterAnnotations())
                     && Set.of(owner.getDeclaredAnnotations()).equals(Set.of(saved.getDeclaringClass().getDeclaredAnnotations()))) return method;
         }
         return null;
@@ -423,11 +515,17 @@ public final class SpringAddedOperations {
     }
 
     static boolean excludesAddedMethod(Object advisor, Class<?> owner, Method saved, ClassLoader loader) {
-        if (!advisor.getClass().getName().equals("org.springframework.aop.aspectj.annotation.InstantiationModelAwarePointcutAdvisorImpl"))
-            return false;
+        if (advisor.getClass().getName().equals(JCACHE_ADVISOR)) return withoutJCacheOperation(advisor, saved, loader);
+        String type = advisor.getClass().getName();
+        if (!ASPECTJ_ADVISORS.contains(type)) return false;
         try {
-            Object pointcut = Class.forName("org.springframework.aop.PointcutAdvisor", false, loader)
-                    .getMethod("getPointcut").invoke(advisor);
+            // <aop:aspect> wraps its expression with a filter that only narrows it
+            // (never the aspect itself); the expression decides whether it can match.
+            Object pointcut = type.equals("org.springframework.aop.aspectj.AspectJPointcutAdvisor")
+                    ? Class.forName("org.springframework.aop.aspectj.AbstractAspectJAdvice", false, loader)
+                            .getMethod("getPointcut").invoke(Class.forName("org.springframework.aop.Advisor", false, loader)
+                                    .getMethod("getAdvice").invoke(advisor))
+                    : Class.forName("org.springframework.aop.PointcutAdvisor", false, loader).getMethod("getPointcut").invoke(advisor);
             Class<?> expressionType = Class.forName("org.springframework.aop.aspectj.AspectJExpressionPointcut", false, loader);
             if (pointcut.getClass() != expressionType) return false;
             Object expression = expressionType.getMethod("getPointcutExpression").invoke(pointcut);
@@ -445,6 +543,44 @@ public final class SpringAddedOperations {
                     .getMethod("neverMatches").invoke(shadow)) return false;
             if (!(boolean) expressionType.getMethod("matches", Class.class).invoke(pointcut, owner)) return true;
             return !(boolean) expressionType.getMethod("matches", Method.class, Class.class).invoke(pointcut, logical, owner);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError unresolved) {
+            return false;
+        }
+    }
+
+    // @Aspect methods, <aop:aspect> advice and <aop:advisor> with an AspectJ expression.
+    private static final Set<String> ASPECTJ_ADVISORS = Set.of(
+            "org.springframework.aop.aspectj.annotation.InstantiationModelAwarePointcutAdvisorImpl",
+            "org.springframework.aop.aspectj.AspectJPointcutAdvisor",
+            "org.springframework.aop.support.DefaultBeanFactoryPointcutAdvisor");
+    private static final String JCACHE_ADVISOR = "org.springframework.cache.jcache.interceptor.BeanFactoryJCacheOperationSourceAdvisor";
+    private static final Set<String> JCACHE_SOURCES = Set.of(
+            "org.springframework.cache.jcache.interceptor.DefaultJCacheOperationSource",
+            "org.springframework.cache.jcache.interceptor.AnnotationJCacheOperationSource");
+
+    /**
+     * {@code <cache:annotation-driven>} with JSR-107 on the classpath (SAP Commerce OCC)
+     * adds a JCache advisor. Its standard source finds an operation only from a
+     * {@code javax.cache.annotation} cache annotation declared on the method itself, so
+     * an added method that has none cannot match it. A custom source can, so it stays.
+     */
+    private static boolean withoutJCacheOperation(Object advisor, Method saved, ClassLoader loader) {
+        try {
+            Object pointcut = Class.forName("org.springframework.aop.PointcutAdvisor", false, loader)
+                    .getMethod("getPointcut").invoke(advisor);
+            Object source;
+            var field = Reflect.findField(pointcut.getClass(), "cacheOperationSource");
+            if (field != null) source = field.get(pointcut);
+            else {
+                Method getter = Reflect.findMethod(pointcut.getClass(), "getCacheOperationSource");
+                if (getter == null) return false;
+                getter.setAccessible(true);
+                source = getter.invoke(pointcut);
+            }
+            if (source == null || !JCACHE_SOURCES.contains(source.getClass().getName())) return false;
+            for (var annotation : saved.getDeclaredAnnotations())
+                if (annotation.annotationType().getName().startsWith("javax.cache.annotation.")) return false;
+            return true;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError unresolved) {
             return false;
         }

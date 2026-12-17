@@ -425,6 +425,7 @@ val springSixTest = tasks.register("springSixTest", Test::class) {
 // Spring 7 research graph reuses sources, with isolated test-only dependencies.
 val springSevenTests = sourceSets.create("springSevenTest") {
     java.setSrcDirs(listOf("src/springSixTest/java"))
+    resources.setSrcDirs(listOf("src/springSixTest/resources"))
     compileClasspath += premium.output + sourceSets.main.get().output + sourceSets.test.get().output + sourceSets.main.get().compileClasspath
     // Direct registrar tests need the agent's existing ASM runtime as well as
     // its classes. This adds no Spring 5 test dependencies to the isolated graph.
@@ -996,6 +997,22 @@ for ((line, versions) in mapOf(
             dependencies.add(isolated.name, "org.apache.logging.log4j:${if (line == "Boot27") "log4j-slf4j-impl" else "log4j-slf4j2-impl"}:${versions[1]}")
         }
         dependencies.add(isolated.name, "org.slf4j:slf4j-api:${versions[2]}")
+    }
+}
+// JSR-107 next to Spring caching adds the JCache advisor (as in SAP Commerce OCC). Only
+// fixture applications see it: on the shared test graph it would change every
+// @EnableCaching context the other Spring tests start.
+for ((taskName, spring) in mapOf("springSixTest" to "6.1.14", "springSevenTest" to "7.0.10")) {
+    val jcache = configurations.create("${taskName}JCacheFixture") {
+        isCanBeConsumed = false
+        isCanBeResolved = true
+        isTransitive = false
+    }
+    dependencies.add(jcache.name, "org.springframework:spring-context-support:$spring")
+    dependencies.add(jcache.name, "javax.cache:cache-api:1.1.1")
+    tasks.named<Test>(taskName) {
+        inputs.files(jcache).withPropertyName("jcacheFixture")
+        doFirst { systemProperty("reclazz.jcache.classpath", jcache.asPath) }
     }
 }
 for ((taskName, line) in mapOf("test" to "Boot27", "unitTest" to "Boot27", "e2eTest" to "Boot27", "springSixTest" to "Boot33", "springSevenTest" to "Boot41")) {

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SAP Commerce 2211 shape: <aop:config> in the same context raises the auto-proxy
+     creator to AspectJAwareAdvisorAutoProxyCreator; OCC adds method security next to it. -->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:aop="http://www.springframework.org/schema/aop"
+       xmlns:security="http://www.springframework.org/schema/security"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans https://www.springframework.org/schema/beans/spring-beans.xsd
+           http://www.springframework.org/schema/aop https://www.springframework.org/schema/aop/spring-aop.xsd
+           http://www.springframework.org/schema/security https://www.springframework.org/schema/security/spring-security.xsd">
+    <aop:config proxy-target-class="true"/>
+    <security:method-security pre-post-enabled="true" proxy-target-class="true" secured-enabled="true"/>
+</beans>
