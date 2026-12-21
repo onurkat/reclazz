@@ -793,9 +793,9 @@ Some changes only take effect when a web application starts: its
 `WEB-INF/web.xml`, or a class of that application whose shape the running JVM
 cannot change, such as a new superclass. On SAP Commerce and other standalone
 Tomcat servers, `reclazz_pending` then says which web application to reload,
-for example `/yacceleratorstorefront`. Reloading only that application took
-about 2 s on a SAP Commerce 2211 storefront, against close to a minute for the
-server to start.
+for example `/yacceleratorstorefront`. See the
+[SAP Commerce test](sap-commerce.md#reload-one-storefront-instead-of-the-server)
+for the measured duration of one storefront reload.
 
 ```json
 {"name":"reclazz_webapp_reload","arguments":{"path":"/yacceleratorstorefront"}}

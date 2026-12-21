@@ -5,7 +5,7 @@
     {
       "slug": "",
       "title": "Reclazz documentation",
-      "description": "Follow the quickstart for your first method edit. If Reclazz is already attached, look up a specific change or find out why a reload had no effect.",
+      "description": "Set up Java hot reload for Spring or SAP Commerce, check which edits need a restart and diagnose changes that do not reach your running application.",
       "group": "Get started",
       "eyebrow": "Reclazz documentation",
       "sources": [
@@ -17,8 +17,8 @@
     },
     {
       "slug": "quickstart",
-      "title": "Your first reload",
-      "description": "Choose your launch route, compile one small edit and check its result in the same JVM.",
+      "title": "Java hot reload quickstart",
+      "description": "Set up Reclazz with IntelliJ IDEA, Gradle, Maven or the Java agent. Edit a method, compile it and verify the new result in the same JVM.",
       "group": "Get started",
       "eyebrow": "Tutorial",
       "sources": [
@@ -30,8 +30,8 @@
     },
     {
       "slug": "java",
-      "title": "Java changes and JVM limits",
-      "description": "A method-body edit is a simple first check. For changes to fields, methods or the class hierarchy, find what your JVM can apply and what requires a restart.",
+      "title": "Java hot reload and JVM limits",
+      "description": "Check which method, field and enum changes you can reload on a stock JDK, how reflection sees new members and when to restart the JVM.",
       "group": "Guides",
       "eyebrow": "Core JVM",
       "sources": [
@@ -43,8 +43,8 @@
     },
     {
       "slug": "spring",
-      "title": "Spring, web and messaging changes",
-      "description": "After you compile a Spring edit, call the same endpoint, bean or message listener again. The examples show how to check which code handled the call and whether it kept its state.",
+      "title": "Spring hot reload for beans, MVC and listeners",
+      "description": "Verify a Spring bean or MVC mapping after a code change. Use the Kafka, JMS and RabbitMQ examples to check which listener receives the next message.",
       "group": "Guides",
       "eyebrow": "Spring integration",
       "sources": [
@@ -57,8 +57,8 @@
     },
     {
       "slug": "configuration",
-      "title": "Properties, XML and templates",
-      "description": "When a property, Spring XML file or template still has its old value, check which copy the running application reads. Then repeat the operation that uses it.",
+      "title": "Reload Spring properties, XML and templates",
+      "description": "Find the configuration file your application reads. Check which changes to Spring Boot properties, YAML, bean XML and templates need a restart.",
       "group": "Guides",
       "eyebrow": "Files & runtime state",
       "sources": [
@@ -71,8 +71,8 @@
     },
     {
       "slug": "sap-commerce",
-      "title": "SAP Commerce: your daily edit loop",
-      "description": "Attach Reclazz to your development server and verify a small Java change. For edits to items.xml, ImpEx or Backoffice, check which changes also need generation, import or a platform update.",
+      "title": "SAP Commerce hot reload setup",
+      "description": "Set up Reclazz for SAP Commerce (Hybris) in IntelliJ IDEA or local.properties. Verify a Java edit and check the steps for items.xml, ImpEx and Backoffice.",
       "group": "Guides",
       "eyebrow": "SAP Commerce / Hybris",
       "sources": [
@@ -85,8 +85,8 @@
     },
     {
       "slug": "persistence",
-      "title": "Entities, repositories and caches",
-      "description": "An entity edit can affect the Java class, its Hibernate mapping and the database schema independently. Check each layer, then repeat the repository call or cached lookup.",
+      "title": "Reload JPA entities and Spring Data repositories",
+      "description": "After an entity change, check the Hibernate mapping and database schema separately. Repeat the repository call or cached lookup to verify the result.",
       "group": "Guides",
       "eyebrow": "Data & application state",
       "sources": [
@@ -98,8 +98,8 @@
     },
     {
       "slug": "troubleshooting",
-      "title": "When a change doesn’t reload",
-      "description": "Did the log stay empty after compilation, report a reload while the application kept its old behavior, or ask for a restart? Start with that symptom and follow its checks.",
+      "title": "Troubleshoot Java hot reload",
+      "description": "Find out why a Java edit has no effect. Check the IntelliJ connection, compiled class path and Reload Log, then follow the steps for your symptom.",
       "group": "When it doesn't work",
       "eyebrow": "Troubleshooting",
       "sources": [
@@ -111,8 +111,8 @@
     },
     {
       "slug": "configuration-reference",
-      "title": "Agent options",
-      "description": "Find each agent option, its default and where to set it. Use the matching control in IntelliJ or pass the option to the application JVM.",
+      "title": "Java agent options and defaults",
+      "description": "Look up a Reclazz option, its default value and its effect. Find the IntelliJ setting or pass the option to the JVM with -javaagent.",
       "group": "Reference",
       "eyebrow": "Reference",
       "sources": [
@@ -123,8 +123,8 @@
     },
     {
       "slug": "evidence",
-      "title": "Versions, evidence & contributing",
-      "description": "Trace a support claim to the version, test and project revision behind it. Use the same evidence when proposing a correction.",
+      "title": "Test coverage and supported versions",
+      "description": "Check which JVM and framework versions were tested, trace a reload result to its source revision and learn how to contribute a reproducible example.",
       "group": "Footer",
       "eyebrow": "Open source, explicit scope",
       "sources": [
@@ -137,8 +137,8 @@
     },
     {
       "slug": "support-matrix",
-      "title": "What reloads",
-      "description": "Look up the change you made, check the conditions in its row and follow the suggested verification in your running application.",
+      "title": "What reloads in Java, Spring and SAP Commerce",
+      "description": "Search the reload support matrix for your edit. Check whether it applies immediately, needs a setting or requires a restart, then verify the result.",
       "group": "Get started",
       "eyebrow": "Reload support matrix",
       "sources": [

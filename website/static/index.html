@@ -4,34 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="Reload supported Java, Spring and SAP Commerce (Hybris) changes in the running application. Set up the free IntelliJ IDEA plugin and try your first method edit.">
-    <meta name="keywords" content="SAP Commerce, Hybris, hybris hot reload, items.xml, impex hot reload, hybris localization reload, backoffice labels reload, hybris properties reload, JRebel alternative, DCEVM alternative, Spring Boot, hot-reload, Java agent, hot-swap, Spring bean refresh, MVC, Kafka listener hot reload, JMS listener, RabbitMQ listener, application.yml reload, @Bean added at runtime, Jackson, Reclazz, IntelliJ plugin">
     <meta name="author" content="Onur Kat">
     <meta name="robots" content="index, follow">
     <meta name="theme-color" content="#ffffff">
-    <meta property="og:title" content="Reclazz: Free Hot Reload for SAP Commerce and Spring Boot">
-    <meta property="og:description" content="Reload supported Java, Spring and SAP Commerce (Hybris) changes in the running application. Set up the free IntelliJ IDEA plugin and try your first method edit.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://reclazz.com">
-    <meta property="og:image" content="https://reclazz.com/og-image.png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Reclazz: stop restarting SAP Commerce.">
-    <meta property="og:site_name" content="Onur Kat">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Reclazz: Free Hot Reload for SAP Commerce and Spring Boot">
-    <meta name="twitter:description" content="Reload supported Java, Spring and SAP Commerce (Hybris) changes in the running application. Set up the free IntelliJ IDEA plugin and try your first method edit.">
-    <meta name="twitter:image" content="https://reclazz.com/og-image.png">
-    <meta name="twitter:image:alt" content="Reclazz: stop restarting SAP Commerce.">
     <link rel="canonical" href="https://reclazz.com/">
     <link rel="alternate" type="text/markdown" href="https://reclazz.com/llms.txt" title="Reclazz summary for language models">
     <title>Reclazz: Free Hot Reload for SAP Commerce and Spring Boot</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="preload" as="image" href="/assets/setup/live-reload-poster.webp" fetchpriority="high">
+    <link rel="preload" as="image" media="(max-width: 600px)" href="/assets/setup/live-reload-phone.webp" fetchpriority="high">
+    <link rel="preload" as="image" media="not all and (max-width: 600px)" href="/assets/setup/live-reload-poster.webp" fetchpriority="high">
     {{SITE_HEAD}}
 <link rel="stylesheet" href="/assets/home.css"><script src="/assets/clips.js" defer></script>
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Reclazz", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "softwareVersion": "{{CLAIM:version}}", "description": "Reload supported Java, Spring and SAP Commerce (Hybris) changes in the running application. Set up the free IntelliJ IDEA plugin and try your first method edit.", "softwareRequirements": "JDK {{CLAIM:agent_java_min}}+; IntelliJ IDEA {{CLAIM:intellij_builds}}", "license": "https://github.com/onurkat/reclazz/blob/main/LICENSE", "url": "https://reclazz.com"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Reclazz", "applicationCategory": "DeveloperApplication", "operatingSystem": "Windows, macOS, Linux", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "softwareVersion": "{{CLAIM:version}}", "description": "Reload supported Java, Spring and SAP Commerce (Hybris) changes in the running application. Set up the free IntelliJ IDEA plugin and try your first method edit.", "softwareRequirements": "JDK {{CLAIM:agent_java_min}}+. Optional plugin for IntelliJ IDEA {{CLAIM:intellij_builds}}.", "license": "https://github.com/onurkat/reclazz/blob/main/LICENSE", "installUrl": "https://plugins.jetbrains.com/plugin/33498-reclazz", "sameAs": ["https://github.com/onurkat/reclazz"], "url": "https://reclazz.com/"}</script>
 {{HOME_FAQ_SCHEMA}}
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Reclazz", "alternateName": "Reclazz hot reload", "url": "https://reclazz.com/"}</script>
 </head>
@@ -43,15 +29,16 @@
 <div class="hero-copy">
 <p class="hv-eyebrow"><span data-i18n="hero.eyebrow">Reclazz for SAP Commerce (Hybris)</span></p>
 <h1><span data-i18n="hero.title">Stop restarting SAP Commerce to test a code change</span></h1>
-<p class="hv-lede"><span data-i18n="hero.subtitle">Reclazz loads your changed Java classes into the server that is already running. Change a method, build, refresh the page. No restart, and you stay logged in.</span></p>
+<p class="hv-lede"><span data-i18n="hero.subtitle">Reclazz is a free, open-source Java agent and IntelliJ IDEA plugin that reloads supported Java, Spring and SAP Commerce changes in the running JVM. Change a method, build, refresh the page. No restart, and you stay logged in.</span></p>
 <div class="hv-actions"><a class="hv-btn" href="https://plugins.jetbrains.com/plugin/33498-reclazz"><span data-i18n="hero.install">Install the IntelliJ plugin</span></a><a class="hv-textlink" href="/docs/sap-commerce/" data-sap-setup lang="en"><span data-i18n="hero.start">How to set it up</span></a></div>
-<p class="hv-fine"><span data-i18n="hero.badge">Free and open source. Java {{CLAIM:agent_java_min}} or newer.</span></p>
+<p class="hv-fine"><span data-i18n="hero.badge">Free and open source. Java {{CLAIM:agent_java_min}} or newer.</span> <a href="/get-started/#java" data-i18n="hero.java">Using Java or Spring Boot? Start here</a></p>
 </div>
-<figure class="session-film">
+<figure class="session-film" id="example-java">
 <div class="film-frame">
-<video id="reload-film" data-src="/assets/setup/live-reload.webm" poster="/assets/setup/live-reload-poster.webp" muted loop playsinline preload="none" width="1920" height="1080" aria-describedby="film-caption">
+<video id="reload-film" data-src="/assets/setup/live-reload.webm" data-poster="/assets/setup/live-reload-poster.webp" data-mobile-poster="/assets/setup/live-reload-phone.webp" muted controls loop playsinline preload="none" width="1920" height="1080" aria-describedby="film-caption">
 </video>
-<button class="film-toggle" type="button" data-for="reload-film" aria-label="Pause video"></button>
+<noscript><a href="/assets/setup/live-reload.webm" aria-labelledby="film-caption"><picture><source media="(max-width: 600px)" srcset="/assets/setup/live-reload-phone.webp"><img src="/assets/setup/live-reload-poster.webp" alt="" width="1920" height="1080"></picture></a></noscript>
+<button class="film-toggle" type="button" data-for="reload-film" aria-label="Play video"></button>
 </div>
 <figcaption><span id="film-caption" class="sr-only" data-i18n="demo.caption">A discount rule is changed from 10% to 15% in DefaultShopPriceService. After a build, the jacket's price on the running server drops from 72.00 to 68.00. Same server process, no restart.</span><span aria-hidden="true" data-i18n="demo.short">One build, no restart. The server process stays the same from start to finish.</span></figcaption>
 </figure>
@@ -62,27 +49,40 @@
 <div class="hv-wrap"><span id="sap"></span><span id="how-it-works"></span>
 <div class="hv-head"><h2 id="features-title"><span data-i18n="features.title">What reloads on SAP Commerce</span></h2>
 <p><span data-i18n="features.intro">Java code is only part of it. Spring XML, the type system, storefront files, OCC and Backoffice each have their own reload path. ImpEx imports, Solr updates and schema changes stay off until you turn them on.</span></p></div>
-<figure class="clip">
-<div class="film-frame"><video id="clip-bo" src="/assets/setup/backoffice-config.webm" poster="/assets/setup/backoffice-config-poster.webp" muted loop playsinline preload="none" width="1920" height="1080" aria-describedby="clip-bo-desc"></video><button class="film-toggle" type="button" data-for="clip-bo" aria-label="Play video"></button></div>
-<figcaption><b data-i18n="clip.bo.title">Backoffice, without F4</b>
-<span data-i18n="clip.bo.body">One line added to shopbackoffice-backoffice-config.xml and saved. Reclazz runs the same reset as F4, and after a refresh the Products list has a Manufacturer column. The server process is the same before and after.</span>
+
+<section class="examples hv-wrap" aria-label="Reload examples">
+<figure class="clip" id="example-bo">
+<figcaption>
+<h2 id="clip-bo-title"><a href="/guides/backoffice-f4/" data-i18n="clip.bo.title">Backoffice, without F4</a></h2>
+<p data-i18n="clip.bo.body">One line added to shopbackoffice-backoffice-config.xml and saved. Reclazz runs the same reset as F4, and after a refresh the Products list has a Manufacturer column. The server process is the same before and after.</p>
 <span class="clip-src" data-i18n="clip.bo.src">Recorded on SAP Commerce 2211 with the Electronics sample data, in real time.</span>
-<span id="clip-bo-desc" class="sr-only" data-i18n="clip.bo.desc">In Backoffice, the Products list shows Article Number, Identifier, Status and Catalog Version. In IntelliJ IDEA, a list-view column for manufacturerName is added to shopbackoffice-backoffice-config.xml and saved. The Reclazz Reload Log reports the Backoffice configuration reset as with F4. After refreshing Backoffice, the list has a Manufacturer column with Sony, Canon and Kodak.</span></figcaption>
+<span id="clip-bo-desc" class="sr-only" data-i18n="clip.bo.desc">In Backoffice, the Products list shows Article Number, Identifier, Status and Catalog Version. In IntelliJ IDEA, a list-view column for manufacturerName is added to shopbackoffice-backoffice-config.xml and saved. The Reclazz Reload Log reports the Backoffice configuration reset as with F4. After refreshing Backoffice, the list has a Manufacturer column with Sony, Canon and Kodak.</span>
+<a class="hv-textlink" href="/docs/support-matrix/#backoffice-config"><span data-i18n="clip.bo.link">What the F4 reset changes</span></a>
+</figcaption>
+<div class="film-frame"><video id="clip-bo" src="/assets/setup/backoffice-config.webm" poster="/assets/setup/backoffice-config-poster.webp" muted controls loop playsinline preload="none" width="1920" height="1080" aria-labelledby="clip-bo-title" aria-describedby="clip-bo-desc"></video><button class="film-toggle" type="button" data-for="clip-bo" aria-label="Play video" aria-describedby="clip-bo-title"></button></div>
 </figure>
-<figure class="clip clip-flip">
-<div class="film-frame"><video id="clip-sf" src="/assets/setup/storefront-reload.webm" poster="/assets/setup/storefront-reload-poster.webp" muted loop playsinline preload="none" width="1920" height="1080" aria-describedby="clip-sf-desc"></video><button class="film-toggle" type="button" data-for="clip-sf" aria-label="Play video"></button></div>
-<figcaption><b data-i18n="clip.sf.title">web.xml, without a server restart</b>
-<span data-i18n="clip.sf.body">A context parameter in the storefront’s web.xml is changed. Tomcat reads that file only when the storefront starts, so Reclazz offers a link that restarts only /yacceleratorstorefront. It took 4.1 s here; the server and Backoffice kept running, and the storefront’s sessions ended.</span>
+<figure class="clip clip-flip" id="example-sf">
+<figcaption>
+<h2 id="clip-sf-title"><a href="/guides/storefront-web-xml/" data-i18n="clip.sf.title">web.xml, without a server restart</a></h2>
+<p data-i18n="clip.sf.body">A context parameter in the storefront’s web.xml is changed. Tomcat reads that file only when the storefront starts, so Reclazz offers a link that restarts only /yacceleratorstorefront. It took 4.1 s here. The server and Backoffice kept running, and the storefront’s sessions ended.</p>
 <span class="clip-src" data-i18n="clip.sf.src">Recorded on SAP Commerce 2211 with the Electronics sample storefront, in real time.</span>
-<span id="clip-sf-desc" class="sr-only" data-i18n="clip.sf.desc">The storefront shows a green notice reading Click and collect in every store. In IntelliJ IDEA, the shop.storeNotice context parameter in web.xml is changed to Same-day delivery in Berlin and saved. The Reload Log says web.xml is read when the web application starts and offers a link to reload only /yacceleratorstorefront. After the link is clicked, the log reports the storefront reloaded in 4.1 seconds. After a refresh, the notice reads Same-day delivery in Berlin.</span></figcaption>
+<span id="clip-sf-desc" class="sr-only" data-i18n="clip.sf.desc">The storefront shows a green notice reading Click and collect in every store. In IntelliJ IDEA, the shop.storeNotice context parameter in web.xml is changed to Same-day delivery in Berlin and saved. The Reload Log says web.xml is read when the web application starts and offers a link to reload only /yacceleratorstorefront. After the link is clicked, the log reports the storefront reloaded in 4.1 seconds. After a refresh, the notice reads Same-day delivery in Berlin.</span>
+<a class="hv-textlink" href="/docs/support-matrix/#webapp-reload"><span data-i18n="clip.sf.link">When a storefront can reload on its own</span></a>
+</figcaption>
+<div class="film-frame"><video id="clip-sf" src="/assets/setup/storefront-reload.webm" poster="/assets/setup/storefront-reload-poster.webp" muted controls loop playsinline preload="none" width="1920" height="1080" aria-labelledby="clip-sf-title" aria-describedby="clip-sf-desc"></video><button class="film-toggle" type="button" data-for="clip-sf" aria-label="Play video" aria-describedby="clip-sf-title"></button></div>
 </figure>
-<figure class="clip">
-<div class="film-frame"><video id="clip-items" src="/assets/setup/items-xml.webm" poster="/assets/setup/items-xml-poster.webp" muted loop playsinline preload="none" width="1920" height="1080" aria-describedby="clip-items-desc"></video><button class="film-toggle" type="button" data-for="clip-items" aria-label="Play video"></button></div>
-<figcaption><b data-i18n="clip.items.title">items.xml, without a restart</b>
-<span data-i18n="clip.items.body">An attribute is added to Product in items.xml. Reclazz regenerates the model classes and loads them into the running server, then, because its autoUpdateRunningSystem setting is turned on, runs the schema-only Update Running System. After signing in to Backoffice again, the product editor shows the new attribute.</span>
-<span class="clip-src" data-i18n="clip.items.src">Recorded on SAP Commerce 2211 in real time; the two waits are cut and the cards show how long they took. Model generation took 20 s and the schema update 30 s here.</span>
-<span id="clip-items-desc" class="sr-only" data-i18n="clip.items.desc">In Backoffice, the Administration tab of a product shows the Comments field. In IntelliJ IDEA, an attribute named careInstructions is added to the Product type in shopbackoffice-items.xml and saved. The Reclazz Reload Log reports that model classes were regenerated in 20 seconds, then that the schema-only Update Running System ran in 30 seconds with no restart. After signing in to Backoffice again and opening the product, the Administration tab shows a Product.careInstructions field.</span></figcaption>
+<figure class="clip" id="example-items">
+<figcaption>
+<h2 id="clip-items-title"><a href="/guides/sap-commerce-items-xml/" data-i18n="clip.items.title">items.xml, without a restart</a></h2>
+<p data-i18n="clip.items.body">An attribute is added to Product in items.xml. Reclazz regenerates the model classes and loads them into the running server, then, because its autoUpdateRunningSystem setting is turned on, runs the schema-only Update Running System. After signing in to Backoffice again, the product editor shows the new attribute.</p>
+<span class="clip-src" data-i18n="clip.items.src">Recorded on SAP Commerce 2211 in real time. The two waits are cut and the cards show how long they took. Model generation took 20 s and the schema update 30 s here.</span>
+<span id="clip-items-desc" class="sr-only" data-i18n="clip.items.desc">In Backoffice, the Administration tab of a product shows the Comments field. In IntelliJ IDEA, an attribute named careInstructions is added to the Product type in shopbackoffice-items.xml and saved. The Reclazz Reload Log reports that model classes were regenerated in 20 seconds, then that the schema-only Update Running System ran in 30 seconds with no restart. After signing in to Backoffice again and opening the product, the Administration tab shows a Product.careInstructions field.</span>
+<a class="hv-textlink" href="/docs/support-matrix/#sap-schema"><span data-i18n="clip.items.link">How to update the schema in development</span></a>
+</figcaption>
+<div class="film-frame"><video id="clip-items" src="/assets/setup/items-xml.webm" poster="/assets/setup/items-xml-poster.webp" muted controls loop playsinline preload="none" width="1920" height="1080" aria-labelledby="clip-items-title" aria-describedby="clip-items-desc"></video><button class="film-toggle" type="button" data-for="clip-items" aria-label="Play video" aria-describedby="clip-items-title"></button></div>
 </figure>
+</section>
+
 <div class="matrix" id="limitations">{{HOME_CARDS}}</div>
 <div class="matrix-foot"><p><span data-i18n="sap.coverage">The default live suite defines {{CLAIM:sap_scenarios}} required scenarios.</span></p><a class="hv-textlink" href="/docs/support-matrix/"><span data-i18n="features.all">See every condition</span></a></div>
 </div>
@@ -91,16 +91,16 @@
 <section id="install" class="hv-section hv-gutter" aria-labelledby="install-title">
 <div class="hv-wrap">
 <div class="hv-head"><h2 id="install-title"><span data-i18n="install.title">Set up in a few clicks</span></h2>
-<p><span data-i18n="install.intro">The plugin opens a setup window the first time you open your project. For SAP Commerce it adds two lines to local.properties and runs ant server for you; restart your server once and you are done.</span></p></div>
+<p><span data-i18n="install.intro">The plugin opens a setup window the first time you open your project. For SAP Commerce it adds two lines to local.properties and runs ant server for you. Restart your server once and you are done.</span></p></div>
 <div class="setup">
 <ol class="hv-steps" role="tablist" aria-label="Setup steps" data-own-tabs>
-<li role="presentation"><button type="button" role="tab" id="tab-install" aria-selected="true" aria-controls="setup-view" data-img="/assets/setup/install-step.webp" data-h="640" data-alt="The Install Reclazz step of the setup wizard, showing the two local.properties lines it adds."><span class="n">1</span><b data-i18n="step.install">Add the agent to local.properties</b><span class="desc" data-i18n="step.install.body">The plugin shows the two lines before it writes them. You can remove them again with one click.</span></button></li>
-<li role="presentation"><button type="button" role="tab" id="tab-ant" aria-selected="false" aria-controls="setup-view" data-img="/assets/setup/ant-step.webp" data-h="540" data-alt="The Run ant server step of the setup wizard."><span class="n">2</span><b data-i18n="step.ant">Run ant server</b><span class="desc" data-i18n="step.ant.body">The wizard runs it and shows the output. If your server is still running, it tells you to stop it first.</span></button></li>
-<li role="presentation"><button type="button" role="tab" id="tab-assistant" aria-selected="false" aria-controls="setup-view" data-img="/assets/setup/assistant-step.webp" data-h="740" data-alt="The optional step that connects Claude Code, Cursor, VS Code or Codex."><span class="n">3</span><b><span data-i18n="step.assistant">Connect an AI assistant</span> <small data-i18n="step.optional">optional</small></b><span class="desc" data-i18n="step.assistant.body">Lets Claude Code, Cursor, VS Code or Codex see whether a change was reloaded. Skip it if you don't use one.</span></button></li>
+<li role="presentation"><button type="button" role="tab" id="tab-install" aria-selected="true" aria-controls="setup-view" data-img="/assets/setup/install-step.webp" data-h="640" data-alt="Install Reclazz adds -javaagent to tomcat.javaoptions and tomcat.debugjavaoptions in local.properties."><span class="n">1</span><b data-i18n="step.install">Add the agent to local.properties</b><span class="desc" data-i18n="step.install.body">The plugin shows the two lines before it writes them. You can remove them again with one click.</span></button></li>
+<li role="presentation"><button type="button" role="tab" id="tab-ant" aria-selected="false" aria-controls="setup-view" data-img="/assets/setup/ant-step.webp" data-h="540" data-alt="Run ant server regenerates the startup configuration before you restart SAP Commerce."><span class="n">2</span><b data-i18n="step.ant">Run ant server</b><span class="desc" data-i18n="step.ant.body">The wizard runs it and shows the output. If your server is still running, it tells you to stop it first.</span></button></li>
+<li role="presentation"><button type="button" role="tab" id="tab-assistant" aria-selected="false" aria-controls="setup-view" data-img="/assets/setup/assistant-step.webp" data-h="740" data-alt="Optional MCP connections for Claude Code, Cursor, VS Code and Codex."><span class="n">3</span><b><span data-i18n="step.assistant">Connect an AI assistant</span> <small data-i18n="step.optional">optional</small></b><span class="desc" data-i18n="step.assistant.body">Lets Claude Code, Cursor, VS Code or Codex see whether a change was reloaded. Skip it if you don't use one.</span></button></li>
 </ol>
-<div class="viewer" id="setup-view" role="tabpanel" aria-labelledby="tab-install"><img id="setup-img" src="/assets/setup/install-step.webp" width="1464" height="640" alt="The Install Reclazz step of the setup wizard, showing the two local.properties lines it adds." loading="lazy" decoding="async"></div>
+<div class="viewer" id="setup-view" role="tabpanel" aria-labelledby="tab-install"><img id="setup-img" src="/assets/setup/install-step.webp" width="1464" height="640" alt="Install Reclazz adds -javaagent to tomcat.javaoptions and tomcat.debugjavaoptions in local.properties." loading="lazy" decoding="async"></div>
 </div>
-<p class="hv-after"><a class="hv-textlink" href="/get-started/"><span data-i18n="install.link">Open the setup guide</span></a></p>
+<p class="hv-after"><a class="hv-textlink" href="/get-started/"><span data-i18n="install.link">Open the setup guide</span></a><a href="#faq-project-files" data-i18n="install.files">Which file will the plugin edit?</a></p>
 </div>
 </section>
 

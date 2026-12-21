@@ -9,11 +9,12 @@ import json
 import re
 import subprocess
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
 from urllib.parse import urlsplit, unquote, quote
 
-from website import layout
-from website.content import EVIDENCE_GUIDES
+from website import layout, guides, indexnow
+from website.languages import language_of, LANGUAGES, ORIGIN, PAIRS, PRODUCTS, STARTS
+from website.localized import ARTICLE_INFO, add_pages, page_metadata
+from website.content import EVIDENCE_GUIDES, turkish_catalog
 from website.markdown import MarkdownRenderer, reference_pages, source_dispositions, github_anchor_map
 from website.content import OVERVIEW_IDS, COMMON_IDS, LABELS, TABLE_LABELS, metadata, support_records, guide_evidence, expand_guide, ai_index, marketing_claims, expand_claims, marketing_cards, marketing_faq, comparison_table
 
@@ -39,8 +40,8 @@ class ContentParser(HTMLParser):
             if self.section: self.sections.append(self.section)
             self.section = {'id':dict(attrs)['id'],'title':[],'text':[]}
             self.section_heading = True
-        if tag == 'h2':
-            self.current = [dict(attrs).get('id'), []]
+        if tag == 'h2' and dict(attrs).get('id'):
+            self.current = [dict(attrs)['id'], []]
     def handle_endtag(self, tag):
         if tag in ('h2','h3'): self.section_heading = False
         if tag == 'h2' and self.current:
@@ -101,12 +102,16 @@ def redirect_records(repo, real_routes, revision):
 
 
 def redirect_html(record):
+    from website.localized import ORIGIN
     destination = record['destination']; fragments = record.get('fragments',{})
+    canonical = destination.split('#', 1)[0]
+    if canonical.startswith('/'):
+        canonical = ORIGIN + canonical
     # The same mapping is data for the checker and input for browser navigation.
     data = json.dumps({'destination':destination,'fragments':fragments},ensure_ascii=False).replace('<','\\u003c')
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<title>Page moved | Reclazz</title><meta name="robots" content="noindex">'
-            '<link rel="canonical" href="'+escape(destination,quote=True)+'">'
+            '<link rel="canonical" href="'+escape(canonical,quote=True)+'">'
             '<meta http-equiv="refresh" content="0; url='+escape(destination,quote=True)+'">'
             '<script id="redirect-data" type="application/json">'+data+'</script>'
             '<script>(() => { const data = JSON.parse(document.getElementById("redirect-data").textContent);'
@@ -157,7 +162,9 @@ def support_matrix(records,renderer):
     def attributes(row):
         return ' id="'+row['id']+'" data-support-id="'+row['id']+'" data-category="'+escape(row['category'],quote=True)+'" data-status="'+row['status']+'" data-presentation="'+row['presentation']+'"'
     def scope(row):
-        return support_detail(row)+'<a class="matrix-source" href="'+escape(renderer.resolve_link('README.md',row['source']),quote=True)+'">Read conditions</a>'
+        source = Path(row['source'].split('#', 1)[0]).name
+        href = renderer.resolve_link('README.md', row['source'])
+        return support_detail(row)+'<a class="matrix-source" href="'+escape(href,quote=True)+'">See '+escape(source)+'</a>'
     notes='<details class="matrix-notes"><summary id="scope-notes">Scope notes ('+str(sum(r["presentation"]=="note" for r in records))+')</summary><p>These expectations describe limits, rather than an edit you can make. The filters include them.</p>'
     for row in records:
         if row['presentation']=='note':notes+='<div class="callout"'+attributes(row)+'><p class="callout-label"><strong>'+escape(row['title'])+'</strong></p>'+support_badge(row)+scope(row)+'</div>'
@@ -210,17 +217,32 @@ def grouped_options(options,renderer):
     return body+'</section>'
 
 
-def history_date(repo, revision, sources):
-    """Latest commit touching this page's content, in the requested revision's history."""
+def has_full_history(repo):
     if not (repo / '.git').exists():
-        return None
+        return False
     try:
         result = subprocess.run(
-            ['git', 'log', '-1', '--format=%cs', '--end-of-options', revision, '--', *sorted(sources)],
+            ['git', 'rev-parse', '--is-shallow-repository'],
+            cwd=repo, capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return False
+    return result.stdout.strip() == 'false'
+
+
+def history_date(repo, revision, sources, *, complete=None, first=False):
+    """A shallow boundary can look like the last edit to an unchanged file."""
+    if complete is None:
+        complete = has_full_history(repo)
+    if not complete:
+        return None
+    order = ['--reverse', '--diff-filter=A'] if first else ['-1']
+    try:
+        result = subprocess.run(
+            ['git', 'log', *order, '--format=%cs', '--end-of-options', revision, '--', *sorted(sources)],
             cwd=repo, capture_output=True, text=True, check=True)
     except (OSError, subprocess.CalledProcessError):
         return None
-    value = result.stdout.strip()
+    value = result.stdout.strip().partition('\n')[0]
     return value if re.fullmatch(r'\d{4}-\d{2}-\d{2}', value) else None
 
 
@@ -259,17 +281,13 @@ def public_content_sources(name, template, claims):
     return sources
 
 
-def render_sitemap(routes, revision):
+def render_sitemap(modified):
     root = ET.Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
-    today = datetime.now(timezone.utc).date().isoformat()
-    date_cache = {}
-    for route, sources in sorted(routes.items()):
-        key = tuple(sorted(sources))
-        if key not in date_cache:
-            date_cache[key] = history_date(REPO, revision, key) or today
+    for route, date in sorted(modified.items()):
         entry = ET.SubElement(root, 'url')
         ET.SubElement(entry, 'loc').text = 'https://reclazz.com' + route
-        ET.SubElement(entry, 'lastmod').text = date_cache[key]
+        if date:
+            ET.SubElement(entry, 'lastmod').text = date
     ET.indent(root, space='  ')
     return ET.tostring(root, encoding='utf-8', xml_declaration=True).decode() + '\n'
 
@@ -285,6 +303,37 @@ def breadcrumbs(page):
     return {'@context': 'https://schema.org', '@type': 'BreadcrumbList',
             'itemListElement': [{'@type': 'ListItem', 'position': n, 'name': name, 'item': base + route}
                                 for n, (name, route) in enumerate(links, 1)]}
+
+
+PUBLIC_SEARCH_ROUTES = {
+    '/compare/', PAIRS['/docs/sap-commerce/'], *STARTS.values(),
+    *(route for group in PRODUCTS.values() for route in group.values()),
+}
+
+
+def index_public_page(route, document, index):
+    """Index translated page introductions and H2 sections, including their nested steps."""
+    def plain(markup):
+        parser = ContentParser()
+        parser.feed(markup)
+        return ' '.join(' '.join(parser.text).split())
+
+    lang = language_of(route)
+    title = plain(re.search(r'<title>(.*?)</title>', document, re.S)[1])
+    main = re.search(r'<main\b[^>]*>(.*?)</main>', document, re.S)
+    parts = re.split(r'(<h2\b[^>]*>.*?</h2>)', main[1], flags=re.S)
+    heading = re.search(r'<h1\b[^>]*>(.*?)</h1>', parts[0], re.S)
+    index.append({'title': title, 'section': plain(heading[1]), 'lang': lang, 'url': route,
+                  'text': plain(parts[0][heading.end():])})
+    for number, pos in enumerate(range(1, len(parts), 2), 1):
+        # Keep published anchors. The generated IDs match across translated templates.
+        anchor = re.search(r'\sid="([^"]+)"', parts[pos].partition('>')[0])
+        key = anchor[1] if anchor else f'section-{number}'
+        if not anchor:
+            parts[pos] = parts[pos].replace('<h2', f'<h2 id="{key}"', 1)
+        index.append({'title': plain(parts[pos]), 'section': title, 'lang': lang,
+                      'url': route + '#' + key, 'text': plain(parts[pos + 1])})
+    return document[:main.start(1)] + ''.join(parts) + document[main.end(1):]
 
 
 def generate(revision='main'):
@@ -304,7 +353,9 @@ def generate(revision='main'):
     renderer = MarkdownRenderer(REPO, pages, revision)
 
     output = {p.relative_to(ROOT).as_posix(): p.read_bytes() for p in ROOT.rglob('*') if p.is_file()}
-    page_sources = {}
+    public_sources = {}
+    modified = {}
+    full_history = has_full_history(REPO)
     claims_path = REPO / 'website/claims.json'
     claim_sources = json.loads(claims_path.read_text()) if claims_path.is_file() else {}
     public_urls = {item.text for item in ET.parse(ROOT / 'sitemap.xml').findall('.//{*}loc')}
@@ -314,17 +365,18 @@ def generate(revision='main'):
             if name.endswith('index.html'):
                 route = '/' + name[:-len('index.html')]
                 if 'https://reclazz.com' + route in public_urls and route not in ('/license/', '/privacy/', '/tr/guven/'):
-                    page_sources[route] = public_content_sources(name, template, claim_sources)
+                    public_sources[route] = public_content_sources(name, template, claim_sources)
             output[name] = link_chrome(layout.render_public(template,kind,manifest['reviewed'][:4],manifest['source_version']))
+    values = {}
     if (REPO/'website/claims.json').is_file():
         values=marketing_claims(REPO)
         faq, schema=marketing_faq(values)
-        for name in ('index.html','compare/index.html','assets/i18n/tr.json'):
+        for name in ('index.html','compare/index.html'):
             if name not in output: continue
             text=output[name].decode('utf-8') if isinstance(output[name],bytes) else output[name]
             text=text.replace('{{HOME_CARDS}}',marketing_cards(support,renderer)).replace('{{HOME_FAQ}}',faq).replace('{{HOME_FAQ_SCHEMA}}',schema)
             text=text.replace('{{COMPARE_SUMMARY}}',comparison_table(REPO,renderer,values,True)).replace('{{COMPARE_TABLE}}',comparison_table(REPO,renderer,values))
-            output[name]=expand_claims(text,values,'tr' if name=='assets/i18n/tr.json' else 'en')
+            output[name]=expand_claims(text, values)
     index = []
     for page in pages:
         slug = page['slug']
@@ -333,7 +385,7 @@ def generate(revision='main'):
             links = ''.join('<a' + (' aria-current="page"' if p['slug'] == slug else '') + ' href="' + url(p['slug']) + '">' + escape(p['nav_title']) + '</a>' for p in pages if p['group'] == group)
             if links: nav += '<div class="nav-group"><p>' + escape(group) + '</p>' + links + '</div>'
         template = '' if page.get('markdown') else (SOURCE / ((slug or 'overview') + '.html')).read_text(encoding='utf-8')
-        page_sources[url(slug)] = guide_content_sources(page, template)
+        modified[url(slug)] = history_date(REPO, revision, guide_content_sources(page, template), complete=full_history)
         body = renderer.render(page['markdown']) if page.get('markdown') else expand_guide(template, renderer, manifest)
         title = page['title']
         if slug and 'reclazz' not in title.lower() and len(title + ' | Reclazz docs') <= 60:
@@ -355,7 +407,12 @@ def generate(revision='main'):
                 body = '<p class="lead">' + escape(page['description']) + '</p>' + body
         parser = ContentParser()
         parser.feed(body)
-        toc = '<p class="toc-label">On this page</p>' + ''.join('<a href="#' + str(id) + '">' + escape(title) + '</a>' for id, title in parser.headings)
+        toc = ''
+        if parser.headings:
+            links = ''.join('<a href="#' + anchor + '">' + escape(label) + '</a>' for anchor, label in parser.headings)
+            toc = ('<aside class="page-toc"><nav aria-label="On this page"><p class="toc-label">On this page</p>'
+                   + links + '</nav><div class="toc-help"><span>Choosing an edit?</span>'
+                   '<a href="/docs/support-matrix/">Check the reload matrix ↗</a></div></aside>')
         sources = ''
         if page.get('markdown'):
             sources = '<p class="source-link"><a href="https://github.com/onurkat/reclazz/blob/' + revision + '/' + page['markdown'] + '">Edit on GitHub ↗</a></p>'
@@ -364,7 +421,14 @@ def generate(revision='main'):
         previous = pager_pages[i - 1] if i is not None and i else None
         following = pager_pages[i + 1] if i is not None and i + 1 < len(pager_pages) else None
         pager = '<nav class="page-pager" aria-label="Documentation pages">' + ('<a href="' + url(previous['slug']) + '"><span>← Previous</span><strong>' + escape(previous['title'] if previous['slug'] else 'Overview') + '</strong></a>' if previous else '<span></span>') + ('<a href="' + url(following['slug']) + '"><span>Next →</span><strong>' + escape(following['title']) + '</strong></a>' if following else '') + '</nav>'
-        schema = {'@context': 'https://schema.org', '@type': 'TechArticle', 'headline': page['title'], 'description': page['description'], 'url': 'https://reclazz.com' + url(slug), 'dateModified': manifest['reviewed'], 'version': manifest['source_version']}
+        schema = {**ARTICLE_INFO, '@context': 'https://schema.org', '@type': 'TechArticle', 'headline': page['title'], 'description': page['description'], 'url': 'https://reclazz.com' + url(slug), 'version': manifest['source_version']}
+        if modified[url(slug)]:
+            schema['dateModified'] = modified[url(slug)]
+        # An included reference can predate the article that cites it.
+        source = page.get('markdown') or 'docs/site/' + (slug or 'overview') + '.html'
+        published = history_date(REPO, revision, {source}, complete=full_history, first=True)
+        if published:
+            schema['datePublished'] = published
         heading = '' if not slug else '<h1' + (' id="' + page['heading_id'] + '"' if page.get('heading_id') else '') + '>' + escape(page['title']) + '</h1>' + ('' if page.get('markdown') else '<p class="lead">' + escape(page['description']) + '</p>')
         document = '''<!doctype html>
 <html lang="en" data-theme="light">
@@ -374,9 +438,6 @@ def generate(revision='main'):
 <meta name="description" content="''' + escape(page['description'], quote=True) + '''">
 <meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="dark light">
 <link rel="canonical" href="https://reclazz.com''' + url(slug) + '''">
-<meta property="og:type" content="article"><meta property="og:title" content="''' + escape(page['title'], quote=True) + ''' | Reclazz docs">
-<meta property="og:description" content="''' + escape(page['description'], quote=True) + '''"><meta property="og:url" content="https://reclazz.com''' + url(slug) + '''">
-<meta property="og:image" content="https://reclazz.com/og-image.png">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ''' + layout.head() + '''
 <script type="application/ld+json">''' + json.dumps(schema).replace('<', '\\u003c') + '''</script>
@@ -386,7 +447,7 @@ def generate(revision='main'):
 ''' + layout.header('setup' if slug == 'sap-commerce' else 'docs') + '''
 ''' + layout.mobile_navigation(nav) + '''
 <div class="docs-shell"><aside class="sidebar"><nav aria-label="Documentation">''' + nav + '''</nav><a class="sidebar-source" href="https://github.com/onurkat/reclazz"><strong>Source on GitHub ↗</strong></a></aside>
-<main id="main" tabindex="-1"><div class="breadcrumb"><a href="/docs/">Documentation</a><span aria-hidden="true">/</span><span>''' + escape(page['group'] if page['group'] != 'Footer' else 'Project') + '''</span><span aria-hidden="true">/</span><span>''' + escape(page['title'] if slug else 'Overview') + '''</span></div><article>''' + heading + body + sources + pager + '''</article></main><aside class="page-toc"><nav aria-label="On this page">''' + toc + '''</nav><div class="toc-help"><span>Choosing an edit?</span><a href="/docs/support-matrix/">Check the reload matrix ↗</a></div></aside></div>
+<main id="main" tabindex="-1"><div class="breadcrumb"><a href="/docs/">Documentation</a><span aria-hidden="true">/</span><span>''' + escape(page['group'] if page['group'] != 'Footer' else 'Project') + '''</span><span aria-hidden="true">/</span><span>''' + escape(page['title'] if slug else 'Overview') + '''</span></div><article>''' + heading + body + sources + pager + '''</article></main>''' + toc + '''</div>
 ''' + layout.footer(manifest['reviewed'][:4],version=manifest['source_version']) + layout.utilities() + '''
 </body></html>
 '''
@@ -399,32 +460,58 @@ def generate(revision='main'):
             for section in parser.sections + ([parser.section] if parser.section else []):
                 index.append({'title': ''.join(section['title']), 'section':page['nav_title'],
                               'url':url(slug)+'#'+section['id'], 'text':' '.join(' '.join(section['text']).split())})
+    controls = {}
+    guide_names = {}
+    image_alts = {}
     if 'jrebel-alternative/index.html' in output:
-        from website.localized import add_pages
-        add_pages(output, page_sources, REPO, renderer)
+        controls = json.loads((REPO/'website/i18n/controls.json').read_text())
+        if set(controls) != set(LANGUAGES) - {'en','tr'}:
+            raise ValueError('Missing or unexpected control translations')
+        tr = turkish_catalog(REPO, values)
+        image_alts = add_pages(output, public_sources, REPO, renderer, values, controls, tr)
+        guide_names = guides.add_guides(output, public_sources, REPO, manifest, index, tr, base)
+    for route, sources in public_sources.items():
+        modified[route] = history_date(REPO, revision, sources, complete=full_history)
+    # Each edition has one catalog. A reference or test in its sources may be much older.
+    guide_dates = {lang: history_date(REPO, revision, {f'website/i18n/guides/{lang}.json'},
+                                      complete=full_history, first=True) for lang in guide_names}
     real_routes = {'/' + name[:-len('index.html')] for name in output if name.endswith('index.html')}
     redirects = redirect_records(REPO,real_routes,revision)
     for route, record in redirects.items(): output[route_file(route)] = redirect_html(record)
     for name, value in list(output.items()):
         if not (name.endswith('index.html') or name == '404.html') or (name != '404.html' and '/' + name[:-len('index.html')] in redirects): continue
         document = value.decode('utf-8') if isinstance(value,bytes) else value
+        route = '/404.html' if name == '404.html' else '/' + name[:-len('index.html')]
+        lang = language_of(route)
+        label = guide_names.get(lang, 'Guides')
+        document = guides.navigation(document, route, label, controls.get(lang, {}))
+        if name != '404.html':
+            document = page_metadata(document, route, route in modified, label, modified.get(route),
+                                     image_alts.get(lang), published=guide_dates.get(lang))
         for asset_name, asset_value in output.items():
             if not asset_name.endswith(('.css','.js')): continue
             data = asset_value if isinstance(asset_value,bytes) else asset_value.encode('utf-8')
             digest = hashlib.sha256(data).hexdigest()[:12]
             document = document.replace('/'+asset_name+'"','/'+asset_name+'?v='+digest+'"')
         output[name] = layout.enhance_document(document)
-    output['llms.txt'] = ai_index(REPO,pages,manifest)
+    for route in sorted(PUBLIC_SEARCH_ROUTES & real_routes):
+        name = route_file(route)
+        output[name] = index_public_page(route, output[name], index)
+    public_pages = {route: output[route_file(route)] for route in public_sources}
+    output['llms.txt'] = ai_index(REPO, pages, manifest, public_pages, support, revision, values)
     output['docs/assets/search-index.json'] = json.dumps(index, ensure_ascii=False, separators=(',', ':')) + '\n'
     output['docs/assets/support.json'] = json.dumps(support, indent=2) + '\n'
     output.update(renderer.assets)
-    output['sitemap.xml'] = render_sitemap(page_sources, revision)
+    output['sitemap.xml'] = render_sitemap(modified)
     inputs = [p for p in SOURCE.rglob('*') if p.is_file()] + list((REPO / 'docs').glob('*.md')) + list((REPO / 'docs/feature-evidence').glob('*')) + [p for p in ROOT.rglob('*') if p.is_file()] + list((REPO/'website').glob('*.py')) + [REPO/'website/routes.json', REPO/'website/legacy-routes.txt', *[p for p in (REPO/'website').glob('*.json')], REPO/'requirements-docs.txt', REPO/'gradle.properties', REPO/'README.md', REPO/'SECURITY.md']
+    inputs += list((REPO/'website/i18n').rglob('*.json'))
     output['docs/assets/build-manifest.json'] = json.dumps({
         'source_commit': manifest['source_commit'], 'source_version': manifest['source_version'],
+        'indexnow': {ORIGIN + route: indexnow.fingerprint(output[route_file(route)], revision)
+                     for route in sorted(modified)},
         'reviewed': manifest['reviewed'], 'build_revision': revision, 'pages': len(pages),
         'site_pages':sorted([route_file(route) for route in real_routes] + (['404.html'] if '404.html' in output else [])),
-        'on_demand_data': {name:len(value if isinstance(value,bytes) else value.encode('utf-8')) for name,value in output.items() if name in ('docs/assets/search-index.json','assets/i18n/tr.json')},
+        'on_demand_data': {'docs/assets/search-index.json': len(output['docs/assets/search-index.json'].encode('utf-8'))},
         'redirects':redirects,
         'curated_pages': len(manifest['pages']), 'reference_pages': len(pages) - len(manifest['pages']),
         'support_entries': len(support), 'options': len(options), 'search_entries':len(index),
@@ -452,7 +539,7 @@ def styleguide(output):
     html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Design system audit</title>'+layout.head()+'</head><body>'+layout.header()+layout.mobile_navigation('<a href="/docs/">Overview</a><a href="/docs/quickstart/">Quickstart</a>')+'<main id="main" tabindex="-1" style="max-width:808px;padding:48px 24px"><article>'+examples+'<nav class="page-pager" aria-label="Documentation pages"><a href="/docs/"><span>Previous</span><strong>Overview</strong></a><a href="/docs/quickstart/"><span>Next</span><strong>Quickstart</strong></a></nav></article></main>'+layout.footer()+layout.utilities()+'</body></html>'
     (destination/'index.html').write_text(layout.enhance_document(html))
     for p in ROOT.rglob('*'):
-        if p.is_file() and (p.suffix in ('.css','.js','.woff2','.svg','.png') or p.name=='tr.json'):
+        if p.is_file() and p.suffix in ('.css','.js','.woff2','.svg','.png'):
             target=destination/p.relative_to(ROOT);target.parent.mkdir(parents=True,exist_ok=True);target.write_bytes(p.read_bytes())
     (destination/'docs/assets/search-index.json').write_text('[]')
 

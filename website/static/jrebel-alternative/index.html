@@ -1,24 +1,78 @@
 <!doctype html>
-<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Free JRebel Alternative for Spring and SAP Commerce</title><meta name="description" content="Reclazz is a free, open source JRebel alternative for Spring Boot and SAP Commerce. Change Java code, build, and see it in the running server without a restart.">
-<link rel="canonical" href="https://reclazz.com/jrebel-alternative/">{{SITE_HEAD}}</head>
-<body>{{SITE_HEADER}}<main class="license-page" id="main" tabindex="-1"><div class="container">
-<h1>A free JRebel alternative for Spring Boot and SAP Commerce</h1>
-<p>Reclazz does the job most teams buy JRebel for: it loads your changed classes into the server that is already running, so you skip the restart. It is free, Apache 2.0, and needs no licence key.</p>
-<h2>What you get either way</h2>
-<ul><li>Your changed Java classes go into the running JVM. No restart, and you stay logged in.</li><li>An IntelliJ IDEA plugin that sets everything up.</li><li>Spring beans and MVC mappings follow your class changes.</li></ul>
-<h2>Where they differ</h2>
-<div class="cmp-wrap" tabindex="0" role="region" aria-label="Tool comparison"><table class="cmp"><caption>Tool comparison</caption><thead><tr><th scope="col">Feature</th><th scope="col">Reclazz</th><th scope="col">JRebel</th></tr></thead><tbody>
-<tr><th scope="row">Price</th><td>Free, Apache 2.0 {{LANDING_SOURCE:price:reclazz}}</td><td>Commercial, price by quote {{LANDING_SOURCE:price:jrebel}}</td></tr>
-<tr><th scope="row">Licence activation</th><td>None {{LANDING_SOURCE:licence-activation:reclazz}}</td><td>Code, licence file or licence server {{LANDING_SOURCE:licence-activation:jrebel}}</td></tr>
-<tr><th scope="row">SAP Commerce items.xml and beans.xml</th><td>Regenerates and reloads model and DTO classes {{LANDING_SOURCE:sap-model-xml:reclazz}}</td><td>Not documented {{LANDING_SOURCE:sap-model-xml:jrebel}}</td></tr>
-<tr><th scope="row">SAP Commerce ImpEx on save</th><td>Opt-in import on save {{LANDING_SOURCE:sap-impex:reclazz}}</td><td>Not documented {{LANDING_SOURCE:sap-impex:jrebel}}</td></tr>
-<tr><th scope="row">SAP Commerce properties and labels</th><td>Applied to the running server {{LANDING_SOURCE:sap-config:reclazz}}</td><td>Not documented {{LANDING_SOURCE:sap-config:jrebel}}</td></tr>
-<tr><th scope="row">IDEs</th><td>IntelliJ IDEA, or none with Gradle, Maven or the agent {{LANDING_SOURCE:ide:reclazz}}</td><td>IntelliJ, Eclipse, NetBeans, MyEclipse, VS Code {{LANDING_SOURCE:ide:jrebel}}</td></tr>
-<tr><th scope="row">Java</th><td>17 and newer {{LANDING_SOURCE:jvm-required:reclazz}}</td><td>8 and newer {{LANDING_SOURCE:jvm-required:jrebel}}</td></tr></tbody></table></div>
-<h2>When JRebel is still the better choice</h2>
-<p>Pick JRebel if your team works in Eclipse, NetBeans or VS Code, runs Java 8 to 16, or needs one of the roughly 100 frameworks and application servers it integrates with. Reclazz focuses on Java 17+, Spring and SAP Commerce, and does that part for free.</p>
-<h2>Moving from JRebel to Reclazz</h2>
-<ol><li>Remove the JRebel agent from your run configuration. Use one reload tool per JVM.</li><li>Install Reclazz from JetBrains Marketplace and open your project. The setup window opens by itself.</li><li>Change a method, build, and repeat the request. You should see the new result from the same server.</li></ol>
-<div class="cta-row"><a class="btn btn-primary" href="/get-started/">Get started</a><a class="btn btn-ghost" href="/compare/">See the full comparison</a></div>
-</div></main>{{SITE_FOOTER}}{{SITE_UTILITIES}}</body></html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free JRebel Alternative for Spring and SAP Commerce</title>
+<meta name="description" content="Reclazz is a free, open source JRebel alternative for Spring Boot and SAP Commerce. Compare supported Java versions, IDE plugins and setup steps.">
+<link rel="canonical" href="https://reclazz.com/jrebel-alternative/">
+<link rel="icon" href="/favicon.svg">
+{{SITE_HEAD}}
+</head>
+<body class="marketing alternative-page">
+{{SITE_HEADER}}
+<main class="guide-page" id="main" tabindex="-1">
+    <div class="guide-intro">
+        <div>
+            <h1 data-i18n="jrebel.01">A free JRebel alternative</h1>
+            <p class="guide-lead" data-i18n="jrebel.02">Reclazz reloads Java changes in a running Spring Boot or SAP Commerce application. It runs on a standard JDK 17 or newer and needs no license key.</p>
+            <div class="guide-actions">
+                <a class="btn btn-primary" href="#switch" data-i18n="jrebel.03">Switch to Reclazz</a>
+                <a href="/compare/" data-i18n="jrebel.04">Compare all four tools</a>
+            </div>
+        </div>
+        <div class="guide-aside">
+            <h2 data-i18n="jrebel.05">When to keep JRebel</h2>
+            <p data-i18n="jrebel.06">JRebel supports Java 8 and newer. Consider it if you need a plugin for Eclipse, NetBeans or VS Code. Check the <a href="https://manuals.jrebel.com/jrebel/misc/integrations.html">JRebel compatibility list</a> for your JVM, IDE and framework.</p>
+        </div>
+    </div>
+
+    <section class="comparison">
+        <h2 data-i18n="jrebel.07">Reclazz vs JRebel</h2>
+        <p class="guide-note" data-i18n="jrebel.08">“Not documented” means the reviewed sources do not confirm support.</p>
+        <p class="scroll-hint" data-i18n="jrebel.09">Scroll sideways to see both tools.</p>
+        <div class="cmp-wrap" tabindex="0" role="region" aria-label="Reclazz and JRebel comparison">
+            <table class="cmp">
+                <caption data-i18n="jrebel.10">Compare costs, SAP Commerce support and runtime requirements</caption>
+                <thead><tr><th scope="col" data-i18n="jrebel.11">Feature</th><th scope="col">Reclazz</th><th scope="col">JRebel</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row" data-i18n="jrebel.12">Price</th><td><span data-i18n="jrebel.13">Free, Apache 2.0</span> {{LANDING_SOURCE:price:reclazz}}</td><td><span data-i18n="jrebel.14">Commercial, price by quote</span> {{LANDING_SOURCE:price:jrebel}}</td></tr>
+                    <tr><th scope="row" data-i18n="jrebel.15">License activation</th><td><span data-i18n="jrebel.16">None</span> {{LANDING_SOURCE:licence-activation:reclazz}}</td><td><span data-i18n="jrebel.17">Code, license file or license server</span> {{LANDING_SOURCE:licence-activation:jrebel}}</td></tr>
+                    <tr><th scope="row" data-i18n="jrebel.18">SAP Commerce items.xml and beans.xml</th><td><span data-i18n="jrebel.19">Regenerates and reloads model and DTO classes. Schema updates are separate.</span> {{LANDING_SOURCE:sap-model-xml:reclazz}}</td><td><span data-i18n="jrebel.20">Not documented</span> {{LANDING_SOURCE:sap-model-xml:jrebel}}</td></tr>
+                    <tr><th scope="row" data-i18n="jrebel.21">SAP Commerce ImpEx on save</th><td><span data-i18n="jrebel.22">Optional import on save</span> {{LANDING_SOURCE:sap-impex:reclazz}}</td><td><span data-i18n="jrebel.23">Not documented</span> {{LANDING_SOURCE:sap-impex:jrebel}}</td></tr>
+                    <tr><th scope="row" data-i18n="jrebel.24">SAP Commerce properties and labels</th><td><span data-i18n="jrebel.25">Applies supported changes to the running server</span> {{LANDING_SOURCE:sap-config:reclazz}}</td><td><span data-i18n="jrebel.26">Not documented</span> {{LANDING_SOURCE:sap-config:jrebel}}</td></tr>
+                    <tr><th scope="row">IDEs</th><td><span data-i18n="jrebel.27">IntelliJ IDEA. Gradle, Maven and the standalone agent also work without an IDE.</span> {{LANDING_SOURCE:ide:reclazz}}</td><td>IntelliJ IDEA, Eclipse, NetBeans, MyEclipse, VS Code {{LANDING_SOURCE:ide:jrebel}}</td></tr>
+                    <tr><th scope="row">Java</th><td><span data-i18n="jrebel.28">17 and newer</span> {{LANDING_SOURCE:jvm-required:reclazz}}</td><td><span data-i18n="jrebel.29">8 and newer</span> {{LANDING_SOURCE:jvm-required:jrebel}}</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="guide-note" data-i18n="jrebel.30">We reviewed the JRebel sources, including the <a href="https://manuals.jrebel.com/jrebel/advanced/hybris.html">SAP Commerce guide</a>, on 15 November 2026.</p>
+    </section>
+
+    <section class="guide-section">
+        <h2 data-i18n="jrebel.31">What stays familiar?</h2>
+        <div>
+            <p data-i18n="jrebel.32">Both tools have IntelliJ IDEA plugins and can load changed classes into a running JVM. Both integrate with Spring beans and MVC mappings.</p>
+            <p data-i18n="jrebel.33">For SAP Commerce, check how <a href="/hybris-hot-reload/">Reclazz handles a model edit, a storefront reload or an ImpEx import</a> before you switch.</p>
+        </div>
+    </section>
+
+    <section class="guide-section" id="switch">
+        <h2 data-i18n="jrebel.34">Switch from JRebel to Reclazz</h2>
+        <div>
+            <ol>
+                <li data-i18n="jrebel.35">Remove the JRebel agent from your run configuration. Use one reload tool per JVM.</li>
+                <li data-i18n="jrebel.36">Install Reclazz from JetBrains Marketplace, open your project and follow the setup wizard.</li>
+                <li data-i18n="jrebel.37">Start the application with Reclazz. Once the watcher starts, send a request and record the response.</li>
+                <li data-i18n="jrebel.38">Change the text returned by a Java method, build and repeat the request. Check that the same JVM returns the new text.</li>
+            </ol>
+            <div class="guide-actions">
+                <a class="btn btn-primary" href="/get-started/" data-i18n="jrebel.39">Set up Reclazz in IntelliJ IDEA</a>
+                <a href="/docs/quickstart/#choose-your-route" data-i18n="jrebel.40">Other setup options</a>
+            </div>
+        </div>
+    </section>
+</main>
+{{SITE_FOOTER}}{{SITE_UTILITIES}}
+</body>
+</html>

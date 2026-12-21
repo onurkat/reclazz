@@ -506,7 +506,7 @@ Hybris-specific features:
 
 | What you changed | Reclazz | JRebel |
 |---|---|---|
-| Price | Free and open source | $550+/year per seat |
+| Price | Free and open source | Commercial, price by quote. [Request Pricing](https://www.jrebel.com/products/jrebel/chat-pricing-request) (checked 2026-12-21) |
 | A Java class | Yes | Yes |
 | Per-extension setup file | None | `rebel.xml` for backoffice extensions |
 | A type in `items.xml` or `beans.xml` | Regenerates and reloads | Not in its Hybris manual |

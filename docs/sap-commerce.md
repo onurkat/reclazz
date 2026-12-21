@@ -288,9 +288,14 @@ In IntelliJ IDEA, click **Reload only /yacceleratorstorefront now (its sessions 
 line in the Reclazz Reload Log; the result appears on the next line. An AI
 assistant can ask for it with the MCP tool `reclazz_webapp_reload` (`path`
 `/yacceleratorstorefront`) or the `WEBAPP reload` command of the
-[status protocol](protocol.md#reloading-one-web-application). On a SAP Commerce
-2211 storefront it took about 2 s; Tomcat startup alone was about 56 s on the
-same installation. The JVM, the core Spring context and the other web
+[status protocol](protocol.md#reloading-one-web-application).
+
+In one test on an isolated SAP Commerce 2211 installation, we changed the
+superclass of an Electronics storefront class and called
+`reclazz_webapp_reload` for `/yacceleratorstorefront`. The tool’s `millis`
+field showed 1,949 ms (about 2 s) for that reload.
+
+The JVM, the core Spring context and the other web
 applications keep running. The storefront's sessions end, so logged-in users
 and session carts are gone. HAC and Backoffice are never reloaded, and Reclazz
 never does this on a save.

@@ -25,6 +25,9 @@
         .setup-guide table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
         .setup-guide th, .setup-guide td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; color: var(--text-secondary); }
         .setup-guide th { color: var(--text-primary); }
+        .setup-links { display: flex; flex-wrap: wrap; gap: 0 20px; border-block: 1px solid var(--line); margin-bottom: 24px; }
+        .setup-links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+        .setup-guide h2[id] { scroll-margin-top: 0; }
     </style>
 </head>
 <body class="marketing privacy-page">
@@ -39,6 +42,14 @@
 
         <h1><span class="text-gradient">Reclazz ile SAP Commerce kurulumu</span></h1>
         <p class="subtitle">Yerel SAP Commerce sunucunuzu IntelliJ üzerinden Reclazz’a bağlayın. Ajanı eklentiyle veya local.properties dosyasını düzenleyerek ekleyebilir, ardından küçük bir Java değişikliğiyle kurulumu doğrulayabilirsiniz.</p>
+        <nav class="setup-links" aria-label="Kurulum adımları">
+            <a href="#marketplace-kurulum">IntelliJ ile kurulum</a>
+            <a href="#manuel-yol">Manuel kurulum</a>
+            <a href="#baslatma">Sunucuyu başlatma</a>
+            <a href="#ilk-deneme">İlk deneme</a>
+            <a href="#sorun-giderme">Sorun giderme</a>
+            <a href="#kaldirma">Kaldırma</a>
+        </nav>
         <p>Reclazz yalnızca geliştirme ortamı içindir. Production'a, CCv2 manifest'ine ya da projenin build'ine girmez; eklediğiniz satır sizin makinenizde kalır.</p>
 
         <h2 id="marketplace-kurulum">JetBrains Marketplace'ten kurun (önerilen)</h2>
@@ -50,8 +61,8 @@
             <li><strong>Check setup</strong> bağlantısını açın. Java ajanı bağlanınca mevcut bir metodu değiştirin, kullandığınız yöntemle derleyin ve aynı uygulama işlemini tekrarlayın.</li>
         </ol>
         <p>Aynı sunucu yeniden başlamadan değiştirdiğiniz sonucu döndürüyorsa ilk reload çalışmıştır.</p>
-        <p><a class="btn btn-primary" href="https://plugins.jetbrains.com/plugin/33498-reclazz">Marketplace'ten yükle</a> · <a href="/docs/sap-commerce/" lang="en" hreflang="en">İngilizce kurulum rehberi</a></p>
-        <h2 id="diger-kurulum-yollari">Diğer kurulum yolları ve ayrıntılar</h2>
+        <p><a class="btn btn-primary" href="https://plugins.jetbrains.com/plugin/33498-reclazz">Marketplace'ten yükle</a> · <a href="/docs/sap-commerce/" hreflang="en">İngilizce kurulum rehberi</a></p>
+        <p id="diger-kurulum-yollari">Ayrıntılı adımlar için önce <a href="#gereksinimler">gereksinimleri</a> kontrol edin. Ardından <a href="#kolay-yol">IntelliJ ile kurulum</a> veya <a href="#manuel-yol">manuel kurulum</a> adımlarını izleyin.</p>
 
         <h2 id="gereksinimler">Gereksinimler</h2>
         <div class="table-scroll">
@@ -85,7 +96,7 @@
         <p>Çalışan Java ajana bağlıyken AutoCompile, ImpEx import, Allow REMOVE, Backoffice reset, Update Running System ve Solr reindex seçenekleri <strong>Apply</strong> ile ve yeniden bağlanınca canlı uygulanır. Ayarlardaki durum satırı Java ajanın gerçekte kullandığı değerleri ya da bekleme/hata sonucunu gösterir. Watch extensions içindeki keşfedilmiş eklentiler adlarıyla canlı eklenip çıkarılabilir. Önceden yüklenmiş ve enstrümante edilmemiş sınıflarda yeniden başlatmaya kadar yalnız gövde değişir; sonradan yüklenen sınıflar yapısal reload desteği alabilir. <code>*</code> veya boş listeyle tümünü izlemeye geçiş ve diğer başlangıç ayarları için <strong>Reinstall</strong> düğmesine basıp 3. adımı tekrarlayın.</p>
         <p>Yazılan blok makineye özel bir yol içerir; dosya git'te tutuluyorsa commit etmeyin.</p>
 
-        <figure class="setup-shot"><a href="/assets/setup/install-light.webp"><picture class="wizard-picture"><img src="/assets/setup/install-light.webp" width="1584" height="1308" loading="lazy" alt="IntelliJ IDEA içindeki Install Java Agent adımı"></picture></a><figcaption>Install Java Agent adımında, eklentinin yerel sunucuya uygulayacağı ayarları görebilirsiniz.</figcaption></figure><script src="/assets/setup-preview.js" defer></script>
+        <figure class="setup-shot"><a href="/assets/setup/install-light.webp"><picture class="wizard-picture"><source media="(prefers-color-scheme: dark)" srcset="/assets/setup/install-dark.webp"><img src="/assets/setup/install-light.webp" width="1584" height="1308" loading="lazy" alt="IntelliJ IDEA içindeki Install Java Agent adımı"></picture></a><figcaption>Install Java Agent adımında, eklentinin yerel sunucuya uygulayacağı ayarları görebilirsiniz.</figcaption></figure><script src="/assets/setup-preview.js" defer></script>
         <h2 id="manuel-yol">2B. Manuel yol</h2>
         <p><strong>İki komutla:</strong> IntelliJ olmadan da Java ajanı kendini kurabilir (Java 17 veya üstü gerekir). Aşağıdaki komutlar jar'ı sabit konuma indirir; <code>install</code> ise sunucunun en son okuduğu ayar dosyasını bulur, iki ayarın sonuna Java ajanı yedek alarak ekler, <code>ant server</code> çalıştırır ve <code>wrapper.conf</code> dosyasını kontrol eder. Sonra sunucuyu başlatmanız yeterli.</p>
 <pre><code>curl -fL --create-dirs -o ~/.reclazz/agent/reclazz-agent.jar https://github.com/onurkat/reclazz/releases/latest/download/reclazz-agent.jar

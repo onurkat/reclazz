@@ -4147,6 +4147,8 @@ Reclazz works with **any JDK 17+** that supports the standard Java Instrumentati
 | **BellSoft Liberica** | Yes | Yes (companion-class mode) | Hot-compiled callers only |
 | **GraalVM** | Limited | Limited | No (not recommended) |
 
+The [recorded core tests](feature-evidence.md) cover stock SapMachine 17 and 21 on macOS arm64. For other JDKs, the table shows expected behavior based on `java.lang.instrument`.
+
 > **Important:** The `-XX:+AllowEnhancedClassRedefinition` flag is **JBR/DCEVM-only**. Do not add this flag manually when using Oracle JDK, SapMachine, OpenJDK, or any other standard JVM, it will cause a startup crash. The plugin only adds this flag when it detects a compatible JDK.
 
 > **GraalVM note:** GraalVM has known limitations with `Instrumentation.redefineClasses()`. Some method body changes may fail. If you experience issues, consider switching to a standard OpenJDK or JBR.

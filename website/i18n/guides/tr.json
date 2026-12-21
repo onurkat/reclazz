@@ -1,0 +1,128 @@
+{
+  "nav": "Rehberler",
+  "headline": "Java ve SAP Commerce hot reload rehberleri",
+  "intro": "Denemek istediğiniz değişikliği seçin. İlgili rehberde hangi dosyayı düzenleyeceğinizi, sonucu nasıl doğrulayacağınızı ve nelerin sıfırlanabileceğini görün.",
+  "steps": "Geliştirme ortamında deneyin",
+  "verify": "Sonucu doğrulayın",
+  "limits": "Dikkat edilmesi gerekenler",
+  "more": "İlgili rehberler",
+  "watch": "Demoyu izleyin",
+  "technical": "Teknik kaynaklar",
+  "java": {
+    "title": "Derlemeden sonra Java metodu hâlâ eski değeri döndürüyor",
+    "lead": "Derledikten sonra Java metodu hâlâ eski değeri mi döndürüyor? IDE ayarlarını değiştirmeden önce çalışan JVM’e hangi sınıf dosyasının ulaştığını kontrol edin.",
+    "steps": [
+      "IntelliJ IDEA’da Reclazz’ı açın. İsteğinizi yanıtlayan sürece bağlı olduğundan emin olun. Mevcut bir metodu çağırıp yanıtı not edin.",
+      "Yalnızca metodun döndürdüğü metni değiştirin. Adı, parametreleri ve dönüş tipini koruyun. Böylece sadece metot gövdesini sınarsınız.",
+      "Sınıfı ajanın izlediği dizine derleyin. Aşağıdaki komutlardan projenize uygun olanı seçin. Derleme başarısız olursa hatayı düzeltip yeniden derleyin."
+    ],
+    "verify": "Aynı isteği aynı JVM’e gönderin. Yeni metni gördüyseniz eski metni geri yükleyip yeniden derleyin. İlk yanıtı tekrar almanız doğru sınıfı sınadığınızı gösterir.",
+    "observation": "Entegrasyon testi, TestService.ping() değiştirildikten sonra HTTP yanıtının gövdesinde yalnızca pong-v2 yazdığını doğrular.",
+    "limits": "Yanıt değişmediyse Tools → Why Didn't My Class Reload? bölümündeki sınıf yolunu derleme çıktısıyla karşılaştırın. Metot gövdesi değişince alan değerleri korunur. Spring bir bean’i yeniden oluşturursa o bean’in durumu sıfırlanabilir."
+  },
+  "items": {
+    "title": "SAP Commerce items.xml alanı neden görünmüyor?",
+    "lead": "Yeni alan üretilen Java modelinde yer alırken veritabanında henüz karşılığı olmayabilir. Model üretimini ve şema güncellemesini ayrı ayrı inceleyin.",
+    "steps": [
+      "Backoffice’te bir test ürününün Administration sekmesini açın. Demoda Product tipine careInstructions adlı kalıcı bir alan ekleniyor.",
+      "autoCompile açıkken ilgili modülün items.xml dosyasını kaydedin. Platform derlemesinin bitmesini bekleyip üretilen modelde yeni alanı arayın.",
+      "Alan yeni bir sütun gerektiriyorsa HAC içinde Update Running System çalıştırın. Otomatik güncellemeyi açtıysanız önce Reload Log üzerinden sonucu kontrol edin."
+    ],
+    "verify": "Backoffice’te tekrar oturum açıp aynı ürüne dönün. Product.careInstructions alanı görünmüyorsa sırasıyla üretilen sınıfı, tip sistemini ve veritabanı sütununu inceleyin.",
+    "observation": "Şema testinde yeni bir model örneğinden ve doğrudan veritabanından okunan batchValue değeri her iki durumda da schema-v2 olmalıdır.",
+    "limits": "Otomatik güncelleme varsayılan olarak kapalıdır. Aşağıdaki ayar, bağlı geliştirme veritabanında DDL çalıştırır. Sadece sütun ekler. XML değişikliğini geri alsanız da sütunlar kalır."
+  },
+  "backoffice": {
+    "title": "SAP Commerce Backoffice sütunları ve F4 sıfırlaması",
+    "lead": "Backoffice yapılandırması modül kaynaklarından yeniden oluşturulabilir. XML dosyasını kaydetmeden önce arayüzde yaptığınız değişiklikleri kontrol edin.",
+    "steps": [
+      "Geliştirme ortamında Products listesini açın. Mevcut sütunları ve arayüzde yaptığınız, korumak istediğiniz düzenlemeleri not alın.",
+      "Modülün Backoffice yapılandırmasında ürün liste görünümüne manufacturerName sütununu ekleyin. XML dosyasını kaydedin ve Reload Log içinde sıfırlama sonucuna bakın.",
+      "Backoffice’i yenileyin veya aynı tenant içinde yeni bir Products görünümü açın. Sütun başlıklarını önceki listeyle karşılaştırın."
+    ],
+    "verify": "Demoda Catalog Version yanında Manufacturer sütunu beliriyor. Başlıkla birlikte değeri de doğrulamak için üreticisini bildiğiniz bir ürünü kontrol edin.",
+    "observation": "F4 sıfırlama testi, kayıtlı gezinme düğümünün kimliğinin reclazz_regression_v1 değerinden reclazz_regression_v2 değerine geçtiğini kontrol eder.",
+    "limits": "F4 sıfırlaması arayüzden yapılan yapılandırma değişikliklerini de siler. Widget’lar korunur. Aşağıdaki ayar bu sıfırlamayı kapatır. Sıfırlama kapalıysa veya başarısız olursa günlükte WARN kaydı görürsünüz."
+  },
+  "storefront": {
+    "title": "SAP Commerce’te tek storefront’u yeniden yükleme",
+    "lead": "web.xml değişiklikleri web uygulaması başlarken okunur. Değişiklik çalışan tek bir mağazayı ilgilendiriyorsa yalnızca o uygulamayı yeniden yükleyebilirsiniz.",
+    "steps": [
+      "Geliştirme ortamında mağazayı açın ve mevcut duyuruyu not edin. Demoda duyuru WEB-INF/web.xml içindeki shop.storeNotice parametresinden geliyor.",
+      "Metni değiştirip kaydedin. Reclazz Reload Log içinde hangi uygulama yolunun gösterildiğine bakın. Dosyayı kaydetmeniz mağazayı kendiliğinden yeniden başlatmaz.",
+      "Mağazanın oturumlarını kapatmaya hazır olduğunuzda o yola ait yeniden yükleme bağlantısına tıklayın. Sonuç bir sonraki satırda belirir."
+    ],
+    "verify": "Aynı adresi yenileyin. Yeni duyurunun göründüğünü ve Backoffice’in hâlâ erişilebilir olduğunu doğrulayın. JVM ve ana Spring bağlamı çalışmaya devam eder.",
+    "observation": "Tomcat bağlamını taklit eden testte /store yeniden yüklendiğinde sonuç ok, sessionsEnded değeri ise true olmalıdır.",
+    "limits": "Bu mağazadaki kullanıcı oturumları ve oturuma bağlı sepetler kaybolur. HAC ve Backoffice bu yolla yenilenemez. Değişiklik birden fazla uygulamayı etkiliyorsa günlükteki yeniden başlatma önerisini izleyin."
+  },
+  "test": "Testi GitHub’da inceleyin",
+  "properties": {
+    "title": "Spring Boot eski application.properties değerini okuyor",
+    "lead": "Hatalı bir zaman aşımı değeri, aynı anda kaydettiğiniz adres değişikliğini de bekletebilir. Dosyayı tekrar düzenlemeden önce iki değeri de kontrol edin.",
+    "steps": [
+      "Yerel bir test uygulamasında Spring’in okuduğu application.properties dosyasını Reclazz’ın izlediğini doğrulayın. @ConfigurationProperties(\"svc\") ile svc.url değerini String, svc.timeout değerini int olarak bağlayın. Örnekteki adresleri ağ isteği göndermeden kullanın.",
+      "Başlangıçta svc.url için old, svc.timeout için 10 kullanın. Ardından iki değeri aynı anda new ve abc olarak kaydedin. Reload Log içinde Rejected sonucunu arayın. Kayıt yoksa derlemenin dosyayı izlenen konuma kopyalayıp kopyalamadığına bakın.",
+      "JVM’i açık tutun ve hata ayıklayıcıda iki değeri de okuyun. Dosyada yalnızca abc değerini 20 ile değiştirip kaydedin. Aynı değerleri yeniden okuyun."
+    ],
+    "verify": "Yapılandırma bean’ini, doğrudan @Value alanlarını ve Spring Environment değerlerini karşılaştırın. Testte ilk kayıt reddedilince üçünde de old ve 10 korunur. Zaman aşımını düzelttiğinizde iki anahtar birlikte yeniden denenir ve adres de değişir.",
+    "observation": "Test çıktısında reddedilen kayıttan sonra PROBE1=old:10:old:10:old:10, düzeltmeden sonra PROBE2=new:20:new:20:new:20 görmelisiniz.",
+    "limits": "Bu örnekte abc tam sayıya çevrilemediği için kayıt reddedilir. Daha sonraki bir aşamada setter hata verirse bazı değişiklikler uygulanmış olabilir. Bu durumda yeniden denemeden önce her kullanım noktasını kontrol edin. Yalnızca başlangıçta oluşturulan bir istemci eski adresi kullanmaya devam edebilir.",
+    "reference": "Spring Boot yapılandırma değerlerini nasıl bağlar?",
+    "caption": "Testteki adres ve zaman aşımı",
+    "columns": [
+      "Kayıt",
+      "Dosyada",
+      "Uygulamada"
+    ],
+    "stages": [
+      "Başlangıç",
+      "Reddedildi",
+      "Düzeltildi"
+    ]
+  },
+  "scheduled": {
+    "title": "Spring @Scheduled görevi iki kez mi çalışıyor?",
+    "lead": "Zamanlama değiştikten sonra eski bir çağrı tamamlanabilir. Çift çalışmayı ayırt etmek için etkin görevleri sayın ve hangi bean’in çağrı aldığını izleyin.",
+    "steps": [
+      "Aşağıdaki Jobs sınıfını uygulamanın taradığı pakete ekleyin. Geliştirme ortamında Spring’i Reclazz ajanıyla başlatın. @EnableScheduling etkin olsun. Bu örnekte tek bir @Service ve dış sistemlere dokunmadan sayacı artıran tek bir görev var.",
+      "Önce @Scheduled içindeki fixedDelay değeri 25, lastVersion değeri 1 olsun. Tablodaki her satır için iki değeri birlikte değiştirip izlenen dizine derleyin. Sonraki adıma geçmeden önce yeni sürümün çalışmasını bekleyin.",
+      "Hata ayıklayıcıda ScheduledAnnotationBeanPostProcessor üzerindeki getScheduledTasks() sonucunu inceleyin. Eski Jobs nesnelerine ait referansları tutun. Güncel ve eski nesnelerin calls sayaçlarını birkaç çalışma aralığı boyunca karşılaştırın."
+    ],
+    "verify": "Bu örnekte kaydettiğiniz aralıkla çalışan tek görev görmelisiniz. Devam eden çağrı tamamlandıktan sonra yalnızca güncel nesnenin sayacı artmalı. Son değişiklikte aralık yine 25 ms olur. Sürüm 4 yerine tekrar 1 görürseniz eski görevin çağrı alıp almadığını kontrol edin.",
+    "observation": "Spring bağlamı kapanınca görev kalmadığını ve sayaçların artık değişmediğini gösteren CLOSED=0:true çıktısını görmelisiniz.",
+    "limits": "Süreler test girdisidir. İptalden önce başlayan çağrı tamamlanabilir. Proje testi Spring 5.3.39 ve 6.1.14 üzerinde kısa, sabit gecikmeli görevleri kapsıyor. Statik veya parametreli metotlar ile yalnızca XML ya da @Bean üzerinden tanımlanan görevler yeniden başlatma gerektirir.",
+    "reference": "Spring görevlerinin zamanlanması ve iptali",
+    "caption": "Üç değişiklik boyunca etkin görev sayısı",
+    "unit": "ms",
+    "columns": [
+      "fixedDelay",
+      "Sürüm",
+      "Görev"
+    ]
+  },
+  "occ": {
+    "title": "SAP Commerce OCC’de BASIC yanıtında bir alan neden eksik?",
+    "lead": "DEFAULT içinde görünen bir alan BASIC yanıtında eksikse DTO için seçilen alanları kontrol edin. Bu denemeyi mevcut bir alanla yapabilirsiniz.",
+    "steps": [
+      "Geliştirme ortamında aynı kullanıcıyla aynı OCC kaydını iki kez isteyin. İlk istekte ?fields=BASIC, ikincisinde ?fields=DEFAULT kullanın ve yanıtları karşılaştırın. Örnek DTO’da code ve label zaten var. İki yanıtta da label yoksa önce DTO’yu ve dönen veriyi inceleyin.",
+      "Web uygulamasının izlenen Spring XML dosyasında mevcut FieldSetLevelMapping tanımını bulun. Doğrudan levelMapping içinde tanımlanan BASIC listesine aşağıdaki gibi label alanını ekleyin. DEFAULT değerini olduğu gibi bırakıp kaydedin.",
+      "Reload Log içinde yeniden başlatma uyarısı olup olmadığına bakın. Eşleme yenilendiyse iki isteği tekrarlayın. Ardından BASIC değerini eski haline getirip kaydedin ve iki isteği bir kez daha gönderin."
+    ],
+    "verify": "Örnekte label alanı BASIC yanıtına eklenmeli ve değişikliği geri aldığınızda tekrar kaybolmalı. DEFAULT her seferinde iki alanı da döndürmeli. Yalnızca XML değiştiyse isteğin kullandığı DTO eşlemesini ve fieldSetCache önbelleğinin temizlenip temizlenmediğini kontrol edin.",
+    "observation": "Testte tüm yanıtlarda code değeri v0 olarak kalır ve BASIC yalnızca değişiklik etkin olduğu sürece label alanında label0 döndürür.",
+    "limits": "Bu işlem standart DefaultFieldSetLevelHelper ve Spring CacheManager üzerinden erişilebilen bir fieldSetCache gerektirir. Özel eşlemeler, farklı yardımcı sınıflar, referansla veya kalıtımla gelen levelMapping map’leri ve önbelleğin temizlenememesi, XML kabul edilse bile yeniden başlatma gerektirebilir.",
+    "reference": "OCC alan seçimi ve önbellek",
+    "caption": "Aynı kayıt için dönen alanlar",
+    "columns": [
+      "Eşleme",
+      "BASIC",
+      "DEFAULT"
+    ],
+    "stages": [
+      "İlk hali",
+      "Düzenlendi",
+      "Geri alındı"
+    ]
+  }
+}

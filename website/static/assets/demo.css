@@ -1,14 +1,10 @@
+/* Shared by the home examples and the Hybris guide. */
 .session-film { min-width: 0; margin: 0; }
-.session-film video { display: block; width: 100%; height: auto; background: #1d1e21; border: 1px solid var(--border); }
-.session-film figcaption { display: flex; justify-content: space-between; gap: 12px; padding-block: 12px; color: var(--dim); font-size: .82rem; }
-.session-film figcaption a { flex: none; color: var(--accent); font-weight: 575; }
-.player { display: grid; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
-.player > * { grid-area: 1 / 1; align-self: start; }
-.film-poster { position: relative; z-index: 1; pointer-events: none; }
-.film-poster[hidden] { display: none; }
-.film-poster img { display: block; width: 100%; height: auto; }
-
-@media (max-width:800px) {
-  .session-film figcaption { display: block; }
-  .session-film figcaption a { margin-inline-start: 4px; }
-}
+.session-film figcaption { padding: 14px 0 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.film-frame { position: relative; border-radius: var(--radius-lg); overflow: hidden; background: #000; box-shadow: 0 1px 0 var(--line), var(--shadow-lg); }
+.film-frame video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.film-toggle { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .62); cursor: pointer; display: grid; place-items: center; color: #fff; }
+html:not(.js) .film-toggle { display: none; }
+.film-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 4px var(--accent); }
+.film-toggle::before { content: ""; width: 0; height: 0; border-left: 12px solid #fff; border-top: 7px solid transparent; border-bottom: 7px solid transparent; margin-left: 3px; }
+.film-toggle[data-playing="true"]::before { width: 11px; height: 13px; border: 0; margin: 0; background: linear-gradient(90deg, #fff 0 4px, transparent 4px 7px, #fff 7px 11px); }

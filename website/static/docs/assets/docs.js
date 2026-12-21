@@ -1,11 +1,12 @@
 /* Progressive enhancement: every guide and matrix entry is present in the HTML. */
 (() => {
   const root = document.documentElement;
+  const ui = JSON.parse(document.getElementById('site-strings')?.textContent || 'null');
   const local = (en, tr) => root.lang === 'tr' ? tr : en;
   const themeButton = document.getElementById('theme-toggle');
   themeButton.hidden = false;
   const describeTheme = () => {
-    themeButton.setAttribute('aria-label', local(`Switch to ${root.dataset.theme === 'dark' ? 'light' : 'dark'} theme`, root.dataset.theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'));
+    themeButton.setAttribute('aria-label', ui ? ui[root.dataset.theme === 'dark' ? 'light' : 'dark'] : local(`Switch to ${root.dataset.theme === 'dark' ? 'light' : 'dark'} theme`, root.dataset.theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç'));
     themeButton.setAttribute('title', themeButton.getAttribute('aria-label'));
   };
   describeTheme();
@@ -50,6 +51,8 @@
   const matrixForm = document.querySelector('.matrix-controls');
   if (matrixForm) {
     matrixForm.hidden = false;
+    const legend = document.querySelector('.matrix-legend');
+    if (legend) matrixForm.after(legend);
     const query = document.getElementById('matrix-query');
     const category = document.getElementById('matrix-category');
     const status = document.getElementById('matrix-status');
@@ -143,6 +146,10 @@
   openButton.hidden = false;
   function localizeShell() {
     describeTheme();
+    if (ui) {
+      openButton.setAttribute('aria-label', ui.search + ' (Ctrl K / ⌘ K)');
+      return;
+    }
     openButton.setAttribute('aria-label', local('Search documentation (Control or Command K)', 'Belgelerde ara (Control veya Command K)'));
     document.getElementById('search-title').textContent = local('Search documentation', 'Belgelerde ara');
     searchInput.placeholder = local('What would you like to reload?', 'Neyi yeniden yüklemek istiyorsunuz?');
@@ -166,15 +173,25 @@
   new MutationObserver(localizeShell).observe(root, {attributes:true, attributeFilter:['lang']});
   let records = null;
   let loading = null;
-  let active = -1;
+  const pageTitles = new Map();
+  results.lang = 'en';
   let links = [];
+  const isGuide = record => record.url.startsWith(local('/guides/', '/tr/rehberler/'));
   const loadIndex = async () => {
     if (records) return records;
     if (!loading) {
       loading = fetch('/docs/assets/search-index.json', {cache: 'no-cache'}).then(response => {
         if (!response.ok) throw new Error('Search index unavailable');
         return response.json();
-      }).then(data => { records = data; return data; }).catch(error => { loading = null; throw error; });
+      }).then(data => {
+        for (const record of data) {
+          if (!record.url.includes('#')) pageTitles.set(record.url, record.title);
+        }
+        // Docs and the comparison are shared. Only Turkish has its own guide set.
+        records = data.filter(record => !record.lang || record.lang === root.lang ||
+          isGuide(record) || record.url.startsWith('/compare/'));
+        return records;
+      }).catch(error => { loading = null; throw error; });
     }
     return loading;
   };
@@ -192,49 +209,80 @@
   const render = async () => {
     const revision = ++searchRevision;
     const terms = searchInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    statusLine.textContent = local('Loading the local documentation index…', 'Belge dizini yükleniyor…');
+    statusLine.textContent = ui?.loading || local('Loading the local documentation index…', 'Belge dizini yükleniyor…');
     let data;
     try { data = await loadIndex(); }
     catch (_) {
       if (revision !== searchRevision) return;
-      results.replaceChildren(); links = []; active = -1;
-      statusLine.textContent = local('Search could not load. Check your connection, then type again to retry. All guides remain available in the documentation menu.', 'Arama yüklenemedi. Bağlantınızı kontrol edip yeniden yazın. Tüm rehberlere belge menüsünden ulaşabilirsiniz.');
+      results.replaceChildren(); links = [];
+      statusLine.textContent = ui?.failed || local('Search could not load. Check your connection, then type again to retry. All guides remain available in the documentation menu.', 'Arama yüklenemedi. Bağlantınızı kontrol edip yeniden yazın. Tüm rehberlere belge menüsünden ulaşabilirsiniz.');
       return;
     }
     if (revision !== searchRevision) return;
-    const matches = data.map(record => {
+    const queryPath = '/' + terms.join('-') + '/';
+    const matches = terms.length ? data.map(record => {
       const title = record.title.toLowerCase();
       const body = `${record.title} ${record.section} ${record.text}`.toLowerCase();
       const matchesAll = terms.every(term => body.includes(term));
+      // A matching page title outranks frequent mentions inside a section.
+      const pageMatch = !record.url.includes('#') && terms.every(term => title.includes(term));
+      const priority = pageMatch ? (record.url.endsWith(queryPath) ? 2 : 1) : 0;
       const score = terms.reduce((total, term) => {
         const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const exact = new RegExp(`(?:^|[^a-z0-9_])${escaped}(?=$|[^a-z0-9_])`, 'g');
         const occurrences = Math.min((body.match(exact) || []).length, 12);
         return total + (title.includes(term) ? 10 : 1) + (title.startsWith(term) ? 4 : 0) + occurrences * 2;
-      }, 0);
-      return {record, score, matchesAll};
-    }).filter(item => item.matchesAll).sort((a, b) => b.score - a.score);
-    const shown = terms.length ? matches.slice(0, 10) : data.filter(record => record.url === '/docs/quickstart/' || record.url === '/docs/support-matrix/' || record.url === '/docs/troubleshooting/').map(record => ({record}));
+      }, record.lang === root.lang || isGuide(record) ? 8 : 0);
+      return {record, priority, score, matchesAll};
+    }).filter(item => item.matchesAll).sort((a, b) => b.priority - a.priority || b.score - a.score) : [];
+    const shown = terms.length ? matches.slice(0, 10) : data.filter(record => isGuide(record) || record.url === '/docs/quickstart/' || record.url === '/docs/support-matrix/' || record.url === '/docs/troubleshooting/').map(record => ({record}));
     results.replaceChildren();
-    const groups=new Map();
-    shown.forEach(item=>{const key=item.record.url.split('#')[0];if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item);});
-    let previousGroup='';
-    for (const {record} of [...groups.values()].flat()) {
-      const group=record.url.split('#')[0];
-      if(group!==previousGroup){const heading=document.createElement('div'); heading.className='search-group';heading.textContent=record.section;results.append(heading);previousGroup=group;}
-      const link = document.createElement('a');
-      link.className = 'search-result'; link.href = record.url;
-      const section = document.createElement('small'); section.textContent = record.section;
-      const title = document.createElement('strong'); appendHighlight(title, record.title, terms);
-      const preview = document.createElement('p');
-      const first = terms.length ? record.text.toLowerCase().indexOf(terms[0]) : 0;
-      const start = Math.max(0, first - 45);
-      const snippet = (start ? '…' : '') + record.text.slice(start, start + 160) + (record.text.length > start + 160 ? '…' : '');
-      appendHighlight(preview, snippet, terms);
-      link.append(section, title, preview); results.append(link);
+    results.scrollTop = 0;
+    const groups = new Map();
+    for (const {record} of shown) {
+      const page = record.url.split('#')[0];
+      if (!groups.has(page)) groups.set(page, []);
+      groups.get(page).push(record);
     }
-    links = [...results.querySelectorAll('a')]; active = -1;
-    statusLine.textContent = terms.length ? (matches.length ? local(`${matches.length} results. Showing ${shown.length}.`, `${matches.length} sonuç bulundu. ${shown.length} sonuç gösteriliyor.`) : local('No results. Try another keyword, annotation or framework name.', 'Sonuç bulunamadı. Başka bir sözcük, anotasyon veya framework adı deneyin.')) : local('Suggested starting points. Your search stays in this browser.', 'Başlangıç için öneriler. Sorgunuz bu tarayıcıda kalır.');
+    for (const [page, entries] of groups) {
+      const groupTitle = pageTitles.get(page);
+      if (groupTitle && entries.some(record => record.url !== page)) {
+        const heading = document.createElement('h2');
+        heading.className = 'search-group';
+        heading.lang = entries[0].lang || 'en';
+        heading.textContent = groupTitle;
+        results.append(heading);
+      }
+      for (const record of entries) {
+        const link = document.createElement('a');
+        link.className = 'search-result';
+        link.href = record.url;
+        link.lang = record.lang || 'en';
+        const title = document.createElement('strong');
+        appendHighlight(title, record.title, terms);
+        link.append(title);
+        if (page === '/docs/support-matrix/' && record.section !== groupTitle && record.url !== page) {
+          const section = document.createElement('small');
+          section.textContent = record.section;
+          link.append(section);
+        }
+        const preview = document.createElement('p');
+        const body = record.text.startsWith(record.title) ? record.text.slice(record.title.length).trim() : record.text;
+        const first = terms.length ? body.toLowerCase().indexOf(terms[0]) : 0;
+        const start = Math.max(0, first - 45);
+        const snippet = (start ? '…' : '') + body.slice(start, start + 160) + (body.length > start + 160 ? '…' : '');
+        appendHighlight(preview, snippet, terms);
+        link.append(preview);
+        results.append(link);
+      }
+    }
+    links = [...results.querySelectorAll('a')];
+    if (ui) {
+      statusLine.textContent = !terms.length ? ui.suggest : matches.length ?
+        ui.results + ' · ' + shown.length + ' / ' + matches.length : ui.empty;
+      return;
+    }
+    statusLine.textContent = terms.length ? (matches.length ? local(`${matches.length} results. Showing ${shown.length}.`, `${matches.length} sonuç bulundu. ${shown.length} sonuç gösteriliyor.`) : local('No results. The documentation is in English. Try “restart” or “setup”.', 'Sonuç bulunamadı. Belgeler İngilizce. “restart” veya “setup” sözcüğünü deneyin.')) : local('Suggested starting points. Your search stays in this browser.', 'Başlangıç için öneriler. Sorgunuz bu tarayıcıda kalır.');
   };
   const openSearch = () => {
     if (!dialog.open) dialog.showModal();
@@ -242,13 +290,34 @@
     render();
   };
   openButton.addEventListener('click', openSearch);
+  let searchTarget = null;
+  dialog.addEventListener('close', () => {
+    const target = searchTarget;
+    searchTarget = null;
+    if (dialog.open) return;
+    if (target) target.focus({preventScroll: true});
+    else openButton.focus();
+  });
   document.getElementById('search-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => {
     if (event.target !== dialog) return;
     const bounds = dialog.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
   });
-  dialog.addEventListener('close', () => { openButton.focus(); });
+  // Preserve native fragment scrolling when the queued close event restores focus.
+  results.addEventListener('click', event => {
+    const link = event.target.closest('a');
+    if (!link || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (link.origin === location.origin && link.pathname === location.pathname &&
+        link.search === location.search && link.hash) {
+      const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+      if (target && target.matches('h2,h3,[data-support-id],[data-guide-id]')) {
+        target.tabIndex = -1;
+        searchTarget = target;
+      }
+    }
+    dialog.close();
+  });
   document.addEventListener('keydown', event => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
       event.preventDefault(); openSearch();
@@ -256,17 +325,19 @@
   });
   searchInput.addEventListener('input', render);
   dialog.addEventListener('keydown', event => {
-    if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && links.length) {
+    if (!links.length) return;
+    if (event.key === 'Enter' && event.target === searchInput) {
       event.preventDefault();
-      const step = event.key === 'ArrowDown' ? 1 : -1;
-      const focusedIndex = links.indexOf(document.activeElement);
-      if (focusedIndex >= 0) active = focusedIndex;
-      active = active < 0 ? (step > 0 ? 0 : links.length - 1) : (active + step + links.length) % links.length;
-      links.forEach((link, i) => link.classList.toggle('is-selected', i === active));
-      links[active].focus();
-    } else if (event.key === 'Enter' && event.target === searchInput && links.length) {
-      event.preventDefault(); links[active < 0 ? 0 : active].click();
+      links[0].click();
+      return;
     }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    const fields = [searchInput, ...links];
+    const current = fields.indexOf(event.target);
+    if (current < 0) return;
+    event.preventDefault();
+    const step = event.key === 'ArrowDown' ? 1 : -1;
+    fields[(current + step + fields.length) % fields.length].focus();
   });
 
   if ('IntersectionObserver' in window) {

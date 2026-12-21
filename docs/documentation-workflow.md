@@ -119,11 +119,13 @@ for documentation, home, comparison, privacy and license pages. Public HTML unde
 `website/static/` keeps its content and metadata, using the `SITE_HEAD`, `SITE_HEADER`,
 `SITE_FOOTER` and `SITE_UTILITIES` markers exactly once. The builder rejects bypasses.
 
-Shared visual tokens remain in `website/static/docs/assets/docs.css`; `assets/site.css`
-styles the public navigation/footer and `assets/marketing.css` styles public content.
-`assets/site.js` enhances the native mobile navigation; `assets/home.js` owns the existing
-homepage FAQ and English/Turkish copy. Theme and docs search are shared across every page.
-The full license uses native details so it works with a keyboard and without JavaScript.
+Shared visual tokens live in `website/static/docs/assets/docs.css`. The public navigation
+and footer use `assets/site.css`, and public content uses `assets/marketing.css`.
+`assets/site.js` enhances the mobile menu and language picker. At build time,
+`marketing_faq()` in `website/content.py` renders the home page FAQ and its structured
+data. `website/localized.py` generates the translated pages from the catalogs.
+Theme and docs search are shared across every page. The FAQ and full license use native
+`details` elements so they work with a keyboard and without JavaScript.
 
 The site checker validates all public HTML pages, their assets and local anchors in
 addition to the documentation contracts. After layout changes, check mobile navigation,

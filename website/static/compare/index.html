@@ -1,1 +1,66 @@
-<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reclazz vs JRebel, DevTools and HotswapAgent</title><meta name="description" content="How Reclazz compares with JRebel, Spring Boot DevTools and HotswapAgent for SAP Commerce and Spring: what reloads, what it costs, how you set it up."><link rel="canonical" href="https://reclazz.com/compare/"><link rel="icon" href="/favicon.svg">{{SITE_HEAD}}</head><body class="marketing compare-page">{{SITE_HEADER}}<main class="license-page" id="main" tabindex="-1"><div class="container"><h1>Compare Java reload tools</h1><p class="subtitle">Compare Reclazz, JRebel, Spring Boot DevTools and HotswapAgent for the edits you make. Check how each handles a restart, which JVM it needs and what its documentation verifies. <a href="/jrebel-alternative/">JRebel alternative</a>.</p><p>Reclazz capabilities checked 29 November 2026. External sources reviewed 15 November 2026. “Not documented” means these sources do not establish a capability; it is not a claim that a product cannot do it. “Via restart” is a different workflow, not a failed reload.</p>{{COMPARE_TABLE}}<h2>When another tool is the better choice</h2><h3>JRebel</h3><p>Choose its IDE integration if your team uses Eclipse, NetBeans, MyEclipse or Visual Studio Code. Its integration list covers about 100 technologies and Java 8 and newer, beyond Reclazz’s Java {{CLAIM:agent_java_min}}+, Spring and SAP Commerce focus. <a href="https://manuals.jrebel.com/jrebel/misc/integrations.html">JRebel integration and JVM list</a>.</p><h3>Spring Boot DevTools</h3><p>If application restarts are fast enough, start with a build dependency. DevTools replaces the application classloader when the classpath changes, so a superclass edit is picked up by a restart. <a href="https://docs.spring.io/spring-boot/reference/using/devtools.html">Spring Boot Developer Tools reference</a>.</p><p>Reclazz is Apache 2.0 and applies documented changes in place. Method-body edits keep object fields on the JVM-only path, while refreshed beans can reset their mutable state. <a href="/docs/support-matrix/">Check the change you need</a>.</p><div class="cta-row"><a class="btn btn-primary" href="/docs/quickstart/">Try your first reload</a><a class="btn btn-ghost" href="/docs/java/">Read the JVM boundaries</a></div></div></main>{{SITE_FOOTER}}{{SITE_UTILITIES}}</body></html>
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reclazz vs JRebel, DevTools and HotswapAgent</title>
+<meta name="description" content="How Reclazz compares with JRebel, Spring Boot DevTools and HotswapAgent for SAP Commerce and Spring: what reloads, what it costs, how you set it up.">
+<link rel="canonical" href="https://reclazz.com/compare/">
+<link rel="icon" href="/favicon.svg">
+{{SITE_HEAD}}
+</head>
+<body class="marketing compare-page">
+{{SITE_HEADER}}
+<main class="guide-page" id="main" tabindex="-1">
+    <div class="guide-intro">
+        <div>
+            <h1>Compare Java hot reload tools</h1>
+            <p class="guide-lead">Reclazz, JRebel and HotswapAgent reload classes in the running JVM. Spring Boot DevTools restarts the application with a fresh classloader.</p>
+            <div class="guide-actions">
+                <a href="#choose">Which tool fits my project?</a>
+                <a href="/jrebel-alternative/">Switching from JRebel</a>
+            </div>
+        </div>
+        <div class="guide-aside">
+            <h2>Reading the table</h2>
+            <p><strong>Not documented</strong> means the reviewed sources do not confirm support. It is not a claim that a product cannot do it. <strong>Via restart</strong> means the application picks up your edit when it starts again.</p>
+        </div>
+    </div>
+
+    <section class="comparison" aria-label="Tool comparison">
+        <fieldset class="topic-filter">
+            <legend class="sr-only">Filter comparison rows by topic</legend>
+            <label><input class="sr-only" type="radio" name="topic" value="all" checked><span>All topics</span></label>
+            <label><input class="sr-only" type="radio" name="topic" value="java"><span>Java</span></label>
+            <label><input class="sr-only" type="radio" name="topic" value="spring"><span>Spring</span></label>
+            <label><input class="sr-only" type="radio" name="topic" value="sap"><span>SAP Commerce</span></label>
+            <label><input class="sr-only" type="radio" name="topic" value="setup"><span>Setup and licensing</span></label>
+        </fieldset>
+        <p class="scroll-hint">Scroll sideways to compare all four tools.</p>
+        {{COMPARE_TABLE}}
+        <p class="guide-note">Reclazz capabilities checked 29 November 2026. External sources reviewed 15 November 2026.</p>
+    </section>
+
+    <section class="guide-section" id="choose">
+        <h2>Which tool fits my project?</h2>
+        <div>
+            <dl class="guide-rows">
+                <dt>Reclazz</dt>
+                <dd>For Java {{CLAIM:agent_java_min}}+, Spring and <a href="/hybris-hot-reload/">SAP Commerce</a> on a stock JDK. Editing a method body alone preserves object fields. A recreated Spring bean can lose its state. <a href="/docs/support-matrix/">Check your edit</a>.</dd>
+                <dt>JRebel</dt>
+                <dd>Consider JRebel for Java 8 to 16 or for an IDE plugin in Eclipse, NetBeans, MyEclipse or VS Code. Check the <a href="https://manuals.jrebel.com/jrebel/misc/integrations.html">JRebel integration list</a> for your framework and server.</dd>
+                <dt>Spring Boot DevTools</dt>
+                <dd>If restarts are fast enough, add a build dependency. <a href="https://docs.spring.io/spring-boot/reference/using/devtools.html">DevTools restarts the application</a> in a fresh classloader, so it also picks up a superclass change.</dd>
+                <dt>HotswapAgent</dt>
+                <dd>For structural changes, check whether you can run an enhanced JVM such as JetBrains Runtime. Review the <a href="https://github.com/HotswapProjects/HotswapAgent">HotswapAgent requirements and plugins</a> for your stack.</dd>
+            </dl>
+            <div class="guide-actions">
+                <a class="btn btn-primary" href="/docs/quickstart/">Try your first reload</a>
+                <a href="/docs/java/">Read the JVM limits</a>
+            </div>
+        </div>
+    </section>
+</main>
+{{SITE_FOOTER}}{{SITE_UTILITIES}}
+</body>
+</html>

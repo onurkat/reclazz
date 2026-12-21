@@ -10,7 +10,8 @@ import re
 import xml.etree.ElementTree as ET
 
 from markdown_it import MarkdownIt
-from website import build
+from website import build, indexnow
+from website.languages import GROUPS, GUIDES, HOMES, ORIGIN, language_of
 from website.markdown import github_anchor_map, source_dispositions
 from website.content import source_link_errors, readable_surface_errors
 
@@ -21,11 +22,19 @@ class Document(HTMLParser):
         self.headers = 0; self.footers = 0
         self.mains = 0; self.title_count = 0; self.canonical = []; self.active = 0
         self.lang = None; self.images = []
+        self.font_preloads = []
+        self.main_sections = []
+        self.in_main = False
         self.skip_link = False
         self.feed(text)
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == 'html': self.lang = a.get('lang')
+        if (tag == 'link' and a.get('rel') == 'preload' and a.get('as') == 'font'
+                and a.get('type') == 'font/woff2' and a.get('crossorigin', 'missing') in ('', None, 'anonymous')):
+            self.font_preloads.append(a.get('href'))
+        if tag == 'main': self.in_main = True
+        if tag == 'h2' and self.in_main: self.main_sections.append(a.get('id'))
         if a.get('id'): self.ids.append(a['id'])
         if tag in ('a','link') and a.get('href'): self.links.append(a['href'])
         if tag in ('img','script') and a.get('src'): self.links.append(a['src'])
@@ -39,6 +48,9 @@ class Document(HTMLParser):
         if tag == 'footer': self.footers += 1
         if tag == 'title': self.title_count += 1
         if tag == 'link' and a.get('rel') == 'canonical': self.canonical.append(a['href'])
+
+    def handle_endtag(self, tag):
+        if tag == 'main': self.in_main = False
 
 
 def source_index_errors(repo):
@@ -87,7 +99,8 @@ def publication_errors(output, manifest):
         data = re.search(r'<script id="redirect-data" type="application/json">(.*?)</script>',text,re.S)
         if data is None or json.loads(data[1]) != {k:record.get(k,{}) for k in ('destination','fragments')}:
             errors.append('Redirect data drift: ' + route)
-        if doc.canonical != [record['destination']] or 'name="robots" content="noindex"' not in text or 'location.replace(target.href)' not in text or 'http-equiv="refresh"' not in text:
+        canonical = urljoin(ORIGIN + '/', record['destination']).split('#', 1)[0]
+        if doc.canonical != [canonical] or 'name="robots" content="noindex"' not in text or 'location.replace(target.href)' not in text or 'http-equiv="refresh"' not in text:
             errors.append('Invalid redirect stub: ' + route)
         target = urlsplit(record['destination'])
         if not target.netloc and (target.path not in real_routes or target.path in redirects):
@@ -146,16 +159,27 @@ def check_site(output, revision='main'):
     redirect_files = {build.route_file(route) for route in redirects}
     documents = {p: Document(p.read_text()) for p in output.rglob('*.html') if (p.name == 'index.html' or p.relative_to(output).as_posix() == '404.html') and p.relative_to(output).as_posix() not in redirect_files}
     for error in publication_errors(output,manifest): check(False,error)
+    guide_urls = {path: lang for group in GUIDES.values() for lang, path in group.items()}
     if (output / 'jrebel-alternative/index.html').exists():
-        from website.localized import PAIRS, ORIGIN
-        for en, tr in PAIRS.items():
-            for route in (en, tr):
+        indexed = Counter(r['url'] for r in index if r['url'] in guide_urls)
+        check(indexed == Counter(guide_urls.keys()), 'Missing or duplicate guide in search')
+        for variants in GROUPS:
+            for language, route in variants.items():
                 path = output / build.route_file(route)
                 tree = ContentTree(path.read_text())
                 alternates = [n['attrs'] for n in tree.nodes if n['tag'] == 'link' and n['attrs'].get('rel') == 'alternate' and 'hreflang' in n['attrs']]
-                expected = {'en': ORIGIN+en, 'tr': ORIGIN+tr, 'x-default': ORIGIN+en}
-                check(len(alternates)==3 and {a['hreflang']:a.get('href') for a in alternates}==expected, 'Wrong language alternates: '+route)
+                expected = {k: ORIGIN+path for k,path in variants.items()}
+                expected['x-default'] = ORIGIN+variants['en']
+                check(documents[path].lang == language, 'Language mismatch: '+route)
+                check(len(alternates)==len(expected) and {a['hreflang']:a.get('href') for a in alternates}==expected, 'Wrong language alternates: '+route)
                 check(documents[path].canonical == [ORIGIN+route], 'Wrong language canonical: '+route)
+                if route in guide_urls:
+                    articles = [json.loads(node_text(n)) for n in tree.nodes
+                                if n['tag']=='script' and n['attrs'].get('type')=='application/ld+json']
+                    check(sum(a.get('@type') == 'TechArticle' and a.get('inLanguage') == language and
+                              a.get('url') == ORIGIN+route for a in articles) == 1, 'Missing guide metadata: '+route)
+                if variants is HOMES and language != 'en':
+                    errors.extend(f'{route} {msg}' for msg in faq_errors(tree, route))
     for error in homepage_schema_errors((output / 'index.html').read_text()):
         check(False, error)
     docs = {p:d for p,d in documents.items() if p.is_relative_to(output/'docs')}
@@ -172,7 +196,9 @@ def check_site(output, revision='main'):
     for error in contrast_errors((output/'assets/tokens.css').read_text()): check(False,error)
     for path, doc in documents.items():
         for error in page_quality_errors(output,path): check(False,str(path.relative_to(output))+': '+error)
-        check(doc.lang == ('tr' if path.is_relative_to(output/'tr') else 'en'), str(path) + ': missing language')
+        check(doc.lang == language_of('/' + path.relative_to(output).as_posix()), str(path) + ': missing language')
+        check(doc.font_preloads.count('/assets/fonts/hanken-grotesk-latin-wght-normal.woff2') == 1,
+              str(path) + ': expected one Hanken Grotesk font preload with crossorigin')
         check(doc.headings.count(1) == 1 and doc.mains == 1 and doc.title_count == 1, str(path) + ': require one H1/main/title')
         check(len(doc.ids) == len(set(doc.ids)), str(path) + ': duplicate IDs')
         if path in docs:
@@ -187,6 +213,8 @@ def check_site(output, revision='main'):
         check(len(doc.canonical) == 1, str(path) + ': require canonical URL')
         check(all('alt' in img for img in doc.images), str(path) + ': image lacks alt')
         skip_text = 'İçeriğe geç' if doc.lang == 'tr' else 'Skip to content'
+        if doc.lang not in ('en','tr'):
+            skip_text = json.loads((build.REPO/f'website/i18n/{doc.lang}.json').read_text())['site.skip']
         check(doc.skip_link and 'main' in doc.ids and skip_text in path.read_text(), str(path) + ': missing skip link')
         for href in doc.links:
             parsed = urlsplit(href)
@@ -206,11 +234,27 @@ def check_site(output, revision='main'):
                     try: target = Document(dest.read_text())
                     except UnicodeDecodeError: continue
                 check(unquote(parsed.fragment) in target.ids, str(path.relative_to(output)) + ': missing anchor ' + href)
+    public_targets = Counter()
     for record in index:
         parsed = urlsplit(record['url'])
         dest = output/parsed.path.lstrip('/')/'index.html'
-        check(dest in docs, 'Search points outside the site: ' + record['url'])
-        if parsed.fragment and dest in docs: check(parsed.fragment in docs[dest].ids, 'Search has broken anchor: ' + record['url'])
+        check(not parsed.netloc and not parsed.scheme, 'External search URL: ' + record['url'])
+        if parsed.path in build.PUBLIC_SEARCH_ROUTES:
+            public_targets[record['url']] += 1
+            check(dest in documents and record.get('lang') == language_of(parsed.path),
+                  'Invalid product search target: ' + record['url'])
+        elif record['url'] in guide_urls:
+            check(dest in documents and record.get('lang') == guide_urls[record['url']], 'Invalid guide search target: ' + record['url'])
+        else:
+            check(dest in docs, 'Search points outside the site: ' + record['url'])
+        if parsed.fragment and dest in documents:
+            check(parsed.fragment in documents[dest].ids, 'Search has broken anchor: ' + record['url'])
+    for route in build.PUBLIC_SEARCH_ROUTES:
+        path = output/build.route_file(route)
+        if path in documents:
+            check(public_targets[route] == 1, 'Missing or duplicate product search page: ' + route)
+            check(all(key and public_targets[route + '#' + key] == 1 for key in documents[path].main_sections),
+                  'Missing or duplicate H2 in search: ' + route)
     check(len(index) == manifest['search_entries'], 'Search omits a page, section or support entry')
     check(all(any(record['url'] == '/docs/' + (page['slug']+'/' if page['slug'] else '') for record in index) for page in build.metadata(build.REPO)['pages']), 'Search omits a guide')
     check(not (build.ROOT/'llms.txt').exists(), 'AI index must be generated from canonical inputs')
@@ -219,6 +263,10 @@ def check_site(output, revision='main'):
     sitemap = ET.parse(output/'sitemap.xml')
     locations = [node.text for node in sitemap.findall('.//s:loc',ns)]
     check(len(locations) == len(set(locations)), 'Duplicate sitemap entry')
+    key_file = output / (indexnow.KEY + '.txt')
+    check(key_file.is_file() and key_file.read_bytes() == indexnow.KEY.encode('utf-8'),
+          'Missing or invalid IndexNow key file')
+    check(set(manifest['indexnow']) == set(locations), 'IndexNow coverage differs from the sitemap')
     for path,doc in documents.items():
         if path.name == '404.html':
             check(doc.canonical[0] not in locations, '404 must not appear in sitemap')
@@ -355,6 +403,9 @@ def page_quality_errors(output, page):
     font_bytes=sum(p.stat().st_size for p in fonts)
     if font_bytes>250000:errors.append('Page font budget exceeded: '+str(font_bytes))
     nodes = ContentTree(text).nodes
+    for meta in (n['attrs'] for n in nodes if n['tag'] == 'meta' and n['attrs'].get('name') == 'description'):
+        if len(meta.get('content', '')) > 160:
+            errors.append('Description exceeds 160 characters')
     for title in (node_text(n) for n in nodes if n['tag'] == 'title'):
         if len(title) > 60 or title.casefold().count('reclazz') > 1:
             errors.append('Title exceeds 60 characters or repeats the brand: ' + title)
@@ -710,6 +761,23 @@ def comparison_model_errors(repo, model=None):
     return errors
 
 
+def faq_errors(tree, route):
+    schemas = [json.loads(node_text(n)) for n in tree.nodes
+               if n['tag']=='script' and n['attrs'].get('type')=='application/ld+json']
+    groups = [obj['mainEntity'] for obj in schemas if obj.get('@type') == 'FAQPage']
+    if len(groups) != 1:
+        return ['Missing or duplicate FAQ schema']
+    visible = []
+    for detail in tree.nodes:
+        if detail['tag']=='details' and 'marketing-faq' in detail['attrs'].get('class', ''):
+            question = next(n for n in descendants(detail) if n['tag']=='summary')
+            answer = next(n for n in descendants(detail) if n['tag']=='p')
+            visible.append((node_text(question).strip(), node_text(answer).strip(),
+                            ORIGIN + route + '#' + question['attrs']['id']))
+    structured = [(item['name'], item['acceptedAnswer']['text'], item['url']) for item in groups[0]]
+    return [] if visible == structured and len(visible)==5 else ['Visible FAQ differs from JSON-LD']
+
+
 def marketing_render_errors(repo,home,compare,tr):
     from website.content import marketing_claims, expand_claims, HOME_FAQ, TABLE_LABELS, HOME_IDS, HOME_COMPARE_SKIP, HOME_STATUS_TR, home_turkish_rows, support_records
     from html import unescape
@@ -727,20 +795,10 @@ def marketing_render_errors(repo,home,compare,tr):
     for k in ('sap_scenarios','intellij_builds','agent_java_min','jdk_tested','version'):
         if values[k] not in unescape(home):errors.append('Missing rendered marketing claim: '+k)
     if not re.search(r'default live suite defines '+re.escape(values['sap_scenarios'])+r' required scenarios',home):errors.append('Rendered scenario claim mismatch')
-    faq_schemas=0
-    for page in (home,compare):
-        for n in re.findall(r'<script type="application/ld\+json">(.*?)</script>',page,re.S):
-            schema=json.loads(n)
-            if schema.get('@type')!='FAQPage':continue
-            faq_schemas+=1
-            tree=ContentTree(page);faq=[]
-            for d in descendants(tree.root):
-                if d['tag']=='details' and 'marketing-faq' in d['attrs'].get('class',''):
-                    q=next(x for x in descendants(d) if x['tag']=='summary');a=next(x for x in descendants(d) if x['tag']=='p')
-                    faq.append((node_text(q).strip(),node_text(a).strip()))
-            structured=[(x['name'],x['acceptedAnswer']['text']) for x in schema['mainEntity']]
-            if faq!=structured or len(faq)!=5:errors.append('Visible FAQ differs from JSON-LD')
-    if faq_schemas!=1:errors.append('Missing or duplicate FAQ schema')
+    errors.extend(faq_errors(ContentTree(home), '/'))
+    if any(json.loads(raw).get('@type') == 'FAQPage' for raw in
+           re.findall(r'<script type="application/ld\+json">(.*?)</script>', compare, re.S)):
+        errors.append('Missing or duplicate FAQ schema')
     if 'class="measured-note"' in home+compare:errors.append('Measured comparison content is not allowed')
     def cells(text):
         result={};tree=ContentTree(text)
@@ -769,13 +827,13 @@ def marketing_render_errors(repo,home,compare,tr):
 
 def marketing_contract_errors(repo,output):
     repo=Path(repo);output=Path(output);errors=comparison_model_errors(repo)
-    from website.content import marketing_claims
-    try:marketing_claims(repo)
+    from website.content import marketing_claims, turkish_catalog
+    try:values = marketing_claims(repo)
     except ValueError as e:errors.append(str(e));return errors
     for name in ('index.html','compare/index.html'):
         source=(repo/'website/static'/name).read_text()
         if re.search(r'\b\d+ of \d+ (?:integration )?scenarios|\b\d+ required scenarios|IntelliJ IDEA 20\d\d\.\d',source):errors.append('Hard-coded marketing claim')
-    if all((output/n).is_file() for n in ('index.html','compare/index.html','assets/i18n/tr.json')):
-        errors.extend(marketing_render_errors(repo,(output/'index.html').read_text(),(output/'compare/index.html').read_text(),json.loads((output/'assets/i18n/tr.json').read_text())))
+    if all((output/n).is_file() for n in ('index.html','compare/index.html','tr/index.html')):
+        errors.extend(marketing_render_errors(repo,(output/'index.html').read_text(),(output/'compare/index.html').read_text(),turkish_catalog(repo, values)))
     else:errors.append('Missing marketing output')
     return errors

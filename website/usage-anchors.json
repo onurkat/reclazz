@@ -141,7 +141,7 @@
       "level": 3,
       "title": "OCC request mappings and overrides",
       "id": "occ-request-mappings-and-overrides",
-      "body_sha256": "a725dd29c1f7d0e46cabd0cff575676ce08a2b55f0d5ac821e9329aab6bfa96d",
+      "body_sha256": "6c775616ef9b3392452d7787040f13f3969557770a644bc625dc093e9916303a",
       "heading": "### OCC request mappings and overrides\n"
     },
     {
@@ -338,7 +338,7 @@
       "level": 3,
       "title": "Operations on added service methods",
       "id": "operations-on-added-service-methods",
-      "body_sha256": "faf94f73705f9651fec9ab53a32c03cec8a8afabdabb51239b5bd28cca8bf2f8",
+      "body_sha256": "91e1ca8560c3392630f5d858e7221a73c115293d63cd690b007b90778732412e",
       "heading": "### Operations on added service methods\n"
     },
     {
@@ -351,7 +351,7 @@
       "level": 3,
       "title": "Authorization on added service methods",
       "id": "authorization-on-added-service-methods",
-      "body_sha256": "34a6743713c51176df6360552a48ce4a917aedb552b9933bacb6834a0add52e2",
+      "body_sha256": "f6d5c206684da1de6f0a33148697c9a801661d2f5bd2b49c7f9e051cf4994f75",
       "heading": "### Authorization on added service methods\n"
     },
     {
@@ -1109,7 +1109,7 @@
       "level": 2,
       "title": "Supported JDK Providers",
       "id": "supported-jdk-providers",
-      "body_sha256": "d14e8f4b837cc0baa25725bce5800febcd6044f701fd33e42052b79d532dc66e",
+      "body_sha256": "52563f4cfa21074e150263e21fef6763f7c8bb0a34ca28c9900a2d7c3e364b5f",
       "heading": "## Supported JDK Providers\n"
     },
     {

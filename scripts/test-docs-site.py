@@ -9,23 +9,37 @@ import unittest
 import json
 import re
 from unittest.mock import patch
-from website import build, layout
-from website.content import expand_guide, metadata, support_records, source_link_errors, readable_surface_errors
+from website import build, guides, layout
+from website.languages import LANGUAGES, TOPICS, HOMES, HUBS, STARTS, GUIDES, PRODUCTS, ORIGIN, language_of
+from website.content import expand_guide, marketing_claims, turkish_catalog, metadata, support_records, source_link_errors, readable_surface_errors
 from website.markdown import MarkdownRenderer, reference_pages
 from website.check import Document, output_differences, source_index_errors, publication_errors
 
 class DocumentationBuildTest(unittest.TestCase):
     def seo_output(self):
         # Supply a deterministic VCS date while exercising the real page inputs.
-        def date_for_sources(repo, revision, sources):
+        def date_for_sources(repo, revision, sources, *, complete=None, first=False):
             paths = {str(p) for p in sources}
             self.assertFalse(any(p.endswith(('.css', '.js', 'layout.py')) for p in paths))
+            self.assertNotIn('docs/site/manifest.json', paths)
+            if first:
+                if paths == {'website/i18n/guides/tr.json'}:
+                    return '2026-09-01'
+                return '2026-08-10' if paths == {'docs/installation.md'} else None
+            if paths == {'website/i18n/de.json'}:
+                return '2026-09-14'
+            if paths == {'website/i18n/product/de.json'}:
+                return '2026-09-15'
+            if paths == {'website/i18n/guides/tr.json'}:
+                return '2026-09-16'
+            if 'website/localized.py' in paths or 'website/guides.py' in paths:
+                return '2026-09-25'
             if 'website/static/index.html' in paths:
                 return '2026-09-20'
             if 'docs/installation.md' in paths:
                 return '2026-09-21'
             return None
-        with patch.object(build, 'history_date', date_for_sources, create=True):
+        with patch.object(build, 'has_full_history', return_value=True), patch.object(build, 'history_date', date_for_sources):
             return build.generate('9a9f58e4')
 
     def test_trust_pages_document_port_files_and_verification(self):
@@ -67,7 +81,7 @@ class DocumentationBuildTest(unittest.TestCase):
         for name, title in expected.items():
             self.assertIn('<title>' + title + '</title>', self.markup(output[name]))
         descriptions = {
-            'get-started': 'Install the free Reclazz plugin, set up a Java or SAP Commerce project in a few clicks and see your first edit live without a restart.',
+            'get-started': 'Install the free Reclazz plugin in IntelliJ IDEA, set up a Java or SAP Commerce project and verify a method change in the running application.',
             'compare': 'How Reclazz compares with JRebel, Spring Boot DevTools and HotswapAgent for SAP Commerce and Spring: what reloads, what it costs, how you set it up.',
         }
         for name, description in descriptions.items():
@@ -117,16 +131,23 @@ class DocumentationBuildTest(unittest.TestCase):
             self.assertIsNone(build.history_date(self.root, 'fixture-revision', sources))
             run.assert_not_called()
             (self.root / '.git').touch()
-            run.return_value.stdout = '2026-09-21\n'
+            run.return_value.stdout = 'true\n'
+            self.assertIsNone(build.history_date(self.root, 'fixture-revision', sources))
+            self.assertEqual(['git', 'rev-parse', '--is-shallow-repository'], run.call_args.args[0])
+            run.side_effect = [subprocess.CompletedProcess([], 0, 'false\n'),
+                               subprocess.CompletedProcess([], 0, '2026-09-21\n')]
             self.assertEqual('2026-09-21', build.history_date(self.root, 'fixture-revision', sources))
             self.assertEqual(['git', 'log', '-1', '--format=%cs', '--end-of-options', 'fixture-revision', '--',
                               'docs/guide.md', 'docs/with space.md'], run.call_args.args[0])
+            run.side_effect = [subprocess.CompletedProcess([], 0, '2026-06-14\n2026-09-21\n')]
+            self.assertEqual('2026-06-14', build.history_date(self.root, 'fixture-revision', sources, complete=True, first=True))
+            self.assertIn('--reverse', run.call_args.args[0])
+            self.assertNotIn('-1', run.call_args.args[0])
             run.side_effect = subprocess.CalledProcessError(128, 'git')
             self.assertIsNone(build.history_date(self.root, 'fixture-revision', sources))
 
     def test_seo_sitemap_uses_page_sources(self):
         import xml.etree.ElementTree as ET
-        from datetime import datetime, timezone
         output = self.seo_output()
         root = ET.fromstring(output['sitemap.xml'])
         rows = root.findall('{*}url')
@@ -134,7 +155,27 @@ class DocumentationBuildTest(unittest.TestCase):
         self.assertEqual(len(rows), len(dates))
         self.assertEqual('2026-09-20', dates['https://reclazz.com/'])
         self.assertEqual('2026-09-21', dates['https://reclazz.com/docs/reference/installation/'])
-        self.assertEqual(datetime.now(timezone.utc).date().isoformat(), dates['https://reclazz.com/get-started/'])
+        self.assertIsNone(dates['https://reclazz.com/get-started/'])
+        self.assertEqual('2026-09-14', dates[ORIGIN + STARTS['de']])
+        self.assertEqual('2026-09-15', dates[ORIGIN + PRODUCTS['hybris']['de']])
+        self.assertIsNone(dates[ORIGIN + HOMES['fr']])
+        self.assertIsNone(dates[ORIGIN + STARTS['tr']])
+        self.assertIsNone(dates[ORIGIN + HUBS['en']])
+        self.assertEqual('2026-09-16', dates[ORIGIN + GUIDES['scheduled']['tr']])
+        for route in ('/docs/reference/installation/', '/docs/java/'):
+            page = self.markup(output[build.route_file(route)])
+            schemas = [json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
+            article = next(s for s in schemas if s['@type'] == 'TechArticle')
+            date = dates['https://reclazz.com' + route]
+            self.assertEqual(date, article.get('dateModified'), route)
+            self.assertEqual(bool(date), 'dateModified' in article, route)
+            self.assertEqual('2026-08-10' if date else None, article.get('datePublished'), route)
+        for lang, published in (('en', None), ('tr', '2026-09-01')):
+            page = self.markup(output[build.route_file(GUIDES['java'][lang])])
+            schemas = re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)
+            article, = [s for s in map(json.loads, schemas) if s['@type'] == 'TechArticle']
+            self.assertEqual(published, article.get('datePublished'))
+            self.assertEqual(dates[ORIGIN + GUIDES['java'][lang]], article.get('dateModified'))
         self.assertNotIn('https://reclazz.com/license/', dates)
         self.assertNotIn('https://reclazz.com/privacy/', dates)
         self.assertFalse(root.findall('.//{*}priority') or root.findall('.//{*}changefreq'))
@@ -397,6 +438,28 @@ class DocumentationBuildTest(unittest.TestCase):
         return folder,json.loads(generated['docs/assets/build-manifest.json'])
     def delivered_errors(self,folder,manifest):
         with patch.object(build,'REPO',self.root):return publication_errors(folder,manifest)
+    def test_redirect_canonical_identifies_the_page_without_losing_navigation_fragments(self):
+        folder, manifest = self.delivered_fixture()
+        route = '/docs.html'
+        path = folder / build.route_file(route)
+        destination = '/docs/quickstart/#setup'
+        canonical = 'https://reclazz.com/docs/quickstart/'
+        record = manifest['redirects'][route] = {'destination': destination, 'fragments': {'install': 'setup'}}
+        page = build.redirect_html(record)
+        self.assertEqual([canonical], Document(page).canonical)
+        self.assertIn('http-equiv="refresh" content="0; url=' + destination + '"', page)
+        self.assertIn('<a href="' + destination + '">', page)
+        self.assertIn('target.search = location.search', page)
+        self.assertIn('data.fragments[fragment]', page)
+        path.write_text(page)
+        self.assertEqual([], self.delivered_errors(folder, manifest))
+        for invalid in ('/docs/quickstart/', canonical + '#setup'):
+            path.write_text(page.replace(canonical, invalid))
+            self.assertIn('Invalid redirect stub: ' + route, self.delivered_errors(folder, manifest))
+        external = 'https://github.com/onurkat/reclazz/blob/fixture-revision/docs/second.md'
+        page = build.redirect_html({'destination': external + '#destination'})
+        self.assertEqual([external], Document(page).canonical)
+        self.assertIn('<a href="' + external + '#destination">', page)
     def test_delivered_internal_html_link_and_missing_stub_are_rejected(self):
         folder,manifest=self.delivered_fixture()
         self.assertEqual([],self.delivered_errors(folder,manifest))
@@ -488,7 +551,9 @@ class DocumentationBuildTest(unittest.TestCase):
             self.assertEqual(2,header.count('href="'+href+'" aria-current="page"'))
             self.assertEqual(2,Document(header).active)
             self.assertIn(label,header)
-            self.assertIn('href="'+other+'" lang=',header)
+            from website.languages import language_menu
+            self.assertIn('<!--language-menu-->', header)
+            self.assertIn('href="'+other+'" lang=', language_menu(href, 'Language', 'Home'))
             self.assertNotIn('href="/docs/" aria-current',header)
             footer=layout.footer(setup_tr=active=='setup-tr')
             self.assertIn('href="'+href+'" data-sap-setup',footer)
@@ -528,7 +593,7 @@ class LocalizedLandingTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        with patch.object(build, 'history_date', return_value='2026-11-27'):
+        with patch.object(build, 'has_full_history', return_value=True), patch.object(build, 'history_date', return_value='2026-11-27'):
             cls.output = build.generate('fixture-revision')
 
     def page(self, route):
@@ -536,30 +601,333 @@ class LocalizedLandingTest(unittest.TestCase):
         self.assertIn(key, self.output.keys(), route)
         return DocumentationBuildTest.markup(self.output[key])
 
-    def test_reciprocal_routes_and_indexable_content(self):
+    def test_product_pages_and_localized_setup(self):
+        from website.check import ContentTree, node_text
+        for lang, home in HOMES.items():
+            start = STARTS[lang]
+            target = lang if lang in HUBS else 'en'
+            with self.subTest(lang=lang):
+                page = self.page(home)
+                tree = ContentTree(page)
+                links = Document(page).links
+                menu = [n for n in tree.nodes if n['attrs'].get('class') == 'site-language']
+                self.assertEqual([name for name, _ in LANGUAGES.values()],
+                                 [node_text(n, ignore=('span',)).strip() for n in menu])
+                self.assertIn(HUBS[target], links)
+                self.assertEqual(start + '#java', next(n['attrs']['href'] for n in tree.nodes
+                                                       if n['attrs'].get('data-i18n') == 'hero.java'))
+                for topic in ('items', 'backoffice', 'storefront'):
+                    self.assertIn(GUIDES[topic][target], links)
+                for detail in ('IntelliJ IDEA', '/yacceleratorstorefront', 'autoUpdateRunningSystem', 'ImpEx', 'Solr'):
+                    self.assertIn(detail, node_text(tree.root))
+                setup = self.page(start)
+                self.assertIn(GUIDES['java'][target], Document(setup).links)
+                nodes = ContentTree(setup).nodes
+                pictures = [n['attrs'] for n in nodes if n['tag']=='img' and '/assets/setup/' in n['attrs'].get('src','')]
+                self.assertEqual(4, len(pictures))
+                self.assertTrue(all(picture.get('alt') for picture in pictures))
+                self.assertIn('local.properties', pictures[0]['alt'])
+                main = node_text(next(n for n in nodes if n['tag']=='main'))
+                for action in ('Marketplace', 'Set Up Reclazz', 'Build Project', 'macOS', 'Cmd+F9', 'Windows', 'Linux', 'Ctrl+F9'):
+                    self.assertIn(action, main)
+                hybris = PRODUCTS['hybris'][lang]
+                self.assertIn(hybris, Document(self.page(PRODUCTS['jrebel'][lang])).links)
+                for key in ('bo', 'items', 'sf'):
+                    self.assertIn(home + '#example-' + key, Document(self.page(hybris)).links)
+
+    def test_indexnow_uses_only_changed_canonical_pages(self):
+        from website import indexnow
+        import xml.etree.ElementTree as ET
+        current = json.loads(self.output['docs/assets/build-manifest.json'])['indexnow']
+        urls = sorted(item.text for item in ET.fromstring(self.output['sitemap.xml']).findall('.//{*}loc'))
+        first = indexnow.payload(current, {})
+        key = first['key']
+        self.assertRegex(key, r'^[a-f0-9]{32}$')
+        self.assertEqual(key, self.output[key + '.txt'].decode('utf-8'))
+        self.assertEqual(('reclazz.com', ORIGIN + '/' + key + '.txt'), (first['host'], first['keyLocation']))
+        self.assertEqual(urls, first['urlList'])
+        self.assertIsNone(indexnow.payload(current, current))
+        previous = dict(current)
+        del previous[urls[0]]
+        previous[urls[-1]] = 'old'
+        previous['https://example.org/'] = 'external'
+        self.assertEqual([urls[0], urls[-1]], indexnow.payload(current, previous)['urlList'])
+
+    def test_indexnow_first_deploy_and_unavailable_manifest(self):
+        import io
+        from urllib.error import HTTPError
+        from website import indexnow
+        with patch.object(indexnow.urllib.request, 'urlopen') as fetch:
+            fetch.return_value = io.BytesIO(b'{"build_revision":"previous"}')
+            self.assertEqual({}, indexnow.previous_pages())
+            fetch.return_value = io.BytesIO(b'{"indexnow":{"/":"saved"}}')
+            self.assertEqual({'/':'saved'}, indexnow.previous_pages())
+            fetch.side_effect = HTTPError('https://reclazz.com/', 404, 'Missing', {}, None)
+            self.assertEqual({}, indexnow.previous_pages())
+            fetch.side_effect = HTTPError('https://reclazz.com/', 503, 'Unavailable', {}, None)
+            with self.assertRaises(HTTPError):
+                indexnow.previous_pages()
+
+    def test_indexnow_ignores_build_revision_and_navigation(self):
+        from website.indexnow import fingerprint
+        page = self.page(GUIDES['java']['en'])
+        self.assertIn('/blob/fixture-revision/', page)
+        before = fingerprint(page, 'fixture-revision')
+        repinned = page.replace('/blob/fixture-revision/', '/blob/new/').replace('class="site-header', 'class="next-header')
+        self.assertEqual(before, fingerprint(repinned, 'new'))
+        self.assertNotEqual(before, fingerprint(page.replace('pong-v2', 'pong-v3'), 'fixture-revision'))
+        self.assertNotEqual(before, fingerprint(page.replace('<title>', '<title>New '), 'fixture-revision'))
+
+    def test_published_catalogs_and_guide_scope(self):
+        manifest = json.loads(self.output['docs/assets/build-manifest.json'])
+        self.assertEqual({'docs/assets/search-index.json'}, set(manifest['on_demand_data']))
+        self.assertFalse(any(name.startswith('assets/i18n/') for name in self.output))
+        expected = {base + slug + '/' for base in ('/guides/', '/tr/rehberler/') for slug in TOPICS.values()}
+        expected.update(('/guides/', '/tr/rehberler/'))
+        self.assertEqual(expected, {'/'+name.removesuffix('index.html') for name in self.output
+                                    if name.endswith('index.html') and re.search(r'(^|/)(guides|rehberler)/', name)})
+
+    def test_public_copy(self):
+        for group in (HOMES, STARTS, *PRODUCTS.values(), HUBS, *GUIDES.values()):
+            for route in group.values():
+                page = self.page(route)
+                self.assertNotIn('{{', page)
+                self.assertIsNone(re.search(r'[\u2013\u2014]|\bSAP\b(?! Commerce)', page.split('<body', 1)[1]), route)
+                self.assertIsNone(re.search(r'[\U0001f1e6-\U0001f1ff]', page), route)
+
+    def test_guide_experiments_show_the_control_and_link_the_matching_test(self):
+        from website.check import ContentTree, node_text
+        docs = {'properties':'configuration', 'scheduled':'spring', 'occ':'sap-commerce'}
+        for lang, hub in HUBS.items():
+            listing = Document(self.page(hub)).links
+            for topic, paths in GUIDES.items():
+                route = paths[lang]
+                with self.subTest(route=route):
+                    self.assertIn(route, listing)
+                    tree = ContentTree(self.page(route))
+                    links = {n['attrs']['href'] for n in tree.nodes if n['tag']=='a'}
+                    source = guides.TESTS[topic]
+                    self.assertTrue((build.REPO / source).is_file())
+                    self.assertIn('https://github.com/onurkat/reclazz/blob/fixture-revision/' + source, links)
+                    self.assertIn('/docs/support-matrix/#' + guides.EXAMPLES[topic][2], links)
+                    observation, = [node_text(n, ignore=('a',)).strip() for n in tree.nodes
+                                    if n['attrs'].get('class') == 'guide-observation']
+                    self.assertTrue(observation)
+                    if topic == 'java':
+                        self.assertIn('pong-v2', observation)
+                        self.assertNotIn('pong-v1', observation)
+                    if lang == 'tr' and topic in ('storefront','occ'):
+                        self.assertNotRegex(node_text(tree.root), r"\b(?:storefront|map)'")
+                    if topic in guides.OBSERVATIONS:
+                        self.assertIn(paths['en'], Document(self.page('/docs/' + docs[topic] + '/')).links)
+                        expected = [value for row in guides.OBSERVATIONS[topic] for value in row]
+                        self.assertEqual(expected, [node_text(n) for n in tree.nodes if n['tag']=='td'])
+                        self.assertEqual(3, sum(n['attrs'].get('scope') == 'col' for n in tree.nodes))
+                        self.assertTrue(any(n['tag']=='caption' and node_text(n) for n in tree.nodes))
+                        self.assertFalse(any('#example-' in link for link in links))
+                    if topic == 'scheduled':
+                        self.assertEqual([f'{n} ms' for n in (25, 40, 60, 25)],
+                                         [node_text(n) for n in tree.nodes if n['attrs'].get('scope') == 'row'])
+
+    def test_guide_examples_follow_test_inputs(self):
+        for topic, expected in [('java', 'expectedBody = "pong-v2"'), ('properties', 'svc.timeout=abc'),
+                                ('scheduled', '{40, 60, 25}')]:
+            self.assertIn(expected, (build.REPO / guides.TESTS[topic]).read_text())
+
+    def test_translation_markup_and_link_policy(self):
+        from website.localized import translate
+        template = '<p data-i18n="example">Original</p>'
+        valid = '<b>Try</b> <a href="/docs/"><code>Java</code></a> <a href="https://example.org/">Source</a>'
+        self.assertIn(valid, translate(template, {'example': valid}, '/tr/'))
+        for value in ('<i>x</i>', '<b>open', 'Text <code', '<a href="/docs/" rel="x">x</a>',
+                      '<a href="//example.org">x</a>', '<a href="&#x6a;avascript:void(0)">x</a>'):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, '/tr/.*example'):
+                translate(template, {'example': value}, '/tr/')
+
+    def test_turkish_claim_templates(self):
+        from website.content import expand_claims
+        values = {'jdk_tested': '17/21; JDK 25 runtime tested locally', 'intellij_builds': '2023.3 to 2026.3'}
+        for key, expected in [('jdk_tested', '17/21; JDK 25 çalışma zamanı yerel olarak test edildi'),
+                              ('intellij_builds', '2023.3 ile 2026.3')]:
+            template = '{{CLAIM:' + key + '}}'
+            self.assertEqual(expected, expand_claims(template, values, 'tr'))
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                expand_claims(template, {key: 'changed template'}, 'tr')
+        self.assertEqual('17+', expand_claims('{{CLAIM:agent_java_min}}+', {'agent_java_min': '17'}, 'tr'))
+
+    def test_localized_claims_reject_changed_templates(self):
+        from website.localized import localized_claims
+        from website.content import marketing_claims
+        values = marketing_claims(build.REPO)
+        for key, snippet in [('intellij_builds', ' to '), ('jdk_tested', 'runtime tested locally')]:
+            changed = dict(values)
+            changed[key] = changed[key].replace(snippet, 'other')
+            with self.assertRaisesRegex(ValueError, key):
+                localized_claims(changed, 'local')
+
+    def test_indexable_pages_have_localized_social_previews(self):
         from website.check import ContentTree
+        self.assertIn('reclazz-preview.jpg', self.output)
+        cases = [
+            ('/', 'website', 'en_US', 'Reclazz: Free Hot Reload for SAP Commerce and Spring Boot'),
+            ('/de/get-started/', 'website', 'de_DE', 'Reclazz in IntelliJ IDEA installieren und testen'),
+            ('/tr/rehberler/java-hot-reload/', 'article', 'tr_TR', 'Derlemeden sonra Java metodu hâlâ eski değeri döndürüyor'),
+            ('/docs/', 'article', 'en_US', 'Reclazz documentation'),
+        ]
+        for route, kind, locale, title in cases:
+            head = ContentTree(self.page(route).split('</head>', 1)[0])
+            meta = {a.get('property', a.get('name')): a['content'] for n in head.nodes
+                    if n['tag']=='meta' and 'content' in (a := n['attrs'])}
+            self.assertEqual((kind, locale, title, ORIGIN + route),
+                             (meta['og:type'], meta['og:locale'], meta['og:title'], meta['og:url']))
+            self.assertEqual('summary_large_image', meta['twitter:card'])
+            self.assertEqual(ORIGIN + '/reclazz-preview.jpg', meta['og:image'])
+            for key in ('image', 'image:alt', 'title', 'description'):
+                self.assertEqual(meta['og:' + key], meta['twitter:' + key])
+            if locale == 'de_DE':
+                self.assertIn('kostenloser Hot Reload', meta['og:image:alt'])
+
+    def test_software_metadata_follows_the_product(self):
+        for lang, route in HOMES.items():
+            schemas = re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.page(route), re.S)
+            org, = [s for s in map(json.loads, schemas) if s['@type'] == 'Organization']
+            self.assertEqual(('Reclazz', ORIGIN + '/', ['https://github.com/onurkat/reclazz']),
+                             (org['name'], org['url'], org['sameAs']))
+            self.assertTrue(org['logo'].startswith(ORIGIN + '/'))
+            self.assertIn(org['logo'].removeprefix(ORIGIN + '/'), self.output)
+            app, = [s for s in map(json.loads, schemas) if s['@type'] == 'SoftwareApplication']
+            self.assertEqual(ORIGIN + route, app['url'])
+            self.assertEqual('https://plugins.jetbrains.com/plugin/33498-reclazz', app['installUrl'])
+            self.assertIn('https://github.com/onurkat/reclazz', app['sameAs'])
+            if lang != 'en':
+                self.assertNotIn('Optional plugin', app['softwareRequirements'])
+
+    def test_devtools_restart_advice_is_linked_from_spring(self):
+        spring = self.page('/docs/spring/')
+        help_page = self.page('/docs/troubleshooting/')
+        self.assertIn('/docs/troubleshooting/#devtools-restart', Document(spring).links)
+        self.assertIn('devtools-restart', Document(help_page).ids)
+        for text in (spring, help_page):
+            self.assertIn('-Dspring.devtools.restart.enabled=false', text)
+
+    def test_guides_describe_the_edit_in_the_search_title(self):
+        for slug, topic in [('quickstart', 'Java hot reload quickstart'), ('java', 'Java hot reload and JVM limits'),
+                            ('sap-commerce', 'SAP Commerce hot reload setup')]:
+            self.assertIn('<title>' + topic + ' | Reclazz docs</title>', self.page('/docs/' + slug + '/'))
+
+    def test_guides_without_sections_omit_both_contents_menus(self):
+        page = self.page('/docs/reference/reload-support/')
+        self.assertNotIn('class="mobile-toc"', page)
+        self.assertNotIn('class="page-toc"', page)
+
+    def test_setup_guides_keep_each_other_discoverable(self):
+        en, tr = '/docs/sap-commerce/', '/tr/sap-commerce-kurulum/'
+        for route, partner in ((en, tr), (tr, en)):
+            page = self.page(route)
+            self.assertIn('href="' + partner + '"', page.split('<main', 1)[1].split('</main>', 1)[0])
+        self.assertIn('aria-label="Ana menü"', self.page(tr))
+        self.assertIn('aria-label="Aramayı kapat"', self.page(tr))
+
+    def test_turkish_setup_tabs_and_video_controls(self):
+        from website.check import ContentTree
+        page = self.page('/tr/')
+        self.assertIn('aria-label="Kurulum adımları"', page)
+        self.assertIn('aria-label="Hot reload örnekleri"', page)
+        self.assertNotIn('aria-label="Play video"', page)
+        self.assertNotIn('aria-label="Pause video"', page)
+        attrs = [n['attrs'] for n in ContentTree(page).nodes]
+        tabs = [a['data-alt'] for a in attrs if 'data-alt' in a]
+        self.assertEqual(3, len(tabs))
+        self.assertTrue(all('sihirbaz' in label.lower() for label in tabs))
+        self.assertEqual(tabs[0], next(a['alt'] for a in attrs if a.get('id') == 'setup-img'))
+
+    def test_home_demos_are_available_without_tab_selection(self):
+        from website.check import ContentTree, descendants, node_text
+        films = {'java': 'live-reload', 'bo': 'backoffice-config',
+                 'sf': 'storefront-reload', 'items': 'items-xml'}
+        for route, suffix in (('/', ''), ('/tr/', '-tr')):
+            nodes = ContentTree(self.page(route)).nodes
+            self.assertEqual(4, sum(n['tag'] == 'video' for n in nodes), route)
+            by_id = {n['attrs']['id']: n for n in nodes if 'id' in n['attrs']}
+            for key, film in films.items():
+                with self.subTest(route=route, demo=key):
+                    demo = by_id['example-' + key]
+                    self.assertNotIn(demo['attrs'].get('role'), ('tab', 'tabpanel'))
+                    self.assertNotIn('hidden', demo['attrs'])
+                    video, = [n['attrs'] for n in descendants(demo) if n['tag'] == 'video']
+                    self.assertIn('controls', video)
+                    self.assertNotIn('hidden', video)
+                    src = video['data-src' if key == 'java' else 'src']
+                    self.assertEqual('/assets/setup/' + film + suffix + '.webm', src)
+                    poster = video['data-poster' if key == 'java' else 'poster']
+                    self.assertEqual('/assets/setup/' + film + '-poster' + suffix + '.webp', poster)
+                    if key == 'java':
+                        self.assertNotIn('poster', video)
+                        phone = '/assets/setup/live-reload-phone' + suffix + '.webp'
+                        self.assertEqual(phone, video['data-mobile-poster'])
+                        self.assertIn(phone.lstrip('/'), self.output)
+                        preloads = {n['attrs']['href'] for n in nodes if n['tag'] == 'link' and
+                                    n['attrs'].get('rel') == 'preload' and n['attrs'].get('as') == 'image'}
+                        self.assertEqual({phone, poster}, preloads)
+                    for asset in (src, poster):
+                        self.assertIn(asset.lstrip('/'), self.output.keys())
+                    self.assertTrue(node_text(by_id[video['aria-describedby']]).strip())
+                    toggle, = [n['attrs'] for n in descendants(demo) if n['tag'] == 'button'
+                               and 'film-toggle' in n['attrs'].get('class', '').split()]
+                    self.assertEqual(video['id'], toggle['data-for'])
+                    self.assertEqual('Videoyu oynat' if suffix else 'Play video', toggle['aria-label'])
+
+    def test_demo_conditions_and_linkable_localized_answers(self):
+        from website.check import ContentTree, descendants, node_text
+        for route in ('/', '/tr/'):
+            nodes = ContentTree(self.page(route)).nodes
+            by_id = {n['attrs']['id']: n for n in nodes if 'id' in n['attrs']}
+            for key, scope in [('bo', 'backoffice-config'), ('sf', 'webapp-reload'), ('items', 'sap-schema')]:
+                demo = by_id['example-' + key]
+                links = {n['attrs']['href'] for n in descendants(demo) if n['tag'] == 'a'}
+                self.assertIn('/docs/support-matrix/#' + scope, links, route)
+            self.assertIn('95-local.properties', self.page(route))
+            self.assertIn('href="#faq-project-files"', self.page(route))
+
+    def test_machine_index_includes_real_pages_answers_and_support_conditions(self):
         from xml.etree import ElementTree as ET
-        domain = 'https://reclazz.com'
-        locations = {n.text for n in ET.fromstring(self.output['sitemap.xml']).findall('.//{*}loc')}
-        for en, tr in self.pairs:
-            for lang, route, partner in [('en', en, tr), ('tr', tr, en)]:
-                text = self.page(route)
-                tree = ContentTree(text)
-                links = [n['attrs'] for n in tree.nodes if n['tag'] == 'link']
-                self.assertEqual({'en':domain+en, 'tr':domain+tr, 'x-default':domain+en},
-                                 {a['hreflang']:a['href'] for a in links if 'hreflang' in a})
-                self.assertIn(domain+route, locations)
-                self.assertEqual([domain+route], Document(text).canonical)
-                self.assertEqual(lang, Document(text).lang)
-                self.assertIn(partner, [n['attrs'].get('href') for n in tree.nodes if n['tag']=='a' and 'site-language' in n['attrs'].get('class','').split()])
-                self.assertNotIn('id="langToggle"', text)
-                if route not in ('/', '/get-started/'):
-                    scripts=[json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>',text,re.S)]
-                    crumbs=next(x for x in scripts if x.get('@type')=='BreadcrumbList')['itemListElement']
-                    self.assertEqual(domain+route,crumbs[-1]['item'])
-                    title=re.search(r'<title>(.*?)</title>',text).group(1)
-                    self.assertLessEqual(len(title),60)
-                    self.assertNotRegex(text.split('<body',1)[1],r'[—–]|\bSAP\b(?! Commerce)')
+        index = self.output['llms.txt']
+        self.assertTrue(index.startswith('# Reclazz\n\n> '))
+        self.assertIn('fixture-revision', index)
+        facts = index.split('## Facts\n', 1)[1].split('\n## ', 1)[0]
+        claims = marketing_claims(build.REPO)
+        for key in ('version', 'agent_java_min', 'jdk_tested', 'intellij_builds', 'sap_scenarios'):
+            self.assertIn(str(claims[key]), facts)
+        self.assertIn('Apache 2.0', facts)
+        self.assertIn('Free', facts)
+        self.assertNotIn('evidence baseline', index)
+        self.assertEqual(5, index.count('](https://reclazz.com/#faq-'))
+        urls = []
+        for line in index.splitlines():
+            if '](' not in line:
+                continue
+            self.assertRegex(line, r'^- \[.+?\]\(https://reclazz\.com/[^)]*\): .+')
+            url = re.search(r'\]\(([^)]+)\)', line)[1]
+            urls.append(url)
+            path, _, fragment = url.removeprefix(ORIGIN).partition('#')
+            if path.endswith('/'):
+                markup = self.page(path)
+                if fragment:
+                    self.assertIn(fragment, Document(markup).ids)
+            else:
+                self.assertIn(path.lstrip('/'), self.output)
+        self.assertEqual(len(urls), len(set(urls)))
+        self.assertEqual([ORIGIN + route for route in HUBS.values()], urls[-len(HUBS):])
+        for loc in ET.fromstring(self.output['sitemap.xml']).findall('.//{*}loc'):
+            route = loc.text.removeprefix(ORIGIN)
+            self.assertEqual(language_of(route) == 'en' or route in HUBS.values(), loc.text in urls, route)
+        self.assertIn(ORIGIN + '/docs/assets/support.json', urls)
+        for row in json.loads(self.output['docs/assets/support.json']):
+            if row['status'] == 'restart' or row['id'] in ('method-body', 'backoffice-config', 'webapp-reload', 'items', 'sap-schema'):
+                self.assertIn(ORIGIN + '/docs/support-matrix/#' + row['id'], urls)
+                self.assertIn(row['conditions'], index)
+                self.assertIn(row['action'], index)
+
     def test_turkish_templates_have_visible_translations(self):
         from website.check import ContentTree, node_text
         for en,tr in self.pairs[:2]:
@@ -570,12 +938,9 @@ class LocalizedLandingTest(unittest.TestCase):
             english, turkish = ContentTree(self.page(en)), ContentTree(page)
             def keyed(tree):
                 return {n['attrs']['data-i18n']: n for n in tree.nodes if 'data-i18n' in n['attrs']}
-            catalogs = ['assets/i18n/tr.json']
+            expected = turkish_catalog(build.REPO, marketing_claims(build.REPO))
             if en == '/get-started/':
-                catalogs.append('assets/i18n/start-tr.json')
-            expected = {}
-            for catalog in catalogs:
-                expected.update(json.loads(self.output[catalog]))
+                expected.update(json.loads((build.REPO/'website/i18n/start-tr.json').read_text()))
             self.assertEqual(keyed(english).keys(), keyed(turkish).keys())
             for key, node in keyed(turkish).items():
                 # The layout renderer draws the external-link arrow as an SVG.
@@ -586,6 +951,9 @@ class LocalizedLandingTest(unittest.TestCase):
                 if isinstance(node, str):
                     if node.strip():
                         yield node.strip()
+                elif node['attrs'].get('class') == 'language-picker':
+                    # The native language names match in every locale.
+                    return
                 elif node['tag'] not in ('script','style','svg','code','pre') and 'data-i18n' not in node['attrs']:
                     for child in node['children']:
                         yield from unkeyed(child)
@@ -595,9 +963,7 @@ class LocalizedLandingTest(unittest.TestCase):
                 return set(unkeyed(next(n for n in tree.nodes if n['tag']=='body')))
             for text in body_text(english) & body_text(turkish) - shared:
                 self.assertRegex(text,r'^(?:[0-9.:]+(?: ·)?|© [0-9]{4} Onur Kat)$',tr)
-        home=self.page('/tr/')
-        faq=next(s for s in (json.loads(raw) for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>',home,re.S)) if s.get('@type')=='FAQPage')
-        self.assertTrue(all(entry['name'] in home.split('<body',1)[1] for entry in faq['mainEntity']))
+
     def test_landing_links_comparison_and_demo(self):
         for route,link in [('/', '/jrebel-alternative/'),('/tr/', '/tr/jrebel-alternatifi/'),
                            ('/compare/','/jrebel-alternative/'),('/docs/sap-commerce/','/hybris-hot-reload/')]:
@@ -618,6 +984,7 @@ class LocalizedLandingTest(unittest.TestCase):
                 nodes = ContentTree(self.page(route)).nodes
                 video = next(n['attrs'] for n in nodes if n['tag']=='video')
                 self.assertEqual('/assets/setup/live-reload'+suffix+'.webm', video['data-src'])
+                self.assertNotIn('src', video)
                 self.assertIn('aria-describedby', video, route)
     def test_missing_translation_rejected(self):
         from website import localized
@@ -625,6 +992,15 @@ class LocalizedLandingTest(unittest.TestCase):
             localized.translate('<span data-i18n="missing.key">English</span>', {}, '/tr/')
 
 class DesignGateTest(unittest.TestCase):
+    def test_description_limit_counts_decoded_text(self):
+        from website.check import page_quality_errors
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / 'index.html'
+            for length in (160, 161):
+                page.write_text('<meta name="description" content="' + '&amp;' * length + '">')
+                errors = page_quality_errors(tmp, page)
+                self.assertEqual(length > 160, any('Description exceeds' in e for e in errors))
+
     def test_automatic_requests_cover_script_image_css_and_preconnect(self):
         from website.check import automatic_request_errors
         cases=[('js',"fetch('https://api.example.com')"),('html','<img src="https://example.com/a.svg">'),('css','a{background:url(https://example.com/a.png)}'),('html','<link rel="preconnect" href="https://fonts.googleapis.com">')]
@@ -958,8 +1334,8 @@ class MarketingContractTest(unittest.TestCase):
         cls.repo=Path(__file__).resolve().parents[1]
         cls.output=build.generate()
         cls.home=cls.output['index.html'];cls.compare=cls.output['compare/index.html']
-        cls.tr=json.loads(cls.output['assets/i18n/tr.json'])
         cls.values=marketing_claims(cls.repo)
+        cls.tr=turkish_catalog(cls.repo, cls.values)
     def test_T16_claim_source_and_rendered_mismatch_and_literal(self):
         from website.content import marketing_claims
         from website.check import marketing_render_errors

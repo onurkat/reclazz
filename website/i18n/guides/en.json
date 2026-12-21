@@ -1,0 +1,128 @@
+{
+  "nav": "Guides",
+  "headline": "Java and SAP Commerce hot reload guides",
+  "intro": "Choose a change you want to test. Each guide shows what to edit, how to verify the result and which parts of your application may reset.",
+  "steps": "Try it in development",
+  "verify": "Check the result",
+  "limits": "What to watch for",
+  "more": "Related guides",
+  "watch": "Watch the demo",
+  "technical": "Technical reference",
+  "java": {
+    "title": "Java method still returns the old value after a build",
+    "lead": "A Java method still returns the old value after a build. Check which class file the running JVM receives before changing your IDE settings.",
+    "steps": [
+      "Open Reclazz in IntelliJ IDEA and confirm it is connected to the process serving your request. Call an existing method and note the response.",
+      "Change only the text the method returns. Keep the name, parameters and return type unchanged so the test isolates the method body.",
+      "Compile to the directory watched by the agent. Pick the command for your build below. If the build fails, fix it and compile again."
+    ],
+    "verify": "Send the same request to the same JVM. If the new text appears, restore the original text and rebuild. Seeing the original response again confirms that you are testing the right class.",
+    "observation": "After updating TestService.ping(), the integration test checks that the HTTP response body is exactly pong-v2.",
+    "limits": "If the value stays the same, open Tools → Why Didn't My Class Reload? and compare the reported class path with the build output. A method edit keeps object fields. A Spring refresh that recreates a bean can reset its state."
+  },
+  "items": {
+    "title": "SAP Commerce items.xml and missing model fields",
+    "lead": "A new attribute can exist in generated Java code while its database column is still missing. Check model generation and the schema separately.",
+    "steps": [
+      "Open a test product in Backoffice and inspect the Administration tab. The demo adds a persistent attribute called careInstructions to Product.",
+      "Save the extension’s items.xml file with autoCompile enabled. Wait for the platform build and check the generated model for the new attribute.",
+      "If the attribute needs a column, run Update Running System in HAC. If you enabled the automatic schema update, check its result in the Reload Log first."
+    ],
+    "verify": "Sign in to Backoffice again and reopen the same product. Look for Product.careInstructions. If the field is missing, check the generated class, the type system and the column in that order.",
+    "observation": "The schema test checks that a fresh model instance and a separate database read both return schema-v2 for the new batchValue attribute.",
+    "limits": "Automatic updates are off by default. The option below runs DDL on the connected development database. It only adds columns. Reverting the XML will not drop them."
+  },
+  "backoffice": {
+    "title": "SAP Commerce Backoffice columns and the F4 reset",
+    "lead": "Saving a Backoffice configuration file can rebuild the persisted configuration from module sources. Check for UI customizations before you save.",
+    "steps": [
+      "In a development tenant, open the Products list. Note its columns and any layout changes made through the interface that you need to keep.",
+      "In the module’s Backoffice configuration, add manufacturerName to the product list view. Save the XML and look for the configuration reset in the Reload Log.",
+      "Refresh Backoffice or open a new Products view in the same tenant. Compare its headings with the original list."
+    ],
+    "verify": "The demo shows Manufacturer next to Catalog Version. Check a product with a known manufacturer so you can verify the value as well as the heading.",
+    "observation": "The F4 reset test checks that the saved navigation node ID changes from reclazz_regression_v1 to reclazz_regression_v2.",
+    "limits": "The native F4 reset also clears configuration changes made through the UI. Widgets are unaffected. The setting below disables this reset. A disabled or failed reset produces a WARN entry."
+  },
+  "storefront": {
+    "title": "Reload one SAP Commerce storefront after a web.xml edit",
+    "lead": "A web.xml change takes effect when the web application starts. If it belongs to one running storefront, you can reload just that application.",
+    "steps": [
+      "Open the development storefront and note the current notice. In the demo, the text comes from the shop.storeNotice context parameter in WEB-INF/web.xml.",
+      "Change the notice and save. In the Reclazz Reload Log, check which application path it names. Saving alone does not restart the storefront.",
+      "When you are ready to end the storefront sessions, click the reload link for that path. Wait for the result on the next line."
+    ],
+    "verify": "Refresh the same URL. Check the new notice and confirm that Backoffice is still available. The JVM and the core Spring context keep running.",
+    "observation": "In the test with a simulated Tomcat context, reloading /store returns ok and sets sessionsEnded to true.",
+    "limits": "Users of this storefront lose their sessions and session carts. HAC and Backoffice cannot be reloaded this way. If the change affects several applications, follow the restart advice in the log."
+  },
+  "test": "View the test on GitHub",
+  "properties": {
+    "title": "Why Spring Boot kept the old application.properties values",
+    "lead": "One invalid timeout can hold back a valid change in the same save. Check both values in the running application before editing the file again.",
+    "steps": [
+      "Use a local test application with Reclazz watching the application.properties file that Spring loads. Bind svc.url as a String and svc.timeout as an int under @ConfigurationProperties(\"svc\"). Use dummy values and no network calls.",
+      "Start with old and 10. In a single save, set svc.url to new and svc.timeout to abc. Check the Reload Log for Rejected. If nothing appears, check whether your build copied the edited resource to the watched location.",
+      "While the same JVM is running, inspect both values in the debugger. Then replace only abc with 20, save the file and inspect both values again."
+    ],
+    "verify": "Compare the bound bean, direct @Value fields and Spring’s Environment if your application uses them. In the test all three keep old and 10 after rejection. Fixing the timeout retries both keys, so the URL changes too.",
+    "observation": "Look for PROBE1=old:10:old:10:old:10 after the rejected save and PROBE2=new:20:new:20:new:20 after the correction.",
+    "limits": "This example relies on conversion to an integer failing. A failure later in a setter can leave some changes applied. If the log reports partial application, inspect each consumer before retrying. A client built once at startup can still hold the old URL.",
+    "reference": "Spring Boot property binding",
+    "caption": "URL and timeout in the test application",
+    "columns": [
+      "Save",
+      "File",
+      "Live values"
+    ],
+    "stages": [
+      "Initial",
+      "Rejected",
+      "Corrected"
+    ]
+  },
+  "scheduled": {
+    "title": "Is a Spring @Scheduled job running twice after a reload?",
+    "lead": "One last call can finish after a schedule changes. Count active tasks and check which bean keeps getting calls to tell a late finish from a duplicate.",
+    "steps": [
+      "Start a local Spring context with Reclazz attached at startup, @EnableScheduling and a single @Service singleton. Use one short public void tick() method with @Scheduled(fixedDelay=25). Keep a counter per instance and a version marker. Give the task no external side effects.",
+      "Start with marker 1. Change fixedDelay and the marker together as shown below. Compile to the watched directory after each edit and wait for the current version to run before the next save.",
+      "In the debugger, inspect getScheduledTasks() on ScheduledAnnotationBeanPostProcessor after each change. Keep references to the earlier instances so you can compare their counters with the current one over several intervals."
+    ],
+    "verify": "In this one-job context there should be one task at the saved delay. After any call already in progress finishes, only the current counter should increase. The last edit returns to 25 ms with marker 4. Seeing marker 1 again would point to an old execution.",
+    "observation": "After the Spring context closes, the test expects CLOSED=0:true because no tasks remain and the counters have stopped changing.",
+    "limits": "The delays are test inputs, not timing targets. Cancellation lets a call that already started finish. This test covers short fixed-delay tasks on Spring 5.3.39 and 6.1.14. Static methods, parameters and jobs declared only through XML or @Bean require a restart.",
+    "reference": "Spring scheduling and cancellation",
+    "caption": "One task through three successive edits",
+    "unit": "ms",
+    "columns": [
+      "fixedDelay",
+      "Marker",
+      "Tasks"
+    ]
+  },
+  "occ": {
+    "title": "Why a field is missing from SAP Commerce OCC BASIC",
+    "lead": "If DEFAULT returns a field and BASIC leaves it out, check the field selection for that DTO. You can test the mapping without adding a model attribute.",
+    "steps": [
+      "In a development tenant, use the same OCC endpoint, record and user for both requests. Compare ?fields=BASIC with ?fields=DEFAULT. The example DTO already has code and label. If both responses lack label, check the DTO and its data first.",
+      "Find the existing FieldSetLevelMapping in the watched web Spring XML. In its inline levelMapping map, add label to the BASIC entry as shown below. Keep DEFAULT unchanged and save.",
+      "Check the Reload Log for a restart request. If the mapping refreshed, repeat both requests. Restore the original BASIC entry, save and repeat the pair once more."
+    ],
+    "verify": "In the example, label should appear in BASIC and disappear again after you restore the XML. DEFAULT should keep returning both fields. If only the XML changed, check the mapping for the actual DTO and whether fieldSetCache was cleared.",
+    "observation": "In the test, code stays at v0 in every response and BASIC returns label0 for label only while the change is in place.",
+    "limits": "This requires the standard DefaultFieldSetLevelHelper and a fieldSetCache exposed by Spring’s CacheManager. Custom helpers or mappings, referenced or inherited maps and failed cache invalidation can require a restart even when the XML edit was accepted.",
+    "reference": "OCC field selection and caching",
+    "caption": "Fields returned for the same record",
+    "columns": [
+      "Mapping",
+      "BASIC",
+      "DEFAULT"
+    ],
+    "stages": [
+      "Initial",
+      "Edited",
+      "Restored"
+    ]
+  }
+}

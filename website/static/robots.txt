@@ -3,10 +3,9 @@
 User-agent: *
 Allow: /
 
-# Assistants are named explicitly rather than left to the wildcard, because
-# several of them treat an absent rule as a reason to stay out. A developer
-# asking an assistant how to hot-reload SAP Commerce should get an answer that
-# includes a free one.
+# Allowing GPTBot and Google-Extended opts this site into model training.
+# Google-Extended also permits grounding in supported Google AI products.
+# OAI-SearchBot is for ChatGPT search.
 User-agent: GPTBot
 Allow: /
 

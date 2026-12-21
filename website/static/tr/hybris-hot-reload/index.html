@@ -1,22 +1,76 @@
 <!doctype html>
-<html lang="tr" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hybris Hot Reload: Yeniden Başlatmadan SAP Commerce</title><meta name="description" content="SAP Commerce (Hybris) için hot reload: Java sınıfları, items.xml, Spring XML, property, ImpEx ve Backoffice ayarları çalışan sunucuya yeniden başlatmadan gelir. Ücretsiz.">
-<link rel="canonical" href="https://reclazz.com/tr/hybris-hot-reload/">{{SITE_HEAD}}<link rel="stylesheet" href="/assets/demo.css"><script src="/assets/setup-preview.js" defer></script></head>
-<body>{{SITE_HEADER}}<main class="license-page" id="main" tabindex="-1"><div class="container">
-<h1>SAP Commerce (Hybris) için hot reload</h1>
-<p>SAP Commerce&#x27;i yeniden başlatmak dakikalar sürer, sonra tekrar giriş yapıp test ettiğin sayfaya geri dönersin. Reclazz değişikliğini zaten çalışan sunucuya koyar. Kodu değiştir, derle, sayfayı yenile.</p>
-{{LANDING_DEMO}}
-<h2>Çalışan sunucuya ne gelir</h2>
-<ul><li>Java sınıfları: metot gövdeleri, yeni metotlar, servisler, facade&#x27;lar, populator&#x27;lar ve controller&#x27;lar.</li><li>items.xml ve beans.xml: Reclazz kod üretimini çalıştırır, model ve DTO sınıflarını yükler. Yeni bir veritabanı kolonu için yine Update Running System gerekir; autoUpdateRunningSystem açıksa Reclazz bunu senin için çalıştırır.</li><li>Spring XML: bean tanımları ve yeni eklediğin sınıflara verilen referanslar. Ayrıca bir bean'in class= değerini değiştirebilir, bir alias'ı başka bir bean'e yönlendirebilir ya da kaldırabilir, FactoryBean düzenleyebilir, primary ya da lazy-init değiştirebilir veya hiçbir yerde kullanılmayan bir bean'i silebilirsin.</li><li>@Value alanları ve setter'ları değişen property değerini hemen alır.</li><li>Property&#x27;ler, log seviyeleri, çeviriler ve Backoffice etiketleri.</li><li>ImpEx: autoImpex açıksa dosyayı kaydedince içe aktarılır.</li><li>Interceptor&#x27;lar, OCC field set ve eşlemeleri, *-backoffice-config.xml.</li></ul>
-<p><a href="/tr/sap-commerce-kurulum/">Her birinin koşulları var, SAP Commerce kılavuzunda yazıyor.</a></p>
-<h2>Hâlâ yeniden başlatma isteyenler</h2>
-<p>Bir sınıfın üst sınıfını değiştirmek, sadece açılışta okunan ayarlar ve Reclazz&#x27;ın güvenle uygulayamadığı her şey. Bu durumlarda Reclazz eski kodu çalışır bırakmak yerine hangi dosyanın yeniden başlatma istediğini söyler. Değişiklik yalnız storefront web uygulamasını ilgilendiriyorsa (örneğin web.xml), Reclazz, sen istediğinde sunucu yerine sadece o storefront&#x27;u yaklaşık 2 saniyede yeniden yükleyebilir; oturumları kapanır.</p>
-<h2>Birkaç tıklamayla kurulum</h2>
-<ol><li>IntelliJ IDEA&#x27;ya Reclazz eklentisini kur ve SAP Commerce projeni aç.</li><li>Kurulum penceresi SAP Commerce property dosyana iki satır ekler (local.properties, isteğe bağlı config klasörü kullanıyorsan 95-local.properties) ve ant server&#x27;ı senin için çalıştırır.</li><li>Sunucuyu bir kez yeniden başlat. Sonrasında derlemek yeterli.</li></ol>
-<p>Reclazz Java 17 ve üstünü ister; SAP Commerce 2211 (Java 21 hattı dahil) üzerinde test edilir.</p>
-<h2>Sorular</h2>
-<details><summary>Ücretsiz mi?</summary><p>Evet. Agent, eklenti ve tüm reload özellikleri Apache 2.0 lisansıyla ücretsiz ve açık kaynak.</p></details>
-<details><summary>Projemi değiştiriyor mu?</summary><p>SAP Commerce property dosyana iki satır ekler (local.properties, isteğe bağlı config klasöründe 95-local.properties). Eklenti önce bunları gösterir, tek tıkla geri alır.</p></details>
-<details><summary>IntelliJ olmadan çalışır mı?</summary><p>Evet, agent&#x27;ı kendin eklersin. SAP Commerce kılavuzu nasıl yapılacağını gösterir.</p></details>
-<div class="cta-row"><a class="btn btn-primary" href="/tr/baslangic/">Başla</a><a class="btn btn-ghost" href="/tr/sap-commerce-kurulum/">SAP Commerce kurulumu</a></div>
-</div></main>{{SITE_FOOTER}}{{SITE_UTILITIES}}</body></html>
+<html lang="tr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ücretsiz Hybris hot reload | Yeniden başlatmadan deneyin</title>
+<meta name="description" content="Ücretsiz Reclazz ile SAP Commerce (Hybris) sunucusunu yeniden başlatmadan desteklenen Java ve Spring XML değişikliklerini uygulayın.">
+<link rel="canonical" href="https://reclazz.com/tr/hybris-hot-reload/">
+<link rel="icon" href="/favicon.svg">
+{{SITE_HEAD}}
+<link rel="stylesheet" href="/assets/demo.css">
+<script src="/assets/clips.js" defer></script>
+</head>
+<body class="marketing hybris-page">
+{{SITE_HEADER}}
+<main class="guide-page" id="main" tabindex="-1">
+    <div class="guide-intro">
+        <div>
+            <h1>SAP Commerce (Hybris) için hot reload</h1>
+            <p class="guide-lead">Java metodundaki indirim oranını değiştirin, derleyin ve mağaza sayfasını yenileyin. Reclazz yeni sınıfı çalışan geliştirme sunucusuna yükler. Oturumunuz açık kalır.</p>
+            <div class="guide-actions">
+                <a class="btn btn-primary" href="/tr/sap-commerce-kurulum/">SAP Commerce kurulumu</a>
+                <a href="#changes">Neler yeniden yüklenir?</a>
+            </div>
+            <p class="guide-note">Java 17 veya üzeri gerekir. SAP Commerce 2211 üzerinde test edildi.</p>
+        </div>
+        {{LANDING_DEMO}}
+    </div>
+
+    <section class="guide-section" id="changes">
+        <h2>Neler yeniden yüklenir?</h2>
+        <div>
+            <dl class="guide-rows">
+                <dt>Java sınıfları</dt>
+                <dd>Değiştirdiğiniz servis, facade, populator veya controller sınıfını derleyin. <a href="/docs/support-matrix/#added-method">Yeni bir metot</a> eklediyseniz onu çağıran sınıfları da derleyin.</dd>
+                <dt>items.xml ve beans.xml</dt>
+                <dd>Reclazz model ve DTO sınıflarını yeniden üretip yükler. Yeni bir sütun için <a href="/docs/support-matrix/#sap-schema">Update Running System</a> gerekir. Bu adımı otomatikleştirmek için <code>autoUpdateRunningSystem</code> ayarını açın. <a href="/tr/#example-items">Product tipine nasıl alan eklendiğini izleyin</a>.</dd>
+                <dt>Spring XML</dt>
+                <dd>Bir bean’in özelliğini veya sınıfını değiştirebilir, bir alias’ı başka bir bean’e yönlendirebilirsiniz. Desteklenen singleton’larda FactoryBean’i güncelleyebilir, primary veya lazy-init ayarını değiştirebilir ya da kullanılmayan bir bean’i silebilirsiniz. <a href="/docs/support-matrix/#xml-recreate">Bean’in yeniden oluşturulabilmesi</a> onu kullanan nesnelere bağlıdır.</dd>
+                <dt>local.properties</dt>
+                <dd>Mevcut singleton’lar değişen değerleri desteklenen <a href="/docs/support-matrix/#sap-value-rebind"><code>@Value</code> alanları ve setter’lar</a> üzerinden alabilir. Değeri yalnızca açılışta okuyan kod için yeniden başlatma gerekir.</dd>
+                <dt>Backoffice</dt>
+                <dd><code>*-backoffice-config.xml</code> dosyasını kaydettiğinizde <a href="/docs/support-matrix/#backoffice-config">F4 ile aynı sıfırlama işlemi</a> çalışır. Arayüzden yaptığınız ayarlar da sıfırlanır. <a href="/tr/#example-bo">Manufacturer sütununun nasıl eklendiğini izleyin</a>.</dd>
+                <dt>ImpEx</dt>
+                <dd>Kaydederken içe aktarma varsayılan olarak kapalıdır. <a href="/docs/support-matrix/#impex"><code>autoImpex</code></a> ayarını açarsanız değişiklikler geliştirme veritabanına yazılır.</dd>
+            </dl>
+            <p><a href="/docs/support-matrix/#occ">OCC eşlemeleri</a>, <a href="/docs/support-matrix/#interceptor">interceptor’lar</a>, <a href="/docs/support-matrix/#sap-localization">etiketler</a> ve <a href="/docs/support-matrix/#logging">log seviyeleri</a> için koşulları inceleyin.</p>
+        </div>
+    </section>
+
+    <section class="guide-section">
+        <h2>Ne zaman yeniden başlatmak gerekir?</h2>
+        <div>
+            <p>Yeni bir extension eklediğinizde sunucuyu yeniden başlatmanız gerekir. Üst sınıfı değiştirmek de yeniden başlatma gerektirir. Reclazz hangi dosyanın yeniden başlatma gerektirdiğini bildirir. Böylece eski kodun nerede çalışmaya devam ettiğini bilirsiniz.</p>
+            <p>Değişiklik tek bir storefront’u etkiliyorsa, örneğin <code>web.xml</code> dosyasını düzenlediyseniz, Reload Log’daki bağlantıyla <a href="/docs/support-matrix/#webapp-reload">yalnızca o storefront’u yeniden yükleyebilirsiniz</a>. O mağazanın oturumları kapanır, sunucunun geri kalanı çalışmaya devam eder. Yeniden yükleme bir SAP Commerce 2211 testinde yaklaşık 2 saniye, <a href="/tr/#example-sf">Electronics mağazası demosunda</a> ise 4,1 saniye sürdü.</p>
+        </div>
+    </section>
+
+    <section class="guide-section">
+        <h2>İlk değişikliğinizi deneyin</h2>
+        <div>
+            <ol>
+                <li><a href="/tr/baslangic/#sap-commerce">IntelliJ IDEA eklentisini kurun</a> ve SAP Commerce projenizi açın.</li>
+                <li>Sihirbazdaki Java ajanı ayarlarını inceleyin. <code>ant server</code> komutunu çalıştırıp geliştirme sunucunuzu bir kez yeniden başlatın.</li>
+                <li>Reclazz dosyaları izlemeye başladığında bir istek gönderip sonucu kaydedin. Örneğin bir ürün sayfası açın ve fiyatı not edin.</li>
+                <li>Bu sonucu üreten Java metodunu değiştirin, derleyin ve aynı isteği tekrarlayın. Sunucuyu yeniden başlatmadan yeni değeri aldığınızı doğrulayın.</li>
+            </ol>
+            <details><summary>Sihirbaz hangi dosyayı değiştirir?</summary><p>Sihirbaz, <code>local.properties</code> dosyasına ekleyeceği iki satırı gösterir. İsteğe bağlı yapılandırma klasörü kullanıyorsanız <code>95-local.properties</code> dosyasını düzenler. Eklenen satırları eklentiyle kaldırabilirsiniz.</p></details>
+            <details><summary>IntelliJ IDEA olmadan kullanabilir miyim?</summary><p>Evet. Java ajanını eklemek için <a href="/tr/sap-commerce-kurulum/#manuel-yol">manuel kurulum adımlarını</a> izleyin.</p></details>
+            <details><summary>Reclazz ücretsiz mi?</summary><p>Evet. Java ajanı, eklenti ve tüm yeniden yükleme özellikleri <a href="/license/">Apache 2.0 lisansıyla</a> ücretsiz ve açık kaynaklıdır.</p></details>
+        </div>
+    </section>
+</main>
+{{SITE_FOOTER}}{{SITE_UTILITIES}}
+</body>
+</html>

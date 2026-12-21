@@ -120,20 +120,20 @@ REFERENCE_TITLES = {'index': 'Reference library', 'installation': 'Installation'
 
 
 REFERENCE_DESCRIPTIONS = {
-    'for-ai-agents': 'When an AI assistant edits a Spring Boot or SAP Commerce project, it can compile the change and verify it against the running JVM. The project-instructions example gives it those steps.',
+    'for-ai-agents': 'Use the project instructions to help an AI assistant compile a Spring Boot or SAP Commerce change and verify the result in the running JVM.',
     'gradle-plugin': 'Apply the Gradle plugin to attach Reclazz to bootRun and test JVMs. If you launch with the application plugin’s run task, enable that task separately.',
     'index': 'Choose a reference for the task you are working on. Start with the quickstart for your first reload.',
-    'installation': 'Install the IntelliJ plugin from Marketplace, or choose the Java agent for an application you launch yourself. Check the Java and IDE requirements before you start.',
+    'installation': 'Install the IntelliJ plugin from Marketplace or use the Java agent for apps you launch yourself. Check Java and IDE requirements before you start.',
     'maven': 'Use a development profile to attach Reclazz to a Spring Boot run with prepare-agent. The profile keeps the agent off the application’s dependency list.',
     'mcp-for-coding-agents': 'Identify the running JVM, wait for the reload result and check whether it applied the compiled class. The examples show which MCP calls answer each question.',
     'mcp-server': 'Connect your AI client to the local Reclazz MCP server, then check which tools it can call. The reference gives their inputs, results and error responses.',
-    'product-reference': 'Check how the Java agent, IntelliJ plugin and framework integrations fit together. The compatibility notes distinguish target Java versions from combinations covered by tests.',
-    'protocol': 'Connect a local tool to the Java agent’s status socket to receive reload events and send commands. Find the port file, read the event format and check how the agent reports command completion.',
-    'reload-support': 'Look up a change by name to see its supported scope, required conditions and next action. These rows also feed the interactive reload matrix and its JSON download.',
-    'sap-commerce': 'Attach the agent to a local SAP Commerce server through IntelliJ or the command line. Check its startup configuration before troubleshooting a Java, XML or platform-data change.',
-    'spring-boot-starter': 'The starter reports at startup whether the Java agent is attached. With Spring Boot Actuator present, it also exposes a Reclazz endpoint for checking the running application.',
+    'product-reference': 'See how the Java agent, IntelliJ plugin and framework integrations work together. Compare target Java versions with the combinations covered by tests.',
+    'protocol': 'Connect a local tool to the Java agent’s status socket. Find the port file, read reload events, send commands and check when they finish.',
+    'reload-support': 'Look up a change to see its scope, conditions and next action. These rows also feed the interactive reload matrix and its JSON download.',
+    'sap-commerce': 'Attach the agent to SAP Commerce locally via IntelliJ or the command line. Check startup settings if a Java, XML or platform data change fails.',
+    'spring-boot-starter': 'The starter reports at startup whether the Java agent is attached. With Spring Boot Actuator, it also exposes a Reclazz endpoint to check the running app.',
     'test-guide': 'Use this checklist on a local SAP Commerce project to verify project detection, Java agent injection and the IntelliJ connection before testing a reload.',
-    'usage': 'Choose how to attach Reclazz when IntelliJ or a shell script launches your application, or connect to a JVM that is already running. The guide also covers optional idle builds.',
+    'usage': 'Attach Reclazz when IntelliJ or a shell script launches your app, or connect to a running JVM. The guide also covers optional idle builds.',
 }
 
 

@@ -1,22 +1,76 @@
 <!doctype html>
-<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hybris Hot Reload: SAP Commerce Without Restarts</title><meta name="description" content="Hot reload for SAP Commerce (Hybris): Java classes, items.xml, Spring XML, properties, ImpEx and Backoffice config reach the running server without a restart. Free.">
-<link rel="canonical" href="https://reclazz.com/hybris-hot-reload/">{{SITE_HEAD}}<link rel="stylesheet" href="/assets/demo.css"><script src="/assets/setup-preview.js" defer></script></head>
-<body>{{SITE_HEADER}}<main class="license-page" id="main" tabindex="-1"><div class="container">
-<h1>Hot reload for SAP Commerce (Hybris)</h1>
-<p>An SAP Commerce restart takes minutes, and then you log in again and click back to the page you were testing. Reclazz puts your change into the server that is already running. Change the code, build, refresh the page.</p>
-{{LANDING_DEMO}}
-<h2>What reaches the running server</h2>
-<ul><li>Java classes: method bodies, new methods, services, facades, populators and controllers.</li><li>items.xml and beans.xml: Reclazz runs code generation and reloads the model and DTO classes. A new database column still needs Update Running System, which Reclazz can run for you if you turn on autoUpdateRunningSystem.</li><li>Spring XML: bean definitions and references to classes you just added. You can also change a bean's class=, point an alias at another bean or remove one, edit a FactoryBean, change primary or lazy-init, or delete a bean nothing uses.</li><li>@Value fields and setters pick up a changed property right away.</li><li>Properties, log levels, localization and Backoffice labels.</li><li>ImpEx: imported when you save the file, if you turn on autoImpex.</li><li>Interceptors, OCC field sets and mappings, and *-backoffice-config.xml.</li></ul>
-<p><a href="/docs/sap-commerce/">Each item has conditions. The SAP Commerce guide lists them.</a></p>
-<h2>What still needs a restart</h2>
-<p>Changing a class&#x27;s superclass, configuration that is only read at startup, and anything Reclazz cannot apply safely. In those cases Reclazz tells you which file needs the restart, instead of leaving old code running. When the change only matters to the storefront web application, such as its web.xml, Reclazz can reload just that storefront on request, in about 2 seconds, instead. Its sessions end.</p>
-<h2>Set up in a few clicks</h2>
-<ol><li>Install the Reclazz plugin in IntelliJ IDEA and open your SAP Commerce project.</li><li>The setup window adds two lines to your SAP Commerce properties (local.properties, or 95-local.properties when you use an optional config directory) and runs ant server for you.</li><li>Restart the server once. From then on, a build is enough.</li></ol>
-<p>Reclazz needs Java 17 or newer and is tested on SAP Commerce 2211, including the Java 21 line.</p>
-<h2>Questions</h2>
-<details><summary>Is it free?</summary><p>Yes. The agent, the plugin and every reload feature are free and open source under Apache 2.0.</p></details>
-<details><summary>Does it change my project?</summary><p>It adds two lines to your SAP Commerce properties (local.properties, or 95-local.properties in an optional config directory). The plugin shows them first and removes them with one click.</p></details>
-<details><summary>Does it work without IntelliJ?</summary><p>Yes, attach the agent yourself. The SAP Commerce guide shows how.</p></details>
-<div class="cta-row"><a class="btn btn-primary" href="/get-started/">Get started</a><a class="btn btn-ghost" href="/docs/sap-commerce/">SAP Commerce guide</a></div>
-</div></main>{{SITE_FOOTER}}{{SITE_UTILITIES}}</body></html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Hybris Hot Reload | Supported Edits Without Restarts</title>
+<meta name="description" content="The free Reclazz agent applies supported Java and Spring XML edits in SAP Commerce (Hybris) without restarts. See limits for items.xml and Backoffice.">
+<link rel="canonical" href="https://reclazz.com/hybris-hot-reload/">
+<link rel="icon" href="/favicon.svg">
+{{SITE_HEAD}}
+<link rel="stylesheet" href="/assets/demo.css">
+<script src="/assets/clips.js" defer></script>
+</head>
+<body class="marketing hybris-page">
+{{SITE_HEADER}}
+<main class="guide-page" id="main" tabindex="-1">
+    <div class="guide-intro">
+        <div>
+            <h1 data-i18n="hybris.01">Hot reload for SAP Commerce (Hybris)</h1>
+            <p class="guide-lead" data-i18n="hybris.02">Change a discount in a Java method, build and refresh the storefront. Reclazz loads the new class into the same development server. You stay signed in.</p>
+            <div class="guide-actions">
+                <a class="btn btn-primary" href="/docs/sap-commerce/" data-i18n="hybris.03">Set up SAP Commerce</a>
+                <a href="#changes" data-i18n="hybris.04">Check your edit</a>
+            </div>
+            <p class="guide-note" data-i18n="hybris.05">Requires Java 17 or later. Tested on SAP Commerce 2211.</p>
+        </div>
+        {{LANDING_DEMO}}
+    </div>
+
+    <section class="guide-section" id="changes">
+        <h2 data-i18n="hybris.06">What reloads?</h2>
+        <div>
+            <dl class="guide-rows">
+                <dt data-i18n="hybris.07">Java classes</dt>
+                <dd data-i18n="hybris.08">Compile the edited service, facade, populator or controller. For a <a href="/docs/support-matrix/#added-method">new method</a>, compile its callers too.</dd>
+                <dt data-i18n="hybris.09">items.xml and beans.xml</dt>
+                <dd data-i18n="hybris.10">Reclazz regenerates and reloads model and DTO classes. A new column still needs <a href="/docs/support-matrix/#sap-schema">Update Running System</a>. Enable <code>autoUpdateRunningSystem</code> to run that step automatically. <a href="/#example-items">Watch a field being added to Product</a>.</dd>
+                <dt>Spring XML</dt>
+                <dd data-i18n="hybris.11">Change a bean property, replace an implementation or redirect an alias. For supported singletons, you can also update a FactoryBean, change primary or lazy-init, or remove an unused bean. The <a href="/docs/support-matrix/#xml-recreate">rules for recreating beans</a> depend on what already uses them.</dd>
+                <dt>local.properties</dt>
+                <dd data-i18n="hybris.12">Existing singletons can pick up changed values through supported <a href="/docs/support-matrix/#sap-value-rebind"><code>@Value</code> fields and setters</a>. Code that reads a key only at startup needs a restart.</dd>
+                <dt>Backoffice</dt>
+                <dd data-i18n="hybris.13">Saving <code>*-backoffice-config.xml</code> triggers the <a href="/docs/support-matrix/#backoffice-config">same reset as F4</a>. This also clears configuration changes made in the UI. <a href="/#example-bo">Watch the Manufacturer column appear</a>.</dd>
+                <dt>ImpEx</dt>
+                <dd data-i18n="hybris.14">Import on save is off by default. Enabling <a href="/docs/support-matrix/#impex"><code>autoImpex</code></a> writes to your development database.</dd>
+            </dl>
+            <p data-i18n="hybris.15">Check the conditions for <a href="/docs/support-matrix/#occ">OCC mappings</a>, <a href="/docs/support-matrix/#interceptor">interceptors</a>, <a href="/docs/support-matrix/#sap-localization">labels</a> and <a href="/docs/support-matrix/#logging">log levels</a>.</p>
+        </div>
+    </section>
+
+    <section class="guide-section">
+        <h2 data-i18n="hybris.16">When do I restart?</h2>
+        <div>
+            <p data-i18n="hybris.17">A new extension needs a server restart. Changing a superclass also requires a restart. Reclazz tells you which file needs the restart so you know where the old code is still running.</p>
+            <p data-i18n="hybris.18">If only one storefront is affected, for example after a <code>web.xml</code> edit, use the Reload Log link to <a href="/docs/support-matrix/#webapp-reload">reload just that storefront</a>. Its sessions end while the rest of the server keeps running. In one SAP Commerce 2211 test, the reload took about 2 seconds. In the <a href="/#example-sf">Electronics storefront demo</a>, it took 4.1 seconds.</p>
+        </div>
+    </section>
+
+    <section class="guide-section">
+        <h2 data-i18n="hybris.19">Try your first edit</h2>
+        <div>
+            <ol>
+                <li data-i18n="hybris.20"><a href="/get-started/#sap-commerce">Install the IntelliJ IDEA plugin</a> and open your SAP Commerce project.</li>
+                <li data-i18n="hybris.21">Review the agent settings in the wizard, run <code>ant server</code> and restart the development server once.</li>
+                <li data-i18n="hybris.22">Once Reclazz starts watching files, send a request and record the result. For example, open a product page and note the price.</li>
+                <li data-i18n="hybris.23">Edit the Java method behind that result, build and repeat the request. Check that the same server returns the new value without a restart.</li>
+            </ol>
+            <details><summary data-i18n="hybris.24">Which file does the wizard edit?</summary><p data-i18n="hybris.25">It shows the two lines it adds to <code>local.properties</code> or, if you use an optional configuration directory, <code>95-local.properties</code>. The plugin can remove them again.</p></details>
+            <details><summary data-i18n="hybris.26">Can I use Reclazz without IntelliJ IDEA?</summary><p data-i18n="hybris.27">Yes. Follow the <a href="/docs/sap-commerce/#setup">manual setup guide</a> to attach the Java agent.</p></details>
+            <details><summary data-i18n="hybris.28">Is Reclazz free?</summary><p data-i18n="hybris.29">Yes. The agent, plugin and reload features are open source under the <a href="/license/">Apache 2.0 license</a>.</p></details>
+        </div>
+    </section>
+</main>
+{{SITE_FOOTER}}{{SITE_UTILITIES}}
+</body>
+</html>

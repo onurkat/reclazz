@@ -38,6 +38,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      indexnow: ${{ steps.indexnow.outputs.payload }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -55,8 +57,13 @@ jobs:
         run: python scripts/build-docs-site.py --revision "$GITHUB_SHA"
       - name: Check source coverage, routes, anchors and evidence
         run: python scripts/check-docs-site.py --revision "$GITHUB_SHA"
-      - name: Check English and Turkish home headlines in Chrome
+      - name: Check localized home layouts, demos, setup and search focus in Chrome
         run: python scripts/check-home-layout.py
+      - name: Compare canonical pages with the previous Pages deployment
+        id: indexnow
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: python -m website.indexnow >> "$GITHUB_OUTPUT"
       - name: Package the checked site
         uses: actions/upload-pages-artifact@v5
         with:
@@ -79,3 +86,18 @@ jobs:
       - name: Deploy the checked main artifact
         id: deployment
         uses: actions/deploy-pages@v5
+      - name: Notify IndexNow of changed canonical URLs
+        if: success() && needs.build.outputs.indexnow != ''
+        continue-on-error: true
+        env:
+          INDEXNOW_PAYLOAD: ${{ needs.build.outputs.indexnow }}
+        run: |
+          if ! status=$(curl --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' \
+            --header 'Content-Type: application/json; charset=utf-8' \
+            --data-binary "$INDEXNOW_PAYLOAD" https://api.indexnow.org/indexnow); then
+            echo "::warning::IndexNow was unreachable. Pages deployment succeeded."
+          elif [[ "$status" == 200 || "$status" == 202 ]]; then
+            echo "IndexNow accepted the batch (HTTP $status)."
+          else
+            echo "::warning::IndexNow returned HTTP $status. Pages deployment succeeded."
+          fi

@@ -10,6 +10,7 @@ from urllib.parse import urlsplit, unquote
 
 from markdown_it import MarkdownIt
 from website.markdown import EVIDENCE_GUIDES, slug
+from website.languages import HOMES, HUBS, LANGUAGES, ORIGIN, language_of
 
 LABELS = {'works': 'Reloads', 'opt-in': 'Reloads after you turn on a setting', 'conditional': 'Reloads, with a condition',
           'restart': 'Needs a restart', 'unverified': 'Not verified yet', 'note': 'Note',
@@ -123,18 +124,77 @@ def guide_evidence(renderer, guide):
     return ''.join(sections)
 
 
-def ai_index(repo, pages, info):
+def ai_index(repo, pages, info, public_pages, support, revision, claims):
+    """Publish one canonical answer per question, then link to each language's guide hub."""
+    from html import unescape
     readme = (Path(repo)/'README.md').read_text()
-    intro = readme.split('# Reclazz\n',1)[1].split('## Why Reclazz?',1)[0].strip()
-    output = '# Reclazz\n\n' + intro + '\n\n## Documentation scope\n\n'
-    output += ('Source version ' + info['source_version'] + '; evidence baseline ' +
-               info['source_commit'] + '; reviewed ' + info['reviewed'] + '.\n'
-               'Source presence does not establish release availability or acceptance on every runtime.\n'
-               'Read each support condition and verify the running application.\n\n## Guides and references\n\n')
+    intro = readme.split('# Reclazz\n', 1)[1].strip().split('\n\n', 1)[0]
+    definition = ' '.join(intro.replace('**', '').split())
+    lines = ['# Reclazz', '', '> ' + definition, '',
+             f'Build revision {revision}.',
+             'Check the conditions for each change and verify the result in the running application.']
+
+    def section(title):
+        lines.extend(['', '## ' + title, ''])
+
+    def link(label, url, note):
+        lines.append(f'- [{label}]({url}): {note}')
+
+    section('Facts')
+    lines.append(f'- **Source version** {claims.get("version", info["source_version"])}')
+    if claims:
+        lines.extend([
+            f'- **Minimum Java version for the agent** {claims["agent_java_min"]}',
+            f'- **Tested JDKs** {claims["jdk_tested"]}',
+            f'- **IntelliJ IDEA builds** {claims["intellij_builds"]}',
+            f'- **Required SAP Commerce scenarios in the default live suite** {claims["sap_scenarios"]}',
+            '- **License** Apache 2.0',
+            '- **Price** Free',
+        ])
+
+    if public_pages:
+        section('Product, setup and guides')
+        for route, document in public_pages.items():
+            if language_of(route) != 'en' or route == HUBS['en']:
+                continue
+            head = document.split('</head>', 1)[0]
+            title = unescape(re.search(r'<title>(.*?)</title>', head, re.S)[1])
+            description = unescape(re.search(r'<meta name="description" content="([^"]+)"', head)[1])
+            link(title, ORIGIN + route, description)
+
+    section('Documentation and references')
     for page in pages:
         route = '/docs/' + (page['slug']+'/' if page['slug'] else '')
-        output += '- ['+page['nav_title']+'](https://reclazz.com'+route+'): '+page['description']+'\n'
-    return output
+        link(page['nav_title'], ORIGIN + route, page['description'])
+
+    section('Reload conditions')
+    link('Reload support matrix (JSON)', ORIGIN + '/docs/assets/support.json',
+         'All recorded changes, conditions and next actions.')
+    for row in support:
+        if row['id'] in ('method-body', 'backoffice-config', 'webapp-reload', 'items', 'sap-schema'):
+            link(row['title'], ORIGIN + '/docs/support-matrix/#' + row['id'],
+                 row['conditions'] + ' ' + row['action'])
+
+    restarts = [row for row in support if row['status'] == 'restart']
+    if restarts:
+        section('Changes that require a restart')
+        for row in restarts:
+            link(row['title'], ORIGIN + '/docs/support-matrix/#' + row['id'],
+                 row['conditions'] + ' ' + row['action'])
+
+    home = public_pages.get(HOMES['en'], '').split('</head>', 1)[0]
+    for raw in re.findall(r'<script type="application/ld\+json">(.*?)</script>', home, re.S):
+        schema = json.loads(raw)
+        if schema.get('@type') == 'FAQPage':
+            section('Frequently asked questions')
+            for question in schema['mainEntity']:
+                link(question['name'], question['url'], question['acceptedAnswer']['text'])
+
+    if HUBS['en'] in public_pages:
+        section('Guides by language')
+        for lang, route in HUBS.items():
+            link(LANGUAGES[lang][0], ORIGIN + route, 'Troubleshooting guides.')
+    return '\n'.join(lines) + '\n'
 
 
 def heading_ids(path):
@@ -229,21 +289,42 @@ def marketing_claims(repo):
     return values
 
 
+def translate_claim(key, value, *, tested, separator):
+    """Fail if the source no longer contains the phrase we intend to translate."""
+    if key == 'jdk_tested':
+        phrase, replacement = 'runtime tested locally', tested
+    elif key == 'intellij_builds':
+        phrase, replacement = ' to ', separator
+    else:
+        return value
+    if phrase not in value:
+        raise ValueError(f'Unexpected {key} format: missing {phrase!r}')
+    return value.replace(phrase, replacement)
+
+
 def expand_claims(text, values, locale="en"):
     def replace(m):
-        if m[1] not in values: raise ValueError('Unknown marketing claim: '+m[1])
-        value=values[m[1]]
-        if locale=='tr' and m[1]=='jdk_tested': value=value.replace('runtime tested locally','çalışma zamanı yerel olarak test edildi')
-        if locale=='tr' and m[1]=='intellij_builds': value=value.replace(' to ',' ile ')
+        key = m[1]
+        if key not in values:
+            raise ValueError('Unknown marketing claim: ' + key)
+        value = values[key]
+        if locale == 'tr':
+            value = translate_claim(key, value, tested='çalışma zamanı yerel olarak test edildi', separator=' ile ')
         return escape(value, quote=True)
     return re.sub(r'\{\{CLAIM:([^}]+)\}\}', replace, text)
 
 
+def turkish_catalog(repo, values):
+    source = (Path(repo) / 'website/i18n/tr.json').read_text()
+    return json.loads(expand_claims(source, values, 'tr'))
+
+
+FAQ_IDS = ('faq-project-files', 'faq-sap-version', 'faq-restart', 'faq-build', 'faq-state')
 HOME_FAQ = [
     ('What does it change in my project?',
-     'Two lines in local.properties: the Java agent is appended to tomcat.javaoptions and tomcat.debugjavaoptions. Your existing options stay, so hybrisserver.sh debug keeps working. The jar path is specific to your machine, so keep the change out of version control.',
+     'The Reclazz plugin adds the Java agent to tomcat.javaoptions and tomcat.debugjavaoptions in local.properties. If you use an optional config directory, it writes to 95-local.properties there. Keep the machine-specific JAR path out of version control.',
      'Projemde ne değişiyor?',
-     'local.properties içinde iki satır: Java agent, tomcat.javaoptions ve tomcat.debugjavaoptions değerlerinin sonuna eklenir. Mevcut seçenekleriniz kalır, hybrisserver.sh debug çalışmaya devam eder. Jar yolu makinenize özeldir; bu değişikliği sürüm kontrolüne eklemeyin.'),
+     'Reclazz eklentisi Java ajanını local.properties dosyasındaki tomcat.javaoptions ve tomcat.debugjavaoptions seçeneklerine ekler. Ek yapılandırma dizini kullanıyorsanız ayarları o dizindeki 95-local.properties dosyasına yazar. Makinenize özel JAR yolunu sürüm kontrolüne eklemeyin.'),
     ('Which SAP Commerce version is it tested on?',
      'The live test suite runs against a clean SAP Commerce 2211 installation.',
      'Hangi SAP Commerce sürümünde test ediliyor?',
@@ -266,10 +347,10 @@ HOME_FAQ = [
 def marketing_faq(values):
     from html import unescape
     visible=[]; schema=[]
-    for i,(q,a,_,_) in enumerate(HOME_FAQ):
+    for i,(anchor,(q,a,_,_)) in enumerate(zip(FAQ_IDS, HOME_FAQ, strict=True)):
         q=expand_claims(q,values);a=expand_claims(a,values)
-        visible.append('<details class="marketing-faq"><summary data-i18n="faq.q'+str(i)+'">'+q+'</summary><p data-i18n="faq.a'+str(i)+'">'+a+'</p></details>')
-        schema.append({'@type':'Question','name':unescape(q),'acceptedAnswer':{'@type':'Answer','text':unescape(a)}})
+        visible.append('<details class="marketing-faq"><summary id="'+anchor+'" data-i18n="faq.q'+str(i)+'">'+q+'</summary><p data-i18n="faq.a'+str(i)+'">'+a+'</p></details>')
+        schema.append({'@type':'Question','url':'https://reclazz.com/#'+anchor,'name':unescape(q),'acceptedAnswer':{'@type':'Answer','text':unescape(a)}})
     return ''.join(visible), '<script type="application/ld+json">'+json.dumps({'@context':'https://schema.org','@type':'FAQPage','mainEntity':schema},ensure_ascii=False).replace('<','\\u003c')+'</script>'
 
 
@@ -300,7 +381,7 @@ HOME_ROWS = {
     'interceptor': ('Interceptor mappings', 'The interceptor registries of each owner are updated.',
                     'Interceptor eşlemeleri', 'Her sahibin interceptor kayıtları güncellenir.'),
     'sap-process': ('Business process XML', 'Newly started processes use the edited definition; running ones keep theirs.',
-                    'Business process XML', 'Yeni başlayan süreçler düzenlenen tanımı kullanır; çalışanlar kendi tanımında kalır.'),
+                    'İş süreci XML’i', 'Yeni başlayan süreçler düzenlenen tanımı kullanır; çalışanlar kendi tanımında kalır.'),
     'sap-webroot': ('JSP, tags, includes and static files', 'The next request uses the saved file.',
                     'JSP, tag, include ve statik dosyalar', 'Bir sonraki istek kaydedilen dosyayı kullanır.'),
     'occ': ('OCC field sets, mappings and populators', 'Each through its own path; check the actual OCC response.',
