@@ -175,7 +175,7 @@ dependencies {
     testImplementation("org.springframework.amqp:spring-rabbit:2.4.17")
     // Real commit/rollback regressions against a local in-memory database only.
     testImplementation("org.springframework:spring-jdbc:5.3.39")
-    testImplementation("com.h2database:h2:2.5.252")
+    testImplementation("com.h2database:h2:2.6.260")
     // Boot 2.7 manages HikariCP 4.0.3; the 5.x members HikariPoolSwap uses were read from the 5.1.0 bytecode.
     testImplementation("com.zaxxer:HikariCP:4.0.3")
     // Real @Aspect proxy regressions only; no weaving and no production dependency.
@@ -203,12 +203,12 @@ dependencies {
     // Boot 2.7 YAML regression fixtures only; not shipped in the agent.
     testImplementation("org.yaml:snakeyaml:1.30")
     // Real DTO serialization regressions; never included in the agent jar.
-    testImplementation("com.fasterxml.jackson.core:jackson-databind:2.23.0")
-    testImplementation("com.google.code.gson:gson:2.11.0")
+    testImplementation("com.fasterxml.jackson.core:jackson-databind:2.23.1")
+    testImplementation("com.google.code.gson:gson:2.15.0")
     // R35: commons-beanutils 1 descriptor cache; logging comes from spring-jcl on the test classpath.
-    testImplementation("commons-beanutils:commons-beanutils:1.9.4") { exclude(group = "commons-logging") }
+    testImplementation("commons-beanutils:commons-beanutils:1.11.0") { exclude(group = "commons-logging") }
     // Optional<P> retained native-record codecs; test-only, absent from agent artifacts.
-    testImplementation("com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.23.0")
+    testImplementation("com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.23.1")
     testImplementation("org.hibernate.validator:hibernate-validator:6.2.5.Final")
     testImplementation("org.glassfish:jakarta.el:3.0.4")
     // Native cached-template evidence only; never packaged with the agent.
@@ -385,8 +385,8 @@ dependencies {
         exclude(group = "org.apache.tomcat", module = "tomcat-annotations-api")
     }
     // Real Jakarta constraint reload acceptance; test-only, never shipped.
-    add(springSixTests.implementationConfigurationName, "com.fasterxml.jackson.core:jackson-databind:2.23.0")
-    add(springSixTests.implementationConfigurationName, "com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.23.0")
+    add(springSixTests.implementationConfigurationName, "com.fasterxml.jackson.core:jackson-databind:2.23.1")
+    add(springSixTests.implementationConfigurationName, "com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.23.1")
     add(springSixTests.implementationConfigurationName, "org.hibernate.validator:hibernate-validator:8.0.2.Final")
     add(springSixTests.implementationConfigurationName, "org.glassfish.expressly:expressly:5.0.0")
     // Native modern method authorization; isolated from Spring 5 and never packaged.
@@ -395,7 +395,7 @@ dependencies {
     // Owner-approved real JPA/schema validation tests; isolated and never packaged.
     add(springSixTests.implementationConfigurationName, "org.springframework:spring-orm:6.1.14")
     add(springSixTests.implementationConfigurationName, "org.hibernate.orm:hibernate-core:6.5.3.Final")
-    add(springSixTests.implementationConfigurationName, "com.h2database:h2:2.5.252")
+    add(springSixTests.implementationConfigurationName, "com.h2database:h2:2.6.260")
     // Native repository refresh regressions only; never shipped with the agent.
     add(springSixTests.implementationConfigurationName, "org.springframework.data:spring-data-jpa:3.3.4")
     add(springSixTests.implementationConfigurationName, "net.bytebuddy:byte-buddy-agent:1.18.17")
@@ -447,10 +447,10 @@ dependencies {
         exclude(group = "org.apache.tomcat", module = "tomcat-annotations-api")
     }
     // Legacy Jackson 2 fixture sidecar; this does not exercise Jackson 3 defaults.
-    add(springSevenTests.implementationConfigurationName, "com.fasterxml.jackson.core:jackson-databind:2.23.0")
-    add(springSevenTests.implementationConfigurationName, "com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.23.0")
+    add(springSevenTests.implementationConfigurationName, "com.fasterxml.jackson.core:jackson-databind:2.23.1")
+    add(springSevenTests.implementationConfigurationName, "com.fasterxml.jackson.datatype:jackson-datatype-jdk8:2.23.1")
     // Real Jackson 3 reload coverage; isolated test graph only.
-    add(springSevenTests.implementationConfigurationName, "tools.jackson.core:jackson-databind:3.3.0")
+    add(springSevenTests.implementationConfigurationName, "tools.jackson.core:jackson-databind:3.3.1")
     add(springSevenTests.implementationConfigurationName, "org.hibernate.validator:hibernate-validator:9.1.5.Final")
     add(springSevenTests.implementationConfigurationName, "org.glassfish.expressly:expressly:6.0.0")
     // Native modern method authorization; isolated from Spring 5 and never packaged.
@@ -459,7 +459,7 @@ dependencies {
     // Owner-approved real JPA/schema validation tests; isolated and never packaged.
     add(springSevenTests.implementationConfigurationName, "org.springframework:spring-orm:7.0.10")
     add(springSevenTests.implementationConfigurationName, "org.hibernate.orm:hibernate-core:7.4.13.Final")
-    add(springSevenTests.implementationConfigurationName, "com.h2database:h2:2.5.252")
+    add(springSevenTests.implementationConfigurationName, "com.h2database:h2:2.6.260")
     // Native repository refresh regressions only; never shipped with the agent.
     add(springSevenTests.implementationConfigurationName, "org.springframework.data:spring-data-jpa:4.1.2")
     add(springSevenTests.implementationConfigurationName, "net.bytebuddy:byte-buddy-agent:1.18.17")
